@@ -77,8 +77,20 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
         <td class="num">${money2(r.balance)}</td></tr>`).join("")}</tbody>
     </table>
 
+    ${(d.scoring && d.scoring.enabled) ? `
+    <h2 style="font-size:13px;margin:16px 0 6px">التقييم الائتماني</h2>
+    <table class="table">
+      <thead><tr><th class="num">الدرجة</th><th>الفئة</th><th class="num">مؤشر النزيف</th><th>الإجراء</th></tr></thead>
+      <tbody><tr>
+        <td class="num">${d.scoring.score == null ? "—" : Number(d.scoring.score).toFixed(1)}</td>
+        <td>${esc(d.scoring.class || "—")}</td>
+        <td class="num">${d.scoring.drain == null ? "—" : Number(d.scoring.drain).toFixed(1)}</td>
+        <td class="muted small">${esc(d.scoring.action || d.scoring.credit_recommendation || "—")}</td>
+      </tr></tbody>
+    </table>
+    <p class="print-meta">الأرقام أعلاه هي أرقام النظام نفسه.</p>` : `
     <p class="print-meta" style="margin-top:12px">التقييم الائتماني غير مفعّل بعد، ولم يُطبع رقم تقييم.
-      الأرقام أعلاه هي أرقام النظام نفسها.</p>
+      الأرقام أعلاه هي أرقام النظام نفسها.</p>`}
     <div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>`;
 })().catch(e => {
   const r = document.getElementById("root");
