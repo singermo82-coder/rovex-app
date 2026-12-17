@@ -26,7 +26,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
   const date = qDate();
   const bankId = BQ.get("bank_id");
   const from = BQ.get("from") || date.slice(0,8) + "01", to = BQ.get("to") || date;
-  const st = await R("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: false });
+  const st = await R("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: true });
   const b = st.bank || {};
   document.getElementById("root").innerHTML = `
     <div class="no-print" style="display:flex;gap:8px;margin-bottom:12px">
