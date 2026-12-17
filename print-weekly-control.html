@@ -26,18 +26,18 @@
 // Every figure below comes straight from api.weekly_overdue for the chosen week.
 // Nothing is computed here except the reconciliation check itself, which is shown
 // as a column so the reader can verify it rather than trust it.
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
+const escP = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money2P = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
-const fmtDate = (v) => {
+const fmtDateP = (v) => {
   if (!v) return "—";
   const d = new Date(String(v).slice(0, 10) + "T00:00:00");
   if (isNaN(d)) return String(v);
   return new Intl.DateTimeFormat("ar-EG", { day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
 };
-const weekday = (v) => {
+const weekdayP = (v) => {
   const d = new Date(String(v).slice(0, 10) + "T00:00:00");
-  return isNaN(d) ? "" : new Intl.DateTimeFormat("ar-EG", { weekday: "long" }).format(d);
+  return isNaN(d) ? "" : new Intl.DateTimeFormat("ar-EG", { weekdayP: "long" }).format(d);
 };
 
 (async () => {
@@ -64,13 +64,13 @@ const weekday = (v) => {
     <div class="print-head">
       <div>
         <h1>اعتماد أرصدة الأسبوع</h1>
-        <div class="print-meta">من ${fmtDate(res.week_start)} (${weekday(res.week_start)}) إلى ${fmtDate(res.week_end)} (${weekday(res.week_end)})<br>
-          تاريخ التقرير ${fmtDate(res.report_date)} · ${rows.length} عميل عليهم حركة هذا الأسبوع</div>
+        <div class="print-meta">من ${fmtDateP(res.week_start)} (${weekdayP(res.week_start)}) إلى ${fmtDateP(res.week_end)} (${weekdayP(res.week_end)})<br>
+          تاريخ التقرير ${fmtDateP(res.report_date)} · ${rows.length} عميل عليهم حركة هذا الأسبوع</div>
       </div>
       <div class="print-meta" style="text-align:left">
         <div>مصانع نصار</div>
-        <div>إجمالي المتبقي ${money2(t.remaining)}</div>
-        <div>المتأخر ${money2(t.overdue_after != null ? t.overdue_after : t.remaining)}</div>
+        <div>إجمالي المتبقي ${money2P(t.remaining)}</div>
+        <div>المتأخر ${money2P(t.overdue_after != null ? t.overdue_after : t.remaining)}</div>
       </div>
     </div>
 
@@ -87,33 +87,33 @@ const weekday = (v) => {
           const calc = rec(r), shown = Number(r.remaining || 0);
           const off = Math.abs(calc - shown) > 0.005;
           return `<tr>
-            <td>${esc(r.customer_name)}${r.opening_missing ? ` <span class="flag">بلا افتتاحي</span>` : ""}</td>
-            <td class="muted small">${esc(r.representative || "—")}</td>
-            <td class="num">${money2(r.overdue)}</td>
-            <td class="muted small">${esc(r.opening_source || "—")}</td>
-            <td class="num">${money2(r.due)}</td>
-            <td class="num">${money2(r.cash)}</td>
-            <td class="num">${money2(r.net_pending)}</td>
-            <td class="num">${money2(r.offer_discount)}</td>
-            <td class="num">${money2(shown)}</td>
-            <td class="num ${off ? "flag" : "muted"}">${money2(calc)}${off ? ` <span class="flag">(يُصفَّر إلى صفر)</span>` : ""}</td>
+            <td>${escP(r.customer_name)}${r.opening_missing ? ` <span class="flag">بلا افتتاحي</span>` : ""}</td>
+            <td class="muted small">${escP(r.representative || "—")}</td>
+            <td class="num">${money2P(r.overdue)}</td>
+            <td class="muted small">${escP(r.opening_source || "—")}</td>
+            <td class="num">${money2P(r.due)}</td>
+            <td class="num">${money2P(r.cash)}</td>
+            <td class="num">${money2P(r.net_pending)}</td>
+            <td class="num">${money2P(r.offer_discount)}</td>
+            <td class="num">${money2P(shown)}</td>
+            <td class="num ${off ? "flag" : "muted"}">${money2P(calc)}${off ? ` <span class="flag">(يُصفَّر إلى صفر)</span>` : ""}</td>
           </tr>`;
         }).join("")}
       </tbody>
       <tfoot><tr>
         <td>الإجمالي</td><td></td>
-        <td class="num">${money2(t.overdue)}</td><td></td>
-        <td class="num">${money2(t.due)}</td><td class="num">${money2(t.cash)}</td>
-        <td class="num">${money2(t.net_pending)}</td><td class="num">${money2(t.offer_discount)}</td>
-        <td class="num">${money2(t.remaining)}${floored.length ? ` <sup class="flag">*</sup>` : ""}</td>
-        <td class="num">${money2(rawTotal)}</td>
+        <td class="num">${money2P(t.overdue)}</td><td></td>
+        <td class="num">${money2P(t.due)}</td><td class="num">${money2P(t.cash)}</td>
+        <td class="num">${money2P(t.net_pending)}</td><td class="num">${money2P(t.offer_discount)}</td>
+        <td class="num">${money2P(t.remaining)}${floored.length ? ` <sup class="flag">*</sup>` : ""}</td>
+        <td class="num">${money2P(rawTotal)}</td>
       </tr></tfoot>
     </table>
 
     ${floored.length ? `<p class="print-meta" style="margin-top:10px">
       <sup class="flag">*</sup> ${floored.length} عميل يخرج حسابُهم سالبًا، والمتبقي عندهم مُصفَّر إلى صفر بقاعدته هو:
-      ${floored.map(r => esc(r.customer_name)).join(" · ")} —
-      لولا التصفير لكان المتبقي عندهم بالسالب، ومجموع حسابهم الخام ${money2(flooredSum)}، ولهذا يزيد إجمالي المتبقي عن مجموع العمود الحسابي بهذا المقدار.
+      ${floored.map(r => escP(r.customer_name)).join(" · ")} —
+      لولا التصفير لكان المتبقي عندهم بالسالب، ومجموع حسابهم الخام ${money2P(flooredSum)}، ولهذا يزيد إجمالي المتبقي عن مجموع العمود الحسابي بهذا المقدار.
     </p>` : `<p class="print-meta" style="margin-top:10px">العمود الحسابي يطابق المتبقي في كل صف.</p>`}
 
     <p class="print-meta" style="margin-top:6px">كل رقم أعلاه مأخوذ من api.weekly_overdue كما هو؛ العمود الأخير هو الجمع والطرح فقط، معروضًا ليُراجع لا ليُصدَّق.</p>
