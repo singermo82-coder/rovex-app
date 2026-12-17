@@ -11,13 +11,8 @@
 (async () => {
   await boot("suppliers", async (c) => {
     const id = new URLSearchParams(location.search).get("id");
-    if (!id) {
-      c.innerHTML = `<div class="panel" style="padding:22px;text-align:center">
-        <h2 style="margin:0 0 6px">اختر موردًا من الدليل</h2>
-        <p class="muted" style="margin:0 0 14px">هذه الصفحة تفتح على مورد واحد. افتح دليل الموردين واختر المورد.</p>
-        <a class="btn btn-primary" href="suppliers-directory.html">دليل الموردين</a></div>`;
-      return;
-    }
+    /* COLD_OPEN_GUARD: no id in the link means the report has nothing to report on */
+    if (!id) { location.replace("suppliers-directory.html"); return; }
     const p = await rpc("supplier_360", { p_supplier: id });
     const s = p.supplier || {};
     const st = await rpc("supplier_statement", { p_supplier: id });
@@ -62,7 +57,9 @@
           <div class="panel-head"><h2>أكبر الفواتير المفتوحة</h2></div>
           ${table(["الفاتورة", "الاستحقاق", "المتبقي"], (p.top_invoices || []).map(r =>
             '<tr><td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.remaining) + '</td></tr>'))}
-          <div class="notes">متوسط أيام السداد ${m2(p.avg_payment_days)} يومًا · عدد الفواتير ${m0(p.delivery_count)} · عدد السدادات ${m0(p.payment_count)}.
+          <div class="notes">${Number(p.avg_payment_days) > 0
+            ? `متوسط أيام السداد ${m2(p.avg_payment_days)} يومًا`
+            : `متوسط أيام السداد — (لا يوجد سداد مرتبط بتوريد لقياسه)`} · عدد الفواتير ${m0(p.delivery_count)} · عدد السدادات ${m0(p.payment_count)}.
             إجمالي التوريدات ${m2(p.total)} · إجمالي المسدد ${m2(p.paid_total)}.</div>
         </section>
       </div>`;
