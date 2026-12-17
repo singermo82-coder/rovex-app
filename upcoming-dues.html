@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الاستحقاقات القادمة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* The old system's upcoming dues (main.py:5464): invoices due inside a date range,
+   remaining measured as of today, weekday beside each date. A separate exclusion
+   list hides an invoice from the report; excluded rows never enter the totals but
+   can be shown for review. This switch is not the invoice's overdue-report flag. */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("invoices", me);
+  const p = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const from = p.get("from") || today;
+  const to = p.get("to") || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const cust = p.get("c") || "";
+  const showExcluded = p.get("x") === "1";
+  const [res, customers] = await Promise.all([
+    rpc("upcoming_dues", { p_from: from, p_to: to, p_customer: cust || null, p_show_excluded: showExcluded }),
+    rpc("customers_list", { p_q: "" })
+  ]);
+  document.getElementById("boot").remove();
+  const rows = res.rows || [], tot = res.totals || {};
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "الاستحقاقات القادمة",
+      `${tot.count} فاتورة · الإجمالي ${fmtMoney(tot.amount)}${res.excluded_count ? " · مستبعدة " + res.excluded_count : ""}`,
+      `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
+    <section class="panel">
+      <form class="filters" id="f">
+        <input type="date" name="from" value="${from}" aria-label="من">
+        <input type="date" name="to" value="${to}" aria-label="إلى">
+        <select name="c" aria-label="العميل">
+          <option value="">كل العملاء</option>
+          ${customers.map(c => `<option value="${c.id}" ${c.id === cust ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
+        </select>
+        <label class="muted small"><input type="checkbox" name="x" value="1" ${showExcluded ? "checked" : ""}> إظهار المستبعدة</label>
+        <button class="btn" type="submit">عرض</button>
+      </form>
+      <div class="card-list">
+        ${rows.map(r => `<div class="cust-card ${r.excluded ? "muted" : ""}">
+          <div class="cust-card-top"><strong>${esc(r.customer_name)} · ${esc(r.invoice_no)}</strong>
+            ${r.excluded ? `<span class="chip chip-warn">مستبعدة</span>` : `<span class="chip chip-teal">${esc(r.due_weekday)}</span>`}</div>
+          <div class="muted small">استحقاق ${fmtDate(r.due_date)} · ${esc(r.representative)}</div>
+          <div class="cust-card-nums"><div><span class="lbl">المتبقي</span><span class="val">${fmtMoney(r.amount)}</span></div></div>
+          <div class="cust-card-nums"><div>${r.excluded
+            ? `<button class="btn btn-ghost" data-restore="${r.invoice_id}">إرجاع</button>`
+            : `<button class="btn btn-ghost" data-exclude="${r.invoice_id}">استبعاد</button>`}</div></div>
+        </div>`).join("") || `<div class="empty">لا توجد استحقاقات في هذه الفترة.</div>`}
+      </div>
+      <div class="table-wrap cards">
+        <table class="table">
+          <thead><tr><th>الاستحقاق</th><th>اليوم</th><th>العميل</th><th>الفاتورة</th><th>المندوب</th>
+            <th class="num">المتبقي</th><th></th></tr></thead>
+          <tbody>${rows.map(r => `<tr class="${r.excluded ? "muted" : ""}">
+            <td>${fmtDate(r.due_date)}</td>
+            <td>${esc(r.due_weekday)}</td>
+            <td class="strong">${esc(r.customer_name)}</td>
+            <td>${esc(r.invoice_no)}</td>
+            <td class="muted">${esc(r.representative)}</td>
+            <td class="num">${fmtMoney(r.amount)}</td>
+            <td>${r.excluded
+              ? `<span class="chip chip-warn">مستبعدة</span> <button class="btn btn-ghost" data-restore="${r.invoice_id}">إرجاع</button>`
+              : `<button class="btn btn-ghost" data-exclude="${r.invoice_id}">استبعاد</button>`}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد استحقاقات في هذه الفترة.</td></tr>`}</tbody>
+          <tfoot><tr><th colspan="5">الإجمالي (بدون المستبعدة)</th>
+            <th class="num">${fmtMoney(tot.amount)}</th><th></th></tr></tfoot>
+        </table>
+      </div>
+    </section>`;
+  document.getElementById("f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const q = new URLSearchParams({ from: e.target.from.value, to: e.target.to.value });
+    if (e.target.c.value) q.set("c", e.target.c.value);
+    if (e.target.x.checked) q.set("x", "1");
+    location.href = "upcoming-dues.html?" + q.toString();
+  });
+  document.addEventListener("click", async (e) => {
+    const ex = e.target.getAttribute && e.target.getAttribute("data-exclude");
+    const rs = e.target.getAttribute && e.target.getAttribute("data-restore");
+    if (!ex && !rs) return;
+    e.target.disabled = true;
+    const res2 = ex ? await rpc("upcoming_dues_exclude", { p_invoice: ex, p_reason: "" })
+                    : await rpc("upcoming_dues_restore", { p_invoice: rs });
+    if (!res2.ok) { alert(res2.error || "تعذّر التحديث."); e.target.disabled = false; return; }
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>
