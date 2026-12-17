@@ -76,6 +76,11 @@ if (typeof window.kpi !== "function") {
   window.kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${foot ? `<div class="kpi-foot">${foot}</div>` : ""}</div>`;
 }
 
+if (typeof window.money2 !== "function") {
+  /* the banks screens call money2 for two-decimal money; it lives in ui.js on most
+     pages, so alias it here for the pages that load this file without the shell */
+  window.money2 = (v) => (typeof m2 === "function" ? m2(v) : String(v == null ? 0 : v));
+}
 function bankLogoTile(name) {
   const n = String(name || "");
   const hit = BANK_LOGOS.find(function (pair) { return n.indexOf(pair[0]) >= 0; });
