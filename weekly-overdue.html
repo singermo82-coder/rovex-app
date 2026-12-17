@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التقرير الأسبوعي للمتأخرات — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* Weekly overdue report — the old system's formula (main.py:6540, rules written in
+   docs/WEEKLY_OVERDUE.md):
+     closing = max(opening + due − cash − net pending coupons − offer discount, 0)
+   Opening carries week by week from 2026-08-16 unless weekly control sets it. */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("weekly", me);
+  const p = new URLSearchParams(location.search);
+  const reportDate = p.get("d") || new Date().toISOString().slice(0, 10);
+  const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });
+  document.getElementById("boot").remove();
+  const rows = res.rows || [], t = res.totals || {};
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
+      `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}`,
+      `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
+    <section class="panel">
+      <form class="filters" id="f">
+        <input type="date" name="d" value="${reportDate}" aria-label="تاريخ التقرير">
+        <button class="btn" type="submit">تحديث</button>
+      </form>
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-label">متأخرات أول الفترة</div><div class="kpi-value">${fmtMoney(t.overdue)}</div></div>
+        <div class="kpi"><div class="kpi-label">مستحق جديد</div><div class="kpi-value">${fmtMoney(t.due)}</div></div>
+        <div class="kpi"><div class="kpi-label">التحصيل</div><div class="kpi-value">${fmtMoney(t.cash)}</div></div>
+        <div class="kpi"><div class="kpi-label">كوبونات معلقة</div><div class="kpi-value">${fmtMoney(t.net_pending)}</div></div>
+        <div class="kpi"><div class="kpi-label">متأخرات آخر الفترة</div><div class="kpi-value neg">${fmtMoney(t.remaining)}</div></div>
+      </div>
+      <div class="card-list">
+        ${rows.map(r => `<div class="cust-card">
+          <div class="cust-card-top"><strong>${esc(r.customer_name)}</strong>
+            <span class="chip ${r.opening_source === "يدوي" ? "chip-warn" : ""}">${esc(r.opening_source)}</span></div>
+          <div class="muted small">${esc(r.representative || "بدون مندوب")}${r.due_source === "يدوي" ? " · مستحق يدوي" : ""}</div>
+          <div class="cust-card-nums">
+            <div><span class="lbl">أول الفترة</span><span class="val">${fmtMoney(r.overdue)}</span></div>
+            <div><span class="lbl">مستحق</span><span class="val">${fmtMoney(r.due)}</span></div>
+            <div><span class="lbl">تحصيل</span><span class="val">${fmtMoney(r.cash)}</span></div>
+          </div>
+          <div class="cust-card-nums">
+            <div><span class="lbl">كوبونات</span><span class="val">${fmtMoney(r.net_pending)}</span></div>
+            <div><span class="lbl">آخر الفترة</span><span class="val neg">${fmtMoney(r.remaining)}</span></div>
+          </div>
+        </div>`).join("") || `<div class="empty">لا توجد حركة في هذه الفترة.</div>`}
+      </div>
+      <div class="table-wrap cards">
+        <table class="table">
+          <thead><tr><th>العميل</th><th>المندوب</th><th class="num">أول الفترة</th><th class="num">مستحق</th>
+            <th class="num">تحصيل</th><th class="num">كوبونات</th><th class="num">خصم عروض</th>
+            <th class="num">آخر الفترة</th><th>المصدر</th></tr></thead>
+          <tbody>${rows.map(r => `<tr>
+            <td class="strong">${esc(r.customer_name)}</td>
+            <td class="muted">${esc(r.representative || "—")}</td>
+            <td class="num">${fmtMoney(r.overdue)}</td>
+            <td class="num">${fmtMoney(r.due)}${r.due_source === "يدوي" ? ` <span class="chip chip-warn">يدوي</span>` : ""}</td>
+            <td class="num">${fmtMoney(r.cash)}</td>
+            <td class="num">${fmtMoney(r.net_pending)}</td>
+            <td class="num">${fmtMoney(r.offer_discount)}</td>
+            <td class="num neg">${fmtMoney(r.remaining)}</td>
+            <td class="muted">${esc(r.opening_source)}</td>
+          </tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
+          <tfoot><tr><th colspan="2">الإجمالي</th>
+            <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
+            <th class="num">${fmtMoney(t.cash)}</th><th class="num">${fmtMoney(t.net_pending)}</th>
+            <th class="num">${fmtMoney(t.offer_discount)}</th><th class="num">${fmtMoney(t.remaining)}</th><th></th></tr></tfoot>
+        </table>
+      </div>
+    </section>`;
+  document.getElementById("f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = "weekly-overdue.html?d=" + e.target.d.value;
+  });
+})();
+</script>
+</body>
+</html>

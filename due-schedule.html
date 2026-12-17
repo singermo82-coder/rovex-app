@@ -26,7 +26,7 @@
   if (!requireSession()) return;
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("invoices", me);
+  shell("due", me);
   const params = new URLSearchParams(location.search);
   const reportDate = params.get("d") || new Date().toISOString().slice(0, 10);
   const res = await rpc("due_schedule", { p_report_date: reportDate });

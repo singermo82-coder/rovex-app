@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اعتماد أرصدة الأسابيع — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* اعتماد أرصدة الأسابيع — the old system's weekly control (main.py:6776 / 6819).
+   The automatic opening is the previous week's closing. Anything typed here
+   overrides that period only; emptying all four fields puts the row back to
+   the carried numbers. */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("wcontrol", me);
+  const p = new URLSearchParams(location.search);
+  const periodStart = p.get("p") || new Date().toISOString().slice(0, 10);
+  const res = await rpc("weekly_control", { p_period_start: periodStart });
+  document.getElementById("boot").remove();
+  const rows = res.rows || [];
+  const manual = rows.filter(r => r.is_manual).length;
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "اعتماد أرصدة الأسابيع",
+      `الفترة ${fmtDate(res.period_start)} إلى ${fmtDate(res.period_end)} · ${manual} عميل بأرقام يدوية`,
+      `<a class="btn btn-ghost" href="weekly-overdue.html?d=${res.period_end}">التقرير الأسبوعي</a>`)}
+    <section class="panel">
+      <form class="filters" id="f">
+        <input type="date" name="p" value="${periodStart}" aria-label="بداية الفترة">
+        <button class="btn" type="submit">عرض</button>
+      </form>
+      <p class="muted small">الرصيد التلقائي هو إغلاق الأسبوع السابق. اترك الحقول فارغة لاستخدامه.</p>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>العميل</th><th class="num">الافتتاحي التلقائي</th><th class="num">متأخرات أول الفترة</th>
+            <th class="num">كوبونات معلقة</th><th class="num">خصم عروض</th><th>ملاحظات</th></tr></thead>
+          <tbody>
+            ${rows.map(r => `<tr>
+              <td class="strong">${esc(r.customer_name)}${r.is_manual ? ` <span class="chip chip-teal">يدوي</span>` : ""}</td>
+              <td class="num muted">${fmtMoney(r.auto_opening)}</td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="opening" inputmode="decimal" value="${r.opening_overdue != null ? Number(r.opening_overdue) : ""}" placeholder="تلقائي"></td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="pending" inputmode="decimal" value="${r.pending_coupons != null ? Number(r.pending_coupons) : ""}" placeholder="—"></td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="offer_discount" inputmode="decimal" value="${Number(r.offer_discount || 0) || ""}" placeholder="0"></td>
+              <td><input class="ctl-input" data-c="${r.customer_id}" data-k="notes" value="${esc(r.notes || "")}"></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="save" type="button">حفظ اعتماد الأسبوع</button>
+      </div>
+      <div id="done"></div>
+    </section>`;
+  document.getElementById("f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = "weekly-control.html?p=" + e.target.p.value;
+  });
+  document.getElementById("save").addEventListener("click", async (ev) => {
+    ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
+    const by = {};
+    document.querySelectorAll(".ctl-input").forEach(inp => {
+      const c = inp.getAttribute("data-c"), k = inp.getAttribute("data-k");
+      by[c] = by[c] || { customer_id: c };
+      by[c][k] = inp.value.trim();
+    });
+    const payload = Object.values(by).map(r => ({
+      customer_id: r.customer_id,
+      opening: r.opening || null,
+      pending: r.pending || null,
+      offer_discount: r.offer_discount || null,
+      notes: r.notes || ""
+    }));
+    const out = await rpc("weekly_control_save", { p_period_start: periodStart, p_rows: payload });
+    const box = document.getElementById("done");
+    if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
+    box.innerHTML = `<div class="notes">تم حفظ ${out.saved} صف وتفريغ ${out.cleared} صف.</div>`;
+    setTimeout(() => location.reload(), 1200);
+  });
+})();
+</script>
+</body>
+</html>

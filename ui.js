@@ -18,6 +18,8 @@ function shell(active, me) {
     ["invoices.html", "invoices", "الفواتير"],
     ["due-schedule.html", "due", "جدول الاستحقاقات"],
     ["upcoming-dues.html", "upcoming", "الاستحقاقات القادمة"],
+    ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],
+    ["weekly-control.html", "wcontrol", "اعتماد الأسابيع"],
     ["collections.html", "collections", "التحصيل"],
     ["account.html", "account", "الحساب"]
   ];

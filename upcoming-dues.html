@@ -27,7 +27,7 @@
   if (!requireSession()) return;
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("invoices", me);
+  shell("upcoming", me);
   const p = new URLSearchParams(location.search);
   const today = new Date().toISOString().slice(0, 10);
   const from = p.get("from") || today;
