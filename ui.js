@@ -126,8 +126,10 @@ function shell(active, me) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  window.__me = me || null;
   wireNavModules();
   wireNavPanel();
+  wirePrint();
 }
 
 function wireNavModules() {
@@ -206,3 +208,59 @@ function errorBox(msg) {
 }
 
 function canWrite(me) { return me && (me.role === "owner" || me.role === "accountant"); }
+
+/* ---------- print / PDF ----------
+   A report page prints as a document, not as a screenshot of the app: the
+   print head carries the company, the report title and the period it covers,
+   the app chrome is dropped by the print stylesheet, and the data table is
+   forced back to a real table so its header row repeats on every page. */
+function companyName() {
+  return (window.__me && (window.__me.tenant_name || window.__me.company_name)) || "";
+}
+
+function buildPrintHead() {
+  const content = document.getElementById("content");
+  if (!content) return;
+  const table = content.querySelector(".table");
+  const cards = content.querySelector(".card-list");
+  if (!table && !cards) return;
+  const h1 = content.querySelector(".page-head h1");
+  const period = content.querySelector(".page-head p");
+  const head = document.createElement("div");
+  head.className = "print-head";
+  head.innerHTML = `
+    <div class="ph-row"><b>${esc(companyName())}</b><span>${esc(fmtDate(new Date().toISOString().slice(0, 10)))}</span></div>
+    <h2>${esc(h1 ? h1.textContent.trim() : document.title)}</h2>
+    <div class="ph-period">${esc(period ? period.textContent.trim() : "")}</div>`;
+  const old = content.querySelector(".print-head");
+  if (old) old.remove();
+  content.prepend(head);
+}
+
+function wirePrint() {
+  const content = document.getElementById("content");
+  if (!content) return;
+  let scheduled = false;
+  const refresh = () => {
+    scheduled = false;
+    if (!content.querySelector(".table, .card-list")) return;
+    buildPrintHead();
+    const side = content.querySelector(".page-head-side");
+    if (side && !side.querySelector(".print-btn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost print-btn";
+      btn.textContent = "طباعة / PDF";
+      btn.addEventListener("click", () => { buildPrintHead(); window.print(); });
+      side.appendChild(btn);
+    }
+  };
+  const observer = new MutationObserver(() => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(refresh, 30);
+  });
+  observer.observe(content, { childList: true, subtree: true });
+  window.addEventListener("beforeprint", buildPrintHead);
+  refresh();
+}
