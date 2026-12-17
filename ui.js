@@ -517,6 +517,11 @@ function printCfgFromBanks(root, opts) {
       heading = "";
       return;
     }
+    if (n.classList.contains("sign") || n.classList.contains("print-sign")) {
+      flush();
+      cfg.closing = n.outerHTML;
+      return;
+    }
     const tbl = n.tagName === "TABLE" ? n : n.querySelector("table");
     if (tbl) {
       flush();
