@@ -39,7 +39,7 @@ const BANK_LOGOS = [
   ["الكويت الوطني", "nbk.svg"],
   ["أبو ظبي الإسلامي", "adib.png"],
   ["أبو ظبي الأول", "fab.svg"],
-  ["الإسكندرية", "alexbank.png"],
+  ["الإسكندرية", "alexbank-icon.png"],
   ["قطر الوطني", "qnb.png"],
   ["ساييب", "saib.png"],
   ["التجاري الدولي", "cib.svg"],
@@ -47,15 +47,16 @@ const BANK_LOGOS = [
   ["البنك الأهلي", "nbe.svg"]
 ];
 const TALL_LOGOS = { "nbk.svg": 1, "saib.png": 1 };
-/* adib.png publishes a white mark and we have no positive version of it yet, so it
-   keeps the dark tile alone; every other mark sits on white. */
-const DARK_LOGOS = { "adib.png": 1 };
+/* ALEXBANK's mark is its own tile: the orange frame is the artwork, so it fills a
+   44x44 square edge to edge, no white behind it and no border. Every other mark sits
+   on a white tile with a hairline border. */
+const ICON_LOGOS = { "alexbank-icon.png": 1 };
 function bankLogoTile(name) {
   const n = String(name || "");
   const hit = BANK_LOGOS.find(function (pair) { return n.indexOf(pair[0]) >= 0; });
   if (!hit) return "";
   const file = hit[1];
-  const cls = "bc-logo" + (DARK_LOGOS[file] ? " dark" : "") + (TALL_LOGOS[file] ? " tall" : "");
+  const cls = "bc-logo" + (ICON_LOGOS[file] ? " icon" : "") + (TALL_LOGOS[file] ? " tall" : "");
   return '<span class="' + cls + '"><img src="logos/' + file + '" alt=""></span>';
 }
 
