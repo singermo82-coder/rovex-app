@@ -130,7 +130,7 @@
   /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company and
      the report title on every page, the header row repeated, nothing split across a break */
   try { window.__me = await rpc("me", {}); } catch (e) {}
-  printBanksView("root", { sub: `تقرير يوم ${dayName(date)} ${dmy(date)} · طُبع في ${dmy(TODAY_ISO())}`, back: `bank-daily-report.html?date=${date}` });
+  printBanksView("root", { title: `تقرير حركة البنوك اليومي — تقرير يوم ${dayName(date)} ${dmy(date)}`, sub: `تقرير يوم ${dayName(date)} ${dmy(date)}`, back: `bank-daily-report.html?date=${date}` });
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;
