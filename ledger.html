@@ -71,16 +71,12 @@ boot(async () => {
           <td class="num ${Math.abs(gap) < 0.005 ? "" : "neg"}">${fmt2(gap)}</td></tr>
       </tbody></table></div>`;
 
-  const orphanBox = Number(orph.n) ? `<div class="alert" style="margin-bottom:10px">
-      <div class="orph">
-        <div><b>${orph.n} حركة</b> حُذفت في النظام القديم بعد ترحيلها، ولم يُسجَّل لها عكس، فبقيت قيودها في دفتره:
-          تحصيلات ${fmt2(tAmt("daily_collection"))} (${tCnt("daily_collection")}) ·
-          توريدات ${fmt2(tAmt("supplier_delivery"))} (${tCnt("supplier_delivery")}) ·
-          مدفوعات ${fmt2(tAmt("supplier_payment"))} (${tCnt("supplier_payment")}) ·
-          الإجمالي ${fmt2(orph.total)}</div>
-        <div class="muted small">بإخراج هذه الحركات من دفتره يتفق الدفتران حسابًا بحساب. لا نُرحّل شيئًا لحركة محذوفة.</div>
-        <div class="muted small">${(orph.rows || []).map(r => `${TLABEL[r.source_type] || r.source_type} ${esc(r.legacy_id)} · ${dmy(r.entry_date)} · ${fmt2(r.amount)}`).join(" &nbsp;·&nbsp; ")}</div>
-      </div></div>` : "";
+  const orphanBox = Number(orph.n) ? `<p class="muted small" style="margin:0 0 8px">
+        <b>${orph.n} حركة</b> حُذفت في النظام القديم بعد ترحيلها، ولم يُسجَّل لها عكس، فبقيت قيودها في دفتره:
+        تحصيلات ${fmt2(tAmt("daily_collection"))} (${tCnt("daily_collection")}) ·
+        توريدات ${fmt2(tAmt("supplier_delivery"))} (${tCnt("supplier_delivery")}) ·
+        مدفوعات ${fmt2(tAmt("supplier_payment"))} (${tCnt("supplier_payment")}) ·
+        الإجمالي ${fmt2(orph.total)} — وبإخراج هذه الحركات من دفتره يتفق الدفتران حسابًا بحساب.</p>` : "";
 
   const jTable = `<div class="table-wrap ledger-wrap"><table class="table bank-table">
       <thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>البيان</th><th>الطرف</th><th class="num">المبلغ (ج.م)</th><th>العملة</th></tr></thead>

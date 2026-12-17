@@ -117,9 +117,9 @@ boot(async () => {
       ${kpi("متاح بعد 7 أيام", fmt2(safe7Total), "بعد خصم الشيكات", safe7Total < 0 ? "kpi-rose" : "")}
     </div>
 
-    ${(egp.stale_rates || []).length ? `<div class="alert">سعر قديم: ${egp.stale_rates.map(r => `${esc(r.currency)} من ${dmy(r.rate_date)} (${r.rate_age_days} يومًا)`).join(" · ")}. الأرقام بالجنيه محسوبة بهذا السعر حتى يُسجَّل سعر أحدث.</div>` : ""}
+    ${(egp.stale_rates || []).length ? `<p class="muted small">سعر قديم: ${egp.stale_rates.map(r => `${esc(r.currency)} من ${dmy(r.rate_date)} (${r.rate_age_days} يومًا)`).join(" · ")}. الأرقام بالجنيه محسوبة بهذا السعر حتى يُسجَّل سعر أحدث.</p>` : ""}
 
-    ${dupc.collapsed_count ? `<div class="alert">أرقام شيكات متكررة: ${dupc.repeated_numbers || 0}. منها ${dupc.collapsed_count} شيك مسجَّل مرتين (رقم ${(dupc.collapsed || []).map(x => esc(x.check_no)).join("، ")} بمبلغ ${fmt2(dupc.collapsed_total)}) استُبعد من قائمة المعلّق ومن حجز السيولة، لأنه مسجَّل أيضًا كشيك مصروف. والباقي أرقام متشابهة على شيكات مختلفة تُعرض كما هي.</div>` : ""}
+    ${dupc.collapsed_count ? `<p class="muted small">أرقام شيكات متكررة: ${dupc.repeated_numbers || 0}. منها ${dupc.collapsed_count} شيك مسجَّل مرتين (رقم ${(dupc.collapsed || []).map(x => esc(x.check_no)).join("، ")} بمبلغ ${fmt2(dupc.collapsed_total)}) استُبعد من قائمة المعلّق ومن حجز السيولة، لأنه مسجَّل أيضًا كشيك مصروف. والباقي أرقام متشابهة على شيكات مختلفة تُعرض كما هي.</p>` : ""}
 
     ${panel("حركة الحسابات", `
       <div class="bank-cards">${cards || `<div class="empty">لا توجد حسابات نشطة.</div>`}</div>

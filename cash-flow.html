@@ -25,11 +25,6 @@
 .cf-notes{background:var(--g-panel-2);border:1px solid var(--g-line-soft);border-radius:12px;padding:10px 14px;
   color:var(--g-text-mute);font-size:11.5px;line-height:1.8}
 .cf-notes li{margin:0 0 2px}
-.cf-gap{background:#fff7f4;border:1px solid #f0c4b8;border-radius:12px;padding:12px 16px;margin:0 0 14px;
-  color:#8a2d16;font-size:12.5px;line-height:1.85}
-.cf-gap ul{margin:6px 0 0;padding-inline-start:18px}
-.cf-gap li{margin:2px 0}
-.cf-gap b{font-weight:700}
 /* money is shown to the piastre here, so the cards size to the number instead of
    clipping it: auto-fit keeps a wide figure inside its own card at every width */
 .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
@@ -91,12 +86,10 @@
     ? `مقارنةً بشاشتك القديمة: سطران لا يُحتسبان هنا بقرارك في ${OLD.asOf} — مرتبات نوفمبر 2026 (1,700,000.00) وتوقع Snetor 49,455 دولار (2,655,006.51) — لأنهما مدفوعان.`
     : ``;
   const bandLines = gapLines.concat(decidedLine ? [decidedLine] : []);
-  const gapBand = bandLines.length ? `
-    <section class="cf-gap">
-      <b>اقرأ هذا قبل الرصيد.</b> ${gapLines.length ? "الأرقام أدناه محسوبة من بيانات ROVEX وحدها، وفيها نقص معروف:" : "الأرقام أدناه محسوبة من بيانات ROVEX وحدها:"}
-      <ul>${bandLines.map(l => `<li>${l}</li>`).join("")}</ul>
-      ${missing > 0 ? `<div style="margin-top:6px">الرصيد المتوقع نهاية الفترة يستثني <b>${money(missing)}</b> من الالتزامات غير المنقولة، فهو أعلى من الحقيقة بهذا المبلغ.</div>` : ``}
-    </section>` : ``;
+  const gapBand = bandLines.length ? `<p class="muted small">
+      ${gapLines.length ? "الأرقام أدناه محسوبة من بيانات ROVEX وحدها، وفيها نقص معروف:" : "الأرقام أدناه محسوبة من بيانات ROVEX وحدها:"}
+      ${bandLines.join(" · ")}
+      ${missing > 0 ? `الرصيد المتوقع نهاية الفترة يستثني ${money(missing)} من الالتزامات غير المنقولة، فهو أعلى من الحقيقة بهذا المبلغ.` : ``}</p>` : ``;
 
   const forecastCards = (b.forecast_cards || []).map(f =>
     kpi(`الرصيد المتوقع بعد ${f.label}`, money(f.balance),

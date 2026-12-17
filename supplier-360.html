@@ -24,7 +24,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
         '<a class="btn btn-primary" href="supplier-payment-form.html?id=' + s.id + '">تسجيل سداد</a>' +
         '<a class="btn" href="supplier-statement.html?id=' + s.id + '">كشف الحساب</a>' +
         '<a class="btn" href="supplier-360-print.html?id=' + s.id + '">طباعة</a>')}
-      <div class="alert ${Number(p.overdue) > 0 ? "" : "alert-ok"}">${esc(p.account_alert)}</div>
+      <p class="muted small">${esc(p.account_alert)}</p>
       <section class="kpi-grid">
         ${kpi("الرصيد المستحق", m2(p.outstanding), "من كشف الحساب", Number(p.outstanding) > 0 ? "kpi-rose" : "")}
         ${kpi("متأخر", m2(p.overdue), "قبل تاريخ الاستحقاق")}
