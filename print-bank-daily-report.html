@@ -70,7 +70,7 @@
             }).join("")}</ul>`
           : `<div class="bc-none">لا حركة</div>`;
         return `<div class="bank-card">
-          <div class="bc-head">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
+          <div class="bc-head"><span class="bc-id">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong></span><span class="bc-ccy">${esc(r.currency)}</span></div>
           <div class="bc-nums">
             <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span></div>
             <div><span class="lbl">المصدر</span><span class="val" style="font-weight:400">${esc(r.opening_source)}</span></div>

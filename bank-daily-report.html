@@ -53,7 +53,7 @@ boot(async () => {
     const rv = (res.by_bank || {})[r.bank_id] || {};
     const m = movesBy[r.bank_id] || { in: [], out: [] };
     return `<div class="bank-card">
-      <div class="bc-head">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
+      <div class="bc-head"><span class="bc-id">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong></span><span class="bc-ccy">${esc(r.currency)}</span></div>
       <div class="bc-nums">
         <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span>${srcChip(r.opening_source)}</div>
         <div><span class="lbl">داخل</span><span class="val pos">${fmt2(r.incoming)}</span></div>
