@@ -80,6 +80,10 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
     <p class="print-meta" style="margin-top:12px">التقييم الائتماني غير مفعّل بعد، ولم يُطبع رقم تقييم.
       الأرقام أعلاه هي أرقام النظام نفسها.</p>
     <div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>`;
+  /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company and
+     the title on every page, the header row repeated, nothing split across a break */
+  window.__me = window.__me || await rpc("me", {}).catch(() => null);
+  printBanksView("root", { back: "customer-360.html?id=" + encodeURIComponent(id) + "&d=" + asOf });
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;

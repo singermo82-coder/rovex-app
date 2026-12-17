@@ -34,14 +34,14 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
   if (!id) {
-    c.innerHTML = `<div class="panel" style="padding:22px;text-align:center">
+    document.getElementById("boot").remove();
+    document.getElementById("content").innerHTML = `<div class="panel" style="padding:22px;text-align:center">
       <h2 style="margin:0 0 6px">اختر عميلًا من الدليل</h2>
       <p class="muted" style="margin:0 0 14px">هذه الصفحة تفتح على عميل واحد. افتح دليل العملاء واختر العميل.</p>
       <a class="btn btn-primary" href="customers.html">دليل العملاء</a></div>`;
     return;
   }
   const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
-  if (!id) { location.href = "customers.html"; return; }
   const d = await rpc("customer_360", { p_customer: id, p_as_of: asOf });
   document.getElementById("boot").remove();
   const c = d.customer || {}, f = d.facts || {}, w = d.weekly || {}, sc = d.scoring || {};
