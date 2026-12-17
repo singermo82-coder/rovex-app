@@ -21,8 +21,6 @@ const fmt2 = (v) => {
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 const fmt0 = (v) => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dmy = (v) => {
   if (!v) return "—";
   const s = String(v).slice(0, 10).split("-");
@@ -124,10 +122,6 @@ function head(eyebrow, title, sub, actions) {
     <div class="page-head-side">${actions || ""}</div>
   </div>`;
 }
-const kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}">
-  <span class="kpi-label">${esc(label)}</span>
-  <span class="kpi-value">${value}</span>
-  <span class="kpi-foot">${foot || ""}</span></div>`;
 const panel = (title, body, side) => `<div class="panel">
   ${title ? `<div class="panel-head"><h2>${esc(title)}</h2><div>${side || ""}</div></div>` : ""}
   ${body}</div>`;
