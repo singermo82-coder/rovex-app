@@ -8,13 +8,21 @@ const TODAY_ISO = () => {
   return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 };
 const qDate = () => BQ.get("date") || TODAY_ISO();
+// يوم قبل أو بعد تاريخ، بحساب التقويم لا بجمع الأيام على النص
+const shiftDay = (iso, n) => {
+  const d = new Date(String(iso) + "T00:00:00");
+  if (isNaN(d)) return String(iso);
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
 
 const fmt2 = (v) => {
   const n = Number(v || 0);
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 const fmt0 = (v) => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-/* esc, kpi come from ui.js (the shared shell); this module no longer defines its own. */
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const dmy = (v) => {
   if (!v) return "—";
   const s = String(v).slice(0, 10).split("-");
@@ -32,9 +40,18 @@ const srcChip = (s) => {
 };
 const urgency = (u) => ({ overdue: ["u-overdue", "متأخر"], today: ["u-today", "اليوم"], soon: ["u-soon", "قريب"], later: ["u-later", "لاحق"] }[u] || ["u-mute", "—"]);
 
-/* Official bank marks, one folder, referenced by relative path so the print pages
-   resolve them too. One tile geometry for all nine: the only difference is the fill,
-   because three of the marks are white and would vanish on a white tile. */
+const MOD_TABS = [
+  ["banks.html", "hub", "المركز"],
+  ["bank-daily-entry.html", "entry", "الإدخال اليومي"],
+  ["bank-daily-report.html", "report", "التقرير اليومي"],
+  ["bank-due-checks.html", "checks", "الشيكات المستحقة"],
+  ["bank-statement.html", "statement", "كشوف الحسابات"],
+  ["bank-settlements.html", "settle", "تسويات الشيكات"],
+  ["bank-rates.html", "rates", "أسعار العملات"],
+  ["bank-import.html", "import", "استيراد الكشوف"],
+  ["bank-connectivity.html", "conn", "مركز المطابقة"],
+];
+
 const BANK_LOGOS = [
   ["الكويت الوطني", "nbk.svg"],
   ["أبو ظبي الإسلامي", "adib.png"],
@@ -60,23 +77,38 @@ function bankLogoTile(name) {
   return '<span class="' + cls + '"><img src="logos/' + file + '" alt=""></span>';
 }
 
-const MOD_TABS = [
-  ["banks.html", "hub", "المركز"],
-  ["bank-daily-entry.html", "entry", "الإدخال اليومي"],
-  ["bank-daily-report.html", "report", "التقرير اليومي"],
-  ["bank-due-checks.html", "checks", "الشيكات المستحقة"],
-  ["bank-statement.html", "statement", "كشوف الحسابات"],
-  ["bank-settlements.html", "settle", "تسويات الشيكات"],
-  ["bank-rates.html", "rates", "أسعار العملات"],
-  ["bank-import.html", "import", "استيراد الكشوف"],
-  ["bank-connectivity.html", "conn", "مركز المطابقة"],
-];
-
 function banksShell(active, me) {
-  /* the shared shell: same sidebar as the rest of the app (ui.js), banks highlighted,
-     and without the shell's own print button - these screens print through their own
-     print pages. The module keeps its own nine-screen tab strip underneath. */
-  shell("banks", me, { print: false });
+  const nav = [
+    ["index.html", "dashboard", "لوحة المتابعة"],
+    ["customers.html", "customers", "العملاء"],
+    ["collections.html", "collections", "التحصيل"],
+    ["banks.html", "banks", "البنوك والخزينة"],
+    ["account.html", "account", "الحساب"],
+  ];
+  const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
+  document.body.insertAdjacentHTML("afterbegin", `
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">R</div>
+          <div class="brand-copy"><strong class="wordmark">ROVEX</strong>
+            <small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
+        </div>
+        <nav class="nav">
+          ${nav.map(([href, key, label]) =>
+            `<a class="nav-link ${key === "banks" ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+        </nav>
+        <div class="sidebar-foot">
+          <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
+            <div class="user-name">${esc(me ? me.full_name : "")}</div>
+            <div class="user-role">${role}</div>
+          </a>
+          <button class="btn btn-ghost btn-sm" onclick="signOut && signOut()">خروج</button>
+        </div>
+      </aside>
+      <div class="main"><main class="content" id="content"></main></div>
+    </div>`);
+  document.querySelector(".shell").classList.add("ready");
   const c = document.getElementById("content");
   if (c) {
     c.insertAdjacentHTML("beforebegin",
@@ -92,6 +124,10 @@ function head(eyebrow, title, sub, actions) {
     <div class="page-head-side">${actions || ""}</div>
   </div>`;
 }
+const kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}">
+  <span class="kpi-label">${esc(label)}</span>
+  <span class="kpi-value">${value}</span>
+  <span class="kpi-foot">${foot || ""}</span></div>`;
 const panel = (title, body, side) => `<div class="panel">
   ${title ? `<div class="panel-head"><h2>${esc(title)}</h2><div>${side || ""}</div></div>` : ""}
   ${body}</div>`;

@@ -12,7 +12,7 @@
 <div id="err" style="display:none"></div>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="ui.js"></script><script src="banks.js"></script>
+<script src="banks.js"></script>
 <script>
 boot(async () => {
   const date = qDate();
@@ -53,7 +53,7 @@ boot(async () => {
     const rv = (res.by_bank || {})[r.bank_id] || {};
     const m = movesBy[r.bank_id] || { in: [], out: [] };
     return `<div class="bank-card">
-      <div class="bc-head"><span class="bc-id">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong></span><span class="bc-ccy">${esc(r.currency)}</span></div>
+      <div class="bc-head">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
       <div class="bc-nums">
         <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span>${srcChip(r.opening_source)}</div>
         <div><span class="lbl">داخل</span><span class="val pos">${fmt2(r.incoming)}</span></div>
@@ -84,8 +84,15 @@ boot(async () => {
   document.getElementById("content").innerHTML = `
     ${head("البنوك والخزينة", "التقرير اليومي للبنوك",
       `${dayName(date)} ${dmy(date)} · ${rows.length} حسابات`,
-      `<a class="btn btn-ghost" href="bank-daily-report.html?date=${date}" onclick="window.print();return false;">طباعة</a>
+      `<a class="btn btn-ghost" href="print-bank-daily-report.html?date=${date}">طباعة التقرير</a>
        <a class="btn btn-primary" href="bank-daily-entry.html?date=${date}">الإدخال</a>`)}
+
+    ${dateBar(date, `<div class="form-row"><label>تنقّل بين الأيام</label>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <a class="btn btn-ghost btn-sm" href="?date=${shiftDay(date, -1)}">اليوم السابق</a>
+        <a class="btn btn-ghost btn-sm" href="?date=${shiftDay(date, 1)}">اليوم التالي</a>
+        <a class="btn btn-ghost btn-sm" href="?date=${TODAY_ISO()}">اليوم</a>
+      </div></div>`)}
 
     <div class="print-only" style="margin-bottom:10px">
       <strong>مصانع نصار · تقرير حركة البنوك اليومي</strong>

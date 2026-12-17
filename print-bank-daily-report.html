@@ -25,7 +25,7 @@
 </style>
 </head>
 <body>
-<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script><script src="banks.js"></script>
+<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
 <div class="print-wrap" id="root"><div class="skeleton">جارٍ التحميل…</div></div>
 <script>
 (async () => {
@@ -53,9 +53,10 @@
     </div>
     <div class="print-head">
       <div><h1>تقرير حركة البنوك اليومي</h1>
-        <div class="print-meta">${dayName(date)} · ${dmy(date)}</div></div>
+        <div class="print-meta"><strong>تقرير يوم ${dayName(date)} ${dmy(date)}</strong></div></div>
       <div class="print-meta" style="text-align:left"><div>مصانع نصار</div>
-        <div>${rows.length} حسابات</div></div>
+        <div>${rows.length} حسابات</div>
+        <div>طُبع في ${dmy(TODAY_ISO())}</div></div>
     </div>
     <div class="bank-cards">
       ${rows.map(r => {
@@ -70,7 +71,7 @@
             }).join("")}</ul>`
           : `<div class="bc-none">لا حركة</div>`;
         return `<div class="bank-card">
-          <div class="bc-head"><span class="bc-id">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong></span><span class="bc-ccy">${esc(r.currency)}</span></div>
+          <div class="bc-head">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
           <div class="bc-nums">
             <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span></div>
             <div><span class="lbl">المصدر</span><span class="val" style="font-weight:400">${esc(r.opening_source)}</span></div>
@@ -126,11 +127,6 @@
     <p class="muted small">الثلاثة تضيف إلى إجمالي الخارج في كل حساب. الشيكات المرحّلة من سداد الموردين
       تُخصم يوم صرف الشيك لا يوم السداد.</p>
     <div class="sign"><div>أمين الخزينة</div><div>المحاسب</div><div>المدير المالي</div></div>`;
-  /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company
-     and the title on every page, and no card or row split across a break. */
-  try { window.__me = await rpc("me", {}); } catch (e) {}
-  printBanksView("root", { back: `bank-daily-report.html?date=${date}` });
-
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;
