@@ -48,6 +48,7 @@ const MOD_TABS = [
   ["bank-rates.html", "rates", "أسعار العملات"],
   ["bank-import.html", "import", "استيراد الكشوف"],
   ["bank-connectivity.html", "conn", "مركز المطابقة"],
+  ["ledger.html", "ledger", "الأستاذ العام"],
 ];
 
 const BANK_LOGOS = [

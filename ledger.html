@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأستاذ العام · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<style>
+  .ledger-wrap{overflow-x:auto}
+  .tb-total td{font-weight:700;border-top:2px solid var(--g-text)}
+  .jrow{cursor:pointer}
+  .jrow:hover td{background:var(--g-hover,rgba(0,0,0,.03))}
+  .jrow.sel td{background:var(--g-sel,rgba(0,0,0,.06))}
+  .ref{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--g-text-dim)}
+  .orph{display:grid;gap:4px;font-size:12.5px}
+  .orph b{font-weight:700}
+  #detail .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12.5px}
+  #detail .kv span:nth-child(odd){color:var(--g-text-dim)}
+</style>
+</head>
+<body data-tab="ledger">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+/* Every call carries a deadline: a page that hangs is worse than one that errors. */
+const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (fn, args) => DL(rpc(fn, args || {}));
+
+boot(async () => {
+  const date = qDate();
+  const from = BQ.get("from") || date.slice(0, 8) + "01";
+  const to = BQ.get("to") || date;
+  const type = BQ.get("type") || "";
+  const q = BQ.get("q") || "";
+  const TYPES = {
+    "": "كل الحركات",
+    customer_invoice: "فواتير العملاء",
+    daily_collection: "التحصيلات",
+    supplier_delivery: "توريدات الموردين",
+    supplier_payment: "مدفوعات الموردين",
+  };
+  const TLABEL = { customer_invoice: "فاتورة عميل", daily_collection: "تحصيل", supplier_delivery: "توريد", supplier_payment: "سداد" };
+
+  const [tb, orph, jr] = await Promise.all([
+    R("gl_trial_balance", { p_from: from, p_to: to }),
+    R("gl_orphans", {}),
+    R("gl_journal", { p_from: from, p_to: to, p_type: type || null, p_q: q || null, p_limit: 300 }),
+  ]);
+
+  const tbRows = (tb || []).filter(r => Number(r.debit) || Number(r.credit));
+  const totDr = tbRows.reduce((s, r) => s + Number(r.debit || 0), 0);
+  const totCr = tbRows.reduce((s, r) => s + Number(r.credit || 0), 0);
+  const gap = totDr - totCr;
+  const rows = jr.rows || [];
+  const byType = orph.by_type || {};
+  const tAmt = (t) => byType[t] ? Number(byType[t].amount || 0) : 0;
+  const tCnt = (t) => byType[t] ? Number(byType[t].n || 0) : 0;
+
+  const tbTable = `<div class="table-wrap ledger-wrap"><table class="table bank-table">
+      <thead><tr><th>الحساب</th><th>الاسم</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead>
+      <tbody>${tbRows.map(r => `<tr><td class="ref">${esc(r.code)}</td><td>${esc(r.name_ar)}</td>
+          <td class="num">${fmt2(r.debit)}</td><td class="num">${fmt2(r.credit)}</td>
+          <td class="num strong">${fmt2(r.balance)}</td></tr>`).join("")
+        || `<tr><td colspan="5" class="empty">لا حركة في هذه الفترة.</td></tr>`}
+        <tr class="tb-total"><td colspan="2">الإجمالي · ${tbRows.length} حساب</td>
+          <td class="num">${fmt2(totDr)}</td><td class="num">${fmt2(totCr)}</td>
+          <td class="num ${Math.abs(gap) < 0.005 ? "" : "neg"}">${fmt2(gap)}</td></tr>
+      </tbody></table></div>`;
+
+  const orphanBox = Number(orph.n) ? `<div class="alert" style="margin-bottom:10px">
+      <div class="orph">
+        <div><b>${orph.n} حركة</b> حُذفت في النظام القديم بعد ترحيلها، ولم يُسجَّل لها عكس، فبقيت قيودها في دفتره:
+          تحصيلات ${fmt2(tAmt("daily_collection"))} (${tCnt("daily_collection")}) ·
+          توريدات ${fmt2(tAmt("supplier_delivery"))} (${tCnt("supplier_delivery")}) ·
+          مدفوعات ${fmt2(tAmt("supplier_payment"))} (${tCnt("supplier_payment")}) ·
+          الإجمالي ${fmt2(orph.total)}</div>
+        <div class="muted small">بإخراج هذه الحركات من دفتره يتفق الدفتران حسابًا بحساب. لا نُرحّل شيئًا لحركة محذوفة.</div>
+        <div class="muted small">${(orph.rows || []).map(r => `${TLABEL[r.source_type] || r.source_type} ${esc(r.legacy_id)} · ${dmy(r.entry_date)} · ${fmt2(r.amount)}`).join(" &nbsp;·&nbsp; ")}</div>
+      </div></div>` : "";
+
+  const jTable = `<div class="table-wrap ledger-wrap"><table class="table bank-table">
+      <thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>البيان</th><th>الطرف</th><th class="num">المبلغ (ج.م)</th><th>العملة</th></tr></thead>
+      <tbody>${rows.map((r, i) => `<tr class="jrow" data-i="${i}" data-id="${esc(r.id)}">
+          <td>${dmy(r.entry_date)}</td>
+          <td><span class="chip">${esc(TLABEL[r.source_type] || r.source_type)}</span></td>
+          <td class="ref">${esc(r.source_label || "")}</td>
+          <td>${esc(r.description || "")}</td>
+          <td>${esc(r.party || "")}</td>
+          <td class="num">${fmt2(r.amount)}</td>
+          <td class="muted small">${esc(r.currency || "EGP")}${r.currency && r.currency !== "EGP" ? ` · ${Number(r.exchange_rate)}` : ""}</td></tr>`).join("")
+        || `<tr><td colspan="7" class="empty">لا قيود في هذه الفترة.</td></tr>`}
+      </tbody></table></div>`;
+
+  document.getElementById("content").innerHTML = `
+    ${head("الأستاذ العام", "ميزان المراجعة والقيود",
+      `${rows.length} قيدًا في الفترة · ${dmy(from)} إلى ${dmy(to)}`,
+      `<a class="btn btn-ghost" href="ledger.html?date=${date}&from=${from}&to=${to}">اليوم</a>`)}
+
+    <div class="kpi-grid">
+      ${kpi("مجموع المدين", fmt2(totDr), `${tbRows.length} حسابًا`)}
+      ${kpi("مجموع الدائن", fmt2(totCr), "يجب أن يساوي المدين")}
+      ${kpi("فرق الميزان", fmt2(gap), Math.abs(gap) < 0.005 ? "متوازن" : "غير متوازن")}
+      ${kpi("حركات محذوفة في دفتره", String(orph.n || 0), fmt2(orph.total))}
+    </div>
+
+    ${orphanBox}
+
+    <div class="panel"><form class="form stmt-bar" method="get">
+      <input type="hidden" name="date" value="${esc(date)}">
+      <div class="form-row"><label>من</label><input type="date" name="from" value="${esc(from)}"></div>
+      <div class="form-row"><label>إلى</label><input type="date" name="to" value="${esc(to)}"></div>
+      <div class="form-row"><label>النوع</label><select name="type">
+        ${Object.entries(TYPES).map(([v, l]) => `<option value="${v}" ${v === type ? "selected" : ""}>${l}</option>`).join("")}
+      </select></div>
+      <div class="form-row"><label>بحث</label><input name="q" value="${esc(q)}" placeholder="مرجع أو طرف أو بيان"></div>
+      <button class="btn btn-primary" type="submit">عرض</button>
+    </form></div>
+
+    ${panel("ميزان المراجعة", tbTable)}
+    ${panel("القيود", jTable)}
+    <div id="detail"></div>`;
+
+  async function openEntry(id, tr) {
+    document.querySelectorAll(".jrow").forEach(x => x.classList.remove("sel"));
+    if (tr) tr.classList.add("sel");
+    const box = document.getElementById("detail");
+    box.innerHTML = `<div class="panel"><div class="skeleton">جارٍ تحميل القيد…</div></div>`;
+    try {
+      const d = await R("gl_entry_detail", { p_entry: id });
+      const e = d.entry || {}, m = d.movement || {}, lines = d.lines || [];
+      const kv = (k, v) => v == null || v === "" ? "" : `<span>${k}</span><span>${esc(v)}</span>`;
+      box.innerHTML = `<div class="panel"><div class="panel-head"><h3>القيد · ${esc(e.description || "")}</h3></div>
+        <div class="kv">
+          ${kv("التاريخ", dmy(e.entry_date))}
+          ${kv("نوع الحركة", TLABEL[e.source_type] || e.source_type)}
+          ${kv("مرجع الحركة", e.reference || "")}
+          ${kv("العملة والسعر", `${e.currency || "EGP"}${e.currency && e.currency !== "EGP" ? " · " + Number(e.exchange_rate) : ""}`)}
+          ${kv("تاريخ الحركة", dmy(m.date))}
+          ${kv("مبلغ الحركة", m.amount != null ? fmt2(m.amount) + " " + (m.currency || "EGP") : "")}
+          ${kv("سعر الحركة", m.rate != null ? String(m.rate) : "")}
+          ${kv("الطرف", m.customer || m.supplier || "")}
+          ${kv("البنك", m.bank || "")}
+          ${kv("نوع التوريد", m.supply_type || "")}
+          ${kv("طريقة السداد", m.method || "")}
+          ${kv("الحالة", m.status || "")}
+          ${kv("معرّف الحركة", e.source_id)}
+        </div>
+        <div class="table-wrap" style="margin-top:10px"><table class="table bank-table">
+          <thead><tr><th>#</th><th>الحساب</th><th>الاسم</th><th class="num">مدين</th><th class="num">دائن</th><th>العملة</th><th class="num">المبلغ الأجنبي</th><th class="num">السعر</th><th>مصدر السعر</th></tr></thead>
+          <tbody>${lines.map(l => `<tr><td>${l.line_no}</td><td class="ref">${esc(l.code)}</td><td>${esc(l.name_ar)}</td>
+            <td class="num">${fmt2(l.debit)}</td><td class="num">${fmt2(l.credit)}</td>
+            <td class="muted small">${esc(l.currency || "EGP")}</td>
+            <td class="num">${l.currency && l.currency !== "EGP" ? fmt2(l.foreign_amount) : "—"}</td>
+            <td class="num">${l.currency && l.currency !== "EGP" ? Number(l.exchange_rate) : "—"}</td>
+            <td class="muted small">${l.rate_source === "movement" ? "سعر الحركة" : l.rate_source === "published" ? "سعر منشور (بديل)" : l.rate_source === "egp" ? "بدون تحويل" : esc(l.rate_source || "")}</td></tr>`).join("")}
+          </tbody></table></div>
+        <p class="muted small" style="margin:8px 0 0">القيد مرتبط بحركته: ${esc(TLABEL[e.source_type] || e.source_type)} بمعرّف ${esc(e.source_id)}. كل قيد في هذا الدفتر يحمل معرّف حركته.</p>
+      </div>`;
+      box.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) {
+      box.innerHTML = alertBox(err.message || "تعذّر تحميل القيد.");
+    }
+  }
+
+  document.querySelectorAll(".jrow").forEach(tr => tr.addEventListener("click", () => openEntry(tr.dataset.id, tr)));
+  const deep = BQ.get("entry");
+  if (deep) {
+    const tr = document.querySelector(`.jrow[data-id="${deep}"]`);
+    openEntry(deep, tr || null);
+  }
+});
+</script>
+</body>
+</html>
