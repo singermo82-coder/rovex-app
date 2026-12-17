@@ -15,16 +15,15 @@ function shell(active, me) {
   const nav = [
     ["index.html", "dashboard", "لوحة المتابعة"],
     ["customers.html", "customers", "العملاء"],
-    ["collections.html", "collections", "التحصيل"],
-    ["users.html", "users", "المستخدمون"]
-  ].filter(([, key]) => key !== "users" || (me && me.role === "owner"));
+    ["collections.html", "collections", "التحصيل"]
+  ];
 
   document.body.insertAdjacentHTML("afterbegin", `
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <div class="brand-mark">ن</div>
-          <div class="brand-copy"><strong>${esc(me ? me.tenant_name : "نظام")}</strong><small>إدارة الأعمال</small></div>
+          <div class="brand-mark">R</div>
+          <div class="brand-copy"><strong class="wordmark">ROVEX</strong><small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
         </div>
         <nav class="nav">
           ${nav.map(([href, key, label]) =>
