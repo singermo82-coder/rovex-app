@@ -132,6 +132,7 @@ const FacilityData = (() => {
       .filter((c) => !out.allocations.some((a) => String(a.check_id) === String(c.id)))
       .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")));
     out.adibAccounts = out.banks.filter((b) => /أبو ظبي الإسلامي/.test(b.name));
+    out.saibAccounts = out.banks.filter((b) => /ساييب|سايب|سييب|SAIB/i.test(b.name));
     const supplierName = new Map((out.suppliers || []).map((x) => [String(x.id), x.name]));
     for (const c of out.eligibleCheques) {
       c.payee = supplierName.get(String(c.supplier_id)) || c.beneficiary || "";

@@ -13,6 +13,8 @@
 .kpi-value{overflow-wrap:anywhere}
 /* a money figure is never broken across lines: it shrinks instead */
 .kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
+.pay-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1.4fr auto;gap:8px;align-items:center}
+@media (max-width:1000px){ .pay-grid{grid-template-columns:1fr 1fr} }
 @media (max-width:1100px){ .kpi-compact .kpi-value{font-size:15px} }
 @media (max-width:700px){ .kpi-compact .kpi-value{font-size:16px} }
 @media (max-width:430px){ .kpi-compact .kpi-value{font-size:13px} }
@@ -158,10 +160,18 @@
       <td>${stateChip(m.status)}</td>
     </tr>`).join("");
 
+  const saibOpenList = d.saib.filter((m) => Number(m.outstanding_amount) > 0)
+    .sort((x, y) => String(x.due_date || "").localeCompare(String(y.due_date || "")));
+  const saibOpenOptions = saibOpenList.length
+    ? saibOpenList.map((m) => `<option value="${m.id}" data-open="${Number(m.outstanding_amount).toFixed(2)}">${esc(m.murabaha_no)} — متبقٍ ${money2(m.outstanding_amount)} — الاستحقاق المسجل ${fmtDate(m.due_date)}</option>`).join("")
+    : `<option value="">لا توجد مرابحة قائمة</option>`;
+
   document.getElementById("content").innerHTML = `
     ${pageHead("التسهيلات المصرفية", "التسهيلات والحدود",
       `الموقف حتى ${fmtDate(today)} · الحدود والتسهيلات في حساب واحد`,
-      `<a class="btn btn-ghost" href="credit-facilities.html">تحديث</a>`)}
+      `<a class="btn btn-primary" href="facility-open.html">مضاربة جديدة</a>
+       <a class="btn btn-ghost" href="facility-cheques.html">صرف الشيكات</a>
+       <a class="btn btn-ghost" href="credit-facilities.html">تحديث</a>`)}
     <section class="kpi-grid">
       ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `بالجنيه المصري · ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
       ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `بالجنيه المصري · أصل مسحوب وخطابات ضمان`)}
@@ -201,6 +211,36 @@
 
     <section class="panel">
       <div class="panel-head">
+        <h2>سداد مرابحة SAIB</h2>
+        <span class="muted small">جزئي أو كامل · الحد يتحرر بقيمة الأصل المسدد فقط</span>
+      </div>
+      <div class="pay-grid">
+        <select id="saibSel" class="ctl-input" style="grid-column:span 2">${saibOpenOptions}</select>
+        <input id="saibAmt" class="ctl-input" type="number" step="0.01" min="0.01" placeholder="قيمة السداد">
+        <input id="saibDate" class="ctl-input" type="date" value="${today}">
+        <input id="saibCost" class="ctl-input" type="number" step="0.01" min="0" value="0" placeholder="تكلفة التمويل">
+        <select id="saibBank" class="ctl-input">${d.saibAccounts.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>
+        <button id="saibGo" class="btn btn-primary" type="button">تسجيل السداد</button>
+      </div>
+      <div id="saibMsg"></div>
+      <p class="muted small" style="margin:0">المرابحات مسجلة بتاريخ استحقاق فقط، ولا يوجد تاريخ سحب ولا تاريخ استحقاق محسوب: ما يظهر هو التاريخ المسجل. قيمة الأصل المسدد تخرج من المستخدم وتدخل في المتاح بنفس المقدار، والتكلفة تُسجل ولا تحرر حدًا.</p>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>سجل مرابحات SAIB</h2>
+        <span class="muted small">${sb.totalCount} مرابحة · أصل ${money2(sb.totalAmount)} · مسدد ${money2(sb.paid)}</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>رقم المرابحة</th><th>الأصل</th><th>المسدد</th><th>المتبقي</th><th>الاستحقاق</th><th>تاريخ البدء</th><th>الحالة</th></tr></thead>
+          <tbody>${saibRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
         <h2>خطابات الضمان</h2>
         <span class="muted small">القائم ${money2(a.guarantees)} · تُحسب داخل الحد ولا تُعد أصلًا مسحوبًا</span>
       </div>
@@ -225,18 +265,7 @@
       <div id="mud-host"></div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head">
-        <h2>سجل مرابحات SAIB</h2>
-        <span class="muted small">${sb.totalCount} مرابحة · أصل ${money2(sb.totalAmount)} · مسدد ${money2(sb.paid)}</span>
-      </div>
-      <div class="table-wrap">
-        <table class="table">
-          <thead><tr><th>رقم المرابحة</th><th>الأصل</th><th>المسدد</th><th>المتبقي</th><th>الاستحقاق</th><th>تاريخ البدء</th><th>الحالة</th></tr></thead>
-          <tbody>${saibRows}</tbody>
-        </table>
-      </div>
-    </section>`;
+`;
 
   /* ---- filters ---- */
   const host = document.getElementById("mud-host");
@@ -254,6 +283,46 @@
   }
   [q, typeSel, stSel].forEach((el) => el.addEventListener("input", render));
   render();
+
+  /* SAIB payment: same rules as his saib/payment route, no computed dates */
+  const saibSel = document.getElementById("saibSel");
+  const saibAmt = document.getElementById("saibAmt");
+  if (saibSel) {
+    saibSel.addEventListener("change", () => {
+      const opt = saibSel.options[saibSel.selectedIndex];
+      saibAmt.placeholder = opt && opt.dataset.open ? `المتبقي ${money2(opt.dataset.open)}` : "قيمة السداد";
+    });
+    saibSel.dispatchEvent(new Event("change"));
+  }
+  const saibGo = document.getElementById("saibGo");
+  if (saibGo) saibGo.addEventListener("click", async () => {
+    const box = document.getElementById("saibMsg");
+    box.innerHTML = "";
+    const amt = Number(saibAmt.value || 0);
+    if (!saibSel.value) { box.innerHTML = `<div class="alert">لا توجد مرابحة قائمة للسداد.</div>`; return; }
+    if (!(amt > 0)) { box.innerHTML = `<div class="alert">أدخل قيمة سداد أكبر من صفر.</div>`; return; }
+    saibGo.disabled = true;
+    try {
+      const r = await rpc("facility_saib_pay", {
+        p_murabaha: saibSel.value,
+        p_bank: document.getElementById("saibBank").value,
+        p_date: document.getElementById("saibDate").value,
+        p_amount: amt,
+        p_finance_cost: Number(document.getElementById("saibCost").value || 0),
+        p_notes: ""
+      });
+      box.innerHTML = `<div class="alert alert-ok">
+        تم تسجيل سداد ${money2(r.principal_paid)} على المرابحة ${esc(r.murabaha_no)}.
+        المتبقي ${money2(r.outstanding_amount)} والحالة ${esc(r.status)}.
+        المستخدم من حد SAIB ${money2(r.saib_used)} والمتاح ${money2(r.saib_available)}
+        — تحرر ${money2(r.released)} من الأصل.
+      </div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="alert">${esc(e.message || "تعذّر تسجيل السداد.")}</div>`;
+    } finally {
+      saibGo.disabled = false;
+    }
+  });
 
   /* any window, same engine, same rules */
   const cf = document.getElementById("cfrom"), ct = document.getElementById("cto");
