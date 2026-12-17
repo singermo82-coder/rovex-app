@@ -33,15 +33,8 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   shell("customers", me);
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
-  if (!id) {
-    document.getElementById("boot").remove();
-    document.getElementById("content").innerHTML = `<div class="panel" style="padding:22px;text-align:center">
-      <h2 style="margin:0 0 6px">اختر عميلًا من الدليل</h2>
-      <p class="muted" style="margin:0 0 14px">هذه الصفحة تفتح على عميل واحد. افتح دليل العملاء واختر العميل.</p>
-      <a class="btn btn-primary" href="customers.html">دليل العملاء</a></div>`;
-    return;
-  }
   const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
+  if (!id) { location.href = "customers.html"; return; }
   const d = await rpc("customer_360", { p_customer: id, p_as_of: asOf });
   document.getElementById("boot").remove();
   const c = d.customer || {}, f = d.facts || {}, w = d.weekly || {}, sc = d.scoring || {};
@@ -108,7 +101,17 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
     <section class="panel">
       <h2>التقييم الائتماني</h2>
-      ${sc.enabled ? `<p class="muted small">التقييم مفعّل.</p>` : `
+      ${sc.enabled ? `
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th class="num">الدرجة</th><th>الفئة</th><th class="num">مؤشر النزيف</th><th>الإجراء</th></tr></thead>
+        <tbody><tr>
+          <td class="num">${sc.score == null ? "—" : Number(sc.score).toFixed(1)}</td>
+          <td>${esc(sc.class || "—")}</td>
+          <td class="num">${sc.drain == null ? "—" : Number(sc.drain).toFixed(1)}</td>
+          <td class="muted small">${esc(sc.action || sc.credit_recommendation || "—")}</td>
+        </tr></tbody>
+      </table></div>
+      <p class="muted small">الأرقام أعلاه هي أرقام النظام نفسه.</p>` : `
         <p class="muted small">${esc(sc.note || "")}</p>
         <p class="muted small">هذا القسم لا يعرض رقمًا حتى يُطابق النموذج السنوي بياناته لكل عميل وكل شهر.
           الأرقام أعلاه كاملة ومستقلة عنه.</p>`}
