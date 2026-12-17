@@ -61,6 +61,33 @@ async function rpc(fn, args) {
   return data;
 }
 
+function authError(data) {
+  const raw = (data && (data.msg || data.error_description || data.message || data.error)) || "";
+  const m = String(raw).toLowerCase();
+  if (m.includes("invalid login credentials")) return "كلمة المرور الحالية غير صحيحة.";
+  if (m.includes("should be different")) return "كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.";
+  if (m.includes("at least")) return "كلمة المرور الجديدة قصيرة: ٨ أحرف على الأقل.";
+  if (m.includes("weak")) return "كلمة المرور ضعيفة: استخدم حروف وأرقام.";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.";
+  return raw || "تعذّر إتمام الطلب.";
+}
+
+async function updatePassword(newPassword) {
+  const s = session();
+  if (!s || !s.token) throw new Error("انتهت الجلسة. ادخل من جديد.");
+  const res = await fetch(N.url + "/auth/v1/user", {
+    method: "PUT",
+    headers: { "apikey": N.anonKey, "Content-Type": "application/json", "Authorization": "Bearer " + s.token },
+    body: JSON.stringify({ password: newPassword })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) { clearSession(); location.href = "login.html"; }
+    throw new Error(authError(data));
+  }
+  return data;
+}
+
 async function signOut() {
   try { await fetch(N.url + "/auth/v1/logout", { method: "POST", headers: headers() }); } catch (e) {}
   clearSession();

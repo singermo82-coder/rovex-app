@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحساب — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  const sess = session() || {};
+  const email = (sess.user && sess.user.email) || me.email || "";
+  shell("account", me);
+  document.getElementById("boot").remove();
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الحساب", "كلمة المرور", "الحساب الذي تدخل به، وتغيير كلمة مروره", "")}
+    <section class="panel" style="max-width:620px">
+      <div class="acct-id">
+        <div><span class="muted small">البريد الإلكتروني</span><strong dir="ltr">${esc(email)}</strong></div>
+        <div><span class="muted small">الصلاحية</span><strong>${esc(roleLabel(me.role) || "—")}</strong></div>
+      </div>
+      <form class="form" id="pw" autocomplete="off">
+        <label>كلمة المرور الحالية
+          <input name="current" type="password" required autocomplete="current-password"></label>
+        <label>كلمة المرور الجديدة
+          <input name="next" type="password" required autocomplete="new-password"></label>
+        <label>تأكيد كلمة المرور الجديدة
+          <input name="confirm" type="password" required autocomplete="new-password"></label>
+        <p class="muted small">٨ أحرف على الأقل، وفيها حرف ورقم على الأقل.</p>
+        <div id="msg"></div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">حفظ كلمة المرور</button>
+          <a class="btn btn-ghost" href="index.html">رجوع</a>
+        </div>
+      </form>
+    </section>`;
+
+  document.getElementById("pw").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, box = document.getElementById("msg");
+    box.innerHTML = "";
+    const cur = f.current.value, nxt = f.next.value, conf = f.confirm.value;
+    if (nxt.length < 8) { box.innerHTML = errorBox("كلمة المرور الجديدة لازم ٨ أحرف على الأقل."); return; }
+    if (!/[A-Za-z0-9]/.test(nxt) || !/[0-9]/.test(nxt) || !/[A-Za-z\u0600-\u06FF]/.test(nxt)) {
+      box.innerHTML = errorBox("كلمة المرور الجديدة لازم تحتوي على حرف ورقم على الأقل."); return;
+    }
+    if (nxt !== conf) { box.innerHTML = errorBox("تأكيد كلمة المرور غير مطابق."); return; }
+    if (nxt === cur) { box.innerHTML = errorBox("كلمة المرور الجديدة لازم تكون مختلفة عن الحالية."); return; }
+    const btn = f.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    try {
+      // Re-authenticate first: the change only goes through when the current
+      // password is really his. Both calls use his own session, nothing else.
+      let data;
+      try {
+        data = await signIn(email, cur);
+      } catch (e) {
+        box.innerHTML = errorBox("كلمة المرور الحالية غير صحيحة.");
+        return;
+      }
+      saveSession(data);
+      await updatePassword(nxt);
+      f.reset();
+      box.innerHTML = `<div class="ok-box">تم تغيير كلمة المرور. استخدم الجديدة من المرة القادمة.</div>`;
+    } catch (err) {
+      box.innerHTML = errorBox(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

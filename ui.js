@@ -15,7 +15,8 @@ function shell(active, me) {
   const nav = [
     ["index.html", "dashboard", "لوحة المتابعة"],
     ["customers.html", "customers", "العملاء"],
-    ["collections.html", "collections", "التحصيل"]
+    ["collections.html", "collections", "التحصيل"],
+    ["account.html", "account", "الحساب"]
   ];
 
   document.body.insertAdjacentHTML("afterbegin", `
@@ -30,10 +31,10 @@ function shell(active, me) {
             `<a class="nav-link ${active === key ? "active" : ""}" href="${href}">${label}</a>`).join("")}
         </nav>
         <div class="sidebar-foot">
-          <div class="user-chip">
+          <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
             <div class="user-name">${esc(me ? me.full_name : "")}</div>
             <div class="user-role">${roleLabel(me && me.role)}</div>
-          </div>
+          </a>
           <button class="btn btn-ghost btn-sm" onclick="signOut()">خروج</button>
         </div>
       </aside>
