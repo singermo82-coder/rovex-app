@@ -10,6 +10,17 @@
 <script>
 
 (async () => {
+  const needId = new URLSearchParams(location.search).get("id");
+  if (!needId) {
+    const c = document.getElementById("content") || document.body;
+    const b = document.getElementById("boot");
+    if (b) b.remove();
+    c.innerHTML = `<div class="panel" style="padding:22px;text-align:center">
+      <h2 style="margin:0 0 6px">اختر موردًا من الدليل</h2>
+      <p class="muted" style="margin:0 0 14px">هذه الورقة تُطبع لمورد واحد. افتح دليل الموردين واختر المورد.</p>
+      <a class="btn btn-primary" href="suppliers-directory.html">دليل الموردين</a></div>`;
+    return;
+  }
   await printPage(async () => {
     const id = new URLSearchParams(location.search).get("id");
     const p = await rpc("supplier_360", { p_supplier: id });

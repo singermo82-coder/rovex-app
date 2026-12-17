@@ -11,6 +11,13 @@
 (async () => {
   await boot("suppliers", async (c) => {
     const id = new URLSearchParams(location.search).get("id");
+    if (!id) {
+      c.innerHTML = `<div class="panel" style="padding:22px;text-align:center">
+        <h2 style="margin:0 0 6px">اختر موردًا من الدليل</h2>
+        <p class="muted" style="margin:0 0 14px">هذه الصفحة تفتح على مورد واحد. افتح دليل الموردين واختر المورد.</p>
+        <a class="btn btn-primary" href="suppliers-directory.html">دليل الموردين</a></div>`;
+      return;
+    }
     const s = await rpc("supplier_statement", { p_supplier: id });
     const dir = await rpc("supplier_directory", {});
     const sup = dir.find(x => String(x.id) === String(id)) || {};

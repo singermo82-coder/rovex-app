@@ -11,6 +11,13 @@
 (async () => {
   await boot("suppliers", async (c) => {
     const id = new URLSearchParams(location.search).get("id");
+    if (!id) {
+      c.innerHTML = `<div class="panel" style="padding:22px;text-align:center">
+        <h2 style="margin:0 0 6px">اختر توريدًا</h2>
+        <p class="muted" style="margin:0 0 14px">هذه الصفحة تفتح على توريد واحد. افتح قائمة التوريدات واختر التوريد.</p>
+        <a class="btn btn-primary" href="supplier-deliveries.html">التوريدات</a></div>`;
+      return;
+    }
     const d = await rpc("supplier_delivery_detail", { p_delivery: id });
     const dv = d.delivery || {};
     const ins = d.installments || [];
