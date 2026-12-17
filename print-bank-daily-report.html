@@ -139,10 +139,12 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
   const isCash = (r) => String(r.name || "").indexOf("الخزينة") >= 0;
   const banks = rows.filter((r) => !isCash(r));
   const cash = rows.filter(isCash);
-  const cashLine = cash.length ? `<div class="cashline">
-      <b>الخزينة النقدية — ليست بنكًا، وتُعرض هنا ليطابق الإجمالي نظامه:</b>
-      ${cash.map((r) => `${esc(r.name)}: افتتاحي ${fmt2(r.opening)} · داخل ${fmt2(r.incoming || 0)} · خارج ${fmt2(r.outgoing || 0)} · الرصيد ${fmt2(r.balance)}`).join(" — ")}
-    </div>` : "";
+  const cashIdle = cash.every((r) => !Number(r.incoming) && !Number(r.outgoing) && !Number(r.opening) && !Number(r.balance));
+  const cashLine = cash.length ? `<div class="cashline">${
+      cashIdle
+        ? `الخزينة النقدية: لا حركة اليوم — الأرصدة 0.00`
+        : cash.map((r) => `${esc(r.name)}: ${fmt2(r.balance)}`).join(" · ")
+    }</div>` : "";
 
   const card = (r) => {
     const logo = logoFor(r.name);
@@ -175,7 +177,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
     </div>
     <div class="rep-head">
       <div class="rep-id">
-        <img src="brand-mark.svg" alt="">
+        <img src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2038%2038%22%20width%3D%2238%22%20height%3D%2238%22%20role%3D%22img%22%20aria-label%3D%22ROVEX%22%3E%3Crect%20width%3D%2238%22%20height%3D%2238%22%20rx%3D%2212%22%20fill%3D%22%230f8b7a%22%2F%3E%3Cg%20transform%3D%22translate%2810.225%2C7.750%29%20scale%280.2250%29%22%3E%3Cpath%20d%3D%22M0%200%20H48%20A30%2030%200%200%201%2078%2030%20V30%20A30%2030%200%200%201%2048%2060%20H0%20Z%20M22%2016%20H45%20A11%2011%200%200%201%2056%2027%20V33%20A11%2011%200%200%201%2045%2044%20H22%20Z%20M28%2060%20H50%20L78%20100%20H56%20Z%22%20fill%3D%22%23ffffff%22%20fill-rule%3D%22evenodd%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" alt="ROVEX">
         <div><div class="co">مصانع نصار للمواسير والبلاستيك</div>
           <div class="ttl">تقرير حركة البنوك اليومية</div></div>
       </div>
