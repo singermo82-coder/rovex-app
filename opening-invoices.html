@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الفواتير السابقة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* The old system's opening-invoices screen (main.py:21079):
+   five columns per line — customer · invoice no · invoice date · due date · amount,
+   tab or pipe separated. Unknown customer or bad date/amount is an error on that
+   line only. An existing invoice number for that customer is a duplicate: shown in
+   the preview and skipped when saving. The due date is used exactly as typed. */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("invoices", me);
+  document.getElementById("boot").remove();
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "إضافة الفواتير السابقة المستحقة",
+      "انسخ الصفوف من Excel والصقها هنا دفعة واحدة.",
+      `<a class="btn btn-ghost" href="invoices.html">رجوع</a>`)}
+    <section class="panel">
+      <div class="notes">ترتيب الأعمدة: العميل ← رقم الفاتورة ← تاريخ الفاتورة ← تاريخ الاستحقاق ← القيمة. استخدم صيغة التاريخ YYYY-MM-DD.</div>
+      <form class="form" id="f">
+        <label>الصفوف
+          <textarea name="bulk" rows="8" required placeholder="السد العالي	1001	2026-06-01	2026-07-01	250000
+القدس	1002	2026-06-10	2026-07-10	175000"></textarea>
+        </label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">معاينة قبل الحفظ</button>
+        </div>
+      </form>
+      <div class="muted small">يمكنك لصق 50 أو 100 فاتورة مرة واحدة.</div>
+    </section>
+    <div id="preview"></div>`;
+
+  const num = v => {
+    const s = String(v == null ? "" : v).replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c))
+      .replace(/[,\s٬]/g, "").replace(/[^\d.\-]/g, "");
+    const n = Number(s); return isFinite(n) ? n : 0;
+  };
+
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = e.target.bulk.value;
+    const rows = [];
+    text.split(/\r?\n/).forEach((line, i) => {
+      const t = line.trim();
+      if (!t) return;
+      const parts = (t.includes("\t") ? t.split("\t") : t.split("|")).map(x => x.trim());
+      rows.push({ line_no: i + 1, customer: parts[0] || "", invoice_no: parts[1] || "",
+                  invoice_date: parts[2] || "", due_date: parts[3] || "",
+                  amount: num(parts[4]), _cols: parts.length });
+    });
+    const short = rows.filter(r => r._cols < 5);
+    const usable = rows.filter(r => r._cols >= 5);
+    const res = await rpc("opening_invoices_preview", { p_rows: usable });
+    renderPreview(res, short);
+  });
+
+  function renderPreview(res, short) {
+    const rows = res.rows || [], errors = (res.errors || []).slice();
+    short.forEach(r => errors.push(`سطر ${r.line_no}: مطلوب 5 أعمدة.`));
+    const dups = rows.filter(r => r.duplicate).length;
+    const total = rows.filter(r => !r.duplicate).reduce((a, r) => a + Number(r.amount || 0), 0);
+    document.getElementById("preview").innerHTML = `
+      <section class="panel">
+        <h2 class="panel-title">معاينة الفواتير السابقة</h2>
+        <p class="muted small">${rows.length} صف مقروء · جاهز ${rows.length - dups} · مكرر ${dups} · إجمالي الجاهز ${fmtMoney(total)}${errors.length ? " · أخطاء " + errors.length : ""}</p>
+        ${errors.length ? `<div class="notes">${errors.map(x => esc(x)).join("<br>")}</div>` : ""}
+        <div class="table-wrap cards">
+          <table class="table">
+            <thead><tr><th>العميل</th><th>الفاتورة</th><th>تاريخ الفاتورة</th><th>الاستحقاق</th>
+              <th class="num">القيمة</th><th>الحالة</th></tr></thead>
+            <tbody>${rows.map(r => `<tr>
+              <td>${esc(r.customer)}</td><td>${esc(r.invoice_no)}</td>
+              <td>${fmtDate(r.invoice_date)}</td><td>${fmtDate(r.due_date)}</td>
+              <td class="num">${fmtMoney(r.amount)}</td>
+              <td>${r.duplicate ? `<span class="chip chip-warn">مكرر — لن يضاف</span>` : `<span class="chip chip-teal">جاهز</span>`}</td>
+            </tr>`).join("") || `<tr><td colspan="6" class="empty">لا توجد صفوف صالحة.</td></tr>`}</tbody>
+          </table>
+        </div>
+        <div class="form-actions">
+          ${rows.length ? `<button class="btn btn-primary" id="commit" type="button">اعتماد وإضافة ${rows.length - dups} فاتورة</button>` : ""}
+          <a class="btn btn-ghost" href="opening-invoices.html">مسح</a>
+        </div>
+        <div id="done"></div>
+      </section>`;
+    const btn = document.getElementById("commit");
+    if (btn) btn.addEventListener("click", async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
+      const out = await rpc("opening_invoices_commit", { p_rows: rows });
+      const box = document.getElementById("done");
+      if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
+      box.innerHTML = `<div class="notes">أُضيفت ${out.inserted} فاتورة · تم تجاهل ${out.skipped}${out.errors && out.errors.length ? " · أخطاء " + out.errors.length : ""}.</div>`;
+      setTimeout(() => location.href = "invoices.html", 1500);
+    });
+  }
+})();
+</script>
+</body>
+</html>

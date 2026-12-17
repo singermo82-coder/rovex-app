@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("invoices", me);
+  const id = new URLSearchParams(location.search).get("id");
+  const [customers, inv] = await Promise.all([
+    rpc("customers_list", { p_q: "" }),
+    id ? rpc("invoice_get", { p_id: id }) : Promise.resolve(null)
+  ]);
+  document.getElementById("boot").remove();
+  const v = inv || {};
+  const amountVal = v.original_amount != null ? Number(v.original_amount)
+                  : (v.amount != null ? Number(v.amount) : "");
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", id ? "تعديل فاتورة" : "فاتورة جديدة",
+      id ? `المتبقي على الفاتورة ${fmtMoney(inv.outstanding)} · عند تغيير العميل أو التاريخ يُعاد حساب الاستحقاق.`
+         : "العميل والتاريخ والقيمة، والباقي يُحسب.",
+      `<a class="btn btn-ghost" href="invoices.html">رجوع</a>`)}
+    <section class="panel">
+      <form class="form" id="f">
+        <div class="form-row">
+          <label>رقم الفاتورة<input name="invoice_no" value="${esc(v.invoice_no || "")}" required></label>
+          <label>تاريخ الفاتورة<input name="invoice_date" type="date" value="${v.invoice_date || new Date().toISOString().slice(0,10)}" required></label>
+        </div>
+        <label>العميل
+          <select name="customer" required>
+            ${customers.map(c => `<option value="${c.id}" ${v.customer_id === c.id ? "selected" : ""}>${esc(c.name)}${c.credit_days != null ? " — " + c.credit_days + " يوم" : ""}</option>`).join("")}
+          </select>
+        </label>
+        <div class="form-row">
+          <label>قيمة الفاتورة بالعملة الأصلية<input name="amount" type="number" step="0.01" min="0" value="${amountVal}" required></label>
+          <label>العملة<input value="${esc(v.currency || "EGP")}" readonly></label>
+        </div>
+        <div class="form-row">
+          <label>المسدد على الفاتورة<input name="settled" type="number" step="0.01" min="0" value="${v.settled_amount != null ? Number(v.settled_amount) : 0}"></label>
+          <label>الحالة
+            <select name="status">
+              <option value="مفتوحة" ${v.status !== "مغلقة" ? "selected" : ""}>مفتوحة</option>
+              <option value="مغلقة" ${v.status === "مغلقة" ? "selected" : ""}>مغلقة</option>
+            </select>
+          </label>
+        </div>
+        <div class="form-row">
+          <label>الظهور في تقرير المتأخرات
+            <select name="exclude">
+              <option value="0" ${!v.exclude_from_overdue_report ? "selected" : ""}>تظهر في التقرير</option>
+              <option value="1" ${v.exclude_from_overdue_report ? "selected" : ""}>مستبعدة من التقرير</option>
+            </select>
+          </label>
+          <label>سبب الاستبعاد (اختياري)<input name="reason" value="${esc(v.overdue_exclusion_reason || "")}" placeholder="سبب إداري أو اتفاق مع العميل"></label>
+        </div>
+        <label>ملاحظات<textarea name="notes" rows="2">${esc(v.notes || "")}</textarea></label>
+        <div id="msg"></div>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">حفظ الفاتورة</button>
+          ${id ? `<button class="btn btn-ghost" type="button" id="del">حذف</button>` : ""}
+        </div>
+      </form>
+      ${id && (inv.allocations || []).length ? `<div class="notes">${inv.allocations.length} توزيع تحصيل على هذه الفاتورة، بإجمالي ${fmtMoney(inv.allocations.reduce((a,x)=>a+Number(x.amount||0),0))}.</div>` : ""}
+    </section>`;
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, box = document.getElementById("msg");
+    box.innerHTML = "";
+    const res = await rpc("invoice_save", {
+      p_id: id || null, p_invoice_no: f.invoice_no.value.trim(), p_invoice_date: f.invoice_date.value,
+      p_customer: f.customer.value, p_amount: Number(f.amount.value),
+      p_settled: Number(f.settled.value || 0), p_status: f.status.value, p_notes: f.notes.value,
+      p_currency: "EGP", p_exclude: f.exclude.value === "1", p_reason: f.reason.value
+    });
+    if (!res.ok) { box.innerHTML = errorBox(res.error); return; }
+    location.href = "invoices.html";
+  });
+  const del = document.getElementById("del");
+  if (del) del.addEventListener("click", async () => {
+    if (!confirm("حذف هذه الفاتورة؟")) return;
+    const res = await rpc("invoice_delete", { p_id: id });
+    if (res.ok) location.href = "invoices.html"; else alert(res.error || "تعذّر الحذف.");
+  });
+})();
+</script>
+</body>
+</html>

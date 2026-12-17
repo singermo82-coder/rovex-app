@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استيراد فواتير — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="vendor/xlsx.full.min.js"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* Mirrors the old system's importer (main.py:5164 preview / 5300 commit):
+   header row found in the first 25 rows, customer matched by name then alias
+   then fuzzy name at 85%, credit days read again at commit, duplicates counted. */
+const norm = s => String(s == null ? "" : s)
+  .replace(/[\u064B-\u0652\u0640]/g, "")
+  .replace(/[أإآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+  .replace(/\s+/g, " ").trim();
+
+function ratio(a, b) {            // difflib-like similarity, 0..100
+  a = norm(a); b = norm(b);
+  if (!a || !b) return 0;
+  if (a === b) return 100;
+  const m = a.length, n = b.length;
+  const d = Array.from({length: m + 1}, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return Math.round((1 - d[m][n] / Math.max(m, n)) * 100);
+}
+
+function excelDate(v) {
+  if (v == null || v === "") return null;
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === "number") {
+    const ms = Math.round((v - 25569) * 86400 * 1000);
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+  const s = String(v).trim().replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c));
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+  if (m) return `${m[1]}-${String(m[2]).padStart(2,"0")}-${String(m[3]).padStart(2,"0")}`;
+  m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if (m) return `${m[3]}-${String(m[2]).padStart(2,"0")}-${String(m[1]).padStart(2,"0")}`;
+  return null;
+}
+const num = v => {
+  if (typeof v === "number") return v;
+  const s = String(v == null ? "" : v).replace(/[٠-٩]/g, c => "٠١٢٣٤٥٦٧٨٩".indexOf(c))
+    .replace(/[,\s]/g, "").replace(/[^\d.\-]/g, "");
+  const n = Number(s);
+  return isFinite(n) ? n : 0;
+};
+
+let parsed = null;
+
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("invoices", me);
+  const customers = await rpc("customers_list", { p_q: "" });
+  document.getElementById("boot").remove();
+  const log = await rpc("invoice_import_log", {});
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "استيراد فواتير من Excel",
+      "ارفع ملف .xlsx فيه أعمدة: التاريخ، رقم الفاتورة، اسم العميل، قيمة الفاتورة.",
+      `<a class="btn btn-ghost" href="invoices.html">رجوع</a>`)}
+    <section class="panel">
+      <form class="form" id="up">
+        <div class="form-row">
+          <label>ملف الفواتير<input type="file" name="file" accept=".xlsx,.xlsm" required></label>
+          <label>&nbsp;<button class="btn btn-primary" type="submit">قراءة الملف ومعاينته</button></label>
+        </div>
+        <div id="err"></div>
+      </form>
+    </section>
+    <div id="preview"></div>
+    <section class="panel">
+      <h2 class="panel-title">سجل الاستيراد</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>الملف</th><th>التاريخ</th><th class="num">أُضيفت</th><th class="num">مكررة</th>
+            <th class="num">غير مطابقة</th><th class="num">متجاهلة</th><th class="num">أخطاء</th></tr></thead>
+          <tbody>${(log || []).map(l => `<tr>
+            <td>${esc(l.source_file || "—")}</td>
+            <td>${fmtDate(l.imported_at)}</td>
+            <td class="num">${l.inserted_count}</td>
+            <td class="num">${l.duplicate_count}</td>
+            <td class="num">${l.unmatched_count}</td>
+            <td class="num">${l.skipped_count}</td>
+            <td class="num">${l.error_count || 0}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="empty">لا يوجد استيراد سابق.</td></tr>`}</tbody>
+        </table>
+      </div>
+    </section>`;
+
+  document.getElementById("up").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const box = document.getElementById("err"); box.innerHTML = "";
+    const f = e.target.file.files[0];
+    if (!f) return;
+    try {
+      const buf = await f.arrayBuffer();
+      const wb = XLSX.read(buf, { cellDates: true });
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" });
+      const head = rows.slice(0, 25).findIndex(r => {
+        const j = r.map(norm).join("|");
+        return (j.includes("فاتوره") || j.includes("فاتورة")) && j.includes("العميل");
+      });
+      if (head < 0) throw new Error("لم أتعرف على صف عناوين الفواتير. يجب أن يحتوي الملف على أعمدة: التاريخ، رقم الفاتورة، العميل، قيمة الفاتورة.");
+      const H = rows[head].map(norm);
+      const col = words => H.findIndex(h => words.some(w => h.replace(/ /g, "").includes(norm(w).replace(/ /g, ""))));
+      const cDate = col(["التاريخ"]), cNo = col(["رقم الفاتورة", "الفاتورة"]),
+            cCust = col(["اسم العميل", "العميل"]), cAmt = col(["قيمة الفاتورة", "القيمة"]);
+      const missing = [];
+      if (cDate < 0) missing.push("التاريخ"); if (cNo < 0) missing.push("رقم الفاتورة");
+      if (cCust < 0) missing.push("العميل"); if (cAmt < 0) missing.push("قيمة الفاتورة");
+      if (missing.length) throw new Error("الأعمدة المطلوبة غير مكتملة. المفقود: " + missing.join("، "));
+
+      const out = []; let skipped = 0;
+      rows.slice(head + 1).forEach((raw, i) => {
+        const name = String(raw[cCust] || "").trim();
+        if (!name) { skipped++; return; }
+        const d = excelDate(raw[cDate]), no = String(raw[cNo] || "").trim(), amount = num(raw[cAmt]);
+        if (!d || !no || !amount) { skipped++; return; }
+        let best = null, score = 0;
+        customers.forEach(c => {
+          const s = ratio(name, c.name);
+          if (s > score) { score = s; best = c; }
+        });
+        const matched = score >= 85 ? best : null;
+        out.push({ row_no: head + 2 + i, invoice_no: no, invoice_date: d, customer: name,
+                   customer_id: matched ? matched.id : null, amount,
+                   suggested: matched ? matched.name : "", score,
+                   credit_days: matched ? (matched.credit_days ?? 0) : 0,
+                   warning: matched ? ((matched.credit_days ?? 0) === 0 ? "لم تُحدد مدة الائتمان في دليل العملاء" : "")
+                                    : "العميل غير موجود أو يحتاج ربط" });
+      });
+      if (!out.length) throw new Error("لم أجد فواتير صالحة في الملف. راجع أعمدة التاريخ ورقم الفاتورة والعميل والقيمة.");
+      parsed = { rows: out, source: f.name, skipped };
+      renderPreview();
+    } catch (err) {
+      box.innerHTML = errorBox(err.message || String(err));
+    }
+  });
+
+  function renderPreview() {
+    const { rows, source, skipped } = parsed;
+    const unmatched = rows.filter(r => !r.customer_id).length;
+    const total = rows.reduce((a, r) => a + Number(r.amount || 0), 0);
+    document.getElementById("preview").innerHTML = `
+      <section class="panel">
+        <h2 class="panel-title">معاينة قبل الحفظ — ${esc(source)}</h2>
+        <p class="muted small">${rows.length} فاتورة · الإجمالي ${fmtMoney(total)} · غير مطابقة ${unmatched} · متجاهلة ${skipped}</p>
+        <div class="table-wrap cards">
+          <table class="table">
+            <thead><tr><th>السطر</th><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل في الملف</th>
+              <th>العميل المطابق</th><th class="num">القيمة</th><th>الحالة</th></tr></thead>
+            <tbody>${rows.map(r => `<tr>
+              <td class="muted">${r.row_no}</td>
+              <td>${esc(r.invoice_no)}</td>
+              <td>${fmtDate(r.invoice_date)}</td>
+              <td>${esc(r.customer)}</td>
+              <td>${esc(r.suggested || "—")}</td>
+              <td class="num">${fmtMoney(r.amount)}</td>
+              <td>${r.customer_id ? `<span class="chip chip-teal">مطابق ${r.score}%</span>` : `<span class="chip chip-warn">غير معروف</span>`}
+                  ${r.warning && r.customer_id ? `<span class="chip">${esc(r.warning)}</span>` : ""}</td>
+            </tr>`).join("")}</tbody>
+          </table>
+        </div>
+        <div class="card-list">${rows.map(r => `<div class="cust-card">
+            <div class="cust-card-top"><strong>${esc(r.invoice_no)} · ${esc(r.customer)}</strong>
+              ${r.customer_id ? `<span class="chip chip-teal">مطابق</span>` : `<span class="chip chip-warn">غير معروف</span>`}</div>
+            <div class="muted small">${fmtDate(r.invoice_date)} · ${esc(r.suggested || "بدون مطابقة")}</div>
+            <div class="cust-card-nums"><div><span class="lbl">القيمة</span><span class="val">${fmtMoney(r.amount)}</span></div></div>
+          </div>`).join("")}</div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="commit" type="button">حفظ ${rows.length - unmatched} فاتورة</button>
+          <a class="btn btn-ghost" href="invoice-import.html">إلغاء</a>
+        </div>
+        <div id="done"></div>
+      </section>`;
+    document.getElementById("commit").addEventListener("click", async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
+      const res = await rpc("invoice_import_commit", { p_rows: parsed.rows, p_source: parsed.source });
+      const box = document.getElementById("done");
+      if (!res.ok) { box.innerHTML = errorBox(res.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
+      box.innerHTML = `<div class="notes">أُضيفت ${res.inserted} فاتورة · مكررة ${res.duplicates} · غير مطابقة ${res.unmatched} · متجاهلة ${res.skipped}${res.errors && res.errors.length ? " · أخطاء " + res.errors.length : ""}.</div>`;
+      setTimeout(() => location.href = "invoices.html", 1500);
+    });
+  }
+})();
+</script>
+</body>
+</html>

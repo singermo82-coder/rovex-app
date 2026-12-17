@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الفواتير — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("invoices", me);
+  const params = new URLSearchParams(location.search);
+  const q = params.get("q") || "", status = params.get("s") || "";
+  const thisYear = new Date().getFullYear();
+  const year = Number(params.get("y") || thisYear);
+  const years = await rpc("invoice_years", {});
+  const rows = await rpc("invoices_list", { p_year: year, p_q: q, p_status: status });
+  document.getElementById("boot").remove();
+  const tot = rows.reduce((a, r) => ({ amount: a.amount + Number(r.amount || 0), out: a.out + Number(r.outstanding || 0) }), { amount: 0, out: 0 });
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "فواتير العملاء · سنة " + year,
+      `${rows.length} فاتورة · الإجمالي ${fmtMoney(tot.amount)} · المتبقي ${fmtMoney(tot.out)}`,
+      canWrite(me) ? `<a class="btn btn-ghost" href="opening-invoices.html">فواتير سابقة</a><a class="btn btn-ghost" href="invoice-import.html">استيراد من Excel</a><a class="btn btn-primary" href="invoice-edit.html">فاتورة جديدة</a>` : "")}
+    <section class="panel">
+      <form class="filters" id="f">
+        <input name="q" value="${esc(q)}" placeholder="ابحث برقم الفاتورة أو اسم العميل" aria-label="بحث">
+        <select name="y" aria-label="السنة">
+          ${years.includes(year) ? "" : `<option value="${year}" selected>${year}</option>`}
+          ${years.map(y => `<option value="${y}" ${y === year ? "selected" : ""}>${y}</option>`).join("")}
+        </select>
+        <select name="s" aria-label="الحالة">
+          <option value="">كل الحالات</option>
+          <option value="مفتوحة" ${status === "مفتوحة" ? "selected" : ""}>مفتوحة</option>
+          <option value="مغلقة" ${status === "مغلقة" ? "selected" : ""}>مغلقة</option>
+        </select>
+        <button class="btn" type="submit">بحث</button>
+        ${(q || status || year !== thisYear) ? `<a class="btn btn-ghost" href="invoices.html">مسح</a>` : ""}
+      </form>
+      <div class="card-list">
+        ${rows.map(r => `
+          <a class="cust-card" href="invoice-edit.html?id=${r.id}">
+            <div class="cust-card-top">
+              <strong>فاتورة ${esc(r.invoice_no)} · ${esc(r.customer_name)}</strong>
+              ${r.status === "مغلقة" ? `<span class="chip">مغلقة</span>` : `<span class="chip chip-teal">مفتوحة</span>`}
+            </div>
+            <div class="muted small">${esc(r.representative || "بدون مندوب")} · استحقاق ${fmtDate(r.due_date)}</div>
+            <div class="cust-card-nums">
+              <div><span class="lbl">القيمة</span><span class="val">${fmtMoney(r.amount)}</span></div>
+              <div><span class="lbl">المتبقي</span><span class="val ${Number(r.outstanding) > 0 ? "neg" : ""}">${fmtMoney(r.outstanding)}</span></div>
+            </div>
+          </a>`).join("") || `<div class="empty">لا توجد فواتير مطابقة.</div>`}
+      </div>
+
+      <p class="scroll-hint cards">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap cards">
+        <table class="table">
+          <thead><tr>
+            <th>الفاتورة</th><th>العميل</th><th>المندوب</th><th>تاريخ الفاتورة</th><th>الاستحقاق</th>
+            <th class="num">القيمة</th><th class="num">المتبقي</th><th>الحالة</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map(r => `<tr class="clickable" onclick="location.href='invoice-edit.html?id=${r.id}'">
+              <td>${esc(r.invoice_no)}</td>
+              <td>${esc(r.customer_name)}</td>
+              <td class="muted">${esc(r.representative || "—")}</td>
+              <td>${fmtDate(r.invoice_date)}</td>
+              <td>${fmtDate(r.due_date)}</td>
+              <td class="num">${fmtMoney(r.amount)}</td>
+              <td class="num ${Number(r.outstanding) > 0 ? "" : "muted"}">${fmtMoney(r.outstanding)}</td>
+              <td>${r.status === "مغلقة" ? `<span class="chip">مغلقة</span>` : `<span class="chip chip-teal">مفتوحة</span>`}
+                  ${r.excluded ? `<span class="chip chip-warn">مستثناة</span>` : ""}</td>
+            </tr>`).join("") || `<tr><td colspan="8" class="empty">لا توجد فواتير مطابقة.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </section>`;
+  document.getElementById("f").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const p = new URLSearchParams();
+    p.set("y", f.y.value);
+    if (f.q.value.trim()) p.set("q", f.q.value.trim());
+    if (f.s.value) p.set("s", f.s.value);
+    location.href = "invoices.html" + (p.toString() ? "?" + p.toString() : "");
+  });
+})();
+</script>
+</body>
+</html>
