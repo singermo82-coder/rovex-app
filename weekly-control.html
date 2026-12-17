@@ -84,8 +84,8 @@ function historyPanel(rows) {
               <td class="strong">${esc(r.customer_name)}${r.is_manual ? ` <span class="chip chip-teal">يدوي</span>` : ""}</td>
               <td class="num muted">${fmtMoney(r.auto_opening)}</td>
               <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="opening" inputmode="decimal" value="${r.opening_overdue != null ? Number(r.opening_overdue) : ""}" placeholder="تلقائي">${r.opening_overdue == null ? `<span class="muted small fb">${fmtMoney(r.auto_opening)}</span>` : ``}</td>
-              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="pending" inputmode="decimal" value="${r.pending_coupons != null ? Number(r.pending_coupons) : ""}" placeholder="—"></td>
-              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="offer_discount" inputmode="decimal" value="${Number(r.offer_discount || 0) || ""}" placeholder="0"></td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="pending" inputmode="decimal" value="${r.pending_coupons != null ? Number(r.pending_coupons) : ""}" placeholder="—"><span class="muted small">لا بديل محسوب — رقم الكوبونات يأتي من ورقة الكوبونات</span></td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="offer_discount" inputmode="decimal" value="${Number(r.offer_discount || 0) || ""}" placeholder="0"><span class="muted small">بلا إدخال يُحسب صفرًا</span></td>
               <td><input class="ctl-input" data-c="${r.customer_id}" data-k="notes" value="${esc(r.notes || "")}"></td>
             </tr>`).join("")}
           </tbody>
