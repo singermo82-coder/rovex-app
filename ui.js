@@ -221,7 +221,7 @@ const PRINT_FOOT = 30;
 
 const PRINT_CSS = `
 @page { size: A4; margin: ${PRINT_PAGE.top}mm ${PRINT_PAGE.right}mm ${PRINT_PAGE.bottom}mm ${PRINT_PAGE.left}mm; }
-.print-doc { background:#fff; color:#16202b; }
+.print-doc { background:#fff; color:#16202b; width:${PRINT_W}px; margin:0 auto; }
 .print-page { padding: 0 0 ${PRINT_FOOT}px; page-break-after: always; break-after: page; position: relative; }
 .print-page:last-child { page-break-after: auto; break-after: auto; }
 .print-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px;
@@ -229,7 +229,7 @@ const PRINT_CSS = `
 .print-company { font-weight:700; font-size:17px; }
 .print-title { color:#0b6f61; font-size:12px; font-weight:600; letter-spacing:1px; margin-top:2px; }
 .print-period { font-size:12.5px; color:#55616f; text-align:left; line-height:1.8; }
-.print-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0 12px; }
+.print-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:8px 0 12px; }
 .print-kpis div { border:1px solid #dfe5ec; border-radius:8px; padding:6px 9px; }
 .print-kpis span { display:block; font-size:10.5px; color:#77828f; }
 .print-kpis b { display:block; font-size:15px; }
@@ -247,6 +247,7 @@ const PRINT_CSS = `
   .btn, .notes, .scroll-hint, .noprint { display:none !important; }
   .shell { display:block !important; } .main, .content { padding:0 !important; max-width:none !important; }
   body { background:#fff !important; }
+  .print-doc { width:auto !important; margin:0 !important; }
 }`;
 
 function printHeadHtml(cfg, first) {
