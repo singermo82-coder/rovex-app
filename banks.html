@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>البنوك والخزينة · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="hub">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const date = qDate();
+  const d = await call("bank_daily_data", { p_date: date });
+  const rows = d.rows || [];
+  const tot = d.totals || {};
+  const res = d.reserve || {};
+  const rates = d.rates || {};
+  const byCcy = d.by_currency || [];
+  const overdue = (res.rows || []).filter(r => r.urgency === "overdue");
+  const soon = (res.rows || []).filter(r => r.urgency === "today" || r.urgency === "soon");
+
+  const ccyRows = byCcy.map(c => `<div class="ccy-row">
+      <span class="ccy-code">${esc(c.currency)}</span>
+      <span class="muted small">${c.accounts} حسابات · سعر ${fmt2(c.rate)}</span>
+      <span class="ccy-num">${fmt2(c.balance)}</span>
+      <span class="ccy-sub">ما يعادل ${fmt2(c.balance_egp)} ج.م</span>
+    </div>`).join("") || `<div class="empty">لا توجد أرصدة.</div>`;
+
+  const acctRows = rows.map(r => {
+    const reserve7 = (res.by_bank && res.by_bank[r.bank_id]) ? Number(res.by_bank[r.bank_id].available_after_7) : Number(r.balance);
+    const over = (res.by_bank && res.by_bank[r.bank_id]) ? Number(res.by_bank[r.bank_id].overdue) : 0;
+    return `<tr>
+      <td><a href="bank-statement.html?bank_id=${r.bank_id}&from=${date.slice(0,8)}01&to=${date}">${esc(r.name)}</a>
+          <div class="muted small">${esc(r.account_type || "")}</div></td>
+      <td class="num dim">${esc(r.currency)}</td>
+      <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
+      <td class="num pos">${fmt2(r.incoming)}</td>
+      <td class="num neg">${fmt2(r.outgoing)}</td>
+      <td class="num strong">${fmt2(r.balance)}</td>
+      <td class="num ${reserve7 < 0 ? "neg" : ""}">${fmt2(reserve7)}${over > 0 ? ` <span class="chip u-overdue">${fmt2(over)}</span>` : ""}</td>
+    </tr>`;
+  }).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "مركز الخزينة",
+      `${dayName(date)} ${dmy(date)} · ${rows.length} حسابات نشطة · ${(res.rows || []).length} شيكات معلقة`,
+      `<a class="btn btn-ghost" href="bank-daily-report.html?date=${date}">التقرير اليومي</a>
+       <a class="btn btn-primary" href="bank-daily-entry.html?date=${date}">الإدخال اليومي</a>`)}
+
+    <div class="kpi-grid">
+      ${kpi("إجمالي الأرصدة (بالعملة)", fmt2(tot.balance), `افتتاحي ${fmt2(tot.opening)}`, tot.balance < 0 ? "kpi-rose" : "")}
+      ${kpi("المكافئ بالجنيه المصري", fmt2(tot.balance_egp), "بأحدث سعر لكل عملة")}
+      ${kpi("الداخل اليوم", fmt2(tot.incoming), `${rows.filter(r => Number(r.incoming) > 0).length} حسابات حركة`)}
+      ${kpi("الخارج اليوم", fmt2(tot.outgoing), `${rows.filter(r => Number(r.outgoing) > 0).length} حسابات حركة`)}
+      ${kpi("شيكات مستحقة خلال 7 أيام", fmt2(d.checks_next7), `${(res.rows || []).filter(r => r.days >= 0 && r.days <= 7).length} شيك`)}
+      ${kpi("شيكات متأخرة", fmt2(d.checks_overdue), `${overdue.length} شيك`, Number(d.checks_overdue) > 0 ? "kpi-rose" : "")}
+    </div>
+
+    <div class="split">
+      <div>
+        ${panel("أرصدة الحسابات", `
+          <div class="acct-cards">
+            ${rows.map(r => `<div class="acct-card">
+              <div class="acct-card-top"><strong>${esc(r.name)}</strong>
+                <span class="muted small">${esc(r.currency)}</span></div>
+              <div class="acct-card-nums">
+                <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span>${srcChip(r.opening_source)}</div>
+                <div><span class="lbl">داخل</span><span class="val pos">${fmt2(r.incoming)}</span></div>
+                <div><span class="lbl">خارج</span><span class="val neg">${fmt2(r.outgoing)}</span></div>
+                <div><span class="lbl">الرصيد</span><span class="val strong">${fmt2(r.balance)}</span></div>
+              </div></div>`).join("")}
+          </div>
+          <p class="scroll-hint hide-sm-table">اسحب الجدول أفقيًا لرؤية بقية الأعمدة.</p>
+          <div class="table-wrap hide-sm-table"><table class="table bank-table">
+            <thead><tr>
+              <th>الحساب</th><th>العملة</th><th class="num">افتتاحي</th><th class="num">داخل</th>
+              <th class="num">خارج</th><th class="num">الرصيد</th><th class="num">متاح بعد 7</th>
+            </tr></thead>
+            <tbody>${acctRows || `<tr><td colspan="7" class="empty">لا توجد حسابات.</td></tr>`}</tbody>
+            <tfoot><tr>
+              <th colspan="2">الإجمالي</th>
+              <th class="num">${fmt2(tot.opening)}</th><th class="num">${fmt2(tot.incoming)}</th>
+              <th class="num">${fmt2(tot.outgoing)}</th><th class="num">${fmt2(tot.balance)}</th>
+              <th class="num">${fmt2(d.safe_after_7)}</th>
+            </tr></tfoot>
+          </table></div>
+          <p class="muted small" style="margin:8px 0 0">
+            الأرقام بالعملة الأصلية لكل حساب، كما في النظام الحالي. المكافئ بالجنيه في البطاقة أعلى الصفحة.</p>`,
+          `<a class="btn btn-ghost btn-sm" href="bank-statement.html?date=${date}">كشف حساب</a>`)}
+      </div>
+
+      <div>
+        ${panel("توزيع العملات", ccyRows)}
+        ${panel("أسعار الصرف", `
+          <div class="ccy-row"><span class="ccy-code">USD</span>
+            <span class="muted small">${dmy((rates.USD || {}).rate_date)}</span>
+            <span class="ccy-num">${fmt2((rates.USD || {}).egp_rate)}</span>
+            <span class="ccy-sub">${esc(shortSrc((rates.USD || {}).source))}</span></div>
+          <div class="ccy-row"><span class="ccy-code">EUR</span>
+            <span class="muted small">${dmy((rates.EUR || {}).rate_date)}</span>
+            <span class="ccy-num">${fmt2((rates.EUR || {}).egp_rate)}</span>
+            <span class="ccy-sub">${esc(shortSrc((rates.EUR || {}).source))}</span></div>`,
+          `<a class="btn btn-ghost btn-sm" href="bank-rates.html?date=${date}">تحديث</a>`)}
+        ${panel("شيكات تحتاج قرار", overdue.length || soon.length ? `
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>المستفيد</th><th class="num">القيمة</th><th>الاستحقاق</th></tr></thead>
+            <tbody>${[...overdue, ...soon].slice(0, 6).map(r => `<tr>
+              <td>${esc(r.payee)}<div class="muted small">${esc(r.bank_name)}</div></td>
+              <td class="num">${fmt2(r.amount)}</td>
+              <td><span class="chip ${urgency(r.urgency)[0]}">${urgency(r.urgency)[1]}</span>
+                <div class="muted small">${dmy(r.due_date)}</div></td></tr>`).join("")}</tbody>
+          </table></div>` : `<div class="empty">لا شيكات متأخرة أو قريبة.</div>`,
+          `<a class="btn btn-ghost btn-sm" href="bank-due-checks.html?date=${date}">الكل</a>`)}
+        ${panel("إجراءات", `
+          <div class="row-actions">
+            <a class="btn btn-ghost btn-sm" href="bank-daily-entry.html?date=${date}">تحويل داخلي</a>
+            <a class="btn btn-ghost btn-sm" href="bank-supplier-transfer.html?date=${date}">تحويل لمورد</a>
+            <a class="btn btn-ghost btn-sm" href="bank-settlements.html?date=${date}">تسوية شيكات</a>
+            <a class="btn btn-ghost btn-sm" href="bank-import.html?date=${date}">استيراد كشف</a>
+          </div>`)}
+      </div>
+    </div>`;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشف حساب بنكي · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="statement">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const ref = await call("banks_reference", {});
+  const banks = (ref.banks || []).filter(b => b.account_type !== "نقدي");
+  const date = qDate();
+  const bankId = BQ.get("bank_id") || (banks[0] && banks[0].id);
+  const from = BQ.get("from") || date.slice(0, 8) + "01";
+  const to = BQ.get("to") || date;
+  const st = await call("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: false });
+  const f = st.facility || null;
+  const rows = st.rows || [];
+
+  const bankOpts = banks.map(b => `<option value="${b.id}" ${b.id === bankId ? "selected" : ""}>${esc(b.name)} (${esc(b.currency)})</option>`).join("");
+  const body = rows.map(r => `<tr>
+      <td class="num dim">${r.seq}</td>
+      <td>${dmy(r.date)}</td>
+      <td>${esc(r.description)}<div class="muted small">${esc(r.txn_type || "")}</div></td>
+      <td class="num dim">${esc(r.reference_no || "—")}</td>
+      <td class="num ${r.direction === "in" ? "pos" : "neg"}">${r.direction === "in" ? fmt2(r.amount) : ""}</td>
+      <td class="num ${r.direction === "out" ? "neg" : ""}">${r.direction === "out" ? fmt2(r.amount) : ""}</td>
+      <td class="num strong">${fmt2(r.running_balance)}</td>
+    </tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "كشف حساب بنكي",
+      `${esc((st.bank || {}).name || "")} · ${dmy(from)} إلى ${dmy(to)} · ${st.count} حركة`,
+      `<a class="btn btn-ghost" href="print-bank-statement.html?bank_id=${bankId}&from=${from}&to=${to}">طباعة الكشف</a>
+       <a class="btn btn-primary" href="bank-daily-entry.html?date=${to}">الإدخال</a>`)}
+
+    <div class="panel"><form class="form stmt-bar" method="get">
+      <div class="form-row"><label>الحساب</label><select name="bank_id">${bankOpts}</select></div>
+      <div class="form-row"><label>من</label><input type="date" name="from" value="${from}"></div>
+      <div class="form-row"><label>إلى</label><input type="date" name="to" value="${to}"></div>
+      <button class="btn btn-primary" type="submit">عرض</button>
+    </form></div>
+
+    <div class="kpi-grid">
+      ${kpi("الرصيد الافتتاحي", fmt2(st.opening), dmy(from))}
+      ${kpi("إجمالي الداخل", fmt2(st.incoming), `${rows.filter(r => r.direction === "in").length} حركة`)}
+      ${kpi("إجمالي الخارج", fmt2(st.outgoing), `${rows.filter(r => r.direction === "out").length} حركة`)}
+      ${kpi("الرصيد الختامي", fmt2(st.closing), dmy(to), Number(st.closing) < 0 ? "kpi-rose" : "")}
+      ${kpi("شيكات لم تُصرف", fmt2(st.outstanding_total), `${(st.outstanding_checks || []).length} شيك`)}
+      ${f ? kpi("المتاح من التسهيل", fmt2(f.available), `المستخدم ${fmt2(f.used)} من ${fmt2(f.limit)}`, Number(f.available) < 0 ? "kpi-rose" : "") : kpi("التسهيلات", "—", "لا يوجد تسهيل على هذا الحساب")}
+    </div>
+
+    ${panel("حركة الحساب", `
+      <div class="acct-cards">
+        ${rows.map(r => `<div class="acct-card">
+          <div class="acct-card-top"><strong>${esc(r.description)}</strong>
+            <span class="muted small">${dmy(r.date)}</span></div>
+          <div class="acct-card-nums">
+            <div><span class="lbl">${r.direction === "in" ? "داخل" : "خارج"}</span>
+              <span class="val ${r.direction === "in" ? "pos" : "neg"}">${fmt2(r.amount)}</span></div>
+            <div><span class="lbl">الرصيد</span><span class="val strong">${fmt2(r.running_balance)}</span></div>
+          </div></div>`).join("") || `<div class="empty">لا حركات في هذه الفترة.</div>`}
+      </div>
+      <div class="table-wrap hide-sm-table"><table class="table bank-table">
+        <thead><tr><th class="num">#</th><th>التاريخ</th><th>البيان</th><th>المرجع</th>
+          <th class="num">داخل</th><th class="num">خارج</th><th class="num">الرصيد</th></tr></thead>
+        <tbody>${body || `<tr><td colspan="7" class="empty">لا حركات في هذه الفترة.</td></tr>`}</tbody>
+        <tfoot><tr><th colspan="4">الإجمالي</th>
+          <th class="num">${fmt2(st.incoming)}</th><th class="num">${fmt2(st.outgoing)}</th>
+          <th class="num">${fmt2(st.closing)}</th></tr></tfoot>
+      </table></div>`)}
+
+    <div class="split">
+      ${panel("شيكات لم تُصرف حتى نهاية الفترة", (st.outstanding_checks || []).length ? `
+        <div class="table-wrap"><table class="table bank-table">
+          <thead><tr><th>رقم الشيك</th><th>المستفيد</th><th>الاستحقاق</th><th class="num">القيمة</th></tr></thead>
+          <tbody>${(st.outstanding_checks || []).map(c => `<tr>
+            <td class="num dim">${esc(c.check_no)}</td><td>${esc(c.payee)}</td>
+            <td>${dmy(c.due_date)}</td><td class="num">${fmt2(c.amount)}</td></tr>`).join("")}</tbody>
+          <tfoot><tr><th colspan="3">الإجمالي</th><th class="num">${fmt2(st.outstanding_total)}</th></tr></tfoot>
+        </table></div>` : `<div class="empty">لا شيكات معلقة.</div>`)}
+
+      ${panel("مذكرة التسوية البنكية", `
+        <form class="form" id="recForm">
+          <div class="form-2">
+            <div class="form-row"><label>رصيد الكشف البنكي</label><input name="statement_balance" type="number" step="0.01" value="0"></div>
+            <div class="form-row"><label>إيداعات في الطريق</label><input name="deposits_in_transit" type="number" step="0.01" value="0"></div>
+            <div class="form-row"><label>شيكات لم تُصرف</label><input name="outstanding_checks" type="number" step="0.01" value="${Number(st.outstanding_total || 0).toFixed(2)}"></div>
+            <div class="form-row"><label>إضافات البنك</label><input name="bank_additions" type="number" step="0.01" value="0"></div>
+            <div class="form-row"><label>خصومات البنك</label><input name="bank_deductions" type="number" step="0.01" value="0"></div>
+            <div class="form-row"><label>فوائد مدينة</label><input name="book_interest" type="number" step="0.01" value="0"></div>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ المذكرة</button>
+            <span class="muted small">رصيد الدفاتر ${fmt2(st.closing)}</span></div>
+        </form>`, `<a class="btn btn-ghost btn-sm" href="print-bank-reconciliation.html?bank_id=${bankId}&from=${from}&to=${to}">نموذج الطباعة</a>`)}
+    </div>`;
+
+  document.getElementById("recForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const fm = e.target;
+    const v = (n) => fm.querySelector(`[name="${n}"]`).value || 0;
+    await call("bank_reconciliation_save", {
+      p_bank: bankId, p_from: from, p_to: to,
+      p_statement_balance: v("statement_balance"), p_deposits_in_transit: v("deposits_in_transit"),
+      p_outstanding_checks: v("outstanding_checks"), p_bank_additions: v("bank_additions"),
+      p_bank_deductions: v("bank_deductions"), p_book_interest: v("book_interest"),
+      p_book_charges: 0, p_book_other_additions: 0, p_book_other_deductions: 0,
+      p_prepared_by: "", p_reviewed_by: "", p_notes: ""
+    });
+    location.reload();
+  });
+});
+</script>
+</body>
+</html>

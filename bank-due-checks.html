@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الشيكات المستحقة · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="checks">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const date = qDate();
+  const d = await call("bank_due_checks", { p_date: date });
+  const s = d.stats || {}, rows = d.rows || [];
+  const buckets = [
+    ["overdue", "متأخر", s.overdue_count, s.overdue_total],
+    ["today", "مستحق اليوم", s.today_count, s.today_total],
+    ["soon", "خلال 7 أيام", s.next7_count, s.next7_total],
+    ["later", "لاحقًا", s.later_count, s.later_total],
+  ];
+  const body = rows.map(r => `<tr>
+      <td>${esc(r.payee)}<div class="muted small">${esc(r.bank_name)}</div>
+        ${r.has_supplier === false ? `<span class="chip u-overdue">بلا مورد</span>` : ""}</td>
+      <td class="num dim">${esc(r.check_no || "—")}</td>
+      <td class="num">${fmt2(r.amount)} <span class="muted small">${esc(r.currency)}</span></td>
+      <td>${dmy(r.issue_date)}</td>
+      <td>${dmy(r.due_date)} <div class="muted small">${r.days === 0 ? "اليوم" : (r.days < 0 ? `${Math.abs(r.days)} يوم تأخير` : `بعد ${r.days} يوم`)}</div></td>
+      <td><span class="chip ${urgency(r.urgency)[0]}">${urgency(r.urgency)[1]}</span></td>
+      <td class="row-actions">
+        <button class="btn btn-primary btn-xs" onclick="clearCheck('${r.id}')">صرف</button>
+        <button class="btn btn-ghost btn-xs" onclick="cancelCheck('${r.id}')">إلغاء</button>
+      </td></tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "الشيكات المستحقة",
+      `${dayName(date)} ${dmy(date)} · ${s.count} شيك معلق بإجمالي ${fmt2(s.total)}`,
+      `<a class="btn btn-ghost" href="bank-daily-report.html?date=${date}">التقرير اليومي</a>`)}
+
+    ${dateBar(date)}
+
+    <div class="kpi-grid">
+      ${kpi("إجمالي الشيكات المعلقة", fmt2(s.total), `${s.count} شيك`)}
+      ${kpi("متأخرة", fmt2(s.overdue_total), `${s.overdue_count} شيك`, Number(s.overdue_total) > 0 ? "kpi-rose" : "")}
+      ${kpi("مستحقة اليوم", fmt2(s.today_total), `${s.today_count} شيك`)}
+      ${kpi("خلال 7 أيام", fmt2(s.next7_total), `${s.next7_count} شيك`)}
+      ${kpi("لاحقًا", fmt2(s.later_total), `${s.later_count} شيك`)}
+      ${kpi("محجوز من السيولة", fmt2(d_bucket_total(buckets)), "لا يُخصم من الرصيد حتى الصرف")}
+    </div>
+
+    ${panel("مطابقة إجمالي الشيكات بين الوحدتين", `
+      <div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>القراءة</th><th>القاعدة</th><th class="num">عدد</th><th class="num">الإجمالي</th></tr></thead>
+        <tbody>
+          <tr><td>البنوك والخزينة</td><td class="muted small">كل شيك معلق، بغض النظر عن وجود مورد</td>
+            <td class="num">${s.banks_count != null ? s.banks_count : s.count}</td>
+            <td class="num strong">${fmt2(s.banks_total != null ? s.banks_total : s.total)}</td></tr>
+          <tr><td>الموردون</td><td class="muted small">الشيكات المعلقة التي عليها مورد فقط</td>
+            <td class="num">${s.suppliers_count != null ? s.suppliers_count : "—"}</td>
+            <td class="num strong">${fmt2(s.suppliers_total)}</td></tr>
+          <tr><td>شيكات بلا مورد</td><td class="muted small">الفرق بين القراءتين، ويجب أن يكون صفرًا</td>
+            <td class="num">${s.no_supplier_count || 0}</td>
+            <td class="num">${fmt2(s.no_supplier_total)}</td></tr>
+        </tbody></table></div>
+      <p class="muted small" style="margin:8px 0 0">
+        ${Number(s.no_supplier_count || 0) === 0
+          ? `<span class="chip u-ok">متطابقان</span> لا يوجد شيك معلق بلا مورد، فالقراءتان متساويتان ولا تحتاج إحداهما استثناء.`
+          : `<span class="chip u-overdue">فرق</span> يوجد ${s.no_supplier_count} شيك معلق بلا مورد بإجمالي ${fmt2(s.no_supplier_total)}: هذه هي القيمة التي تختلف فيها القراءتان، وهي بذاتها تحتاج مراجعة.`}
+      </p>`)}
+
+    ${panel("الشيكات المعلقة", `
+      <div class="acct-cards">
+        ${rows.map(r => `<div class="acct-card">
+          <div class="acct-card-top"><strong>${esc(r.payee)}</strong>
+            <span class="chip ${urgency(r.urgency)[0]}">${urgency(r.urgency)[1]}</span></div>
+          <div class="acct-card-nums">
+            <div><span class="lbl">الشيك</span><span class="val">${esc(r.check_no || "—")}</span></div>
+            <div><span class="lbl">القيمة</span><span class="val">${fmt2(r.amount)}</span></div>
+            <div><span class="lbl">الاستحقاق</span><span class="val">${dmy(r.due_date)}</span></div>
+            <div><span class="lbl">البنك</span><span class="val">${esc(r.bank_short || r.bank_name)}</span></div>
+          </div>
+          <div class="row-actions" style="margin-top:8px">
+            <button class="btn btn-primary btn-xs" onclick="clearCheck('${r.id}')">صرف</button>
+            <button class="btn btn-ghost btn-xs" onclick="cancelCheck('${r.id}')">إلغاء</button>
+          </div></div>`).join("") || `<div class="empty">لا شيكات معلقة.</div>`}
+      </div>
+      <div class="table-wrap hide-sm-table"><table class="table bank-table">
+        <thead><tr><th>المستفيد</th><th>رقم الشيك</th><th class="num">القيمة</th>
+          <th>الإصدار</th><th>الاستحقاق</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>${body || `<tr><td colspan="7" class="empty">لا شيكات معلقة.</td></tr>`}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">
+        صرف الشيك يسجله كحركة خارجة في يوم الصرف ويحدّث رصيد المورد. الإلغاء يعكس سداد المورد ويمنع احتساب الشيك.</p>`)}
+
+    <div class="grid-2">
+      ${panel("توزيع الاستحقاق", buckets.map(([k, label, n, total]) => `
+        <div class="ccy-row"><span class="chip ${urgency(k)[0]}">${label}</span>
+          <span class="muted small">${n || 0} شيك</span>
+          <span class="num strong">${fmt2(total)}</span></div>`).join(""))}
+      ${panel("شيكات بأرقام مكررة", `<div id="dups" class="muted small">جارٍ الفحص…</div>`)}
+    </div>`;
+
+  const dups = await call("bank_duplicate_check_numbers", {});
+  document.getElementById("dups").innerHTML = (dups || []).length ? `
+    <div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>المورد</th><th>رقم الشيك</th><th class="num">الصفوف</th><th class="num">الإجمالي</th></tr></thead>
+      <tbody>${dups.map(x => `<tr><td>${esc(x.supplier)}</td><td class="num dim">${esc(x.check_no)}</td>
+        <td class="num">${x.rows}</td><td class="num">${fmt2(x.total)}</td></tr>`).join("")}</tbody>
+    </table></div>
+    <p class="muted small" style="margin:8px 0 0">نفس رقم الشيك مسجل أكثر من مرة لنفس المورد. النظام يمنع التكرار الجديد ويترك القديم للمراجعة.</p>`
+    : `<div class="empty">لا أرقام مكررة.</div>`;
+
+  window.clearCheck = async (id) => { await call("bank_check_clear", { p_id: id, p_cleared_date: date }); location.reload(); };
+  window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من شاشة الشيكات" }); location.reload(); };
+});
+
+function d_bucket_total(b) {
+  return b.reduce((a, x) => a + Number(x[3] || 0), 0);
+}
+</script>
+</body>
+</html>

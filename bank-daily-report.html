@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التقرير اليومي للبنوك · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="report">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const date = qDate();
+  const [d, ref] = await Promise.all([
+    call("bank_daily_data", { p_date: date }),
+    call("banks_reference", {})
+  ]);
+  const order = ref.report_order || {};
+  const rank = (r) => (order[r.name] !== undefined ? Number(order[r.name]) : 1000);
+  const rows = (d.rows || []).slice().sort((a, b) =>
+    rank(a) - rank(b) || Number(a.display_order || 9999) - Number(b.display_order || 9999) ||
+    String(a.name).localeCompare(String(b.name), "ar"));
+  const tot = d.totals || {}, res = d.reserve || {}, rates = d.rates || {};
+  const fb = d.flow_breakdown || {}, fbRows = fb.rows || [], ft = fb.totals || {};
+  const dc = fb.double_count || {}, dcPairs = dc.pairs || [];
+
+  const body = rows.map(r => {
+    const rv = (res.by_bank || {})[r.bank_id] || {};
+    return `<tr>
+      <td>${esc(r.name)}</td>
+      <td class="num dim">${esc(r.currency)}</td>
+      <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
+      <td class="num pos">${r.incoming ? fmt2(r.incoming) : "—"}</td>
+      <td class="num neg">${r.outgoing ? fmt2(r.outgoing) : "—"}</td>
+      <td class="num strong">${fmt2(r.balance)}</td>
+      <td class="num dim">${rv.next7 ? fmt2(rv.next7) : "—"}</td>
+      <td class="num dim">${rv.next30 ? fmt2(rv.next30) : "—"}</td>
+      <td class="num ${Number(rv.overdue) > 0 ? "neg" : "dim"}">${rv.overdue ? fmt2(rv.overdue) : "—"}</td>
+      <td class="num ${Number(rv.available_after_7) < 0 ? "neg" : ""}">${rv.available_after_7 !== undefined ? fmt2(rv.available_after_7) : fmt2(r.balance)}</td>
+    </tr>`;
+  }).join("");
+
+  const pending = (res.rows || []).filter(r => r.urgency === "overdue" || r.urgency === "today");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "التقرير اليومي للبنوك",
+      `${dayName(date)} ${dmy(date)} · ${rows.length} حسابات`,
+      `<a class="btn btn-ghost" href="bank-daily-report.html?date=${date}" onclick="window.print();return false;">طباعة</a>
+       <a class="btn btn-primary" href="bank-daily-entry.html?date=${date}">الإدخال</a>`)}
+
+    <div class="print-only" style="margin-bottom:10px">
+      <strong>مصانع نصار · تقرير حركة البنوك اليومي</strong>
+      <div class="muted small">${dayName(date)} ${dmy(date)}</div>
+    </div>
+
+    <div class="kpi-grid">
+      ${kpi("إجمالي الافتتاحي", fmt2(tot.opening), "مجموع الحسابات")}
+      ${kpi("إجمالي الداخل", fmt2(tot.incoming), "خلال اليوم")}
+      ${kpi("إجمالي الخارج", fmt2(tot.outgoing), "خلال اليوم")}
+      ${kpi("إجمالي الرصيد", fmt2(tot.balance), `المكافئ ${fmt2(tot.balance_egp)} ج.م`, tot.balance < 0 ? "kpi-rose" : "")}
+      ${kpi("شيكات خلال 7 أيام", fmt2(d.checks_next7), "محجوزة من السيولة")}
+      ${kpi("متاح بعد 7 أيام", fmt2(d.safe_after_7), "بعد خصم الشيكات", Number(d.safe_after_7) < 0 ? "kpi-rose" : "")}
+    </div>
+
+    ${panel("حركة الحسابات", `
+      <div class="acct-cards">
+        ${rows.map(r => {
+          const rv = (res.by_bank || {})[r.bank_id] || {};
+          return `<div class="acct-card">
+            <div class="acct-card-top"><strong>${esc(r.name)}</strong>
+              <span class="muted small">${esc(r.currency)}</span></div>
+            <div class="acct-card-nums">
+              <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span>${srcChip(r.opening_source)}</div>
+              <div><span class="lbl">داخل</span><span class="val pos">${fmt2(r.incoming)}</span></div>
+              <div><span class="lbl">خارج</span><span class="val neg">${fmt2(r.outgoing)}</span></div>
+              <div><span class="lbl">الرصيد</span><span class="val strong">${fmt2(r.balance)}</span></div>
+              <div><span class="lbl">شيكات 7</span><span class="val">${rv.next7 ? fmt2(rv.next7) : "—"}</span></div>
+              <div><span class="lbl">متاح بعد 7</span><span class="val">${rv.available_after_7 !== undefined ? fmt2(rv.available_after_7) : "—"}</span></div>
+            </div></div>`;
+        }).join("")}
+      </div>
+      <div class="table-wrap hide-sm-table"><table class="table bank-table">
+        <thead><tr>
+          <th>الحساب</th><th>العملة</th><th class="num">افتتاحي</th><th class="num">داخل</th><th class="num">خارج</th>
+          <th class="num">الرصيد</th><th class="num">شيكات 7</th><th class="num">شيكات 30</th>
+          <th class="num">متأخر</th><th class="num">متاح بعد 7</th>
+        </tr></thead>
+        <tbody>${body || `<tr><td colspan="10" class="empty">لا توجد حسابات نشطة.</td></tr>`}</tbody>
+        <tfoot><tr>
+          <th colspan="2">الإجمالي</th>
+          <th class="num">${fmt2(tot.opening)}</th><th class="num">${fmt2(tot.incoming)}</th>
+          <th class="num">${fmt2(tot.outgoing)}</th><th class="num">${fmt2(tot.balance)}</th>
+          <th class="num">${fmt2(d.checks_next7)}</th><th class="num">${fmt2(d.checks_next30)}</th>
+          <th class="num">${fmt2(d.checks_overdue)}</th><th class="num">${fmt2(d.safe_after_7)}</th>
+        </tr></tfoot>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">
+        مصادر الافتتاحي: <span class="src src-manual">يدوي</span> مُدخل لليوم نفسه،
+        <span class="src src-carried">مرحل</span> إقفال اليوم السابق،
+        <span class="src src-unknown">غير محدد</span> لا يوجد سند للسلسلة.
+        الشيكات المعلقة لا تُخصم من الرصيد، وتظهر كحجز سيولة فقط.</p>`)}
+
+    ${dc.has_double_count ? panel("سداد مسجَّل مرتين في هذا اليوم", `
+      <div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>الحساب</th><th class="num">المبلغ المكرر</th><th>الحركة اليدوية</th>
+          <th>سداد المورد</th><th>طريقة الدفع</th><th class="num">الرصيد المعروض</th><th class="num">الرصيد لو احتُسب مرة</th></tr></thead>
+        <tbody>${dcPairs.map(p => `<tr>
+          <td>${esc(p.bank_name)}</td>
+          <td class="num strong">${fmt2(p.amount)}</td>
+          <td class="dim small">${esc(p.manual_description)}</td>
+          <td>${esc(p.supplier_name)}</td>
+          <td class="dim small">${esc(p.payment_method)}</td>
+          <td class="num neg">${fmt2(p.reported_balance)}</td>
+          <td class="num pos">${fmt2(p.corrected_balance)}</td>
+        </tr>`).join("")}</tbody>
+        <tfoot><tr><th colspan="1">الإجمالي المكرر</th><th class="num">${fmt2(dc.total)}</th>
+          <th colspan="5" class="muted small">الرصيد المعروض كما هو اليوم في النظام، والرصيد باحتساب السداد مرة واحدة</th></tr></tfoot>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">
+        <span class="chip u-overdue">ملاحظة</span>
+        نفس السداد مسجَّل في هذا اليوم مرتين: حركة خزينة يدوية بوصف «سداد مورد نقدًا»، وسداد مورد
+        يحمل اسم الخزينة في طريقة الدفع بلا حساب بنكي. الحركتان تنزلان على الخزينة، فيُحسب المبلغ مرتين.
+        الأرقام المعروضة لم تتغير عن نظامه اليوم؛ هذا سطر يوضح الفرق ولا يصلحه.</p>`) : ""}
+
+    ${panel("تفسير الخارج لكل حساب", `
+      <div class="table-wrap hide-sm-table"><table class="table bank-table">
+        <thead><tr><th>الحساب</th><th class="num">إجمالي الخارج</th><th class="num">منه سداد موردين</th>
+          <th class="num">منه شيكات مصروفة</th><th class="num">منه تحويلات وصرف وحركات يدوية</th><th>المجموع</th></tr></thead>
+        <tbody>${fbRows.map(r => `<tr>
+          <td>${esc(r.name)}</td>
+          <td class="num strong">${fmt2(r.out_total)}</td>
+          <td class="num">${r.out_supplier ? fmt2(r.out_supplier) : "—"}</td>
+          <td class="num">${r.out_check ? fmt2(r.out_check) : "—"}</td>
+          <td class="num">${r.out_other ? fmt2(r.out_other) : "—"}</td>
+          <td>${r.out_balanced ? `<span class="chip u-ok">مفسَّر</span>`
+                             : `<span class="chip u-overdue">فرق ${fmt2(r.out_diff)}</span>`}</td>
+        </tr>`).join("") || `<tr><td colspan="6" class="empty">لا حركة في هذا اليوم.</td></tr>`}</tbody>
+        <tfoot><tr><th>الإجمالي</th><th class="num">${fmt2(ft.out_total)}</th>
+          <th class="num">${fmt2(ft.out_supplier)}</th><th class="num">${fmt2(ft.out_check)}</th>
+          <th class="num">${fmt2(ft.out_other)}</th>
+          <th>${ft.all_balanced ? "مفسَّر بالكامل" : "يوجد فرق"}</th></tr></tfoot>
+      </table></div>
+      <div class="table-wrap" style="margin-top:14px"><table class="table bank-table">
+        <thead><tr><th>الحساب</th><th class="num">مدفوع للموردين</th><th class="num">من عمود البنك</th>
+          <th class="num">من اسم طريقة الدفع</th><th class="num">خرج من البنك اليوم</th><th class="num">شيكات مرحّلة</th></tr></thead>
+        <tbody>${fbRows.filter(r => Number(r.supplier_total) > 0).map(r => `<tr>
+          <td>${esc(r.name)}</td>
+          <td class="num strong">${fmt2(r.supplier_total)}</td>
+          <td class="num">${fmt2(r.supplier_by_column)}</td>
+          <td class="num">${r.supplier_by_label ? fmt2(r.supplier_by_label) : "—"}</td>
+          <td class="num pos">${fmt2(r.out_supplier)}</td>
+          <td class="num dim">${r.supplier_mirror_skipped ? fmt2(r.supplier_mirror_skipped) : "—"}</td>
+        </tr>`).join("") || `<tr><td colspan="6" class="empty">لا سداد موردين في هذا اليوم.</td></tr>`}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">
+        الخارج = سداد الموردين + الشيكات المصروفة + الباقي (تحويلات وصرف وحركات يدوية).
+        المدفوع للموردين يُقرأ من عمود البنك في السداد، وإن كان العمود فارغًا فمن اسم طريقة الدفع
+        (نقدًا إلى الخزينة مثلًا) حتى لا يختفي المبلغ من الخزينة. الشيكات المرحّلة تُخصم يوم صرف الشيك
+        لا يوم السداد، ولذلك تظهر سطرًا منفصلًا.</p>`)}
+
+    <div class="split">
+      ${panel("شيكات متأخرة أو مستحقة اليوم", pending.length ? `
+        <div class="table-wrap"><table class="table bank-table">
+          <thead><tr><th>المستفيد</th><th>البنك</th><th>رقم الشيك</th><th class="num">القيمة</th><th>الاستحقاق</th></tr></thead>
+          <tbody>${pending.map(r => `<tr>
+            <td>${esc(r.payee)}</td><td class="dim">${esc(r.bank_name)}</td>
+            <td class="num dim">${esc(r.check_no || "—")}</td><td class="num">${fmt2(r.amount)}</td>
+            <td><span class="chip ${urgency(r.urgency)[0]}">${urgency(r.urgency)[1]}</span>
+              <div class="muted small">${dmy(r.due_date)}</div></td></tr>`).join("")}</tbody>
+        </table></div>` : `<div class="empty">لا شيكات متأخرة أو مستحقة اليوم.</div>`)}
+      ${panel("أسعار الصرف المستخدمة", `
+        <div class="ccy-row"><span class="ccy-code">USD</span>
+          <span class="muted small">${dmy((rates.USD || {}).rate_date)}</span>
+          <span class="ccy-num">${fmt2((rates.USD || {}).egp_rate)}</span></div>
+        <div class="ccy-row"><span class="ccy-code">EUR</span>
+          <span class="muted small">${dmy((rates.EUR || {}).rate_date)}</span>
+          <span class="ccy-num">${fmt2((rates.EUR || {}).egp_rate)}</span></div>
+        <p class="muted small" style="margin:8px 0 0">السعر المطبق هو آخر سعر محفوظ في تاريخ الحركة أو قبله.</p>`)}
+    </div>`;
+});
+</script>
+</body>
+</html>

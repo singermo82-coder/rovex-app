@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مركز المطابقة البنكية · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="conn">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const date = qDate();
+  const sc = await call("bank_import_screen", { p_bank: null });
+  const rows = sc.rows || [], batches = sc.batches || [], s = sc.summary || {};
+
+  const rowRows = rows.map(r => `<tr>
+      <td>${dmy(r.txn_date)}</td>
+      <td>${esc(r.bank_name)}</td>
+      <td>${esc(r.description)}<div class="muted small">${esc(r.counterparty_name || "")}</div></td>
+      <td class="num dim">${esc(r.reference_no || "—")}</td>
+      <td class="num ${r.direction === "in" ? "pos" : "neg"}">${r.direction === "in" ? "+" : "−"} ${fmt2(r.amount)}</td>
+      <td><span class="chip ${r.match_status === "معتمد" ? "u-ok" : (r.match_status === "مطابق" ? "u-soon" : "u-overdue")}">${esc(r.match_status)}</span></td>
+      <td class="row-actions">
+        <button class="btn btn-ghost btn-xs" onclick="suggest('${r.id}')">مطابقة</button>
+        ${r.match_status !== "معتمد" ? `<button class="btn btn-primary btn-xs" onclick="post('${r.id}')">اعتماد كحركة</button>` : ""}
+      </td></tr>`).join("");
+
+  const batchRows = batches.map(b => `<tr>
+      <td>${esc(b.filename || "—")}</td><td>${esc(b.bank_name)}</td>
+      <td class="num">${b.row_count}</td><td class="num ${b.duplicate_count ? "neg" : "dim"}">${b.duplicate_count}</td>
+      <td>${dmy(String(b.imported_at).slice(0, 10))}</td>
+      <td><span class="chip u-ok">${esc(b.status)}</span></td></tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "مركز المطابقة البنكية",
+      `${s.total || 0} حركة مستوردة · ${s.unmatched || 0} بلا مطابقة · ${s.matched || 0} معتمدة`,
+      `<a class="btn btn-ghost" href="bank-import.html?date=${date}">استيراد كشف</a>`)}
+
+    <div class="kpi-grid">
+      ${kpi("حركات مستوردة", String(s.total || 0), `${batches.length} دفعة`)}
+      ${kpi("بلا مطابقة", String(s.unmatched || 0), "تحتاج قرارًا", Number(s.unmatched) > 0 ? "kpi-rose" : "")}
+      ${kpi("معتمدة", String(s.matched || 0), "دخلت رصيد البنك")}
+    </div>
+
+    ${panel("حركات الكشوف", `
+      <div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>التاريخ</th><th>الحساب</th><th>البيان</th><th>المرجع</th>
+          <th class="num">المبلغ</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>${rowRows || `<tr><td colspan="7" class="empty">لا حركات مستوردة. ابدأ من شاشة استيراد الكشوف.</td></tr>`}</tbody>
+      </table></div>`)}
+    <div id="sugg"></div>
+
+    ${panel("دفعات الاستيراد", `
+      <div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>الملف</th><th>الحساب</th><th class="num">صفوف</th><th class="num">مكرر</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+        <tbody>${batchRows || `<tr><td colspan="6" class="empty">لا دفعات.</td></tr>`}</tbody>
+      </table></div>`)}`;
+
+  window.suggest = async (id) => {
+    const r = await call("bank_import_suggest", { p_id: id });
+    const cands = r.candidates || [];
+    document.getElementById("sugg").innerHTML = panel(`مطابقة الحركة ${dmy(r.row.txn_date)} بمبلغ ${fmt2(r.row.amount)}`,
+      cands.length ? `<div class="table-wrap"><table class="table bank-table">
+          <thead><tr><th>المرشح</th><th>النوع</th><th>التاريخ</th><th class="num">المبلغ</th><th class="num">الثقة</th></tr></thead>
+          <tbody>${cands.map(c => `<tr><td>${esc(c.name)}</td>
+            <td>${c.kind === "customer" ? "تحصيل عميل" : "سداد مورد"}</td>
+            <td>${dmy(c.date)}</td><td class="num">${fmt2(c.amount)}</td>
+            <td class="num">${c.score}%</td></tr>`).join("")}</tbody>
+        </table></div>
+        <p class="muted small" style="margin:8px 0 0">المطابقة اقتراح للمراجعة. الحركة لا تدخل الرصيد إلا باعتمادها كحركة جديدة.</p>`
+        : `<div class="empty">لا يوجد تحصيل أو سداد بنفس المبلغ في نطاق يومين.</div>`);
+    document.getElementById("sugg").scrollIntoView({ behavior: "smooth" });
+  };
+  window.post = async (id) => { await call("bank_import_post", { p_id: id }); location.reload(); };
+});
+</script>
+</body>
+</html>

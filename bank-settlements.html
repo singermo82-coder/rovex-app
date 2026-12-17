@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسويات الشيكات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="settle">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+let DATA = null, SELECTED = null, BULK_ROWS = 0;
+
+boot(async () => {
+  const date = qDate();
+  DATA = await call("bank_settlements_screen", { p_date: date });
+  SELECTED = BQ.get("check_id") || (DATA.checks[0] && DATA.checks[0].id) || null;
+  render(date);
+});
+
+function render(date) {
+  const banks = DATA.banks || [], suppliers = DATA.suppliers || [];
+  const checks = DATA.checks || [], allocs = DATA.allocations || [];
+  const batches = DATA.batches || [], open = DATA.open_checks || [];
+  const bankOpts = banks.map(b => `<option value="${b.id}">${esc(b.name)} (${esc(b.currency)})</option>`).join("");
+  const supOpts = suppliers.map(s => `<option value="${s.id}" data-ccy="${esc(s.currency)}">${esc(s.name)} · ${esc(s.currency)}</option>`).join("");
+
+  // التغطية: المتبقي الخام (القيمة ناقص التوزيعات، ولا يصير سالبًا) يظل رقمًا واحدًا،
+  // ومصدر التغطية يُكتب بجانبه: الشيك داخل تسوية مجمعة مكتملة يُقرأ مغطى بالتسوية،
+  // لا شيكًا مفتوحًا، ورقم التسوية يظهر معه. القاعدة نفسها معلنة لمنظومة الموردين.
+  const covWord = (c) => c.covered_by === "batch"
+    ? `مغطى بتسوية مجمعة · ${String(c.batch_id || "").slice(0, 8)}`
+    : (c.covered_by === "allocations" ? "موزَّع على الشيك" : "غير مغطى");
+  const covChip = (c) => c.covered_by === "batch"
+    ? `<span class="chip u-ok">تسوية مجمعة</span>`
+    : (c.covered_by === "allocations" ? `<span class="chip u-ok">موزَّع</span>`
+    : `<span class="chip u-soon">مفتوح</span>`);
+
+  const checkRows = checks.map(c => {
+    const rem = Number(c.raw_remaining != null ? c.raw_remaining : Number(c.amount) - Number(c.allocated || 0));
+    const open = Number(c.open_amount != null ? c.open_amount : rem);
+    return `<tr class="${c.id === SELECTED ? "sel" : ""}">
+      <td class="num dim">${esc(c.check_no)}</td>
+      <td>${esc(c.bank_name)}</td>
+      <td class="num">${fmt2(c.amount)} <span class="muted small">${esc(c.currency)}</span></td>
+      <td class="num">${fmt2(c.allocated)}</td>
+      <td class="num dim">${fmt2(rem)}</td>
+      <td class="num ${open > 0.005 ? "neg" : "pos"}">${fmt2(open)}</td>
+      <td>${covChip(c)}<div class="muted small">${esc(covWord(c))}</div></td>
+      <td><span class="chip ${c.status === "مفتوح" ? "u-soon" : "u-ok"}">${esc(c.status)}</span></td>
+      <td class="row-actions">
+        <a class="btn btn-ghost btn-xs" href="?date=${date}&check_id=${c.id}">تسوية</a>
+        <button class="btn btn-ghost btn-xs" onclick="delCheck('${c.id}')">حذف</button>
+      </td></tr>`;
+  }).join("");
+
+  const sel = checks.find(c => c.id === SELECTED) || null;
+  const selAllocs = allocs.filter(a => a.check_id === SELECTED);
+  const selRows = selAllocs.map(a => `<tr>
+      <td>${esc(typeLabel(a.allocation_type))}</td>
+      <td>${esc(a.supplier_name || a.destination_bank_name || a.beneficiary || "—")}
+        ${a.delivery_invoice ? `<div class="muted small">فاتورة ${esc(a.delivery_invoice)}</div>` : ""}</td>
+      <td class="num">${fmt2(a.amount)}</td>
+      <td>${dmy(a.allocation_date)}</td>
+      <td class="row-actions"><button class="btn btn-ghost btn-xs" onclick="delAlloc('${a.id}')">حذف</button></td>
+    </tr>`).join("");
+
+  const batchRows = batches.map(b => `<tr>
+      <td>${dmy(b.settlement_date)}</td>
+      <td class="num dim">${esc(b.currency)}</td>
+      <td class="num">${b.check_count}</td>
+      <td class="num">${fmt2(b.total_amount)}</td>
+      <td class="num">${fmt2(b.allocated)}</td>
+      <td><span class="chip ${Number(b.allocated) >= Number(b.total_amount) - 0.005 ? "u-ok" : "u-overdue"}">${Number(b.allocated) >= Number(b.total_amount) - 0.005 ? "موزعة" : "غير مكتملة"}</span></td>
+      <td class="row-actions">
+        <a class="btn btn-ghost btn-xs" href="print-bank-settlements.html?batch_id=${b.id}">طباعة</a>
+        <button class="btn btn-ghost btn-xs" onclick="delBatch('${b.id}')">حذف</button>
+      </td></tr>`).join("");
+
+  const openRows = open.map(c => `<tr>
+      <td><input type="checkbox" class="bulk-pick" value="${c.id}" data-amount="${c.amount}"
+           data-ccy="${esc(c.currency)}" onchange="bulkChange()"></td>
+      <td class="num dim">${esc(c.check_no)}</td>
+      <td>${dmy(c.check_date)}</td>
+      <td class="num">${fmt2(c.amount)} <span class="muted small">${esc(c.currency)}</span></td>
+    </tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "تسويات الشيكات",
+      `${dayName(date)} ${dmy(date)} · ${checks.length} شيك في هذا اليوم · ${open.length} شيك مفتوح جاهز للتجميع`,
+      `<a class="btn btn-ghost" href="print-bank-settlements.html?date=${date}">طباعة تسويات اليوم</a>`)}
+
+    ${dateBar(date)}
+
+    <div class="kpi-grid">
+      ${kpi("شيكات اليوم", fmt2(checks.reduce((a, c) => a + Number(c.amount), 0)), `${checks.length} شيك`)}
+      ${kpi("موزَّع من شيكات اليوم", fmt2(allocs.reduce((a, x) => a + Number(x.amount), 0)), `${allocs.length} توزيع`)}
+      ${kpi("شيكات مفتوحة", fmt2(open.reduce((a, c) => a + Number(c.amount), 0)), `${open.length} شيك`)}
+      ${kpi("تسويات مجمعة", fmt2(batches.reduce((a, b) => a + Number(b.total_amount), 0)), `${batches.length} تسوية`)}
+    </div>
+
+    <div class="split-wide">
+      <div>
+        ${panel("شيكات اليوم", `
+          <div class="acct-cards">
+            ${checks.map(c => {
+              const rem = Number(c.raw_remaining != null ? c.raw_remaining : Number(c.amount) - Number(c.allocated || 0));
+              const open = Number(c.open_amount != null ? c.open_amount : rem);
+              return `<div class="acct-card">
+                <div class="acct-card-top"><strong>شيك ${esc(c.check_no)}</strong>
+                  <span class="chip ${c.status === "مفتوح" ? "u-soon" : "u-ok"}">${esc(c.status)}</span></div>
+                <div class="acct-card-nums">
+                  <div><span class="lbl">البنك</span><span class="val">${esc(c.bank_name)}</span></div>
+                  <div><span class="lbl">القيمة</span><span class="val">${fmt2(c.amount)}</span></div>
+                  <div><span class="lbl">موزَّع</span><span class="val">${fmt2(c.allocated)}</span></div>
+                  <div><span class="lbl">المتبقي الخام</span><span class="val dim">${fmt2(rem)}</span></div>
+                  <div><span class="lbl">غير المغطى</span><span class="val ${open > 0.005 ? "neg" : "pos"}">${fmt2(open)}</span></div>
+                  <div><span class="lbl">التغطية</span><span class="val small">${esc(covWord(c))}</span></div>
+                </div>
+                <div class="row-actions" style="margin-top:8px">
+                  <a class="btn btn-ghost btn-xs" href="?date=${date}&check_id=${c.id}">تسوية</a>
+                  <button class="btn btn-ghost btn-xs" onclick="delCheck('${c.id}')">حذف</button>
+                </div></div>`;
+            }).join("") || `<div class="empty">لا شيكات في هذا اليوم.</div>`}
+          </div>
+          <div class="table-wrap hide-sm-table"><table class="table bank-table">
+            <thead><tr><th>رقم الشيك</th><th>البنك</th><th class="num">القيمة</th>
+              <th class="num">موزَّع</th><th class="num">المتبقي الخام</th><th class="num">غير المغطى</th>
+              <th>التغطية</th><th>الحالة</th><th></th></tr></thead>
+            <tbody>${checkRows || `<tr><td colspan="9" class="empty">لا شيكات في هذا اليوم.</td></tr>`}</tbody>
+          </table></div>
+          <p class="muted small" style="margin:8px 0 0">
+            المتبقي الخام = القيمة ناقص توزيعات الشيك، ولا يصير سالبًا. الشيك الذي يقع داخل تسوية مجمعة مكتملة
+            يُقرأ مغطى بالتسوية (ورقمها بجانبه) وليس شيكًا مفتوحًا، لأن التوزيع في هذه الحالة مسجَّل على التسوية
+            لا على الشيك. العمود «غير المغطى» هو ما يتبقى فعلًا للصرف.</p>`)}
+
+        ${sel ? panel(`توزيع الشيك ${esc(sel.check_no)}`, `
+          <div class="table-wrap"><table class="table bank-table">
+            <thead><tr><th>النوع</th><th>المستفيد</th><th class="num">المبلغ</th><th>التاريخ</th><th></th></tr></thead>
+            <tbody>${selRows || `<tr><td colspan="5" class="empty">لم يُوزَّع بعد.</td></tr>`}</tbody>
+            <tfoot><tr><th colspan="2">موزَّع من ${fmt2(sel.amount)}</th>
+              <th class="num">${fmt2(sel.allocated)}</th>
+              <th colspan="2" class="num">${sel.covered_by === "batch"
+                ? `مغطى بتسوية مجمعة ${esc(String(sel.batch_id || "").slice(0, 8))}`
+                : `غير المغطى ${fmt2(sel.open_amount != null ? sel.open_amount : Number(sel.amount) - Number(sel.allocated))}`}</th></tr></tfoot>
+          </table></div>
+
+          <form class="form" id="allocForm" style="margin-top:12px">
+            <div class="form-3">
+              <div class="form-row"><label>نوع التوزيع</label>
+                <select name="type" onchange="allocType(this.value)">
+                  <option value="supplier">مورد</option>
+                  <option value="bank">بنك أو خزينة</option>
+                  <option value="other_expense">مصروفات أخرى</option>
+                  <option value="customs">جمارك</option>
+                  <option value="taxes">ضرائب</option>
+                </select></div>
+              <div class="form-row"><label>المبلغ</label><input name="amount" type="number" step="0.01"
+                  value="${(Number(sel.amount) - Number(sel.allocated)).toFixed(2)}" required></div>
+              <div class="form-row"><label>التاريخ</label><input name="date" type="date" value="${sel.check_date}"></div>
+            </div>
+            <div class="form-2">
+              <div class="form-row" id="supplierWrap"><label>المورد</label>
+                <select name="supplier" onchange="loadDeliveries(this.value)"><option value="">اختر المورد</option>${supOpts}</select></div>
+              <div class="form-row" id="deliveryWrap"><label>الفاتورة (اختياري)</label>
+                <select name="delivery"><option value="">بدون فاتورة</option></select></div>
+              <div class="form-row" id="bankWrap" style="display:none"><label>الحساب المستفيد</label>
+                <select name="dest_bank">${bankOpts}</select></div>
+              <div class="form-row" id="benWrap" style="display:none"><label>المستفيد</label>
+                <input name="beneficiary" placeholder="اسم المستفيد"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">إضافة التوزيع</button>
+              <span class="muted small">التوزيع يوضّح مصدر الشيك فقط ولا يخرج مبلغًا جديدًا من البنك.</span></div>
+          </form>`) : ""}
+      </div>
+
+      <div>
+        ${panel("شيك تسوية جديد", `
+          <form class="form" id="newCheckForm">
+            <div class="form-row"><label>البنك</label><select name="bank">${bankOpts}</select></div>
+            <div class="form-2">
+              <div class="form-row"><label>رقم الشيك</label><input name="check_no" required></div>
+              <div class="form-row"><label>القيمة</label><input name="amount" type="number" step="0.01" required></div>
+            </div>
+            <div class="form-row"><label>المستفيد</label><input name="beneficiary"></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">تسجيل الشيك</button></div>
+            <div class="hint">تسجيل الشيك يُخرج المبلغ من البنك فورًا ويُدرجه في حركة اليوم.</div>
+          </form>`)}
+
+        ${panel("تسوية مجمعة", `
+          <div class="table-wrap"><table class="table bank-table">
+            <thead><tr><th></th><th>رقم الشيك</th><th>التاريخ</th><th class="num">القيمة</th></tr></thead>
+            <tbody>${openRows || `<tr><td colspan="4" class="empty">لا شيكات مفتوحة.</td></tr>`}</tbody>
+          </table></div>
+          <div id="bulkBox" style="margin-top:12px"></div>`,
+          `<span class="muted small">اختر شيكين على الأقل</span>`)}
+
+
+      </div>
+    </div>
+
+    ${panel("التسويات المجمعة", `
+      <div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>التاريخ</th><th>العملة</th><th class="num">شيكات</th>
+          <th class="num">الإجمالي</th><th class="num">الموزَّع</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>${batchRows || `<tr><td colspan="7" class="empty">لا تسويات مجمعة.</td></tr>`}</tbody>
+      </table></div>`, `<span class="muted small">${batches.length} تسوية</span>`)}`;
+
+  const af = document.getElementById("allocForm");
+  if (af) af.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = (n) => { const el = af.querySelector(`[name="${n}"]`); return el ? el.value : ""; };
+    await call("bank_settlement_allocate", {
+      p_check: SELECTED, p_type: v("type"), p_amount: v("amount"), p_date: v("date"),
+      p_supplier: v("type") === "supplier" ? (v("supplier") || null) : null,
+      p_delivery: v("type") === "supplier" ? (v("delivery") || null) : null,
+      p_dest_bank: v("type") === "bank" ? v("dest_bank") : null,
+      p_beneficiary: v("beneficiary"), p_notes: ""
+    });
+    location.href = `?date=${date}&check_id=${SELECTED}`;
+  });
+
+  document.getElementById("newCheckForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    const v = (n) => f.querySelector(`[name="${n}"]`).value;
+    const id = await call("bank_settlement_new", {
+      p_date: date, p_bank: v("bank"), p_check_no: v("check_no"), p_amount: v("amount"),
+      p_currency: null, p_beneficiary: v("beneficiary"), p_notes: ""
+    });
+    location.href = `?date=${date}&check_id=${id}`;
+  });
+
+  window.allocType = (t) => {
+    document.getElementById("supplierWrap").style.display = t === "supplier" ? "" : "none";
+    document.getElementById("deliveryWrap").style.display = t === "supplier" ? "" : "none";
+    document.getElementById("bankWrap").style.display = t === "bank" ? "" : "none";
+    document.getElementById("benWrap").style.display = (t === "other_expense" || t === "customs" || t === "taxes") ? "" : "none";
+  };
+  window.loadDeliveries = async (sid) => {
+    const sel2 = document.querySelector("#allocForm [name=delivery]");
+    if (!sid) { sel2.innerHTML = `<option value="">بدون فاتورة</option>`; return; }
+    const list = await call("bank_supplier_deliveries", { p_supplier: sid });
+    sel2.innerHTML = `<option value="">بدون فاتورة</option>` + (list || []).map(d =>
+      `<option value="${d.id}">${esc(d.invoice_no || "بدون رقم")} · متبقٍ ${fmt2(d.remaining)}</option>`).join("");
+  };
+  window.delAlloc = async (id) => { await call("bank_settlement_allocation_delete", { p_alloc: id, p_reason: "حذف توزيع" }); location.href = `?date=${date}&check_id=${SELECTED}`; };
+  window.delCheck = async (id) => { await call("bank_settlement_check_delete", { p_check: id, p_reason: "حذف شيك تسوية" }); location.href = `?date=${date}`; };
+  window.delBatch = async (id) => { await call("bank_settlement_batch_delete", { p_batch: id, p_reason: "حذف تسوية مجمعة" }); location.href = `?date=${date}`; };
+  window.bulkChange = () => {
+    const picks = [...document.querySelectorAll(".bulk-pick:checked")];
+    const total = picks.reduce((a, p) => a + Number(p.dataset.amount), 0);
+    const ccys = [...new Set(picks.map(p => p.dataset.ccy))];
+    const box = document.getElementById("bulkBox");
+    if (!picks.length) { box.innerHTML = ""; return; }
+    box.innerHTML = `
+      <div class="ccy-row"><span class="ccy-code">${esc(ccys.join("/"))}</span>
+        <span class="muted small">${picks.length} شيك</span>
+        <span class="num strong">${fmt2(total)}</span></div>
+      ${ccys.length > 1 ? `<div class="alert">لا يمكن دمج شيكات بعملات مختلفة.</div>` : ""}
+      <form class="form" id="bulkForm">
+        <div class="form-row"><label>تاريخ التسوية</label><input type="date" name="settlement_date" value="${date}"></div>
+        <div class="form-row"><label>توزيع واحد بكامل المبلغ على</label>
+          <select name="type"><option value="bank">بنك أو خزينة</option><option value="supplier">مورد</option></select></div>
+        <div class="form-row" id="bulkBank"><label>الحساب المستفيد</label><select name="dest_bank">${bankOpts}</select></div>
+        <div class="form-row" id="bulkSup" style="display:none"><label>المورد</label>
+          <select name="supplier"><option value="">اختر المورد</option>${supOpts}</select></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit"
+            ${ccys.length > 1 ? "disabled" : ""}>إنشاء التسوية المجمعة</button></div>
+        <div class="hint">إجمالي التوزيع يجب أن يساوي إجمالي الشيكات. التسوية تُقفل الشيكات المختارة.</div>
+      </form>`;
+    const bf = document.getElementById("bulkForm");
+    bf.querySelector("[name=type]").addEventListener("change", (e) => {
+      document.getElementById("bulkBank").style.display = e.target.value === "bank" ? "" : "none";
+      document.getElementById("bulkSup").style.display = e.target.value === "supplier" ? "" : "none";
+    });
+    bf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = bf.querySelector("[name=type]").value;
+      const row = { allocation_type: t, amount: total };
+      if (t === "bank") row.destination_bank_id = bf.querySelector("[name=dest_bank]").value;
+      else row.supplier_id = bf.querySelector("[name=supplier]").value;
+      await call("bank_settlements_bulk", {
+        p_check_ids: picks.map(p => p.value),
+        p_allocations: [row],
+        p_settlement_date: bf.querySelector("[name=settlement_date]").value,
+        p_notes: ""
+      });
+      location.href = `?date=${date}`;
+    });
+  };
+}
+
+function typeLabel(t) {
+  return { supplier: "مورد", bank: "بنك/خزينة", other_expense: "مصروفات", customs: "جمارك", taxes: "ضرائب" }[t] || t;
+}
+</script>
+</body>
+</html>

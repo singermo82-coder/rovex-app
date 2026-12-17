@@ -33,6 +33,7 @@ const NAV_MODULES = [
           { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
+  { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
 

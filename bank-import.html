@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استيراد كشوف البنوك · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="import">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+let PREVIEW = [], BANK = null;
+
+boot(async () => {
+  const date = qDate();
+  const sc = await call("bank_import_screen", { p_bank: null });
+  const banks = sc.banks || [];
+  BANK = banks[0] && banks[0].id;
+
+  const batchRows = (sc.batches || []).map(b => `<tr>
+      <td>${esc(b.filename || "—")}</td><td>${esc(b.bank_name)}</td>
+      <td class="num dim">${esc(b.file_format)}</td>
+      <td class="num">${b.row_count}</td>
+      <td class="num ${b.duplicate_count ? "neg" : "dim"}">${b.duplicate_count}</td>
+      <td>${dmy(String(b.imported_at).slice(0, 10))}</td>
+      <td><span class="chip u-ok">${esc(b.status)}</span></td>
+    </tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "استيراد كشوف البنوك",
+      "استيراد ملف كشف بصيغة CSV، مراجعة المعاينة، ثم الاعتماد في مركز المطابقة",
+      `<a class="btn btn-ghost" href="bank-connectivity.html?date=${date}">مركز المطابقة</a>`)}
+
+    <div class="split">
+      <div>
+        ${panel("رفع ملف كشف", `
+          <form class="form" id="upForm">
+            <div class="form-2">
+              <div class="form-row"><label>الحساب البنكي</label>
+                <select name="bank">${banks.map(b => `<option value="${b.id}">${esc(b.name)} (${esc(b.currency)})</option>`).join("")}</select></div>
+              <div class="form-row"><label>ملف الكشف</label><input type="file" name="file" accept=".csv,text/csv"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">تحليل الملف</button>
+              <span class="muted small">الأعمدة المتوقعة: التاريخ، البيان، المرجع، مدين أو دائن أو المبلغ.</span></div>
+          </form>
+          <div id="preview"></div>`)}
+        ${panel("دفعات الاستيراد", `
+          <div class="table-wrap"><table class="table bank-table">
+            <thead><tr><th>الملف</th><th>الحساب</th><th>الصيغة</th><th class="num">صفوف</th>
+              <th class="num">مكرر</th><th>التاريخ</th><th>الحالة</th></tr></thead>
+            <tbody>${batchRows || `<div class="empty"></div><tr><td colspan="7" class="empty">لم يُستورد أي كشف بعد.</td></tr>`}</tbody>
+          </table></div>`)}
+      </div>
+      <div>
+        ${panel("ما يحدث بعد الرفع", `<ol class="muted small" style="margin:0;padding-inline-start:18px;line-height:2">
+          <li>تُقرأ الحركات وتُطبَّع تواريخها ومبالغها.</li>
+          <li>كل حركة تأخذ بصمة من التاريخ والاتجاه والمبلغ والعملة والمرجع والبيان، فلا تتكرر عند إعادة الرفع.</li>
+          <li>تُقترح مطابقة مع تحصيل عميل أو سداد مورد بنفس المبلغ وفي نطاق يومين.</li>
+          <li>لا تدخل أي حركة رصيد البنك إلا باعتماد صريح من مركز المطابقة.</li>
+        </ol>`)}
+        ${panel("ملاحظة عن النظام الحالي", `<p class="muted small" style="margin:0">
+          الشاشة القديمة كانت ترفع الملف وتطبع رسالة فقط، ولا تُحلّل شيئًا. هذا الاستيراد هو نفس منطق مركز المطابقة القديم، منقولًا كما هو.</p>`)}
+      </div>
+    </div>`;
+
+  document.getElementById("upForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const file = f.querySelector("[name=file]").files[0];
+    BANK = f.querySelector("[name=bank]").value;
+    if (!file) return;
+    const text = await file.text();
+    PREVIEW = parseCsv(text);
+    const dupCount = 0;
+    document.getElementById("preview").innerHTML = `
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-head"><h2>معاينة ${PREVIEW.length} حركة</h2>
+          <button class="btn btn-primary btn-sm" onclick="commitImport('${esc(file.name)}')">اعتماد الاستيراد</button></div>
+        <div class="table-wrap"><table class="table bank-table">
+          <thead><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th class="num">المبلغ</th><th>الاتجاه</th></tr></thead>
+          <tbody>${PREVIEW.slice(0, 40).map(r => `<tr>
+            <td>${dmy(r.txn_date)}</td><td>${esc(r.description)}</td>
+            <td class="num dim">${esc(r.reference_no || "—")}</td>
+            <td class="num">${fmt2(r.amount)}</td>
+            <td><span class="chip ${r.direction === "in" ? "u-ok" : "u-overdue"}">${r.direction === "in" ? "داخل" : "خارج"}</span></td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+        ${PREVIEW.length > 40 ? `<p class="muted small">تظهر أول 40 حركة فقط.</p>` : ""}
+      </div>`;
+  });
+
+  window.commitImport = async (filename) => {
+    const res = await call("bank_import_commit", {
+      p_bank: BANK, p_filename: filename, p_format: "CSV", p_rows: PREVIEW
+    });
+    location.href = "bank-connectivity.html?date=" + date;
+  };
+});
+
+function parseCsv(text) {
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) return [];
+  const split = (l) => {
+    const out = []; let cur = "", q = false;
+    for (const ch of l) {
+      if (ch === '"') { q = !q; continue; }
+      if ((ch === "," || ch === ";") && !q) { out.push(cur); cur = ""; continue; }
+      cur += ch;
+    }
+    out.push(cur); return out.map(s => s.trim());
+  };
+  const head = split(lines[0]).map(h => h.toLowerCase());
+  const idx = (names) => head.findIndex(h => names.some(n => h.includes(n)));
+  const iDate = idx(["date", "تاريخ"]);
+  const iDesc = idx(["description", "details", "بيان", "وصف"]);
+  const iRef = idx(["reference", "ref", "مرجع"]);
+  const iAmt = idx(["amount", "مبلغ"]);
+  const iDeb = idx(["debit", "مدين", "سحب"]);
+  const iCre = idx(["credit", "دائن", "إيداع"]);
+  const rows = [];
+  for (const line of lines.slice(1)) {
+    const c = split(line);
+    let raw = iDate >= 0 ? c[iDate] : "";
+    let iso = "";
+    let m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (m) iso = `${m[1]}-${m[2]}-${m[3]}`;
+    else {
+      m = raw.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/);
+      if (m) iso = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    }
+    if (!iso) continue;
+    const num = (v) => Number(String(v || "0").replace(/[,٬\s]/g, "").replace(/[^\d.-]/g, "")) || 0;
+    let amount = 0, direction = "in";
+    if (iCre >= 0 && c[iCre] && num(c[iCre]) !== 0) { amount = Math.abs(num(c[iCre])); direction = "in"; }
+    else if (iDeb >= 0 && c[iDeb] && num(c[iDeb]) !== 0) { amount = Math.abs(num(c[iDeb])); direction = "out"; }
+    else {
+      amount = num(iAmt >= 0 ? c[iAmt] : 0);
+      if (amount < 0) { direction = "out"; amount = Math.abs(amount); }
+    }
+    if (amount <= 0) continue;
+    rows.push({ txn_date: iso, direction, amount, description: iDesc >= 0 ? c[iDesc] : "",
+      reference_no: iRef >= 0 ? c[iRef] : "", currency: "", counterparty_name: "", external_account: "" });
+  }
+  return rows;
+}
+</script>
+</body>
+</html>

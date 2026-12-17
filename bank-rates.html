@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسعار العملات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="rates">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const date = qDate();
+  const d = await call("bank_rates", { p_date: date });
+  const cur = d.current || {}, hist = d.history || [];
+  const usd = hist.filter(h => h.currency === "USD").slice(0, 12);
+  const eur = hist.filter(h => h.currency === "EUR").slice(0, 12);
+
+  const card = (code, r) => `<div class="ccy-row">
+      <span class="ccy-code">${code}</span>
+      <span class="muted small">آخر تحديث ${dmy(r.rate_date)}</span>
+      <span class="num strong">${fmt2(r.egp_rate)}</span>
+      <span class="dim small hide-sm">${esc(r.source || "")}</span></div>`;
+
+  const table = (list) => `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>التاريخ</th><th class="num">السعر</th><th>المصدر</th></tr></thead>
+      <tbody>${list.map(h => `<tr><td>${dmy(h.rate_date)}</td>
+        <td class="num">${fmt2(h.egp_rate)}</td><td class="muted small">${esc(h.source || "")}</td></tr>`).join("")
+        || `<tr><td colspan="3" class="empty">لا أسعار محفوظة.</td></tr>`}</tbody>
+    </table></div>`;
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "أسعار العملات",
+      `السعر المطبق على أي حركة هو آخر سعر محفوظ في تاريخها أو قبله · ${hist.length} سعر محفوظ`,
+      `<a class="btn btn-ghost" href="banks.html?date=${date}">المركز</a>`)}
+
+    <div class="kpi-grid">
+      ${kpi("دولار أمريكي", fmt2(cur.USD && cur.USD.egp_rate), dmy(cur.USD && cur.USD.rate_date))}
+      ${kpi("يورو", fmt2(cur.EUR && cur.EUR.egp_rate), dmy(cur.EUR && cur.EUR.rate_date))}
+      ${kpi("آخر تحديث", dmy((cur.USD || {}).rate_date), "يُطبَّق على الحركات الجديدة")}
+    </div>
+
+    <div class="split">
+      <div>
+        ${panel("سجل الدولار", table(usd))}
+        ${panel("سجل اليورو", table(eur))}
+      </div>
+      <div>
+        ${panel("إضافة سعر", `
+          <form class="form" id="rateForm">
+            <div class="form-row"><label>التاريخ</label><input type="date" name="rate_date" value="${date}"></div>
+            <div class="form-row"><label>العملة</label>
+              <select name="currency"><option value="USD">دولار أمريكي</option><option value="EUR">يورو</option></select></div>
+            <div class="form-row"><label>السعر بالجنيه</label><input name="rate" type="number" step="0.00001" required></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ السعر</button></div>
+            <div class="hint">إدخال سعر لنفس اليوم والعملة يستبدل السعر السابق.</div>
+          </form>`)}
+        ${panel("ملاحظة", `<p class="muted small" style="margin:0">
+          الحركة بعملة أجنبية بدون سعر محفوظ لا تُسجَّل: الشاشة ترفضها بدل أن تحسبها بسعر ١، حتى لا يظهر رصيد غير حقيقي.</p>`)}
+      </div>
+    </div>`;
+
+  document.getElementById("rateForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    await call("bank_rate_save", {
+      p_date: f.querySelector("[name=rate_date]").value,
+      p_currency: f.querySelector("[name=currency]").value,
+      p_rate: f.querySelector("[name=rate]").value,
+      p_source: "يدوي من شاشة البنوك"
+    });
+    location.reload();
+  });
+});
+</script>
+</body>
+</html>

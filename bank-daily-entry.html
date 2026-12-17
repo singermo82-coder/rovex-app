@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإدخال اليومي للبنوك · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+</head>
+<body data-tab="entry">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+boot(async () => {
+  const date = qDate();
+  const [d, ref, mv] = await Promise.all([
+    call("bank_daily_data", { p_date: date }),
+    call("banks_reference", {}),
+    call("bank_day_movements", { p_date: date })
+  ]);
+  const banks = ref.banks || [], suppliers = ref.suppliers || [];
+  const rows = d.rows || [], res = d.reserve || {};
+  const bankOpts = (sel) => banks.map(b =>
+    `<option value="${b.id}" ${sel === b.id ? "selected" : ""}>${esc(b.name)} (${esc(b.currency)})</option>`).join("");
+  const fxOpts = banks.filter(b => b.currency === "USD" || b.currency === "EUR")
+    .map(b => `<option value="${b.id}">${esc(b.name)} (${esc(b.currency)})</option>`).join("");
+  const egpOpts = banks.filter(b => b.currency === "EGP")
+    .map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
+
+  const openRows = rows.map(r => `<tr>
+      <td>${esc(r.name)}<div class="muted small">${esc(r.account_type || "")} · ${esc(r.currency)}</div></td>
+      <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
+      <td style="width:170px">
+        <input class="num" style="text-align:left;direction:ltr" type="number" step="0.01"
+               name="opening_${r.bank_id}" placeholder="${fmt2(r.opening).replace(/,/g, "")}">
+      </td>
+      <td class="num strong">${fmt2(r.balance)}</td>
+    </tr>`).join("");
+
+  const mvRows = (mv || []).map(m => `<tr>
+      <td class="num dim">${esc(m.source)}</td>
+      <td>${esc(m.description)}<div class="muted small">${esc(m.txn_type || "")}</div></td>
+      <td class="num ${m.direction === "in" ? "pos" : "neg"}">${m.direction === "in" ? "+" : "−"} ${fmt2(m.amount)}</td>
+      <td class="num dim">${esc(m.currency)}</td>
+      <td class="num dim">${esc(m.reference_no || "—")}</td>
+      <td class="row-actions">${m.is_manual
+        ? `<button class="btn btn-ghost btn-xs" onclick="delTxn('${m.doc_id}')">حذف</button>`
+        : (m.source === "transfer"
+            ? `<button class="btn btn-ghost btn-xs" onclick="delTransfer('${m.doc_id}')">حذف</button>`
+            : (m.source === "fx_exchange"
+                ? `<button class="btn btn-ghost btn-xs" onclick="delFx('${m.doc_id}')">حذف</button>`
+                : `<span class="muted small">آلي</span>`))}</td>
+    </tr>`).join("");
+
+  const pend = (res.rows || []).map(c => `<tr>
+      <td>${esc(c.payee)}<div class="muted small">${esc(c.bank_name)}</div></td>
+      <td class="num dim">${esc(c.check_no || "—")}</td>
+      <td class="num">${fmt2(c.amount)}</td>
+      <td><span class="chip ${urgency(c.urgency)[0]}">${urgency(c.urgency)[1]}</span>
+        <div class="muted small">${dmy(c.due_date)}</div></td>
+      <td class="row-actions">
+        <button class="btn btn-primary btn-xs" onclick="clearCheck('${c.id}')">صرف</button>
+        <button class="btn btn-ghost btn-xs" onclick="cancelCheck('${c.id}')">إلغاء</button>
+      </td></tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("البنوك والخزينة", "الإدخال اليومي",
+      `${dayName(date)} ${dmy(date)} · كل حركة تُسجَّل مرة واحدة وتظهر في التقرير فورًا`,
+      `<a class="btn btn-ghost" href="bank-daily-report.html?date=${date}">التقرير</a>`)}
+
+    ${dateBar(date)}
+
+    ${panel("افتتاحيات اليوم", `
+      <form class="form" id="openForm">
+        <div class="table-wrap"><table class="table bank-table">
+          <thead><tr><th>الحساب</th><th class="num">الافتتاحي الحالي</th><th>افتتاحي يدوي</th><th class="num">رصيد اليوم</th></tr></thead>
+          <tbody>${openRows}</tbody>
+        </table></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ الافتتاحيات</button>
+          <span class="muted small">اترك الخانة فارغة ليُرحّل رصيد اليوم السابق كما هو.</span></div>
+      </form>`)}
+
+    <div class="split-wide">
+      <div>
+        ${panel("حركات اليوم", `
+          <div class="table-wrap"><table class="table bank-table">
+            <thead><tr><th>المصدر</th><th>البيان</th><th class="num">المبلغ</th><th>العملة</th><th>المرجع</th><th></th></tr></thead>
+            <tbody>${mvRows || `<tr><td colspan="6" class="empty">لا حركات في هذا اليوم.</td></tr>`}</tbody>
+          </table></div>`, `<span class="muted small">${(mv || []).length} حركة</span>`)}
+        ${panel("شيكات معلقة", `
+          <div class="table-wrap"><table class="table bank-table">
+            <thead><tr><th>المستفيد</th><th>رقم الشيك</th><th class="num">القيمة</th><th>الاستحقاق</th><th></th></tr></thead>
+            <tbody>${pend || `<tr><td colspan="5" class="empty">لا شيكات معلقة.</td></tr>`}</tbody>
+          </table></div>`)}
+      </div>
+
+      <div>
+        ${panel("حركة يدوية", `
+          <form class="form" id="txnForm">
+            <div class="form-row"><label>الحساب</label><select name="bank">${bankOpts()}</select></div>
+            <div class="form-2">
+              <div class="form-row"><label>الاتجاه</label>
+                <select name="direction"><option value="in">داخل</option><option value="out">خارج</option></select></div>
+              <div class="form-row"><label>المبلغ</label><input name="amount" type="number" step="0.01" required></div>
+            </div>
+            <div class="form-row"><label>البيان</label><input name="description" required></div>
+            <div class="form-2">
+              <div class="form-row"><label>النوع</label><input name="txn_type" value="حركة بنكية"></div>
+              <div class="form-row"><label>المرجع</label><input name="reference"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">تسجيل</button></div>
+          </form>`)}
+
+        ${panel("تحويل داخلي", `
+          <form class="form" id="xferForm">
+            <div class="form-row"><label>من حساب</label><select name="from">${bankOpts()}</select></div>
+            <div class="form-row"><label>إلى حساب</label><select name="to">${bankOpts()}</select></div>
+            <div class="form-row"><label>المبلغ</label><input name="amount" type="number" step="0.01" required></div>
+            <div class="form-row"><label>البيان</label><input name="description" placeholder="اختياري"></div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">تحويل</button></div>
+            <div class="hint">التحويل بين حسابين بنفس العملة فقط. لتحويل دولار إلى جنيه استخدم بيع العملة.</div>
+          </form>`)}
+
+        ${panel("بيع عملة أجنبية", `
+          <form class="form" id="fxForm">
+            <div class="form-row"><label>من حساب العملة</label><select name="from">${fxOpts}</select></div>
+            <div class="form-row"><label>إلى حساب الجنيه</label><select name="to">${egpOpts}</select></div>
+            <div class="form-2">
+              <div class="form-row"><label>المبلغ الأجنبي</label><input name="foreign" type="number" step="0.01" required></div>
+              <div class="form-row"><label>السعر</label><input name="rate" type="number" step="0.00001" placeholder="آخر سعر محفوظ"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">تنفيذ البيع</button></div>
+          </form>`)}
+
+        ${panel("شيك جديد", `
+          <form class="form" id="checkForm">
+            <div class="form-row"><label>البنك</label><select name="bank">${bankOpts()}</select></div>
+            <div class="form-row"><label>المورد</label>
+              <select name="supplier"><option value="">بدون مورد</option>
+                ${suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
+            <div class="form-2">
+              <div class="form-row"><label>رقم الشيك</label><input name="check_no" required></div>
+              <div class="form-row"><label>القيمة</label><input name="amount" type="number" step="0.01" required></div>
+            </div>
+            <div class="form-2">
+              <div class="form-row"><label>تاريخ الإصدار</label><input name="issue_date" type="date" value="${date}"></div>
+              <div class="form-row"><label>الاستحقاق</label><input name="due_date" type="date" value="${date}"></div>
+            </div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">تسجيل الشيك</button></div>
+          </form>`)}
+      </div>
+    </div>`;
+
+  const val = (f, n) => f.querySelector(`[name="${n}"]`).value;
+  const reload = () => location.reload();
+
+  document.getElementById("openForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, payload = {};
+    f.querySelectorAll("input[name^='opening_']").forEach(i => {
+      if (i.value !== "") payload[i.name.replace("opening_", "")] = i.value;
+    });
+    if (!Object.keys(payload).length) return;
+    await call("bank_opening_save", { p_date: date, p_openings: payload });
+    reload();
+  });
+
+  document.getElementById("txnForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    await call("bank_transaction_save", {
+      p_date: date, p_bank: val(f, "bank"), p_direction: val(f, "direction"), p_amount: val(f, "amount"),
+      p_description: val(f, "description"), p_txn_type: val(f, "txn_type"),
+      p_value_date: date, p_reference: val(f, "reference"), p_notes: ""
+    });
+    reload();
+  });
+
+  document.getElementById("xferForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    await call("bank_transfer_save", {
+      p_date: date, p_from: val(f, "from"), p_to: val(f, "to"), p_amount: val(f, "amount"),
+      p_description: val(f, "description"), p_reference: "", p_notes: ""
+    });
+    reload();
+  });
+
+  document.getElementById("fxForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    await call("bank_fx_save", {
+      p_date: date, p_from: val(f, "from"), p_to: val(f, "to"), p_foreign: val(f, "foreign"),
+      p_rate: val(f, "rate") || null, p_reference: "", p_notes: ""
+    });
+    reload();
+  });
+
+  document.getElementById("checkForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    await call("bank_check_save", {
+      p_bank: val(f, "bank"), p_issue_date: val(f, "issue_date"), p_due_date: val(f, "due_date"),
+      p_amount: val(f, "amount"), p_check_no: val(f, "check_no"),
+      p_supplier: val(f, "supplier") || null, p_beneficiary: "", p_notes: ""
+    });
+    reload();
+  });
+
+  window.delTxn = async (id) => { await call("bank_transaction_delete", { p_id: id, p_reason: "حذف من الإدخال اليومي" }); reload(); };
+  window.delTransfer = async (id) => { await call("bank_transfer_delete", { p_id: id, p_reason: "حذف من الإدخال اليومي" }); reload(); };
+  window.delFx = async (id) => { await call("bank_fx_delete", { p_id: id, p_reason: "حذف من الإدخال اليومي" }); reload(); };
+  window.clearCheck = async (id) => { await call("bank_check_clear", { p_id: id, p_cleared_date: date }); reload(); };
+  window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من الإدخال اليومي" }); reload(); };
+});
+</script>
+</body>
+</html>
