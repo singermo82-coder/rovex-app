@@ -32,6 +32,31 @@ const srcChip = (s) => {
 };
 const urgency = (u) => ({ overdue: ["u-overdue", "متأخر"], today: ["u-today", "اليوم"], soon: ["u-soon", "قريب"], later: ["u-later", "لاحق"] }[u] || ["u-mute", "—"]);
 
+/* Official bank marks, one folder, referenced by relative path so the print pages
+   resolve them too. One tile geometry for all nine: the only difference is the fill,
+   because three of the marks are white and would vanish on a white tile. */
+const BANK_LOGOS = [
+  ["الكويت الوطني", "nbk.svg"],
+  ["أبو ظبي الإسلامي", "adib.png"],
+  ["أبو ظبي الأول", "fab.svg"],
+  ["الإسكندرية", "alexbank.png"],
+  ["قطر الوطني", "qnb.png"],
+  ["ساييب", "saib.png"],
+  ["التجاري الدولي", "cib.svg"],
+  ["بنك مصر", "banque-misr.png"],
+  ["البنك الأهلي", "nbe.svg"]
+];
+const WHITE_LOGOS = { "alexbank.png": 1, "adib.png": 1, "fab.svg": 1 };
+const TALL_LOGOS = { "nbk.svg": 1, "saib.png": 1 };
+function bankLogoTile(name) {
+  const n = String(name || "");
+  const hit = BANK_LOGOS.find(function (pair) { return n.indexOf(pair[0]) >= 0; });
+  if (!hit) return "";
+  const file = hit[1];
+  const cls = "bc-logo" + (WHITE_LOGOS[file] ? " dark" : "") + (TALL_LOGOS[file] ? " tall" : "");
+  return '<span class="' + cls + '"><img src="logos/' + file + '" alt=""></span>';
+}
+
 const MOD_TABS = [
   ["banks.html", "hub", "المركز"],
   ["bank-daily-entry.html", "entry", "الإدخال اليومي"],

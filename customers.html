@@ -72,7 +72,8 @@
           <tbody>
             ${rows.map(r => `
               <tr>
-                <td class="strong"><a href="statement.html?id=${r.id}">${esc(r.name)}</a></td>
+                <td class="strong"><a href="customer-360.html?id=${r.id}">${esc(r.name)}</a>
+                  <a class="muted small" href="statement.html?id=${r.id}">كشف</a></td>
                 <td class="muted">${esc(r.representative || "—")}</td>
                 <td class="num col-optional">${fmtMoney(r.credit_limit)}</td>
                 <td class="num">${fmtMoney(r.open)}</td>

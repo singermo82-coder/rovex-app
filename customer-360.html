@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملف العميل — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* ملف العميل 360 — batch 3 of module 1.
+   Every figure here is a hard fact from api.customer_360, which reads the same
+   functions the customer list and the statement read, so the three screens cannot
+   disagree. The scoring block is drawn last and stays switched off until the
+   annual model ties for every customer and every month. */
+const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
+  { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("customers", me);
+  const p = new URLSearchParams(location.search);
+  const id = p.get("id");
+  if (!id) {
+    c.innerHTML = `<div class="panel" style="padding:22px;text-align:center">
+      <h2 style="margin:0 0 6px">اختر عميلًا من الدليل</h2>
+      <p class="muted" style="margin:0 0 14px">هذه الصفحة تفتح على عميل واحد. افتح دليل العملاء واختر العميل.</p>
+      <a class="btn btn-primary" href="customers.html">دليل العملاء</a></div>`;
+    return;
+  }
+  const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
+  if (!id) { location.href = "customers.html"; return; }
+  const d = await rpc("customer_360", { p_customer: id, p_as_of: asOf });
+  document.getElementById("boot").remove();
+  const c = d.customer || {}, f = d.facts || {}, w = d.weekly || {}, sc = d.scoring || {};
+  const recent = d.recent || [];
+  const overLimit = Number(f.credit_used_pct || 0) > 100;
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", c.name || "ملف العميل",
+      `${c.status || ""} · ${c.representative || "بلا مندوب"} · حد ائتماني ${fmtMoney(c.credit_limit)} · ${c.credit_days || 0} يوم`,
+      `<a class="btn btn-ghost" href="customer-360-print.html?id=${encodeURIComponent(id)}&d=${asOf}">طباعة</a>
+       <a class="btn btn-ghost" href="statement.html?id=${encodeURIComponent(id)}">كشف الحساب</a>`)}
+
+    <section class="panel">
+      <h2>الأرقام الأساسية كما في ${fmtDate(asOf)}</h2>
+      <div class="kpi-grid">
+        ${kpi("الرصيد المفتوح", money2(f.open_total), `${f.open_invoices || 0} فاتورة مفتوحة من ${f.invoices || 0}`)}
+        ${kpi("متأخر بموجب الفواتير", money2(f.overdue_invoices), "استحقاق قبل التاريخ", Number(f.overdue_invoices) > 0 ? "kpi-rose" : "")}
+        ${kpi("مستحق خلال 7 أيام", money2(f.due_next7), "فواتير تستحق هذا الأسبوع")}
+        ${kpi("مستحق خلال 30 يومًا", money2(f.due_next30), "بعد 7 أيام حتى 30")}
+        ${kpi("استخدام الحد الائتماني", f.credit_used_pct == null ? "—" : fmtPct(f.credit_used_pct, 2),
+              `الحد ${fmtMoney(c.credit_limit)}`, overLimit ? "kpi-rose" : "")}
+        ${kpi("محصَّل هذا العام", money2(f.collected_ytd), "تحصيلات مسجَّلة")}
+      </div>
+      <p class="muted small" style="margin:8px 0 0">
+        أقدم فاتورة مفتوحة تستحق ${f.oldest_open_due ? fmtDate(f.oldest_open_due) : "—"}.
+        الأرقام هنا هي نفسها التي يقرأها دليل العملاء وكشف الحساب، لا حساب ثانٍ.</p>
+    </section>
+
+    <section class="panel">
+      <h2>سطر التقرير الأسبوعي</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>الافتتاحي</th><th>مصدره</th><th class="num">مستحق خلال الفترة</th>
+          <th class="num">تحصيل</th><th class="num">كوبونات معلقة</th><th class="num">خصم عروض</th>
+          <th class="num">المتبقي</th></tr></thead>
+        <tbody><tr>
+          <td class="num">${money2(w.opening)}</td>
+          <td class="muted small">${esc(w.opening_source || "—")}</td>
+          <td class="num">${money2(w.due)}</td>
+          <td class="num">${money2(w.cash)}</td>
+          <td class="num">${money2(w.net_pending)}</td>
+          <td class="num">${money2(w.offer_discount)}</td>
+          <td class="num strong">${money2(w.remaining)}</td>
+        </tr></tbody>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">هذا سطر محرك المتأخرات الأسبوعي، ويختلف عن «متأخر بموجب الفواتير»
+        لأن الكوبونات المعلقة وخصم العروض تُخصم فيه. الاثنان معروضان، ولا أحدهما بديل عن الآخر.</p>
+    </section>
+
+    <section class="panel">
+      <h2>آخر الحركات</h2>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th class="num">مدين</th>
+          <th class="num">دائن</th><th class="num">الرصيد</th></tr></thead>
+        <tbody>${recent.length ? recent.map(r => `<tr>
+          <td class="muted small">${fmtDate(r.date)}</td>
+          <td>${esc(r.kind || "")}</td>
+          <td class="muted small">${esc(r.description || "")}</td>
+          <td class="num">${Number(r.debit) ? money2(r.debit) : "—"}</td>
+          <td class="num">${Number(r.credit) ? money2(r.credit) : "—"}</td>
+          <td class="num">${money2(r.balance)}</td>
+        </tr>`).join("") : `<tr><td colspan="6" class="empty">لا حركة في السنة الأخيرة.</td></tr>`}</tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
+      <h2>التقييم الائتماني</h2>
+      ${sc.enabled ? `<p class="muted small">التقييم مفعّل.</p>` : `
+        <p class="muted small">${esc(sc.note || "")}</p>
+        <p class="muted small">هذا القسم لا يعرض رقمًا حتى يُطابق النموذج السنوي بياناته لكل عميل وكل شهر.
+          الأرقام أعلاه كاملة ومستقلة عنه.</p>`}
+    </section>`;
+})().catch(e => {
+  const b = document.getElementById("boot");
+  if (b) b.innerHTML = errorBox(String(e && e.message || e));
+});
+</script>
+</body>
+</html>

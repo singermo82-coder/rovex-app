@@ -11,7 +11,7 @@
 
 (async () => {
   await printPage(async () => {
-    const rows = (await rpc("supplier_due_schedule_all", {})).filter(r => Number(r.remaining) > 0.005);
+    const rows = (await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" })).filter(r => Number(r.remaining) > 0.005);
     const tot = rows.reduce((a, b) => a + Number(b.remaining || 0), 0);
     const val = rows.reduce((a, b) => a + Number(b.amount || 0), 0);
     return printDoc({

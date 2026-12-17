@@ -171,3 +171,14 @@ td.num,th.num{text-align:left;direction:ltr;unicode-bidi:embed}
   .bank-cards{grid-template-columns:1fr}
   .bc-detail{grid-template-columns:1fr}
 }
+
+/* bank logo tile: identical geometry for every bank, only the fill changes */
+.bc-logo{flex:0 0 auto;width:52px;height:36px;border-radius:8px;background:#fff;
+  border:1px solid #dfe5ec;display:inline-flex;align-items:center;justify-content:center;
+  padding:4px;box-sizing:border-box;overflow:hidden;margin-inline-end:8px}
+.bc-logo img{max-width:100%;max-height:20px;width:auto;height:auto;object-fit:contain;display:block}
+.bc-logo.tall img{max-height:25px}
+.bc-logo.dark{background:#111827;border-color:#111827}
+@media print{
+  .bc-logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+}

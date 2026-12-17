@@ -23,7 +23,8 @@ const NAV_MODULES = [
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
           { href: "customers.html", key: "customers", label: "العملاء" },
-          { href: "statement.html", key: "statement", label: "كشف الحساب" } ] },
+          { href: "statement.html", key: "statement", label: "كشف الحساب" },
+          { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
       { label: "الفواتير", links: [
           { href: "invoices.html", key: "invoices", label: "الفواتير" },
           { href: "invoice-import.html", key: "import", label: "استيراد فواتير" } ] },
@@ -536,7 +537,17 @@ async function printPage(fn) {
   /* the print pages do not run the shell, so fetch the company name here: every
      page of the document carries it */
   if (!window.__me) { try { window.__me = await rpc("me", {}); } catch (e) {} }
-  const html = await fn();
+  let html;
+  try {
+    html = await fn();
+  } catch (e) {
+    /* a print page that cannot build its document says so instead of showing nothing */
+    const root = document.getElementById("content") || document.body;
+    const boot = document.getElementById("boot");
+    if (boot) boot.remove();
+    root.innerHTML = '<div class="alert">تعذّر تحميل النموذج: ' + esc(String((e && e.message) || e)) + "</div>";
+    return null;
+  }
   const root = document.getElementById("content") || document.body;
   const boot = document.getElementById("boot");
   if (boot) boot.remove();
