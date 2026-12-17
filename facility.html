@@ -31,13 +31,55 @@
   const d = await FacilityData.load();
   const id = new URLSearchParams(location.search).get("m");
   const m = d.mudarabas.find((x) => String(x.id) === String(id));
+  const sm = m ? null : (d.saibById ? d.saibById.get(String(id)) : null);
   document.getElementById("boot").remove();
   const money2 = (v) => fmtMoney2(Number(v || 0));
+  const money0 = (v) => fmtMoney(Number(v || 0));
   const eng2 = (v) => money2(v); // the engine returns money strings, not cents
 
-  if (!m) {
-    document.getElementById("content").innerHTML = pageHead("التسهيلات", "مضاربة غير موجودة", "", "") +
-      `<div class="alert">لم أجد هذه المضاربة. <a href="credit-facilities.html">العودة للتسهيلات</a></div>`;
+  if (!m && !sm) {
+    document.getElementById("content").innerHTML = pageHead("التسهيلات", "غير موجودة", "", "") +
+      `<div class="alert">لم أجد هذه المضاربة ولا هذه المرابحة. <a href="credit-facilities.html">العودة للتسهيلات</a></div>`;
+    return;
+  }
+
+  /* A SAIB murabaha is not an ADIB mudaraba: it has no shared limit, no draw
+     date, no computed settlement date and no computed cost. The drill says only
+     what is recorded. */
+  if (sm) {
+    const sp = (d.saibPayments || []).filter((p) => String(p.murabaha_id) === String(sm.id))
+      .sort((a, b) => String(a.payment_date).localeCompare(String(b.payment_date)));
+    const recordedCost = sp.reduce((a, p) => a + Number(p.finance_cost || 0), 0);
+    const lim = d.saibLimit;
+    document.getElementById("content").innerHTML = `
+      ${pageHead("مرابحة SAIB", esc(sm.murabaha_no),
+        `بنك ساييب · ${lim == null ? "الحد غير مسجل" : "الحد " + money0(lim)} — ${esc(sm.status)}`,
+        `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
+      <section class="kpi-grid">
+        ${kpi("الأصل", money2(sm.amount), "قيمة المرابحة كما سُجلت")}
+        ${kpi("المسدد", money2(sm.paid_amount), `${sp.length} دفعة مسجلة`)}
+        ${kpi("المتبقي", money2(sm.outstanding_amount), "داخل حد SAIB", "kpi-rose")}
+        ${kpi("الاستحقاق المسجل", sm.due_date ? fmtDate(sm.due_date) : "—", "التاريخ المسجل الوحيد")}
+        ${kpi("تاريخ السحب", sm.draw_date ? fmtDate(sm.draw_date) : "غير مسجل", "لا تاريخ سحب ولا تاريخ استحقاق محسوب")}
+        ${kpi("تكلفة مسجلة", money2(recordedCost), "كما خصمها البنك عند السداد")}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>سداد المرابحة</h2>
+          <span class="muted small">${money2(sp.reduce((a, p) => a + Number(p.amount || 0), 0))} إجمالي المسدد</span></div>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>التاريخ</th><th>المبلغ</th><th>التكلفة</th><th>الحساب</th><th>ملاحظات</th></tr></thead>
+            <tbody>${sp.map((p) => `<tr><td>${fmtDate(p.payment_date)}</td><td class="num">${money2(p.amount)}</td>
+              <td class="num">${money2(p.finance_cost)}</td><td class="muted small">${esc(d.bankName(p.bank_id))}</td>
+              <td class="muted small">${esc(p.notes || "")}</td></tr>`).join("")
+              || '<tr><td class="empty" colspan="5">لا توجد دفعات مسجلة</td></tr>'}</tbody>
+          </table>
+        </div>
+      </section>
+      <div class="alert">
+        لا يوجد حساب تكلفة على مرابحات SAIB في نظامه القديم: التكلفة تُسجل كما يخصمها البنك عند السداد،
+        وليست ربحًا محسوبًا على الرصيد. السداد من صفحة التسهيلات، في بلوك SAIB.
+      </div>`;
     return;
   }
 
@@ -52,7 +94,7 @@
 
   document.getElementById("content").innerHTML = `
     ${pageHead("مضاربة " + esc(m.support_type), esc(m.mudaraba_no),
-      `الحد المشترك 54 مليون — ${esc(m.status)}`,
+      `${esc(d.facility ? d.facility.facility_name : "التسهيل")} · ${esc(d.facility ? d.facility.bank_name : "")} — ${esc(m.status)}`,
       `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
     <section class="kpi-grid">
       ${kpi("الأصل", money2(m.original_amount), "قيمة المضاربة كما سُجلت")}

@@ -148,6 +148,7 @@ const FacilityData = (() => {
       paid: sum(out.saib, (m) => num(m.paid_amount)),
       cost: sum(out.saibPayments, (p) => num(p.finance_cost))
     };
+    out.saibById = new Map(out.saib.map((x) => [String(x.id), x]));
     out.saibSummary.available = out.saibLimit == null ? null : out.saibLimit - out.saibSummary.drawn;
     out.saibSummary.util = out.saibLimit ? (out.saibSummary.drawn / out.saibLimit) * 100 : 0;
 
