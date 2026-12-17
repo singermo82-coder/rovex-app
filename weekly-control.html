@@ -12,6 +12,18 @@
 <meta name="theme-color" content="#0f8b7a">
 <meta name="apple-mobile-web-app-title" content="ROVEX">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* Narrow screens (he works from the phone): the fallback hint takes its own line
+   inside the cell, and the automatic-opening column steps aside, because the
+   hint already carries that figure when the box is cleared. No type shrinking. */
+@media (max-width: 640px) {
+  #ctl thead th:nth-child(2), #ctl tbody td:nth-child(2) { display: none; }
+  #ctl .ctl-input { width: 100%; box-sizing: border-box; }
+  #ctl .ctl-input + .muted.small, #ctl .muted.small.fb {
+    display: block; margin-top: 3px; line-height: 1.35; white-space: normal;
+  }
+}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -76,7 +88,7 @@ function historyPanel(rows) {
       </form>
       <p class="muted small">الرصيد التلقائي هو إغلاق الأسبوع السابق. اترك الحقول فارغة لاستخدامه.</p>
       <div class="table-wrap">
-        <table class="table">
+        <table class="table" id="ctl">
           <thead><tr><th>العميل</th><th class="num">الافتتاحي التلقائي</th><th class="num">متأخرات أول الفترة</th>
             <th class="num">كوبونات معلقة</th><th class="num">خصم عروض</th><th>ملاحظات</th></tr></thead>
           <tbody>
