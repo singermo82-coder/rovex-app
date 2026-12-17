@@ -16,6 +16,8 @@ function shell(active, me) {
     ["index.html", "dashboard", "لوحة المتابعة"],
     ["customers.html", "customers", "العملاء"],
     ["invoices.html", "invoices", "الفواتير"],
+    ["due-schedule.html", "due", "جدول الاستحقاقات"],
+    ["upcoming-dues.html", "upcoming", "الاستحقاقات القادمة"],
     ["collections.html", "collections", "التحصيل"],
     ["account.html", "account", "الحساب"]
   ];
