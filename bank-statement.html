@@ -12,7 +12,7 @@
 <div id="err" style="display:none"></div>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="ui.js"></script><script src="banks.js"></script>
+<script src="banks.js"></script>
 <script>
 boot(async () => {
   const ref = await call("banks_reference", {});
@@ -21,7 +21,7 @@ boot(async () => {
   const bankId = BQ.get("bank_id") || (banks[0] && banks[0].id);
   const from = BQ.get("from") || date.slice(0, 8) + "01";
   const to = BQ.get("to") || date;
-  const st = await call("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: false });
+  const st = await call("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: true });
   const f = st.facility || null;
   const rows = st.rows || [];
 

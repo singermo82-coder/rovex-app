@@ -16,10 +16,11 @@
 <script>
 boot(async () => {
   const date = qDate();
-  const [d, ref, mv] = await Promise.all([
+  const [d, ref, mv, res2] = await Promise.all([
     call("bank_daily_data", { p_date: date }),
     call("banks_reference", {}),
-    call("bank_day_movements", { p_date: date })
+    call("bank_day_movements", { p_date: date }),
+    call("bank_check_reserve", { p_date: date, p_dedupe: true })
   ]);
   const order = ref.report_order || {};
   const rank = (r) => (order[r.name] !== undefined ? Number(order[r.name]) : 1000);
@@ -29,6 +30,13 @@ boot(async () => {
   const tot = d.totals || {}, res = d.reserve || {}, rates = d.rates || {};
   const fb = d.flow_breakdown || {}, fbRows = fb.rows || [], ft = fb.totals || {};
   const dc = fb.double_count || {}, dcPairs = dc.pairs || [];
+  const egp = d.egp || {}, egpTot = egp.totals || {}, perCur = egp.per_currency || [], egpRates = egp.rates || [];
+  const dupc = (res2 && res2.duplicates) || {};
+  const fmtR = (v) => Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const rateLine = egpRates.filter(r => String(r.currency).toUpperCase() !== "EGP")
+    .map(r => `${esc(r.currency)} ${fmtR(r.rate)} · ${dmy(r.rate_date)}`).join(" · ");
+  const chq = egp.cheques || {};
+  const safe7Total = Number(chq.available_after_7_egp || 0);
 
   // حركة اليوم لكل حساب، مقسومة إلى داخل وخارج، لتُقرأ الحسابات بطاقات لا بجدول عريض.
   const SRC_AR = { customer: "تحصيل عميل", supplier: "سداد مورد", transfer: "تحويل",
@@ -100,51 +108,71 @@ boot(async () => {
     </div>
 
     <div class="kpi-grid">
-      ${kpi("إجمالي الافتتاحي", fmt2(tot.opening), "مجموع الحسابات")}
-      ${kpi("إجمالي الداخل", fmt2(tot.incoming), "خلال اليوم")}
-      ${kpi("إجمالي الخارج", fmt2(tot.outgoing), "خلال اليوم")}
-      ${kpi("إجمالي الرصيد", fmt2(tot.balance), `المكافئ ${fmt2(tot.balance_egp)} ج.م`, tot.balance < 0 ? "kpi-rose" : "")}
-      ${kpi("شيكات خلال 7 أيام", fmt2(d.checks_next7), "محجوزة من السيولة")}
-      ${kpi("متاح بعد 7 أيام", fmt2(d.safe_after_7), "بعد خصم الشيكات", Number(d.safe_after_7) < 0 ? "kpi-rose" : "")}
+      ${kpi("إجمالي الافتتاحي (ج.م)", fmt2(egpTot.opening_egp), "بسعر تاريخ التقرير")}
+      ${kpi("إجمالي الداخل (ج.م)", fmt2(egpTot.incoming_egp), "كل حركة بسعر تاريخها")}
+      ${kpi("إجمالي الخارج (ج.م)", fmt2(egpTot.outgoing_egp), "كل حركة بسعر تاريخها")}
+      ${kpi("إجمالي الرصيد (ج.م)", fmt2(egpTot.balance_egp), rateLine || "—", Number(egpTot.balance_egp) < 0 ? "kpi-rose" : "")}
+      ${kpi("شيكات خلال 7 أيام (ج.م)", fmt2(chq.next7_egp), "محجوزة من السيولة، لا تُخصم")}
+      ${kpi("متاح بعد 7 أيام", fmt2(safe7Total), "بعد خصم الشيكات", safe7Total < 0 ? "kpi-rose" : "")}
     </div>
+
+    ${(egp.stale_rates || []).length ? `<div class="alert">سعر قديم: ${egp.stale_rates.map(r => `${esc(r.currency)} من ${dmy(r.rate_date)} (${r.rate_age_days} يومًا)`).join(" · ")}. الأرقام بالجنيه محسوبة بهذا السعر حتى يُسجَّل سعر أحدث.</div>` : ""}
+
+    ${dupc.collapsed_count ? `<div class="alert">أرقام شيكات متكررة: ${dupc.repeated_numbers || 0}. منها ${dupc.collapsed_count} شيك مسجَّل مرتين (رقم ${(dupc.collapsed || []).map(x => esc(x.check_no)).join("، ")} بمبلغ ${fmt2(dupc.collapsed_total)}) استُبعد من قائمة المعلّق ومن حجز السيولة، لأنه مسجَّل أيضًا كشيك مصروف. والباقي أرقام متشابهة على شيكات مختلفة تُعرض كما هي.</div>` : ""}
 
     ${panel("حركة الحسابات", `
       <div class="bank-cards">${cards || `<div class="empty">لا توجد حسابات نشطة.</div>`}</div>
       <div class="bc-totals">
-        <div><span class="lbl">إجمالي الافتتاحي</span><span class="val">${fmt2(tot.opening)}</span></div>
-        <div><span class="lbl">إجمالي الداخل</span><span class="val pos">${fmt2(tot.incoming)}</span></div>
-        <div><span class="lbl">إجمالي الخارج</span><span class="val neg">${fmt2(tot.outgoing)}</span></div>
-        <div><span class="lbl">إجمالي الرصيد</span><span class="val">${fmt2(tot.balance)}</span></div>
-        <div><span class="lbl">شيكات 7 أيام</span><span class="val">${fmt2(d.checks_next7)}</span></div>
-        <div><span class="lbl">متاح بعد 7</span><span class="val ${Number(d.safe_after_7) < 0 ? "neg" : ""}">${fmt2(d.safe_after_7)}</span></div>
+        <div><span class="lbl">إجمالي الافتتاحي (ج.م)</span><span class="val">${fmt2(egpTot.opening_egp)}</span></div>
+        <div><span class="lbl">إجمالي الداخل (ج.م)</span><span class="val pos">${fmt2(egpTot.incoming_egp)}</span></div>
+        <div><span class="lbl">إجمالي الخارج (ج.م)</span><span class="val neg">${fmt2(egpTot.outgoing_egp)}</span></div>
+        <div><span class="lbl">إجمالي الرصيد (ج.م)</span><span class="val">${fmt2(egpTot.balance_egp)}</span></div>
+        <div><span class="lbl">شيكات 7 أيام (ج.م)</span><span class="val">${fmt2(chq.next7_egp)}</span></div>
+        <div><span class="lbl">متاح بعد 7</span><span class="val ${safe7Total < 0 ? "neg" : ""}">${fmt2(safe7Total)}</span></div>
       </div>
+
+      <div class="table-wrap" style="margin-top:12px"><table class="table bank-table">
+        <thead><tr><th>العملة</th><th class="num">الرصيد بالعملة</th><th class="num">السعر</th>
+          <th>تاريخ السعر</th><th class="num">الرصيد بالجنيه</th></tr></thead>
+        <tbody>${perCur.map(c => `<tr>
+          <td>${esc(c.currency)}</td>
+          <td class="num">${fmt2(c.balance)}</td>
+          <td class="num">${String(c.currency).toUpperCase() === "EGP" ? "1.0000" : fmtR(c.rate)}</td>
+          <td class="dim small">${String(c.currency).toUpperCase() === "EGP" ? "—" : `${dmy(c.rate_date)} · ${esc(String(c.rate_source || "").split("—")[0].trim())}`}</td>
+          <td class="num strong">${fmt2(c.balance_egp)}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><th>الإجمالي بالجنيه</th><th colspan="3" class="muted small">لا يُجمع رصيد بعملة مع رصيد بعملة أخرى</th>
+          <th class="num">${fmt2(egpTot.balance_egp)}</th></tr></tfoot>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">
+        كل عملة تُعرض أولًا بعملتها، ثم بالجنيه: الافتتاحي بسعر تاريخ التقرير، وكل حركة بسعر تاريخها.
+        ${Number(egpTot.revaluation_diff) ? `فرق تقييم الرصيد بسعر اليوم: ${fmt2(egpTot.revaluation_diff)} ج.م.` : ""}</p>
       <p class="muted small" style="margin:10px 0 0">
         مصادر الافتتاحي: <span class="src src-manual">يدوي</span> مُدخل لليوم نفسه،
         <span class="src src-carried">مرحل</span> إقفال اليوم السابق،
         <span class="src src-unknown">غير محدد</span> لا يوجد سند للسلسلة.
         الشيكات المعلقة لا تُخصم من الرصيد، وتظهر كحجز سيولة فقط.</p>`)}
 
-    ${dc.has_double_count ? panel("سداد مسجَّل مرتين في هذا اليوم", `
+    ${dc.count ? panel(dc.has_double_count ? "سداد مسجَّل مرتين — يحتاج قرارًا" : "سداد مسجَّل مرتين — استُبعدت نسخة الخزينة", `
       <div class="table-wrap"><table class="table bank-table">
-        <thead><tr><th>الحساب</th><th class="num">المبلغ المكرر</th><th>الحركة اليدوية</th>
-          <th>سداد المورد</th><th>طريقة الدفع</th><th class="num">الرصيد المعروض</th><th class="num">الرصيد لو احتُسب مرة</th></tr></thead>
+        <thead><tr><th>الحساب</th><th class="num">المبلغ</th><th>حركة الخزينة</th>
+          <th>سداد المورد</th><th>طريقة الدفع</th><th class="num">رصيد الحساب الآن</th><th>الحالة</th></tr></thead>
         <tbody>${dcPairs.map(p => `<tr>
           <td>${esc(p.bank_name)}</td>
           <td class="num strong">${fmt2(p.amount)}</td>
           <td class="dim small">${esc(p.manual_description)}</td>
           <td>${esc(p.supplier_name)}</td>
           <td class="dim small">${esc(p.payment_method)}</td>
-          <td class="num neg">${fmt2(p.reported_balance)}</td>
-          <td class="num pos">${fmt2(p.corrected_balance)}</td>
+          <td class="num">${fmt2(p.balance_shown_now)}</td>
+          <td>${p.counted_now ? '<span class="chip u-overdue">محسوبة — تحتاج قرارًا</span>' : '<span class="chip u-ok">مستبعدة بقراره</span>'}</td>
         </tr>`).join("")}</tbody>
-        <tfoot><tr><th colspan="1">الإجمالي المكرر</th><th class="num">${fmt2(dc.total)}</th>
-          <th colspan="5" class="muted small">الرصيد المعروض كما هو اليوم في النظام، والرصيد باحتساب السداد مرة واحدة</th></tr></tfoot>
+        <tfoot><tr><th colspan="1">الإجمالي</th><th class="num">${fmt2(dc.total)}</th>
+          <th colspan="5" class="muted small">منه مستبعد بقراره ${fmt2(dc.excluded_total)} · وما زال محسوبًا ${fmt2(dc.still_counted_total)}</th></tr></tfoot>
       </table></div>
       <p class="muted small" style="margin:8px 0 0">
         <span class="chip u-overdue">ملاحظة</span>
-        نفس السداد مسجَّل في هذا اليوم مرتين: حركة خزينة يدوية بوصف «سداد مورد نقدًا»، وسداد مورد
-        يحمل اسم الخزينة في طريقة الدفع بلا حساب بنكي. الحركتان تنزلان على الخزينة، فيُحسب المبلغ مرتين.
-        الأرقام المعروضة لم تتغير عن نظامه اليوم؛ هذا سطر يوضح الفرق ولا يصلحه.</p>`) : ""}
+        نفس السداد مسجَّل مرتين: حركة خزينة مرجعها <span dir="ltr">SUPPLIER_PAYMENT</span>، وسداد مورد
+        يحمل اسم الخزينة في طريقة الدفع بلا حساب بنكي. الحركة المستبعدة لم تُحذف ولم تُعدَّل في بياناته،
+        لكنها لم تُحسب في رصيد الخزينة. وأي حركة من نفس الشكل لم يقرر فيها بعد تبقى محسوبة وتظهر هنا.</p>`) : ""}
 
     ${panel("تفسير الخارج لكل حساب", `
       <div class="table-wrap hide-sm-table"><table class="table bank-table">

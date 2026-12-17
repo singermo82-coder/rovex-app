@@ -28,15 +28,8 @@
 (async () => {
   const date = qDate();
   const bankId = BQ.get("bank_id");
-  if (!bankId) {
-    document.getElementById("root").innerHTML = `<div class="panel" style="padding:22px;text-align:center">
-      <h2 style="margin:0 0 6px">اختر حسابًا بنكيًا</h2>
-      <p class="muted" style="margin:0 0 14px">هذه الورقة تُطبع لحساب واحد. افتح كشف الحسابات واختر الحساب.</p>
-      <a class="btn btn-primary" href="bank-statement.html">كشوف الحسابات</a></div>`;
-    return;
-  }
   const from = BQ.get("from") || date.slice(0,8) + "01", to = BQ.get("to") || date;
-  const st = await rpc("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: false });
+  const st = await rpc("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: true });
   const b = st.bank || {};
   const outs = Number(st.outstanding_total || 0);
   const book = Number(st.closing || 0);
@@ -69,11 +62,8 @@
     </div>
     <p class="muted small">الفرق بين الرصيدين يُحسب عند حفظ المذكرة في شاشة كشف الحساب. هذه الورقة تُطبع بالقيم المدخلة فيها.</p>
     <div class="sign"><div>أعدها</div><div>راجعها</div><div>اعتمدها</div></div>`;
-  /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company
-     and the title on every page, and no card or row split across a break. */
   try { window.__me = await rpc("me", {}); } catch (e) {}
   printBanksView("root", { back: `bank-statement.html?bank_id=${bankId}&from=${from}&to=${to}` });
-
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;

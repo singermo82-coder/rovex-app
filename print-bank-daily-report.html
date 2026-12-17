@@ -30,8 +30,9 @@
 <script>
 (async () => {
   const date = qDate();
-  const [d, ref, mv] = await Promise.all([rpc("bank_daily_data", { p_date: date }), rpc("banks_reference", {}),
-                                          rpc("bank_day_movements", { p_date: date })]);
+  const [d, ref, mv, res2] = await Promise.all([rpc("bank_daily_data", { p_date: date }), rpc("banks_reference", {}),
+                                          rpc("bank_day_movements", { p_date: date }),
+                                          rpc("bank_check_reserve", { p_date: date, p_dedupe: true })]);
   const order = ref.report_order || {};
   const rank = (r) => order[r.name] !== undefined ? Number(order[r.name]) : 1000;
   const rows = (d.rows || []).slice().sort((a, b) => rank(a) - rank(b) || Number(a.display_order) - Number(b.display_order));
@@ -46,6 +47,12 @@
   });
   const fb = d.flow_breakdown || {}, fbRows = fb.rows || [], ft = fb.totals || {};
   const dc = fb.double_count || {}, dcPairs = dc.pairs || [];
+  const egp = d.egp || {}, egpTot = egp.totals || {}, perCur = egp.per_currency || [], egpRates = egp.rates || [];
+  const dupc = (res2 && res2.duplicates) || {};
+  const fmtR = (v) => Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const rateLine = egpRates.filter(r => String(r.currency).toUpperCase() !== "EGP")
+    .map(r => `${esc(r.currency)} ${fmtR(r.rate)} · ${dmy(r.rate_date)}`).join(" · ");
+  const chq = egp.cheques || {};
   document.getElementById("root").innerHTML = `
     <div class="no-print" style="display:flex;gap:8px;margin-bottom:12px">
       <button class="btn btn-primary btn-sm" onclick="window.print()">طباعة</button>
@@ -68,10 +75,12 @@
               const desc = x.description || x.ttype || "";
               const lead = tag && !String(desc).startsWith(tag) ? `<span class="bc-tag">${esc(tag)}</span>` : "";
               return `<li><span class="bc-desc">${lead}${esc(desc)}</span><span class="bc-amt ${cls}">${fmt2(x.amount)}</span></li>`;
+  try { window.__me = await rpc("me", {}); } catch (e) {}
+  printBanksView("root", { title: `تقرير حركة البنوك اليومي — تقرير يوم ${dayName(date)} ${dmy(date)}`, back: `bank-daily-report.html?date=${date}` });
             }).join("")}</ul>`
           : `<div class="bc-none">لا حركة</div>`;
         return `<div class="bank-card">
-          <div class="bc-head">${bankLogoTile(r.name)}<strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
+          <div class="bc-head"><strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
           <div class="bc-nums">
             <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span></div>
             <div><span class="lbl">المصدر</span><span class="val" style="font-weight:400">${esc(r.opening_source)}</span></div>
@@ -88,27 +97,44 @@
       }).join("")}
     </div>
     <div class="bc-totals">
-      <div><span class="lbl">إجمالي الافتتاحي</span><span class="val">${fmt2(tot.opening)}</span></div>
-      <div><span class="lbl">إجمالي الداخل</span><span class="val pos">${fmt2(tot.incoming)}</span></div>
-      <div><span class="lbl">إجمالي الخارج</span><span class="val neg">${fmt2(tot.outgoing)}</span></div>
-      <div><span class="lbl">إجمالي الرصيد</span><span class="val">${fmt2(tot.balance)}</span></div>
-      <div><span class="lbl">شيكات 7 أيام</span><span class="val">${fmt2(d.checks_next7)}</span></div>
-      <div><span class="lbl">متاح بعد 7</span><span class="val">${fmt2(d.safe_after_7)}</span></div>
+      <div><span class="lbl">إجمالي الافتتاحي (ج.م)</span><span class="val">${fmt2(egpTot.opening_egp)}</span></div>
+      <div><span class="lbl">إجمالي الداخل (ج.م)</span><span class="val pos">${fmt2(egpTot.incoming_egp)}</span></div>
+      <div><span class="lbl">إجمالي الخارج (ج.م)</span><span class="val neg">${fmt2(egpTot.outgoing_egp)}</span></div>
+      <div><span class="lbl">إجمالي الرصيد (ج.م)</span><span class="val">${fmt2(egpTot.balance_egp)}</span></div>
+      <div><span class="lbl">شيكات 7 أيام (ج.م)</span><span class="val">${fmt2(chq.next7_egp)}</span></div>
+      <div><span class="lbl">متاح بعد 7 (ج.م)</span><span class="val">${fmt2(chq.available_after_7_egp)}</span></div>
     </div>
+    <p class="muted small" style="margin:6px 0 0">أسعار التحويل: ${rateLine || "—"}. الافتتاحي بسعر تاريخ التقرير، وكل حركة بسعر تاريخها.</p>
 
-    <p class="muted small">المكافئ بالجنيه لإجمالي الرصيد: ${fmt2(tot.balance_egp)} ج.م بأحدث سعر لكل عملة.</p>
+    ${dupc.collapsed_count ? `<p class="muted small" style="margin:6px 0 0"><strong>أرقام شيكات متكررة: ${dupc.repeated_numbers || 0}.</strong>
+      منها ${dupc.collapsed_count} شيك مسجَّل مرتين (رقم ${(dupc.collapsed || []).map(x => esc(x.check_no)).join("، ")} بمبلغ ${fmt2(dupc.collapsed_total)})
+      استُبعد من المعلّق ومن حجز السيولة؛ والباقي أرقام متشابهة على شيكات مختلفة تبقى كما هي.</p>` : ""}
 
-    ${dc.has_double_count ? `
-    <h2 style="font-size:13px;margin:16px 0 6px">سداد مسجَّل مرتين في هذا اليوم</h2>
+    <h2 style="font-size:13px;margin:16px 0 6px">العملات: كل عملة بعملتها، ثم بالجنيه</h2>
     <table class="table">
-      <thead><tr><th>الحساب</th><th class="num">المبلغ المكرر</th><th>الحركة اليدوية</th><th>سداد المورد</th>
-        <th class="num">الرصيد المعروض</th><th class="num">الرصيد لو احتُسب مرة</th></tr></thead>
+      <thead><tr><th>العملة</th><th class="num">الرصيد بالعملة</th><th class="num">السعر</th><th>تاريخ السعر</th>
+        <th class="num">الرصيد بالجنيه</th></tr></thead>
+      <tbody>${perCur.map(c => `<tr><td>${esc(c.currency)}</td><td class="num">${fmt2(c.balance)}</td>
+        <td class="num">${String(c.currency).toUpperCase() === "EGP" ? "1.0000" : fmtR(c.rate)}</td>
+        <td class="muted small">${String(c.currency).toUpperCase() === "EGP" ? "—" : dmy(c.rate_date)}</td>
+        <td class="num">${fmt2(c.balance_egp)}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th>الإجمالي بالجنيه</th><th colspan="3"></th><th class="num">${fmt2(egpTot.balance_egp)}</th></tr></tfoot>
+    </table>
+
+    ${dc.count ? `
+    <h2 style="font-size:13px;margin:16px 0 6px">${dc.has_double_count ? "سداد مسجَّل مرتين — يحتاج قرارًا" : "سداد مسجَّل مرتين — استُبعدت نسخة الخزينة"}</h2>
+    <table class="table">
+      <thead><tr><th>الحساب</th><th class="num">المبلغ</th><th>حركة الخزينة</th><th>سداد المورد</th>
+        <th class="num">رصيد الحساب الآن</th><th>الحالة</th></tr></thead>
       <tbody>${dcPairs.map(p => `<tr><td>${esc(p.bank_name)}</td><td class="num">${fmt2(p.amount)}</td>
         <td class="muted small">${esc(p.manual_description)}</td><td>${esc(p.supplier_name)}</td>
-        <td class="num">${fmt2(p.reported_balance)}</td><td class="num">${fmt2(p.corrected_balance)}</td></tr>`).join("")}</tbody>
+        <td class="num">${fmt2(p.balance_shown_now)}</td>
+        <td>${p.counted_now ? "محسوبة — تحتاج قرارًا" : "مستبعدة بقراره"}</td></tr>`).join("")}</tbody>
+      <tfoot><tr><th>الإجمالي</th><th class="num">${fmt2(dc.total)}</th>
+        <th colspan="4">منه مستبعد بقراره ${fmt2(dc.excluded_total)} · وما زال محسوبًا ${fmt2(dc.still_counted_total)}</th></tr></tfoot>
     </table>
-    <p class="muted small">نفس السداد مسجَّل مرتين: حركة خزينة يدوية وسداد مورد باسم الخزينة بلا حساب بنكي.
-      الأرقام المعروضة لم تتغير عن النظام الحالي؛ هذا سطر يوضح الفرق ولا يصلحه.</p>` : ""}
+    <p class="muted small">نفس السداد مسجَّل مرتين: حركة خزينة مرجعها SUPPLIER_PAYMENT، وسداد مورد باسم الخزينة بلا حساب بنكي.
+      الحركة المستبعدة لم تُحذف ولم تُعدَّل في البيانات، لكنها لم تُحسب في رصيد الخزينة.</p>` : ""}
 
     <h2 style="font-size:13px;margin:16px 0 6px">تفسير الخارج: من أين خرج المبلغ</h2>
     <table class="table">
@@ -127,10 +153,6 @@
     <p class="muted small">الثلاثة تضيف إلى إجمالي الخارج في كل حساب. الشيكات المرحّلة من سداد الموردين
       تُخصم يوم صرف الشيك لا يوم السداد.</p>
     <div class="sign"><div>أمين الخزينة</div><div>المحاسب</div><div>المدير المالي</div></div>`;
-  /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company and
-     the report title on every page, the header row repeated, nothing split across a break */
-  try { window.__me = await rpc("me", {}); } catch (e) {}
-  printBanksView("root", { title: `تقرير حركة البنوك اليومي — تقرير يوم ${dayName(date)} ${dmy(date)}`, sub: `تقرير يوم ${dayName(date)} ${dmy(date)}`, back: `bank-daily-report.html?date=${date}` });
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;

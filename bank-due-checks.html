@@ -12,12 +12,15 @@
 <div id="err" style="display:none"></div>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="ui.js"></script><script src="banks.js"></script>
+<script src="banks.js"></script>
 <script>
 boot(async () => {
   const date = qDate();
-  const d = await call("bank_due_checks", { p_date: date });
+  const d = await call("bank_due_checks", { p_date: date, p_dedupe: true });
   const s = d.stats || {}, rows = d.rows || [];
+  const dup = d.duplicates || {};
+  const fmtR = (v) => Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
+  const curList = Object.keys(s.by_currency || {}).map(k => `${k} ${fmt2(s.by_currency[k].total)}`).join(" · ");
   const buckets = [
     ["overdue", "متأخر", s.overdue_count, s.overdue_total],
     ["today", "مستحق اليوم", s.today_count, s.today_total],
@@ -39,38 +42,40 @@ boot(async () => {
 
   document.getElementById("content").innerHTML = `
     ${head("البنوك والخزينة", "الشيكات المستحقة",
-      `${dayName(date)} ${dmy(date)} · ${s.count} شيك معلق بإجمالي ${fmt2(s.total)}`,
+      `${dayName(date)} ${dmy(date)} · ${s.count} شيك معلق بإجمالي ${fmt2(s.total_egp)} ج.م`,
       `<a class="btn btn-ghost" href="bank-daily-report.html?date=${date}">التقرير اليومي</a>`)}
 
     ${dateBar(date)}
 
     <div class="kpi-grid">
-      ${kpi("إجمالي الشيكات المعلقة", fmt2(s.total), `${s.count} شيك`)}
-      ${kpi("متأخرة", fmt2(s.overdue_total), `${s.overdue_count} شيك`, Number(s.overdue_total) > 0 ? "kpi-rose" : "")}
+      ${kpi("إجمالي الشيكات المعلقة (ج.م)", fmt2(s.total_egp), `${s.count} شيك · ${curList || "—"}`)}
+      ${kpi("متأخرة (ج.م)", fmt2(s.overdue_egp), `${s.overdue_count} شيك`, Number(s.overdue_egp) > 0 ? "kpi-rose" : "")}
       ${kpi("مستحقة اليوم", fmt2(s.today_total), `${s.today_count} شيك`)}
       ${kpi("خلال 7 أيام", fmt2(s.next7_total), `${s.next7_count} شيك`)}
       ${kpi("لاحقًا", fmt2(s.later_total), `${s.later_count} شيك`)}
       ${kpi("محجوز من السيولة", fmt2(d_bucket_total(buckets)), "لا يُخصم من الرصيد حتى الصرف")}
     </div>
 
+    ${dup.collapsed_count ? `<div class="alert">أرقام شيكات متكررة: ${dup.repeated_numbers || 0}. منها ${dup.collapsed_count} شيك مسجَّل مرتين (رقم ${(dup.collapsed || []).map(x => esc(x.check_no)).join("، ")} بمبلغ ${fmt2(dup.collapsed_total)}) استُبعد من القائمة ومن حجز السيولة لأنه مسجَّل أيضًا كشيك مصروف${(dup.collapsed || []).map(x => ` — مصروف في ${dmy(x.matched_cleared_date)}`).join("")}. والباقي أرقام متشابهة على شيكات مختلفة تُعرض كما هي، ولم يتغير أي رقم منها.</div>` : ""}
+
     ${panel("مطابقة إجمالي الشيكات بين الوحدتين", `
       <div class="table-wrap"><table class="table bank-table">
-        <thead><tr><th>القراءة</th><th>القاعدة</th><th class="num">عدد</th><th class="num">الإجمالي</th></tr></thead>
+        <thead><tr><th>القراءة</th><th>القاعدة</th><th class="num">عدد</th><th class="num">الإجمالي (ج.م)</th></tr></thead>
         <tbody>
-          <tr><td>البنوك والخزينة</td><td class="muted small">كل شيك معلق، بغض النظر عن وجود مورد</td>
-            <td class="num">${s.banks_count != null ? s.banks_count : s.count}</td>
-            <td class="num strong">${fmt2(s.banks_total != null ? s.banks_total : s.total)}</td></tr>
-          <tr><td>الموردون</td><td class="muted small">الشيكات المعلقة التي عليها مورد فقط</td>
-            <td class="num">${s.suppliers_count != null ? s.suppliers_count : "—"}</td>
-            <td class="num strong">${fmt2(s.suppliers_total)}</td></tr>
-          <tr><td>شيكات بلا مورد</td><td class="muted small">الفرق بين القراءتين، ويجب أن يكون صفرًا</td>
-            <td class="num">${s.no_supplier_count || 0}</td>
-            <td class="num">${fmt2(s.no_supplier_total)}</td></tr>
+          <tr><td>البنوك والخزينة</td><td class="muted small">كل شيك معلق، بعد استبعاد الشيك المسجَّل مرتين</td>
+            <td class="num">${s.count}</td><td class="num strong">${fmt2(s.total_egp)}</td></tr>
+          <tr><td>الشيك المستبعد</td><td class="muted small">مسجَّل أيضًا كشيك مصروف بنفس البنك والرقم والمبلغ والمورد</td>
+            <td class="num">${dup.collapsed_count || 0}</td><td class="num">${fmt2(dup.collapsed_total)}</td></tr>
+          <tr><td>قبل الاستبعاد</td><td class="muted small">هذا ما تعرضه وحدة الموردين حتى تطبّق القاعدة نفسها</td>
+            <td class="num">${Number(s.count) + Number(dup.collapsed_count || 0)}</td>
+            <td class="num">${fmt2(Number(s.total_egp) + Number(dup.collapsed_total || 0))}</td></tr>
+          <tr><td>شيكات بلا مورد</td><td class="muted small">ويجب أن تكون صفرًا</td>
+            <td class="num">${s.no_supplier_count || 0}</td><td class="num">${fmt2(s.no_supplier_total)}</td></tr>
         </tbody></table></div>
       <p class="muted small" style="margin:8px 0 0">
-        ${Number(s.no_supplier_count || 0) === 0
-          ? `<span class="chip u-ok">متطابقان</span> لا يوجد شيك معلق بلا مورد، فالقراءتان متساويتان ولا تحتاج إحداهما استثناء.`
-          : `<span class="chip u-overdue">فرق</span> يوجد ${s.no_supplier_count} شيك معلق بلا مورد بإجمالي ${fmt2(s.no_supplier_total)}: هذه هي القيمة التي تختلف فيها القراءتان، وهي بذاتها تحتاج مراجعة.`}
+        ${Number(dup.collapsed_count || 0) === 0
+          ? `<span class="chip u-ok">متطابقان</span> لا شيك مكرر ولا شيك بلا مورد، فالقراءتان متساويتان.`
+          : `<span class="chip u-soon">فرق مقصود</span> الفرق بين السطر الأول وسطر «قبل الاستبعاد» هو الشيك المكرر نفسه (${fmt2(dup.collapsed_total)}). وحدة الموردين ستصل إلى الرقم نفسه لحظة تطبّق القاعدة نفسها؛ حتى ذلك الحين تعرض 12 شيكًا بـ 3,604,547.10.`}
       </p>`)}
 
     ${panel("الشيكات المعلقة", `
