@@ -270,7 +270,7 @@ const PRINT_CSS = `
 .print-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:8px 0 12px; }
 .print-kpis div { border:1px solid #dfe5ec; border-radius:8px; padding:6px 9px; }
 .print-kpis span { display:block; font-size:10.5px; color:#77828f; }
-.print-kpis b { display:block; font-size:15px; }
+.print-kpis b { display:block; font-size:15px; direction:ltr; unicode-bidi:embed; text-align:right; }
 .print-doc h3 { font-size:13px; margin:12px 0 5px; }
 .print-doc table { width:100%; border-collapse:collapse; font-size:11px; }
 .print-doc thead { display:table-header-group; }
