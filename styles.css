@@ -297,3 +297,11 @@ h2{font-size:16px}
   .nav-panel .nav-section-label{font-size:12px}
   .nav-panel .nav-sections .nav-link{font-size:15px;padding:10px 12px}
 }
+
+/* Desktop: the nav list scrolls inside the fixed-height sidebar so the last
+   entries and the sign-out chip stay reachable on short laptop windows. */
+@media (min-width:901px){
+  .sidebar{overflow:hidden}
+  .sidebar>.nav{flex:1 1 auto;min-height:0;overflow-y:auto;padding-inline-end:2px}
+  .sidebar>.sidebar-foot{flex:0 0 auto}
+}
