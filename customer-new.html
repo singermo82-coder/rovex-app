@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>عميل جديد — نظام</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("customers", me);
+  const ref = await rpc("reference", {});
+  document.getElementById("boot").remove();
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "عميل جديد", "البيانات الأساسية والحد الائتماني.", `<a class="btn btn-ghost" href="customers.html">رجوع</a>`)}
+    <section class="panel form-panel">
+      <div id="msg"></div>
+      <form class="form" id="f">
+        <div class="form-row">
+          <label>اسم العميل<input name="name" required autocomplete="off"></label>
+          <label>المندوب<input name="representative"></label>
+        </div>
+        <div class="form-row">
+          <label>حد الائتمان<input name="credit_limit" class="num" dir="ltr" value="0" inputmode="decimal"></label>
+          <label>أيام السماح<input name="credit_days" class="num" dir="ltr" value="0" inputmode="numeric"></label>
+        </div>
+        <div class="form-row">
+          <label>نوع العميل
+            <select name="customer_type" id="ctype">
+              <option value="local">محلي</option>
+              <option value="export">تصدير</option>
+              <option value="factory">مصنع</option>
+              <option value="projects">مشروعات</option>
+            </select>
+          </label>
+          <label>عملة الحساب
+            <select name="account_currency" id="ccur" disabled>
+              ${ref.currencies.map(c => `<option value="${c.code}" ${c.is_base ? "selected" : ""}>${esc(c.name_ar)}</option>`).join("")}
+            </select>
+          </label>
+        </div>
+        <label>ملاحظات<textarea name="notes" rows="3"></textarea></label>
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">حفظ العميل</button>
+          <a class="btn btn-ghost" href="customers.html">إلغاء</a>
+        </div>
+      </form>
+      <div class="notes">عملة الحساب تُحدَّد تلقائيًا: العميل التصديري بالدولار أو اليورو، وغيره بالجنيه.
+        لا يمكن تكرار اسم عميل موجود، ولا يمكن إدخال حد ائتمان أو أيام سماح بالسالب.</div>
+    </section>`;
+
+  const ctype = document.getElementById("ctype");
+  const ccur = document.getElementById("ccur");
+  ctype.addEventListener("change", () => {
+    const isExport = ctype.value === "export";
+    ccur.disabled = !isExport;
+    if (!isExport) ccur.value = "EGP";
+  });
+
+  document.getElementById("f").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const box = document.getElementById("msg");
+    box.innerHTML = "";
+    try {
+      const res = await rpc("add_customer", {
+        p_name: f.name.value, p_representative: f.representative.value,
+        p_credit_limit: Number(f.credit_limit.value || 0),
+        p_credit_days: parseInt(f.credit_days.value || "0", 10),
+        p_customer_type: f.customer_type.value,
+        p_account_currency: f.account_currency.value,
+        p_status: "نشط", p_notes: f.notes.value
+      });
+      if (!res.ok) { box.innerHTML = `<div class="alert">${esc(res.error)}</div>`; return; }
+      location.href = "statement.html?id=" + res.id;
+    } catch (err) {
+      box.innerHTML = `<div class="alert">${esc(err.message)}</div>`;
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشف حساب — نظام</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("customers", me);
+
+  const params = new URLSearchParams(location.search);
+  const id = params.get("id");
+  if (!id) { location.href = "customers.html"; return; }
+  const today = new Date().toISOString().slice(0, 10);
+  const from = params.get("from") || today.slice(0, 8) + "01";
+  const to = params.get("to") || today;
+
+  const st = await rpc("customer_statement", { p_customer: id, p_from: from, p_to: to });
+  document.getElementById("boot").remove();
+  if (!st) { document.getElementById("content").innerHTML = errorBox("العميل غير موجود."); return; }
+
+  const rows = st.rows || [];
+  const money = (v) => Number(v) ? fmtMoney(v) : "—";
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "كشف حساب", esc(st.customer.name),
+      `<form class="inline-form" id="pick">
+         <input type="date" name="from" value="${from}" dir="ltr">
+         <input type="date" name="to" value="${to}" dir="ltr">
+         <button class="btn" type="submit">عرض</button>
+         <button class="btn btn-primary" type="button" onclick="window.print()">طباعة / PDF</button>
+       </form>`)}
+    <section class="panel statement" id="sheet">
+      <div class="stmt-head">
+        <div>
+          <div class="stmt-company">${esc(me.tenant_name)}</div>
+          <div class="stmt-title">كشف حساب عميل</div>
+        </div>
+        <div class="stmt-meta">
+          <div>العميل: <strong>${esc(st.customer.name)}</strong></div>
+          <div>المندوب: ${esc(st.customer.representative || "—")}</div>
+          <div>الفترة: ${fmtDate(st.from)} — ${fmtDate(st.to)}</div>
+          <div>العملة: ${esc(st.customer.account_currency || "EGP")}</div>
+        </div>
+      </div>
+
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <table class="table stmt-table">
+        <thead>
+          <tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>تفاصيل</th>
+              <th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr>
+        </thead>
+        <tbody>
+          <tr class="brought">
+            <td>${fmtDate(st.from)}</td><td>رصيد مُدوَّر</td><td>—</td><td>ما قبل الفترة</td>
+            <td class="num">—</td><td class="num">—</td>
+            <td class="num strong">${fmtMoney(st.brought_forward)}</td>
+          </tr>
+          ${rows.map(r => `
+            <tr>
+              <td>${fmtDate(r.d)}</td>
+              <td>${esc(r.kind)}</td>
+              <td>${esc(r.reference || "—")}</td>
+              <td class="muted">${esc(r.details || "")}</td>
+              <td class="num">${money(r.debit)}</td>
+              <td class="num">${money(r.credit)}</td>
+              <td class="num">${fmtMoney(r.running)}</td>
+            </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th colspan="4">الإجمالي</th>
+            <th class="num">${fmtMoney(st.debit_total)}</th>
+            <th class="num">${fmtMoney(st.credit_total)}</th>
+            <th class="num">${fmtMoney(st.closing)}</th>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="stmt-foot">
+        <span>${Number(st.closing) < 0 ? "رصيد دائن (دفعة مقدمة)" : "الرصيد المستحق"} في ${fmtDate(st.to)}:
+          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.customer.account_currency || "EGP")}</strong></span>
+        <span class="muted small">طُبع في ${st.printed_at}</span>
+      </div>
+      <div class="notes stmt-note">الفواتير مسجلة بتاريخ استحقاقها. التحصيلات والكوبونات المعتمدة دائنة.
+        الرصيد المُدوَّر = الرصيد الافتتاحي + فواتير ما قبل الفترة − تحصيلات ما قبل الفترة.
+        ${Number(st.closing) < 0 ? "الرصيد سالب لأن التحصيلات المسجلة أكبر من الفواتير المستوردة لهذا العميل — كشف الحساب يقرأ الحركة المسجلة، أما «الرصيد المفتوح» فيقرأ الفواتير غير المسددة." : ""}</div>
+    </section>`;
+
+  document.getElementById("pick").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = `statement.html?id=${id}&from=${e.target.from.value}&to=${e.target.to.value}`;
+  });
+})();
+</script>
+</body>
+</html>

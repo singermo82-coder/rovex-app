@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحصيل — نظام</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("collections", me);
+
+  const params = new URLSearchParams(location.search);
+  const day = params.get("d") || new Date().toISOString().slice(0, 10);
+  const [data, customers, bankList] = await Promise.all([
+    rpc("collections_day", { p_date: day }),
+    rpc("customers_list", { p_q: "" }),
+    rpc("bank_accounts", {})
+  ]);
+  document.getElementById("boot").remove();
+
+  const rep = data.report;
+  const banks = data.by_method || [];
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("التحصيل", `تحصيلات ${fmtDate(day)}`,
+      `الشهر من ${fmtDate(day.slice(0, 8) + "01")} إلى ${fmtDate(day)} · ${fmtMoney(data.month_total)}`,
+      `<form class="inline-form" id="pick">
+         <input type="date" name="d" value="${day}" dir="ltr">
+         <button class="btn" type="submit">عرض</button>
+       </form>`)}
+    <div id="msg"></div>
+    <section class="kpi-grid kpi-grid-3">
+      ${kpi("تحصيل اليوم", fmtMoney(data.day_total.total), `${data.day_total.n} عملية`)}
+      ${kpi("تحصيل الشهر", fmtMoney(data.month_total), "من بداية الشهر")}
+      ${kpi("متأخرات الفترة", fmtMoney(rep.totals.remaining), `حتى ${fmtDate(rep.period_end)}`, "kpi-rose")}
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head"><h2>تسجيل تحصيل</h2><span class="muted small">نقدية فعلية</span></div>
+        ${canWrite(me) ? `
+        <form class="form" id="add">
+          <div class="form-row">
+            <label>التاريخ<input type="date" name="d" value="${day}" dir="ltr" required></label>
+            <label>العميل
+              <select name="customer" required>
+                <option value="">اختر العميل</option>
+                ${customers.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>المبلغ<input name="amount" class="num" dir="ltr" inputmode="decimal" required></label>
+            <label>الخزينة / البنك
+              <select name="bank" required>
+                <option value="">اختر</option>
+                ${bankList.map(b => `<option value="${b.id}">${esc(b.name)} (${esc(b.currency)})</option>`).join("")}
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>مرجع<input name="reference" dir="ltr"></label>
+            <label>ملاحظات<input name="notes"></label>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">تسجيل</button></div>
+        </form>` : `<div class="notes">دورك للعرض فقط، لا يمكنك تسجيل تحصيل.</div>`}
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>توزيع اليوم حسب الخزينة</h2></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>الخزينة / البنك</th><th class="num">عدد</th><th class="num">المبلغ</th></tr></thead>
+          <tbody>${banks.map(b => `<tr><td>${esc(b.payment_method)}</td><td class="num muted">${b.n}</td>
+            <td class="num strong">${fmtMoney(b.total)}</td></tr>`).join("")
+            || `<tr><td colspan="3" class="empty">لا توجد تحصيلات في هذا اليوم.</td></tr>`}</tbody>
+        </table></div>
+        ${data.last_day && data.last_day !== day
+          ? `<div class="notes">آخر يوم به حركة: <a href="collections.html?d=${data.last_day}">${fmtDate(data.last_day)}</a></div>` : ""}
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2>تحصيلات اليوم</h2><span class="muted small">${data.rows.length} سجل</span></div>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>العميل</th><th class="num">المبلغ</th><th>العملة</th><th>الخزينة/البنك</th>
+          <th>مرجع</th><th>ملاحظات</th><th></th></tr></thead>
+        <tbody>${data.rows.map(r => `
+          <tr>
+            <td class="strong">${esc(r.customer_name)}</td>
+            <td class="num strong">${fmtMoney(r.amount)}</td>
+            <td class="muted">${esc(r.currency)}</td>
+            <td>${esc(r.payment_method)}</td>
+            <td class="muted">${esc(r.reference_no || "—")}</td>
+            <td class="muted">${esc(r.notes || "")}</td>
+            <td>${canWrite(me) ? `<button class="btn btn-ghost btn-sm" onclick="cancelRow('${r.id}','${day}')">إلغاء</button>` : ""}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد تحصيلات في هذا اليوم.</td></tr>`}
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>متأخرات الفترة</h2>
+        <span class="muted small">${fmtDate(rep.period_start)} — ${fmtDate(rep.period_end)} · ${fmtMoney(rep.totals.remaining)}</span></div>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>العميل</th><th class="num">افتتاحي</th><th class="num">مستحق</th><th class="num">تحصيل</th>
+          <th class="num">كوبونات معلقة</th><th class="num">خصم عروض</th><th class="num">الإقفال</th></tr></thead>
+        <tbody>${(rep.rows || []).map(r => `
+          <tr>
+            <td class="strong">${esc(r.customer_name)}
+              ${r.opening_missing ? `<span class="chip chip-warn">غير معتمد</span>` : ""}
+              ${r.due_source === "يدوي" ? `<span class="chip">مستحق يدوي</span>` : ""}</td>
+            <td class="num">${fmtMoney(r.opening)}</td>
+            <td class="num">${fmtMoney(r.due)}</td>
+            <td class="num">${fmtMoney(r.cash)}</td>
+            <td class="num">${fmtMoney(r.net_pending)}</td>
+            <td class="num">${fmtMoney(r.offer)}</td>
+            <td class="num strong ${Number(r.remaining) > 0 ? "neg" : ""}">${fmtMoney(r.remaining)}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد متأخرات في هذه الفترة.</td></tr>`}
+        </tbody>
+        <tfoot><tr><th>الإجمالي</th>
+          <th class="num">${fmtMoney(rep.totals.opening)}</th>
+          <th class="num">${fmtMoney(rep.totals.due)}</th>
+          <th class="num">${fmtMoney(rep.totals.cash)}</th>
+          <th class="num">${fmtMoney(rep.totals.net_pending)}</th>
+          <th class="num">${fmtMoney(rep.totals.offer_discount)}</th>
+          <th class="num">${fmtMoney(rep.totals.remaining)}</th>
+        </tr></tfoot>
+      </table></div>
+      ${Number(data.pending.n) > 0 ? `<div class="notes">${data.pending.n} صف تحصيل أسبوعي مرحّل من نظام أقدم
+        بقيمة ${fmtMoney(data.pending.total)} — محفوظ للأرشيف للمراجعة فقط، ومستبعد من كل إجمالي وتقرير ولوحة.
+        المعتمد هو التحصيل اليومي.</div>` : ""}
+    </section>`;
+
+  document.getElementById("pick").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = "collections.html?d=" + e.target.d.value;
+  });
+
+  const addForm = document.getElementById("add");
+  if (addForm) addForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const msg = document.getElementById("msg");
+    msg.innerHTML = "";
+    try {
+      const res = await rpc("add_collection", {
+        p_date: f.d.value, p_customer: f.customer.value, p_amount: Number(f.amount.value),
+        p_bank: f.bank.value, p_reference: f.reference.value, p_notes: f.notes.value
+      });
+      if (!res.ok) { msg.innerHTML = `<div class="alert">${esc(res.error)}</div>`; return; }
+      location.href = "collections.html?d=" + f.d.value;
+    } catch (err) {
+      msg.innerHTML = `<div class="alert">${esc(err.message)}</div>`;
+    }
+  });
+})();
+
+async function cancelRow(id, day) {
+  if (!confirm("إلغاء هذا التحصيل؟ السجل يبقى محفوظًا.")) return;
+  const res = await rpc("cancel_collection", { p_id: id, p_reason: "إلغاء من الشاشة" });
+  if (res.ok) location.href = "collections.html?d=" + day;
+  else alert(res.error || "تعذّر الإلغاء.");
+}
+</script>
+</body>
+</html>

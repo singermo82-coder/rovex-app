@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العملاء — نظام</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("customers", me);
+
+  const q = new URLSearchParams(location.search).get("q") || "";
+  const rows = await rpc("customers_list", { p_q: q });
+  document.getElementById("boot").remove();
+
+  const totals = rows.reduce((a, r) => ({
+    open: a.open + Number(r.open || 0),
+    overdue: a.overdue + Number(r.overdue || 0),
+    limits: a.limits + Number(r.credit_limit || 0)
+  }), { open: 0, overdue: 0, limits: 0 });
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "دليل العملاء",
+      `${rows.length} عميل · مفتوح ${fmtMoney(totals.open)} · متأخرات ${fmtMoney(totals.overdue)}`,
+      canWrite(me) ? `<a class="btn btn-primary" href="customer-new.html">عميل جديد</a>` : "")}
+    <section class="panel">
+      <form class="filters" id="search">
+        <input name="q" value="${esc(q)}" placeholder="ابحث بالاسم أو المندوب" aria-label="بحث">
+        <button class="btn" type="submit">بحث</button>
+        ${q ? `<a class="btn btn-ghost" href="customers.html">مسح</a>` : ""}
+      </form>
+
+      <div class="card-list">
+        ${rows.map(r => `
+          <a class="cust-card" href="statement.html?id=${r.id}">
+            <div class="cust-card-top">
+              <strong>${esc(r.name)}</strong>
+              ${r.status === "نشط" ? `<span class="chip chip-teal">نشط</span>` : `<span class="chip">${esc(r.status)}</span>`}
+            </div>
+            <div class="muted small">${esc(r.representative || "بدون مندوب")}</div>
+            <div class="cust-card-nums">
+              <div><span class="lbl">المفتوح</span><span class="val">${fmtMoney(r.open)}</span></div>
+              <div><span class="lbl">المتأخرات</span><span class="val ${Number(r.overdue) > 0 ? "neg" : ""}">${fmtMoney(r.overdue)}</span></div>
+            </div>
+          </a>`).join("")}
+      </div>
+
+      <p class="scroll-hint cards">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap cards">
+        <table class="table">
+          <thead><tr>
+            <th>العميل</th><th>المندوب</th><th class="num col-optional">حد الائتمان</th>
+            <th class="num">المفتوح</th><th class="num">المتأخرات</th>
+            <th class="col-optional">آخر تحصيل</th><th>الحالة</th>
+          </tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td class="strong"><a href="statement.html?id=${r.id}">${esc(r.name)}</a></td>
+                <td class="muted">${esc(r.representative || "—")}</td>
+                <td class="num col-optional">${fmtMoney(r.credit_limit)}</td>
+                <td class="num">${fmtMoney(r.open)}</td>
+                <td class="num ${Number(r.overdue) > 0 ? "neg" : ""}">${fmtMoney(r.overdue)}
+                  ${r.opening_unverified ? `<span class="chip chip-warn">غير معتمد</span>` : ""}</td>
+                <td class="muted col-optional">${fmtDate(r.last_collection)}</td>
+                <td>${r.status === "نشط" ? `<span class="chip chip-teal">نشط</span>` : `<span class="chip">${esc(r.status)}</span>`}</td>
+              </tr>`).join("") || `<tr><td colspan="7" class="empty">لا يوجد عملاء مطابقون.</td></tr>`}
+          </tbody>
+          <tfoot><tr>
+            <th colspan="2">الإجمالي</th>
+            <th class="num col-optional">${fmtMoney(totals.limits)}</th>
+            <th class="num">${fmtMoney(totals.open)}</th>
+            <th class="num">${fmtMoney(totals.overdue)}</th>
+            <th class="col-optional"></th><th></th>
+          </tr></tfoot>
+        </table>
+      </div>
+    </section>`;
+
+  document.getElementById("search").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = "customers.html?q=" + encodeURIComponent(e.target.q.value.trim());
+  });
+})();
+</script>
+</body>
+</html>

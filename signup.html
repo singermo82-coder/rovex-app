@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إنشاء شركة — نظام</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="auth-body">
+<div class="auth-wrap">
+  <div class="auth-head">
+    <div class="brand-mark lg">ن</div>
+    <div class="auth-head-copy">
+      <h1>نظام</h1>
+      <p class="muted">منصة إدارة أعمال للشركات: عملاء، تحصيل، وأرقامك في مكان واحد.</p>
+    </div>
+  </div>
+  <div class="auth-card">
+    <h2>إنشاء حساب شركة</h2>
+    <p class="muted">شركتك تحصل على مساحة معزولة تمامًا، وأنت مالك الحساب.</p>
+    <div id="msg"></div>
+    <form class="form" id="f">
+      <label>اسم الشركة<input name="company" required autocomplete="organization"></label>
+      <label>اسم المسؤول<input name="name" required autocomplete="name"></label>
+      <label>البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="email"></label>
+      <div class="form-row">
+        <label>كلمة المرور<input name="password" type="password" minlength="8" required autocomplete="new-password"></label>
+        <label>تأكيد كلمة المرور<input name="password2" type="password" minlength="8" required autocomplete="new-password"></label>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit" id="go">إنشاء الحساب</button>
+    </form>
+    <p class="muted small">لديك حساب بالفعل؟ <a href="login.html">تسجيل الدخول</a></p>
+  </div>
+  <div class="auth-foot muted small">بيانات كل شركة معزولة في قاعدة البيانات نفسها · واجهة عربية من اليمين لليسار</div>
+</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script>
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const box = document.getElementById("msg");
+  const btn = document.getElementById("go");
+  box.innerHTML = "";
+  if (f.password.value !== f.password2.value) {
+    box.innerHTML = `<div class="alert">كلمتا المرور غير متطابقتين.</div>`;
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const data = await signUp(f.email.value.trim(), f.password.value);
+    saveSession(data);
+    const res = await rpc("provision_company", { p_company: f.company.value.trim(), p_full_name: f.name.value.trim() });
+    if (!res || res.ok !== true) throw new Error((res && res.error) || "تعذّر إنشاء الشركة.");
+    location.href = "index.html";
+  } catch (err) {
+    box.innerHTML = `<div class="alert">${err.message}</div>`;
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
