@@ -87,7 +87,8 @@
   const saibCard = `
     <section class="panel">
       <div class="panel-head">
-        <h2>بنك ساييب SAIB — مرابحات</h2>
+        <h2>بنك سايب SAIB — مرابحات</h2>
+        <button id="saibNewBtn" class="btn btn-primary btn-sm" type="button">فتح مرابحة سايب جديدة</button>
         <span class="chip ${sb.limit == null ? "chip-warn" : "chip-teal"}">${sb.limit == null ? "الحد غير مسجل" : "الحد مسجل"}</span>
       </div>
       <div class="kpi-grid kpi-grid-3 kpi-compact">
@@ -97,10 +98,10 @@
       </div>
       ${bar(sb.util)}
       <div class="alert" style="margin-top:14px">
-        المرابحات مسجلة بالأصل والمسدد والمتبقي، والحد من إعدادات الخزينة، وسجل السداد والتكلفة المسجلة
-        موجودان. النظام القديم لا يحسب ربحًا على مرابحات SAIB ولا يطبّق عليها نسبة: التكلفة تُسجل كما
-        يخصمها البنك عند السداد، ومجموعها المسجل ${money2(sb.cost)}. ولا توجد مرابحة SAIB جديدة ولا
-        تسوية شيكات على SAIB، لأن الاثنين لم يكونا في نظامه.
+        المدة ستة شهور بأمره، وسقف سايب متجدد — السداد يفتح من الحد بقدر ما يُسدد.
+        النظام القديم لا يحسب ربحًا على مرابحات SAIB ولا يطبّق عليها نسبة: التكلفة تُسجل كما يخصمها
+        البنك عند السداد، ومجموعها المسجل ${money2(sb.cost)}. ولا تسوية شيكات على SAIB، لأنها لم تكن
+        في نظامه.
       </div>
     </section>`;
 
@@ -197,6 +198,29 @@
     </div>`}
     <div class="grid-2">${adibCard}${saibCard}</div>
 
+    <section class="panel" id="saibOpenPanel" style="display:none">
+      <div class="panel-head">
+        <h2>فتح مرابحة سايب جديدة</h2>
+        <span class="muted small">المدة ستة شهور بأمره · تاريخ الاستحقاق يُحسب ولا يُدخل · الرقم هو تاريخ الاستحقاق</span>
+      </div>
+      <div class="pay-grid">
+        <input id="saibNewDate" class="ctl-input" type="date" value="${today}" title="تاريخ السحب">
+        <input id="saibNewAmt" class="ctl-input" type="number" step="0.01" min="0.01" placeholder="القيمة">
+        <input id="saibNewCost" class="ctl-input" type="number" step="0.01" min="0" value="0" placeholder="تكلفة عند السحب (اختياري)">
+        <input id="saibNewNotes" class="ctl-input" placeholder="ملاحظات">
+        <div class="ctl-input" style="display:flex;align-items:center;gap:6px;background:var(--g-panel-2)">
+          <span class="muted small">الرقم:</span><b id="saibNewRef">—</b>
+        </div>
+        <button id="saibNewGo" class="btn btn-primary" type="button">فتح المرابحة</button>
+      </div>
+      <div class="table-wrap" style="margin-top:10px"><table class="table"><tbody>
+        <tr><td>تاريخ الاستحقاق المحسوب (سحب + 6 أشهر)</td><td class="num" id="saibNewDue">—</td></tr>
+        <tr><td>المتاح بعد الفتح</td><td class="num" id="saibNewAfter">—</td></tr>
+        <tr><td>حركة بنكية</td><td>لا تُسجل: المرابحة سداد البنك للمورد، فلا نقد يدخل الحساب</td></tr>
+      </tbody></table></div>
+      <div id="saibNewMsg"></div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>حساب التكلفة لأي فترة</h2>
@@ -220,7 +244,7 @@
         <input id="saibAmt" class="ctl-input" type="number" step="0.01" min="0.01" placeholder="قيمة السداد">
         <input id="saibDate" class="ctl-input" type="date" value="${today}">
         <input id="saibCost" class="ctl-input" type="number" step="0.01" min="0" value="0" placeholder="تكلفة التمويل">
-        <select id="saibBank" class="ctl-input">${d.saibAccounts.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>
+        <select id="saibBank" class="ctl-input">${d.saibAccounts.map((b) => `<option value="${b.id}">${esc(b.label || b.name)}</option>`).join("")}</select>
         <button id="saibGo" class="btn btn-primary" type="button">تسجيل السداد</button>
       </div>
       <div id="saibMsg"></div>
@@ -284,6 +308,78 @@
   }
   [q, typeSel, stSel].forEach((el) => el.addEventListener("input", render));
   render();
+
+  /* SAIB opening: his rule, six months, reference = settlement date */
+  const addMonths = (iso, n) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return "";
+    const [y, m, dd] = iso.split("-").map(Number);
+    const idx = (m - 1) + n;
+    const year = y + Math.floor(idx / 12);
+    const month = (idx % 12) + 1;
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return `${year}-${String(month).padStart(2, "0")}-${String(Math.min(dd, last)).padStart(2, "0")}`;
+  };
+  const existingSaibRefs = new Set(d.saib.map((x) => String(x.murabaha_no)));
+  const saibRefFor = (dueIso) => {
+    const base = "SAIB-" + String(dueIso).replace(/-/g, "");
+    if (!existingSaibRefs.has(base)) return base;
+    for (let i = 0; i < 26; i++) {
+      const cand = base + "-" + String.fromCharCode(65 + i);
+      if (!existingSaibRefs.has(cand)) return cand;
+    }
+    return base;
+  };
+  const newBtn = document.getElementById("saibNewBtn");
+  const newPanel = document.getElementById("saibOpenPanel");
+  if (newBtn) {
+    if (new URLSearchParams(location.search).get("open") === "saib") newPanel.style.display = "";
+    newBtn.addEventListener("click", () => {
+      newPanel.style.display = newPanel.style.display === "none" ? "" : "none";
+      refreshSaibNew();
+    });
+    const nd = document.getElementById("saibNewDate");
+    const na = document.getElementById("saibNewAmt");
+    function refreshSaibNew() {
+      const due = addMonths(nd.value, 6);
+      document.getElementById("saibNewDue").textContent = due ? fmtDate(due) : "—";
+      document.getElementById("saibNewRef").textContent = due ? saibRefFor(due) : "—";
+      const amt = Number(na.value || 0);
+      document.getElementById("saibNewAfter").textContent =
+        sb.available == null ? "—" : (amt > 0 ? money2(sb.available - amt) : money2(sb.available));
+    }
+    nd.addEventListener("input", refreshSaibNew);
+    na.addEventListener("input", refreshSaibNew);
+    document.getElementById("saibNewGo").addEventListener("click", async () => {
+      const box = document.getElementById("saibNewMsg");
+      box.innerHTML = "";
+      const amt = Number(na.value || 0);
+      if (!(amt > 0)) { box.innerHTML = `<div class="alert">أدخل قيمة أكبر من صفر.</div>`; return; }
+      const go = document.getElementById("saibNewGo");
+      go.disabled = true;
+      try {
+        const r = await rpc("facility_saib_open", {
+          p_date: nd.value,
+          p_amount: amt,
+          p_finance_cost: Number(document.getElementById("saibNewCost").value || 0),
+          p_notes: document.getElementById("saibNewNotes").value || "",
+          p_reference: null
+        });
+        box.innerHTML = `<div class="alert alert-ok">
+          تم فتح المرابحة <b>${esc(r.murabaha_no)}</b> بقيمة ${money2(r.amount)}،
+          السحب ${fmtDate(r.draw_date)} والاستحقاق المحسوب ${fmtDate(r.due_date)}.
+          المستخدم من سقف سايب ${money2(r.saib_used)} والمتاح ${money2(r.saib_available)}.
+        </div>`;
+        existingSaibRefs.add(r.murabaha_no);
+        na.value = "";
+        refreshSaibNew();
+      } catch (e) {
+        box.innerHTML = `<div class="alert">${esc(e.message || "تعذّر فتح المرابحة.")}</div>`;
+      } finally {
+        go.disabled = false;
+      }
+    });
+    refreshSaibNew();
+  }
 
   /* SAIB payment: same rules as his saib/payment route, no computed dates */
   const saibSel = document.getElementById("saibSel");

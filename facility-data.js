@@ -65,9 +65,13 @@ const FacilityData = (() => {
     if (!out.banks.length) out.banks = out.banksTable || [];
     out.facility = out.facilities[0] || null;
     out.bankById = new Map(out.banks.map((b) => [String(b.id), b]));
+    /* His correction: the bank's Arabic name is بنك سايب. The account row in his
+       chart of accounts still spells it ساييب, and that row is his data, not mine
+       to rename; the screens print the corrected label. */
+    out.displayBankName = (name) => String(name || "").replace(/ساييب|سييب/g, "سايب");
     out.bankName = (id) => {
       const b = out.bankById.get(String(id));
-      return b ? b.name + " — " + b.currency : "حساب غير معروف";
+      return b ? out.displayBankName(b.name) + " — " + b.currency : "حساب غير معروف";
     };
 
     /* Currencies are never added together. Every facility figure here is EGP;
@@ -132,7 +136,8 @@ const FacilityData = (() => {
       .filter((c) => !out.allocations.some((a) => String(a.check_id) === String(c.id)))
       .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")));
     out.adibAccounts = out.banks.filter((b) => /أبو ظبي الإسلامي/.test(b.name));
-    out.saibAccounts = out.banks.filter((b) => /ساييب|سايب|سييب|SAIB/i.test(b.name));
+    out.saibAccounts = out.banks.filter((b) => /ساييب|سايب|سييب|SAIB/i.test(b.name))
+      .map((b) => Object.assign({}, b, { label: out.displayBankName(b.name) }));
     const supplierName = new Map((out.suppliers || []).map((x) => [String(x.id), x.name]));
     for (const c of out.eligibleCheques) {
       c.payee = supplierName.get(String(c.supplier_id)) || c.beneficiary || "";

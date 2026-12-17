@@ -53,7 +53,7 @@
     const lim = d.saibLimit;
     document.getElementById("content").innerHTML = `
       ${pageHead("مرابحة SAIB", esc(sm.murabaha_no),
-        `بنك ساييب · ${lim == null ? "الحد غير مسجل" : "الحد " + money0(lim)} — ${esc(sm.status)}`,
+        `بنك سايب · ${lim == null ? "الحد غير مسجل" : "الحد " + money0(lim)} — ${esc(sm.status)}`,
         `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
       <section class="kpi-grid">
         ${kpi("الأصل", money2(sm.amount), "قيمة المرابحة كما سُجلت")}
@@ -61,7 +61,7 @@
         ${kpi("المتبقي", money2(sm.outstanding_amount), "داخل حد SAIB", "kpi-rose")}
         ${kpi("الاستحقاق المسجل", sm.due_date ? fmtDate(sm.due_date) : "—", "التاريخ المسجل الوحيد")}
         ${kpi("تاريخ السحب", sm.draw_date ? fmtDate(sm.draw_date) : "غير مسجل", "لا تاريخ سحب ولا تاريخ استحقاق محسوب")}
-        ${kpi("تكلفة مسجلة", money2(recordedCost), "كما خصمها البنك عند السداد")}
+        ${kpi("تكلفة مسجلة", money2(recordedCost + Number(sm.draw_finance_cost || 0)), "عند السحب + عند السداد")}
       </section>
       <section class="panel">
         <div class="panel-head"><h2>سداد المرابحة</h2>
