@@ -10,7 +10,7 @@
 
 (async () => {
   await boot("suppliers", async (c) => {
-    const rows = await rpc("supplier_due_schedule_all", {});
+    const rows = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" });
     const dir = await rpc("supplier_directory", {});
     let q = "", st = "all";
     function draw() {

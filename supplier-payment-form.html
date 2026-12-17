@@ -12,7 +12,7 @@
   await boot("suppliers", async (c) => {
     const dir = await rpc("supplier_directory", {});
     const banks = await rpc("supplier_banks", {});
-    const due = await rpc("supplier_due_schedule_all", {});
+    const due = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" });
     const pre = new URLSearchParams(location.search).get("id") || "";
     const open = due.filter(r => Number(r.remaining) > 0.005);
     c.innerHTML = `

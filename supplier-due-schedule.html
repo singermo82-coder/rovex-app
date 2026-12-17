@@ -10,7 +10,7 @@
 
 (async () => {
   await boot("suppliers", async (c) => {
-    const rows = await rpc("supplier_due_schedule", {});
+    const rows = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" });
     const buckets = { "متأخر": [], "مستحق اليوم": [], "مستحق خلال 7 أيام": [], "قادم": [] };
     rows.forEach(r => { if (buckets[r.state]) buckets[r.state].push(r); });
     const sum = (a) => a.reduce((x, y) => x + Number(y.remaining || 0), 0);

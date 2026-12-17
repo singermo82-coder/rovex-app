@@ -11,7 +11,8 @@
 (async () => {
   await boot("suppliers", async (c) => {
     const checks = await rpc("supplier_split_checks", {});
-    const detail = await rpc("supplier_split_check_detail", {});
+    const firstId = (checks[0] || {}).id;
+    const detail = firstId ? await rpc("supplier_split_check_detail", { p_check: firstId }) : { allocations: [] };
     const first = checks[0] || {};
     const allocs = (first.id === (detail.check_id || first.id)) ? (detail.allocations || []) : (detail.allocations || []);
     const total = checks.reduce((a, b) => a + Number(b.amount || 0), 0);
