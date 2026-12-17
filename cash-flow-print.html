@@ -6,6 +6,9 @@
 <title>تقرير التدفقات النقدية — ROVEX</title>
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<style>
+  .print-kpis .print-kpi-note{display:block;font-size:10px;color:#77828f;font-weight:400;margin-top:2px;line-height:1.5}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -40,8 +43,9 @@
     if (!hasSupplierForecast) gapMeta.push(["غير منقول", `توقعات سداد موردين ${money(OLD.supplierForecast)}`]);
     if (liveCheques > OLD.cheque + 0.005) gapMeta.push(["تجاوز اللقطة", `الشيكات +${money(liveCheques - OLD.cheque)}`]);
     if (liveDues > OLD.dues + 0.005) gapMeta.push(["تجاوز اللقطة", `مستحقات الموردين +${money(liveDues - OLD.dues)}`]);
+    const DECIDED = { salaries: 1700000, snetorUsd: 49455, snetorEgp: 2655006.51 };
     if (hasObligation && hasSupplierForecast)
-      gapMeta.push(["بقرارك", `غير محتسب: مرتبات نوفمبر 2026 (1,700,000.00) و Snetor 49,455 USD (2,655,006.51) — مدفوعة`]);
+      gapMeta.push(["بقرارك", `غير محتسب: مرتبات نوفمبر 2026 ${money(DECIDED.salaries)} ج.م، و Snetor ${DECIDED.snetorUsd.toLocaleString("en-US")} دولارًا بما يعادله وقت القرار ${money(DECIDED.snetorEgp)} ج.م — مدفوعة؛ مجموعهما ${money(DECIDED.salaries + DECIDED.snetorEgp)} ج.م`]);
 
     const banks = (b.bank_balances || []).map(x =>
       `<tr><td>${esc(x.name)}</td><td>${esc(x.currency)}</td><td class="n">${m2(x.native)}</td>
@@ -62,7 +66,8 @@
       meta: gapMeta,
       kpis: [
         ["أرصدة البنوك والخزائن", money(b.opening_egp)],
-        ["صافي المركز الآن", money(b.position)],
+        ["النقد بعد الالتزامات المرحّلة", money(b.position) + ((b.management && b.management.customer_receivables != null)
+            ? `<span class="print-kpi-note">لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}</span>` : "")],
         ["المرحّل لنا", money(b.carry_in)],
         ["المرحّل علينا", money(b.carry_out)],
         ["إجمالي الوارد", money(b.total_in)],
