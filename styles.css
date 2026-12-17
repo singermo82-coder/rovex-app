@@ -264,12 +264,36 @@ h2{font-size:16px}
   .sidebar>.nav,.sidebar>.sidebar-foot{display:none}
   .nav-current{display:block;font-size:13.5px;font-weight:600;color:var(--g-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nav-toggle{display:inline-flex}
-  .nav-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,32,.42);z-index:60}
+  .nav-backdrop{display:block;position:fixed;inset:0;background:rgba(15,23,32,.42);z-index:80}
   .nav-backdrop[hidden]{display:none}
   .nav-panel{display:flex;flex-direction:column;position:fixed;top:0;bottom:0;right:0;width:min(84vw,320px);
-    background:#fff;z-index:70;padding:14px 14px 16px;gap:4px;transform:translateX(104%);
+    background:#fff;z-index:90;padding:14px 14px 16px;gap:4px;transform:translateX(104%);
     transition:transform .22s ease;box-shadow:-18px 0 40px rgba(15,23,32,.18)}
   body.nav-open .nav-panel{transform:none}
   body.nav-open{overflow:hidden}
+  body.nav-open .nav-toggle,body.nav-open .nav-current{visibility:hidden}
   .nav-panel .nav-link{font-size:15px;padding:11px 12px;white-space:normal}
+}
+
+/* Module navigation: a module expands into its sections. */
+.nav-group{display:flex;flex-direction:column}
+.nav-module{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;
+  background:transparent;border:0;cursor:pointer;text-align:right;color:#3d4a59;
+  padding:9px 12px;border-radius:11px;font:inherit;font-size:13.5px;font-weight:500}
+.nav-module:hover{background:var(--g-bg-soft);color:var(--g-text)}
+.nav-module:focus-visible{outline:2px solid #0f8b7a;outline-offset:1px}
+.nav-group.open>.nav-module{color:#0b6f61;font-weight:600}
+.nav-caret{width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg);transition:transform .18s ease;opacity:.7;margin-inline-start:2px}
+.nav-group.open>.nav-module .nav-caret{transform:rotate(-135deg)}
+.nav-sections{display:none;margin:2px 4px 8px;padding-inline-start:10px;border-inline-start:1px solid var(--g-line)}
+.nav-group.open>.nav-sections{display:block}
+.nav-section+.nav-section{margin-top:8px}
+.nav-section-label{font-size:11px;font-weight:700;letter-spacing:.02em;color:#8494a5;margin:4px 6px 3px}
+.nav-sections .nav-link{display:block;font-size:13px;padding:7px 10px}
+@media (max-width:900px){
+  .nav-panel .nav-module{font-size:16px;font-weight:600;padding:12px 12px}
+  .nav-panel .nav-sections{padding-inline-start:12px}
+  .nav-panel .nav-section-label{font-size:12px}
+  .nav-panel .nav-sections .nav-link{font-size:15px;padding:10px 12px}
 }

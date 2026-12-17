@@ -11,23 +11,77 @@ function fmtDate(v) {
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-function shell(active, me) {
-  const nav = [
-    ["index.html", "dashboard", "لوحة المتابعة"],
-    ["customers.html", "customers", "العملاء"],
-    ["invoices.html", "invoices", "الفواتير"],
-    ["due-schedule.html", "due", "جدول الاستحقاقات"],
-    ["upcoming-dues.html", "upcoming", "الاستحقاقات القادمة"],
-    ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],
-    ["weekly-control.html", "wcontrol", "اعتماد الأسابيع"],
-    ["delay-manual.html", "delay", "أسابيع التأخير"],
-    ["collections.html", "collections", "التحصيل"],
-    ["account.html", "account", "الحساب"]
-  ];
+const NAV_MODULES = [
+  { type: "link", href: "index.html", key: "dashboard", label: "لوحة المتابعة" },
+  { type: "module", key: "customers", label: "العملاء", sections: [
+      { label: "بيانات العملاء", links: [
+          { href: "customers.html", key: "customers", label: "العملاء" },
+          { href: "statement.html", key: "statement", label: "كشف الحساب" } ] },
+      { label: "الفواتير", links: [
+          { href: "invoices.html", key: "invoices", label: "الفواتير" },
+          { href: "invoice-import.html", key: "import", label: "استيراد فواتير" } ] },
+      { label: "التحصيل", links: [
+          { href: "collections.html", key: "collections", label: "التحصيل" } ] },
+      { label: "المتأخرات", links: [
+          { href: "due-schedule.html", key: "due", label: "جدول الاستحقاقات" },
+          { href: "upcoming-dues.html", key: "upcoming", label: "الاستحقاقات القادمة" },
+          { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
+          { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
+          { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
+  { type: "link", href: "account.html", key: "account", label: "الحساب" }
+];
 
-  const links = nav.map(([href, key, label]) =>
-    `<a class="nav-link ${active === key ? "active" : ""}" href="${href}">${label}</a>`).join("");
-  const activeLabel = (nav.find((n) => n[1] === active) || [null, null, ""])[2];
+function currentPage() {
+  const last = (location.pathname.split("/").pop() || "index.html");
+  return last === "" ? "index.html" : last;
+}
+
+function navMarkup(active) {
+  const here = currentPage();
+  const flat = [];
+  NAV_MODULES.forEach((m) => {
+    if (m.type === "link") flat.push(m);
+    else m.sections.forEach((s) => s.links.forEach((l) => flat.push(l)));
+  });
+  const byHref = flat.find((l) => l.href === here);
+  const byKey = flat.find((l) => l.key === active);
+  const activeHref = byHref ? byHref.href : (byKey ? byKey.href : null);
+
+  return NAV_MODULES.map((m) => {
+    if (m.type === "link") {
+      const on = m.href === activeHref;
+      return `<a class="nav-link ${on ? "active" : ""}" href="${m.href}">${m.label}</a>`;
+    }
+    const inside = m.sections.some((s) => s.links.some((l) => l.href === activeHref));
+    const open = inside ? " open" : "";
+    const sections = m.sections.map((s) => `
+          <div class="nav-section">
+            <div class="nav-section-label">${s.label}</div>
+            ${s.links.map((l) => `<a class="nav-link ${l.href === activeHref ? "active" : ""}" href="${l.href}">${l.label}</a>`).join("")}
+          </div>`).join("");
+    return `<div class="nav-group${open}">
+        <button class="nav-module" type="button" aria-expanded="${inside ? "true" : "false"}">
+          <span>${m.label}</span><span class="nav-caret" aria-hidden="true"></span>
+        </button>
+        <div class="nav-sections">${sections}</div>
+      </div>`;
+  }).join("");
+}
+
+function activeLabelFor(active) {
+  const here = currentPage();
+  for (const m of NAV_MODULES) {
+    if (m.type === "link") { if (m.href === here || m.key === active) return m.label; continue; }
+    for (const s of m.sections) for (const l of s.links) {
+      if (l.href === here || l.key === active) return l.label;
+    }
+  }
+  return "";
+}
+
+function shell(active, me) {
+  const links = navMarkup(active);
+  const activeLabel = activeLabelFor(active);
 
   document.body.insertAdjacentHTML("afterbegin", `
     <div class="shell">
@@ -67,7 +121,18 @@ function shell(active, me) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  wireNavModules();
   wireNavPanel();
+}
+
+function wireNavModules() {
+  document.querySelectorAll(".nav-module").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = btn.closest(".nav-group");
+      const open = group.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
 }
 
 function wireNavPanel() {
