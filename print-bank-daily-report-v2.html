@@ -58,7 +58,7 @@
   @media print{
     .print-wrap{max-width:none;padding:0}
     @page{ size:A4; margin:10mm; }
-    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     .bcard{padding:7px 9px;border-radius:8px}
     .rep-head{margin-bottom:10px;padding-bottom:7px}
     .rep-id img{width:34px;height:34px}
@@ -80,11 +80,11 @@
     .mv h4{font-size:8px;margin-bottom:2px}
     .mv li{font-size:8.5px;padding:1px 0}
     .mv .none{font-size:8.5px}
-    .total{padding-top:5px;margin-top:8px}
+    .total{padding-top:4px;margin-top:6px}
     .total span{font-size:8px}
     .total b{font-size:10.5px}
-    .cashline{font-size:8.5px;line-height:1.5;margin-top:6px}
-    .sign{font-size:9px;margin-top:12px}
+    .cashline{font-size:8.5px;line-height:1.45;margin-top:5px}
+    .sign{font-size:8.5px;margin-top:7px}
     .no-print{display:none}
   }
 </style>
@@ -113,8 +113,12 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
 
   const LOGOS = (typeof BANK_LOGOS !== "undefined") ? BANK_LOGOS : [];
   const FILL = (typeof ICON_LOGOS !== "undefined") ? ICON_LOGOS : {};
+  const LOGO_OVERRIDE = { "ساييب": "saib-clean.png" };
   const logoFor = (name) => {
-    const hit = LOGOS.find(([n]) => String(name || "").indexOf(n) >= 0);
+    const nm = String(name || "");
+    const ov = Object.keys(LOGO_OVERRIDE).find((k) => nm.indexOf(k) >= 0);
+    if (ov) return LOGO_OVERRIDE[ov];
+    const hit = LOGOS.find(([n]) => nm.indexOf(n) >= 0);
     return hit ? hit[1] : null;
   };
   const movesFor = (bankId) => {
