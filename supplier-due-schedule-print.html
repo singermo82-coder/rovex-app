@@ -2,14 +2,24 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>طباعة جدول الاستحقاقات — ROVEX</title>
 <link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+<style>
+  #boot{font-size:14px;line-height:1.9;padding:18px}
+  @media print{
+    body:not(.print-ready) #boot{display:block!important;padding:0;font-size:13px;color:#333}
+    body:not(.print-ready) #content{display:none!important}
+  }
+</style>
 </head><body>
-<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="boot" class="skeleton">جارٍ بناء الورقة… ستجهز للطباعة خلال لحظات، فلا تطبع قبل ظهورها.</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
 <script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
 <script src="supplier.js"></script>
 <script>
 
 (async () => {
+  /* start the company-name call now, alongside the schedule call, so a cold load
+     does not pay for them one after the other */
+  window.__me = rpc("me", {}).catch(() => null);
   await printPage(async () => {
     const rows = (await rpc("supplier_due_schedule", {})).filter(r => Number(r.remaining) > 0.005);
     const groups = {};

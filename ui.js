@@ -544,6 +544,10 @@ async function printPage(fn) {
   /* the print pages do not run the shell, so fetch the company name here: every
      page of the document carries it */
   if (!window.__me) { try { window.__me = await rpc("me", {}); } catch (e) {} }
+  else if (typeof window.__me.then === "function") {
+    /* the page started the company-name call itself, in parallel with its own data */
+    try { window.__me = await window.__me; } catch (e) { window.__me = null; }
+  }
   let html;
   try {
     html = await fn();
@@ -564,6 +568,7 @@ async function printPage(fn) {
     if (window.__printBack) location.href = window.__printBack;
     else history.back();
   });
+  document.body.classList.add("print-ready");
   verifyPrintPages();
   return window.__printDiag;
 }
@@ -582,6 +587,7 @@ function printBanksView(rootId, opts) {
   root.innerHTML = html;
   const back = document.getElementById("print-back");
   if (back) back.addEventListener("click", () => { if (o.back) location.href = o.back; else history.back(); });
+  document.body.classList.add("print-ready");
   verifyPrintPages();
   return window.__printDiag;
 }

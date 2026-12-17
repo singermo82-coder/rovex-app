@@ -41,7 +41,8 @@
         { heading: 'آخر حركات المورد', cols: ['التاريخ', 'البيان', 'القيمة'],
           rows: (p.recent || []).map(r => '<tr><td>' + dt(r.date) + '</td><td>' + esc(r.description) +
             '</td><td class="n">' + m2(r.amount) + '</td></tr>') }
-      ]
+      ],
+      closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>'
     });
   });
 })();
