@@ -1,7 +1,12 @@
 /* Shared formatting and the page shell. */
 
-const fmtMoney = (v) => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Number(v || 0));
+const moneyFmt = (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtMoney = (v) => moneyFmt(0).format(Number(v || 0));
+const fmtMoney2 = (v) => moneyFmt(2).format(Number(v || 0));
 const fmtPct = (v, d = 1) => Number(v || 0).toFixed(d) + "%";
+/* the suppliers module calls its formatters by their own names; these are thin
+   aliases over the shell's, so each rule has exactly one implementation */
+const m2 = fmtMoney2, m0 = fmtMoney, pct = fmtPct;
 function fmtDate(v) {
   if (!v) return "—";
   const d = new Date(v + (String(v).length === 10 ? "T00:00:00" : ""));
