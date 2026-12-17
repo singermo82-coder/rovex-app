@@ -82,8 +82,9 @@
   if (liveCheques > OLD.cheque + 0.005) gapLines.push(`الشيكات في الجداول الحية تتجاوز لقطة ${OLD.asOf} بمبلغ <b>${money(liveCheques - OLD.cheque)}</b> (${money(liveCheques)} الآن مقابل ${money(OLD.cheque)} في اللقطة).`);
   if (liveDues > OLD.dues + 0.005) gapLines.push(`مستحقات الموردين في الجداول الحية تتجاوز لقطة ${OLD.asOf} بمبلغ <b>${money(liveDues - OLD.dues)}</b> (${money(liveDues)} الآن مقابل ${money(OLD.dues)} في اللقطة).`);
   /* بعد النقل: الشاشتان تختلفان أيضًا بالسطرين اللذين قرر أنهما مدفوعان، فيُقال ذلك صراحة */
+  const DECIDED = { salaries: 1700000, snetorUsd: 49455, snetorEgp: 2655006.51 };
   const decidedLine = (hasObligation && hasSupplierForecast)
-    ? `مقارنةً بشاشتك القديمة: سطران لا يُحتسبان هنا بقرارك في ${OLD.asOf} — مرتبات نوفمبر 2026 (1,700,000.00) وتوقع Snetor 49,455 دولار (2,655,006.51) — لأنهما مدفوعان.`
+    ? `مقارنةً بشاشتك القديمة: سطران لا يُحتسبان هنا بقرارك في ${OLD.asOf} — مرتبات نوفمبر 2026 ${money(DECIDED.salaries)} ج.م، وتوقع Snetor ${DECIDED.snetorUsd.toLocaleString("en-US")} دولارًا بما يعادله وقت القرار ${money(DECIDED.snetorEgp)} ج.م — لأنهما مدفوعان؛ مجموعهما ${money(DECIDED.salaries + DECIDED.snetorEgp)} ج.م.`
     : ``;
   const bandLines = gapLines.concat(decidedLine ? [decidedLine] : []);
   const gapBand = bandLines.length ? `<p class="muted small">
