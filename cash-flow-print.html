@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير التدفقات النقدية — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const params = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const start = params.get("d") || today;
+  const days = Number(params.get("n") || 90);
+
+  const diag = await printPage(async () => {
+    const b = await rpc("cashflow_bundle", { p_start: start, p_days: days });
+    const money = (v) => fmtMoney2(Number(v || 0));
+    const m2 = (v) => fmtMoney2(Number(v || 0));
+
+    /* نفس سطر الشاشة: ما لم يُنقل بعد يُكتب في التقرير المطبوع أيضًا */
+    const OLD = { asOf: "17.12.2026", obligation: 15967728.73, supplierForecast: 7080017.36,
+                  cheque: 220557.10, dues: 1352233.20 };
+    const evs = b.events || [];
+    const sumSrc = (s) => evs.reduce((a, e) => a + (e.source === s ? Number(e.egp || 0) : 0), 0);
+    const hasObligation = evs.some(e => e.source === "obligation");
+    const hasSupplierForecast = evs.some(e => e.source === "supplier-forecast");
+    const missing = (hasObligation ? 0 : OLD.obligation) + (hasSupplierForecast ? 0 : OLD.supplierForecast);
+    const liveCheques = sumSrc("actual-check");
+    const liveDues = sumSrc("suppliers");
+    const gapMeta = [];
+    if (!hasObligation) gapMeta.push(["غير منقول", `التزامات يدوية من النظام القديم ${money(OLD.obligation)}`]);
+    if (!hasSupplierForecast) gapMeta.push(["غير منقول", `توقعات سداد موردين ${money(OLD.supplierForecast)}`]);
+    if (liveCheques > OLD.cheque + 0.005) gapMeta.push(["تجاوز اللقطة", `الشيكات +${money(liveCheques - OLD.cheque)}`]);
+    if (liveDues > OLD.dues + 0.005) gapMeta.push(["تجاوز اللقطة", `مستحقات الموردين +${money(liveDues - OLD.dues)}`]);
+    if (hasObligation && hasSupplierForecast)
+      gapMeta.push(["بقرارك", `غير محتسب: مرتبات نوفمبر 2026 (1,700,000.00) و Snetor 49,455 USD (2,655,006.51) — مدفوعة`]);
+
+    const banks = (b.bank_balances || []).map(x =>
+      `<tr><td>${esc(x.name)}</td><td>${esc(x.currency)}</td><td class="n">${m2(x.native)}</td>
+           <td class="n">${Number(x.rate || 0).toFixed(4)}</td><td class="n">${m2(x.egp)}</td></tr>`);
+
+    const rows = (b.events || []).map(e =>
+      `<tr><td>${fmtDate(e.d)}</td><td>${esc(e.description)}</td><td>${esc(e.category)}</td>
+           <td class="n">${e.kind === "in" ? "+" : "−"}${m2(e.egp)}</td>
+           <td class="n">${m2(e.running)}</td></tr>`);
+
+    const weekly = (b.weekly || []).map(w =>
+      `<tr><td>${fmtDate(w.week)}</td><td class="n">${m2(w.incoming)}</td>
+           <td class="n">${m2(w.outgoing)}</td><td class="n">${m2(w.closing)}</td></tr>`);
+
+    return printDoc({
+      title: "التدفقات النقدية",
+      period: { from: b.start_date, to: b.end_date },
+      meta: gapMeta,
+      kpis: [
+        ["أرصدة البنوك والخزائن", money(b.opening_egp)],
+        ["صافي المركز الآن", money(b.position)],
+        ["المرحّل لنا", money(b.carry_in)],
+        ["المرحّل علينا", money(b.carry_out)],
+        ["إجمالي الوارد", money(b.total_in)],
+        ["إجمالي المنصرف", money(b.total_out)],
+        [missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة", money(b.closing)]
+      ],
+      sections: [
+        { heading: "أرصدة البنوك والخزائن في بداية الفترة",
+          cols: ["الحساب", "العملة", "الرصيد بالعملة", "السعر", "بالجنيه"],
+          rows: banks },
+        { heading: "الحركة التفصيلية",
+          cols: ["التاريخ", "البيان", "التصنيف", "بالجنيه", "الرصيد الجاري"],
+          rows },
+        { heading: "الأسابيع",
+          cols: ["أسبوع", "وارد", "منصرف", "رصيد نهاية الأسبوع"],
+          rows: weekly }
+      ],
+      closing: `<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>`,
+      back: `cash-flow.html?d=${b.start_date}&n=${b.days}`
+    });
+  });
+  document.title = "تقرير التدفقات النقدية — ROVEX";
+})();
+</script>
+</body>
+</html>

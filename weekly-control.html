@@ -24,13 +24,44 @@
    overrides that period only; emptying all four fields puts the row back to
    the carried numbers. */
 (async () => {
+const FIELD_AR = { opening: "متأخرات أول الفترة", pending: "كوبونات معلقة",
+  offer_discount: "خصم عروض", notes: "ملاحظات", carry_weeks: "أسابيع الترحيل",
+  start_date: "تاريخ البداية" };
+const histBy = (v) => v == null || v === "" ? "—" : v;
+const histVal = (h, v) => {
+  if (v == null || v === "") return "—";
+  if (h.field === "start_date") return fmtDate(String(v).slice(0, 10));
+  if (h.field === "notes") return v;
+  if (h.field === "carry_weeks") return String(Number(v));
+  return fmtMoney(Number(v));
+};
+function historyPanel(rows) {
+  if (!rows.length) return `<section class="panel"><h2>سجل التعديلات</h2>
+    <p class="muted small">لا تعديلات مسجّلة بعد. كل تغيير يُسجَّل باسم صاحبه ووقته.</p></section>`;
+  return `<section class="panel"><h2>سجل التعديلات</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>الوقت</th><th>العميل</th><th>الحقل</th><th class="num">قبل</th><th class="num">بعد</th><th>المستخدم</th></tr></thead>
+      <tbody>${rows.map(h => `<tr>
+        <td class="muted small">${fmtDate((h.changed_at || "").slice(0,10))} ${String(h.changed_at || "").slice(11,16)}</td>
+        <td>${esc(h.customer_name || "—")}</td>
+        <td>${esc(FIELD_AR[h.field] || h.field)}</td>
+        <td class="num muted">${esc(histVal(h, h.old_value))}</td>
+        <td class="num strong">${esc(histVal(h, h.new_value))}</td>
+        <td class="muted small">${esc(h.changed_by_name || String(h.changed_by || "—").slice(0,8))}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+    <p class="muted small">الأسبوع مفتوح للتعديل دائمًا؛ هذا السجل يبيّن من غيّر وماذا، ولا يمنع التعديل.</p></section>`;
+}
   if (!requireSession()) return;
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
   const p = new URLSearchParams(location.search);
-  const periodStart = p.get("p") || null;   // null lets the server use the shared week anchor
-  const res = await rpc("weekly_control", { p_period_start: periodStart });
+  const periodStart = p.get("p") || new Date().toISOString().slice(0, 10);
+  const [res, hist] = await Promise.all([
+    rpc("weekly_control", { p_period_start: periodStart }),
+    rpc("weekly_value_history", { p_period_start: periodStart })
+  ]);
   document.getElementById("boot").remove();
   const rows = res.rows || [];
   const manual = rows.filter(r => r.is_manual).length;
@@ -40,7 +71,7 @@
       `<a class="btn btn-ghost" href="weekly-overdue.html?d=${res.period_end}">التقرير الأسبوعي</a>`)}
     <section class="panel">
       <form class="filters" id="f">
-        <input type="date" name="p" value="${res.period_start}" aria-label="بداية الفترة">
+        <input type="date" name="p" value="${periodStart}" aria-label="بداية الفترة">
         <button class="btn" type="submit">عرض</button>
       </form>
       <p class="muted small">الرصيد التلقائي هو إغلاق الأسبوع السابق. اترك الحقول فارغة لاستخدامه.</p>
@@ -52,7 +83,7 @@
             ${rows.map(r => `<tr>
               <td class="strong">${esc(r.customer_name)}${r.is_manual ? ` <span class="chip chip-teal">يدوي</span>` : ""}</td>
               <td class="num muted">${fmtMoney(r.auto_opening)}</td>
-              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="opening" inputmode="decimal" value="${r.opening_overdue != null ? Number(r.opening_overdue) : ""}" placeholder="تلقائي"></td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="opening" inputmode="decimal" value="${r.opening_overdue != null ? Number(r.opening_overdue) : ""}" placeholder="تلقائي">${r.opening_overdue == null ? `<span class="muted small fb">${fmtMoney(r.auto_opening)}</span>` : ``}</td>
               <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="pending" inputmode="decimal" value="${r.pending_coupons != null ? Number(r.pending_coupons) : ""}" placeholder="—"></td>
               <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="offer_discount" inputmode="decimal" value="${Number(r.offer_discount || 0) || ""}" placeholder="0"></td>
               <td><input class="ctl-input" data-c="${r.customer_id}" data-k="notes" value="${esc(r.notes || "")}"></td>
@@ -64,10 +95,30 @@
         <button class="btn btn-primary" id="save" type="button">حفظ اعتماد الأسبوع</button>
       </div>
       <div id="done"></div>
-    </section>`;
+    </section>
+    ${historyPanel(hist || [])}`;
   document.getElementById("f").addEventListener("submit", (e) => {
     e.preventDefault();
     location.href = "weekly-control.html?p=" + e.target.p.value;
+  });
+  // A cleared box falls back to the automatic opening: show him the figure he
+  // will get instead, right beside the field, the moment he clears it.
+  document.querySelectorAll('.ctl-input[data-k="opening"]').forEach(inp => {
+    inp.addEventListener("input", () => {
+      const cell = inp.parentElement;
+      const auto = rows.find(r => r.customer_id === inp.getAttribute("data-c"));
+      let fb = cell.querySelector(".fb");
+      if (inp.value.trim() === "") {
+        if (!fb && auto) {
+          fb = document.createElement("span");
+          fb.className = "muted small fb";
+          fb.textContent = fmtMoney(auto.auto_opening);
+          cell.appendChild(fb);
+        }
+      } else if (fb) {
+        fb.remove();
+      }
+    });
   });
   document.getElementById("save").addEventListener("click", async (ev) => {
     ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
@@ -84,7 +135,7 @@
       offer_discount: r.offer_discount || null,
       notes: r.notes || ""
     }));
-    const out = await rpc("weekly_control_save", { p_period_start: res.period_start, p_rows: payload });
+    const out = await rpc("weekly_control_save", { p_period_start: periodStart, p_rows: payload });
     const box = document.getElementById("done");
     if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
     box.innerHTML = `<div class="notes">تم حفظ ${out.saved} صف وتفريغ ${out.cleared} صف.</div>`;

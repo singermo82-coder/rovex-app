@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحركة التفصيلية — التدفقات النقدية — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<style>
+.cf-in{color:var(--g-teal);font-weight:600}
+.cf-out{color:var(--g-rose);font-weight:600}
+.cf-carry td{background:#f7fbfa}
+.cf-exec{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.cf-exec input,.cf-exec select{font-family:inherit;font-size:12px;border:1px solid var(--g-line);border-radius:8px;padding:5px 7px}
+.cf-exec input[type=number]{width:110px}
+.cf-actions{display:flex;gap:4px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("cashflow_details", me, { print: false });
+
+  const params = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const start = params.get("d") || today;
+  const days = Number(params.get("n") || 90);
+
+  let b;
+  try {
+    b = await rpc("cashflow_bundle", { p_start: start, p_days: days });
+  } catch (e) {
+    document.getElementById("boot").remove();
+    document.getElementById("content").innerHTML = errorBox(String(e.message || e));
+    return;
+  }
+  const banks = await rpc("bank_accounts", {});
+  const archive = await rpc("cashflow_archive", { p_from: addDays(start, -90), p_to: start });
+  document.getElementById("boot").remove();
+
+  const money = (v) => fmtMoney2(Number(v || 0));
+  const m2 = (v) => fmtMoney2(Number(v || 0));
+  const ev = b.events || [];
+  const sources = Array.from(new Set(ev.map(e => e.source))).sort();
+
+  const SOURCE_AR = {
+    "customer-invoices": "فاتورة عميل", "customer-forecast": "توقع تحصيل", "suppliers": "استحقاق مورد",
+    "supplier-check-plan": "شيك مخطط", "supplier-forecast": "توقع سداد", "actual-check": "شيك فعلي",
+    "obligation": "التزام", "adib": "تمويل أبو ظبي", "adib-revolving": "إعادة تمويل أبو ظبي",
+    "saib": "مرابحة SAIB", "saib-revolving": "إعادة تمويل SAIB"
+  };
+
+  function render() {
+    const kind = document.getElementById("fkind").value;
+    const src = document.getElementById("fsource").value;
+    const q = document.getElementById("fq").value.trim();
+    const rows = ev.filter(e =>
+      (kind === "all" || e.kind === kind) &&
+      (src === "all" || e.source === src) &&
+      (!q || String(e.description).includes(q) || String(e.category).includes(q)));
+
+    document.getElementById("rows").innerHTML = rows.map((e, i) => `
+      <tr class="${e.carried ? "cf-carry" : ""}">
+        <td class="muted small">${fmtDate(e.d)}</td>
+        <td>${esc(e.description)}${e.carried ? ` <span class="chip">مرحّل</span>` : ""}${e.has_override ? ` <span class="chip chip-warn">معدّل</span>` : ""}</td>
+        <td class="muted small">${esc(e.category)}</td>
+        <td class="muted small">${esc(SOURCE_AR[e.source] || e.source)}</td>
+        <td class="muted small">${esc(e.currency)}</td>
+        <td class="num">${m2(e.amount)}</td>
+        <td class="num ${e.kind === "in" ? "cf-in" : "cf-out"}">${e.kind === "in" ? "+" : "−"}${m2(e.egp)}</td>
+        <td class="num ${Number(e.running) < 0 ? "neg" : ""}">${m2(e.running)}</td>
+        <td>${canWrite(me) ? actions(e, i) : ""}</td>
+      </tr>
+      <tr id="exec-${i}" hidden><td colspan="9">
+        <div class="cf-exec">
+          <span class="muted small">تنفيذ ${e.kind === "in" ? "تحصيل" : "صرف"} من هذه الحركة:</span>
+          <input type="number" id="amt-${i}" value="${Math.round(Number(e.amount))}" step="0.01" dir="ltr">
+          <input type="date" id="edt-${i}" value="${b.start_date}" dir="ltr">
+          <select id="bnk-${i}">${(banks || []).map(x => `<option value="${x.id}">${esc(x.name)} (${esc(x.currency)})</option>`).join("")}</select>
+          <button class="btn btn-primary btn-sm" onclick="doExecute(${i})">تسجيل التنفيذ</button>
+          <button class="btn btn-ghost btn-sm" onclick="document.getElementById('exec-${i}').hidden=true">إلغاء</button>
+        </div>
+      </td></tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة مطابقة.</td></tr>`;
+
+    document.getElementById("count").textContent = `${rows.length} من ${ev.length}`;
+    window.__rows = rows;
+  }
+
+  function actions(e, i) {
+    return `<div class="cf-actions">
+      ${e.source === "obligation" ? `<button class="btn btn-sm" onclick="document.getElementById('exec-${i}').hidden=false">تنفيذ</button>` : ""}
+      <button class="btn btn-ghost btn-sm" onclick="doEdit('${e.source}','${e.source_id}','${e.occurrence_date}','${e.kind}')">تعديل</button>
+      <button class="btn btn-ghost btn-sm" onclick="doCancel('${e.source}','${e.source_id}','${e.occurrence_date}','${e.kind}')">إلغاء من التقرير</button>
+    </div>`;
+  }
+
+  const msg = (t, ok) => {
+    document.getElementById("msg").innerHTML = `<div class="alert ${ok ? "alert-ok" : ""}">${esc(t)}</div>`;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  window.doExecute = async (i) => {
+    const e = window.__rows[i];
+    try {
+      await rpc("cashflow_execute", {
+        p_source_type: e.source, p_source_id: e.source_id, p_occurrence: e.occurrence_date,
+        p_amount: Number(document.getElementById("amt-" + i).value),
+        p_executed: document.getElementById("edt-" + i).value,
+        p_method: "", p_bank: document.getElementById("bnk-" + i).value || null,
+        p_notes: "", p_expected: Number(e.amount)
+      });
+      location.reload();
+    } catch (err) { msg(String(err.message || err)); }
+  };
+
+  window.doCancel = async (source, sourceId, occ, kind) => {
+    const reason = prompt("سبب الإلغاء من التقرير (لا يُحذف المستند الأصلي):", "");
+    if (reason === null) return;
+    try {
+      await rpc("cashflow_event_override", {
+        p_source_type: source, p_source_id: sourceId, p_occurrence_date: occ, p_kind: kind,
+        p_action: "cancel", p_description: null, p_category: null, p_amount: null,
+        p_currency: null, p_reason: reason
+      });
+      location.reload();
+    } catch (err) { msg(String(err.message || err)); }
+  };
+
+  window.doEdit = async (source, sourceId, occ, kind) => {
+    const amount = prompt("القيمة المعدّلة بالجنيه (اتركها فارغة للإبقاء):", "");
+    if (amount === null) return;
+    const desc = prompt("البيان المعدّل (اتركه فارغًا للإبقاء):", "");
+    if (desc === null) return;
+    try {
+      await rpc("cashflow_event_override", {
+        p_source_type: source, p_source_id: sourceId, p_occurrence_date: occ, p_kind: kind,
+        p_action: "edit", p_description: desc || null, p_category: null,
+        p_amount: amount === "" ? null : Number(amount), p_currency: null, p_reason: ""
+      });
+      location.reload();
+    } catch (err) { msg(String(err.message || err)); }
+  };
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("التدفقات النقدية", "الحركة التفصيلية",
+      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · الرصيد الافتتاحي ${money(b.opening_egp)} · الإقفال ${money(b.closing)}`,
+      `<a class="btn btn-ghost" href="cash-flow.html?d=${b.start_date}&n=${b.days}">المركز</a>
+       <a class="btn btn-ghost" href="cash-flow-print.html?d=${b.start_date}&n=${b.days}" target="_blank">طباعة / PDF</a>`)}
+    <div id="msg"></div>
+    ${(() => {
+      const evs = b.events || [];
+      const miss = (!evs.some(e => e.source === "obligation") ? 15967728.73 : 0)
+                 + (!evs.some(e => e.source === "supplier-forecast") ? 7080017.36 : 0);
+      return miss > 0 ? `<div class="notes" style="border:1px solid #f0c4b8;background:#fff7f4;color:#8a2d16">
+        الرصيد المتوقع أعلاه يستثني <b>${money(miss)}</b> من التزامات نظامك القديم لم تُنقل إلى ROVEX بعد.
+        سطر الشاشة الرئيسية يوضح التفصيل.</div>` : ``;
+    })()}
+
+    <section class="panel">
+      <div class="filters">
+        <select id="fkind" onchange="window.__render()">
+          <option value="all">الكل</option><option value="in">وارد</option><option value="out">منصرف</option>
+        </select>
+        <select id="fsource" onchange="window.__render()">
+          <option value="all">كل المصادر</option>
+          ${sources.map(s => `<option value="${s}">${esc(SOURCE_AR[s] || s)}</option>`).join("")}
+        </select>
+        <input id="fq" placeholder="بحث في البيان…" oninput="window.__render()">
+        <span class="muted small" id="count"></span>
+      </div>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>التاريخ</th><th>البيان</th><th>التصنيف</th><th>المصدر</th><th>العملة</th>
+          <th class="num">المبلغ</th><th class="num">بالجنيه</th><th class="num">الرصيد الجاري</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div class="notes">
+        الإلغاء والتعديل هنا يخصّان تقرير التدفقات فقط: الفاتورة أو الشيك أو المستند الأصلي لا يتغيّر.
+        التنفيذ وحده يسجّل حركة فعلية، ويرحّل صرفًا بنكيًا بتاريخ التنفيذ عند وجود حساب سداد.
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>ما نُفِّذ فعلًا — آخر 90 يومًا</h2>
+        <span class="muted small">وارد ${money(archive["in"])} · منصرف ${money(archive.out)} · ${archive.count} تنفيذ</span></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>تاريخ التنفيذ</th><th>البيان</th><th>المصدر</th><th class="num">المبلغ</th>
+          <th>العملة</th><th class="num">بالجنيه</th><th>المرجع</th></tr></thead>
+        <tbody>${(archive.rows || []).map(r => `
+          <tr><td class="muted small">${fmtDate(r.executed_date)}</td>
+              <td>${esc(r.description)}</td>
+              <td class="muted small">${esc(SOURCE_AR[r.source_type] || r.source_type)}</td>
+              <td class="num ${r.direction === "in" ? "cf-in" : "cf-out"}">${m2(r.amount)}</td>
+              <td class="muted small">${esc(r.currency)}</td>
+              <td class="num">${m2(r.egp)}</td>
+              <td class="muted small" dir="ltr">${esc(r.reference || "—")}</td></tr>`).join("")
+          || `<tr><td colspan="7" class="empty">لا توجد تنفيذات في آخر 90 يومًا.</td></tr>`}</tbody>
+      </table></div>
+    </section>`;
+
+  window.__render = render;
+  render();
+
+  function addDays(d, n) {
+    const x = new Date(d + "T00:00:00");
+    x.setDate(x.getDate() + n);
+    return x.toISOString().slice(0, 10);
+  }
+})();
+</script>
+</body>
+</html>

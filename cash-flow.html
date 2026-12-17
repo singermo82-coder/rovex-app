@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التدفقات النقدية — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<style>
+.cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
+.cf-dot{width:8px;height:8px;border-radius:50%;background:var(--g-teal);box-shadow:0 0 0 4px rgba(15,139,122,.14)}
+.cf-dot.stale{background:var(--g-amber);box-shadow:0 0 0 4px rgba(169,118,27,.14)}
+.cf-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.cf-week-card{background:var(--g-panel-2);border:1px solid var(--g-line-soft);border-radius:12px;padding:9px 11px}
+.cf-week-card small{display:block;color:var(--g-text-mute);font-size:11px}
+.cf-week-card b{display:block;font-size:15px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.cf-row-in{color:var(--g-teal);font-weight:600}
+.cf-row-out{color:var(--g-rose);font-weight:600}
+.cf-carry td{background:#f7fbfa}
+.cf-notes{background:var(--g-panel-2);border:1px solid var(--g-line-soft);border-radius:12px;padding:10px 14px;
+  color:var(--g-text-mute);font-size:11.5px;line-height:1.8}
+.cf-notes li{margin:0 0 2px}
+.cf-gap{background:#fff7f4;border:1px solid #f0c4b8;border-radius:12px;padding:12px 16px;margin:0 0 14px;
+  color:#8a2d16;font-size:12.5px;line-height:1.85}
+.cf-gap ul{margin:6px 0 0;padding-inline-start:18px}
+.cf-gap li{margin:2px 0}
+.cf-gap b{font-weight:700}
+/* money is shown to the piastre here, so the cards size to the number instead of
+   clipping it: auto-fit keeps a wide figure inside its own card at every width */
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.kpi-value{font-size:23px;letter-spacing:-.3px}
+@media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("cashflow", me, { print: false });
+
+  const params = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const start = params.get("d") || today;
+  const days = Number(params.get("n") || 90);
+
+  let b;
+  try {
+    b = await rpc("cashflow_bundle", { p_start: start, p_days: days });
+  } catch (e) {
+    document.getElementById("boot").remove();
+    document.getElementById("content").innerHTML = errorBox(String(e.message || e));
+    return;
+  }
+  const banks = await rpc("bank_accounts", {});
+  document.getElementById("boot").remove();
+
+  const money = (v) => fmtMoney2(Number(v || 0));
+  const m2 = (v) => fmtMoney2(Number(v || 0));
+  const sign = (v) => Number(v || 0) < 0 ? "neg" : "";
+  const ev = b.events || [];
+  const shown = ev.slice(0, 40);
+
+  /* ما لم يُنقل بعد من نظامه القديم. يُقاس من الحركة نفسها: لو ظهر مصدر
+     obligation أو supplier-forecast فالالتزامات وصلت والسطر يختفي وحده. */
+  const OLD = { asOf: "17.12.2026", obligation: 15967728.73, supplierForecast: 7080017.36,
+                cheque: 220557.10, dues: 1352233.20 };
+  const sumSrc = (s) => ev.reduce((a, e) => a + (e.source === s ? Number(e.egp || 0) : 0), 0);
+  const hasObligation = ev.some(e => e.source === "obligation");
+  const hasSupplierForecast = ev.some(e => e.source === "supplier-forecast");
+  const missing = (hasObligation ? 0 : OLD.obligation) + (hasSupplierForecast ? 0 : OLD.supplierForecast);
+  const liveCheques = sumSrc("actual-check");
+  const liveDues = sumSrc("suppliers");
+  const gapLines = [];
+  if (!hasObligation) gapLines.push(`التزامات يدوية من نظامك القديم — مرتبات وإيجارات وخطابات ضمان — بمبلغ <b>${money(OLD.obligation)}</b> لم تُنقل إلى ROVEX بعد.`);
+  if (!hasSupplierForecast) gapLines.push(`توقعات سداد موردين بمبلغ <b>${money(OLD.supplierForecast)}</b> من نظامك القديم لم تُنقل بعد.`);
+  if (liveCheques > OLD.cheque + 0.005) gapLines.push(`الشيكات في الجداول الحية تتجاوز لقطة ${OLD.asOf} بمبلغ <b>${money(liveCheques - OLD.cheque)}</b> (${money(liveCheques)} الآن مقابل ${money(OLD.cheque)} في اللقطة).`);
+  if (liveDues > OLD.dues + 0.005) gapLines.push(`مستحقات الموردين في الجداول الحية تتجاوز لقطة ${OLD.asOf} بمبلغ <b>${money(liveDues - OLD.dues)}</b> (${money(liveDues)} الآن مقابل ${money(OLD.dues)} في اللقطة).`);
+  /* بعد النقل: الشاشتان تختلفان أيضًا بالسطرين اللذين قرر أنهما مدفوعان، فيُقال ذلك صراحة */
+  const decidedLine = (hasObligation && hasSupplierForecast)
+    ? `مقارنةً بشاشتك القديمة: سطران لا يُحتسبان هنا بقرارك في ${OLD.asOf} — مرتبات نوفمبر 2026 (1,700,000.00) وتوقع Snetor 49,455 دولار (2,655,006.51) — لأنهما مدفوعان.`
+    : ``;
+  const bandLines = gapLines.concat(decidedLine ? [decidedLine] : []);
+  const gapBand = bandLines.length ? `
+    <section class="cf-gap">
+      <b>اقرأ هذا قبل الرصيد.</b> ${gapLines.length ? "الأرقام أدناه محسوبة من بيانات ROVEX وحدها، وفيها نقص معروف:" : "الأرقام أدناه محسوبة من بيانات ROVEX وحدها:"}
+      <ul>${bandLines.map(l => `<li>${l}</li>`).join("")}</ul>
+      ${missing > 0 ? `<div style="margin-top:6px">الرصيد المتوقع نهاية الفترة يستثني <b>${money(missing)}</b> من الالتزامات غير المنقولة، فهو أعلى من الحقيقة بهذا المبلغ.</div>` : ``}
+    </section>` : ``;
+
+  const forecastCards = (b.forecast_cards || []).map(f =>
+    kpi(`الرصيد المتوقع بعد ${f.label}`, money(f.balance),
+        Number(f.balance) < Number(b.safe_cash || 0) ? "تحت حد الأمان" : "داخل الأمان",
+        Number(f.balance) < 0 ? "kpi-rose" : "")).join("");
+
+  const weekly = (b.weekly || []).map(w => `
+      <div class="cf-week-card">
+        <small>أسبوع ${fmtDate(w.week)}</small>
+        <b class="cf-row-in">+${money(w.incoming)}</b>
+        <b class="cf-row-out">−${money(w.outgoing)}</b>
+        <b class="${sign(w.closing)}">${money(w.closing)}</b>
+      </div>`).join("") || `<div class="notes">لا توجد حركة داخل الفترة.</div>`;
+
+  const bankRows = (b.bank_balances || []).map(x => `
+      <tr>
+        <td class="strong">${esc(x.name)}</td>
+        <td class="muted">${esc(x.currency)}</td>
+        <td class="num">${m2(x.native)}</td>
+        <td class="num muted">${Number(x.rate || 0).toFixed(4)}</td>
+        <td class="num strong">${m2(x.egp)}</td>
+        <td class="muted small">${x.opening_source === "يدوي" ? "افتتاحي يدوي" : "مرحّل"}</td>
+      </tr>`).join("");
+
+  const eventRows = shown.map(e => `
+      <tr class="${e.carried ? "cf-carry" : ""}">
+        <td class="muted small">${fmtDate(e.d)}</td>
+        <td>${esc(e.description)}${e.carried ? ` <span class="chip">مرحّل</span>` : ""}${e.has_override ? ` <span class="chip chip-warn">معدّل</span>` : ""}</td>
+        <td class="muted small">${esc(e.category)}</td>
+        <td class="num ${e.kind === "in" ? "cf-row-in" : "cf-row-out"}">${e.kind === "in" ? "+" : "−"}${money(e.egp)}</td>
+        <td class="num ${sign(e.running)}">${money(e.running)}</td>
+      </tr>`).join("") || `<tr><td colspan="5" class="empty">لا توجد حركة داخل الفترة.</td></tr>`;
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("التدفقات النقدية", "مركز السيولة",
+      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · ${b.event_count} حركة · تُحسب من المستندات في كل مرة تُفتح فيها الشاشة`,
+      `<form class="inline-form" id="pick">
+         <input type="date" name="d" value="${b.start_date}" dir="ltr">
+         <input type="number" name="n" value="${b.days}" min="0" max="366" style="width:80px" dir="ltr" title="عدد الأيام">
+         <button class="btn" type="submit">عرض</button>
+       </form>
+       <a class="btn btn-ghost" href="cash-flow-details.html?d=${b.start_date}&n=${b.days}">الحركة التفصيلية</a>
+       <a class="btn btn-ghost" href="cash-flow-print.html?d=${b.start_date}&n=${b.days}" target="_blank">طباعة / PDF</a>`)}
+    <div id="msg"></div>
+    ${gapBand}
+
+    <section class="panel">
+      <div class="panel-head"><h2>المركز الافتتاحي المعتمد — ${fmtDate(b.management.as_of)}</h2>
+        <span class="muted small">مصدر المستحق لنا: ${esc(b.management.customer_receivables_source)}</span></div>
+      <div class="kpi-grid">
+        ${kpi("المستحق لنا من العملاء (+)", money(b.management.customer_receivables), "حسب لقطة المتأخرات")}
+        ${kpi("أرصدة البنوك والخزائن (+)", money(b.management.bank), "بسعر العملة لكل حساب")}
+        ${kpi("المستحق علينا (−)", money(b.management.supplier_payables), "استحقاقات موردين قبل تاريخ البداية")}
+        ${kpi("صافي المركز الافتتاحي", money(b.management.net), "الثلاثة معًا", Number(b.management.net) < 0 ? "kpi-rose" : "")}
+      </div>
+      <div class="notes">هذا هو الرقم الذي كانت تفتح به شاشتك القديمة. الحركة اليومية تبدأ من تاريخ البداية،
+        والأساس الذي يبدأ منه التوقع هو ما تحته: البنوك ناقص الالتزامات المرحّلة، وليس هذا الصافي.</div>
+    </section>
+
+    <section class="kpi-grid">
+      ${kpi("صافي المركز الآن", money(b.position), "البنوك + المرحّل لنا − المرحّل علينا", Number(b.position) < 0 ? "kpi-rose" : "")}
+      ${kpi("أرصدة البنوك والخزائن", money(b.opening_egp), "بسعر العملة لكل حساب")}
+      ${kpi(missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة",
+            money(b.closing),
+            missing > 0 ? `بعد ${b.days} يوم · يستثني ${money(missing)}` : `بعد ${b.days} يوم`,
+            Number(b.closing) < 0 ? "kpi-rose" : "")}
+      ${kpi("المرحّل لنا", money(b.carry_in), "مستحقات سابقة غير محصلة")}
+      ${kpi("المرحّل علينا", money(b.carry_out), "التزامات وشيكات وموردون مستحقون قبل بداية الفترة")}
+      ${kpi("أدنى رصيد متوقع", money(b.lowest_balance), b.lowest_date ? `يوم ${fmtDate(b.lowest_date)}` : "—",
+            Number(b.lowest_balance) < Number(b.safe_cash || 0) ? "kpi-rose" : "")}
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head"><h2>التوقع</h2><span class="cf-live"><span class="cf-dot" id="dot"></span><span id="live">لحظي</span></span></div>
+        <div class="kpi-grid kpi-grid-3">${forecastCards || `<div class="notes">الفترة أقصر من 7 أيام.</div>`}</div>
+        <div class="notes">
+          أول يوم تحت حد الأمان: <b>${b.first_risk_date ? fmtDate(b.first_risk_date) : "لا يوجد داخل الفترة"}</b>
+          · حد الأمان الحالي: <b>${money(b.safe_cash)}</b>
+          ${(b.deficit_periods || []).length ? ` · ${b.deficit_periods.length} فترة عجز` : ""}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>الموقف الآن</h2></div>
+        <div class="kpi-grid kpi-grid-3">
+          ${kpi("تحصيلات مفتوحة", money(b.customer_receivables_total), "فواتير العملاء داخل الفترة")}
+          ${kpi("التزامات مفتوحة", money(b.total_out), "كل المنصرف المتوقع داخل الفترة")}
+          ${kpi("شيكات معلقة (7 أيام)", money(b.checks_7), "حجز سيولة لا يخصم من الرصيد")}
+        </div>
+        <div class="notes">
+          إجمالي الوارد داخل الفترة <b>${money(b.total_in)}</b> · إجمالي المنصرف <b>${money(b.total_out)}</b>
+          · مستحقات الموردين كلها <b>${money(b.supplier_total)}</b>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel">
+      <div class="panel-head"><h2>أرصدة البنوك والخزائن — ${fmtDate(b.start_date)}</h2>
+        <span class="muted small">${(b.bank_balances || []).length} حساب</span></div>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>الحساب</th><th>العملة</th><th class="num">الرصيد بالعملة</th><th class="num">السعر</th>
+          <th class="num">بالجنيه</th><th>مصدر الافتتاحي</th></tr></thead>
+        <tbody>${bankRows || `<tr><td colspan="6" class="empty">لا توجد حسابات نشطة.</td></tr>`}</tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>الأسابيع</h2><span class="muted small">وارد · منصرف · رصيد نهاية الأسبوع</span></div>
+      <div class="cf-week">${weekly}</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>أول ${shown.length} حركة</h2>
+        <a class="muted small" href="cash-flow-details.html?d=${b.start_date}&n=${b.days}">عرض الكل (${b.event_count})</a></div>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>التاريخ</th><th>البيان</th><th>التصنيف</th><th class="num">القيمة بالجنيه</th>
+          <th class="num">الرصيد الجاري</th></tr></thead>
+        <tbody>${eventRows}</tbody>
+      </table></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel">
+        <div class="panel-head"><h2>إضافة التزام / مصروف</h2></div>
+        ${canWrite(me) ? `
+        <form class="form" id="obligation">
+          <div class="form-row">
+            <label>البيان<input name="title" required placeholder="مرتبات، إيجار، شيك كهرباء…"></label>
+            <label>التصنيف
+              <select name="category">
+                <option>مرتبات</option><option>ضرائب</option><option>تأمينات</option>
+                <option>إيجارات</option><option>مصروفات تشغيل</option><option>مصروفات أخرى</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-row">
+            <label>القيمة<input name="amount" class="num" dir="ltr" inputmode="decimal" required></label>
+            <label>العملة<select name="currency"><option value="EGP">جنيه EGP</option><option value="USD">دولار USD</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>تاريخ الاستحقاق<input type="date" name="due_date" dir="ltr" required value="${b.start_date}"></label>
+            <label>التكرار<select name="recurrence"><option>مرة واحدة</option><option>شهري</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>عدد الشهور (للمتكرر)<input type="number" name="recurrence_months" value="1" min="1" max="120" dir="ltr"></label>
+            <label>يوم الشهر<select name="recurrence_day_mode"><option value="fixed">نفس اليوم</option><option value="month_end">آخر يوم</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>طريقة السداد<input name="payment_method" placeholder="تحويل بنكي / شيك"></label>
+            <label>حساب السداد<select name="payment_bank"><option value="">—</option>
+              ${(banks || []).map(x => `<option value="${x.id}">${esc(x.name)} (${esc(x.currency)})</option>`).join("")}</select></label>
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">إضافة</button></div>
+        </form>` : `<div class="notes">دورك للعرض فقط.</div>`}
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>حد الأمان النقدي</h2></div>
+        <div class="form">
+          <div class="form-row">
+            <label>الحد بالجنيه<input id="safe" class="num" dir="ltr" inputmode="decimal" value="${Number(b.safe_cash || 0)}"></label>
+            <label>&nbsp;<button class="btn" type="button" id="savesafe">حفظ الحد</button></label>
+          </div>
+        </div>
+        <div class="notes">حد إداري فقط: لا يغيّر أي حساب، ويحدد متى يعتبر النظام السيولة في منطقة خطر.</div>
+        <div class="notes" style="margin-top:10px">
+          <b>ما لا يشمله هذا الرقم:</b>
+          <ul class="cf-notes">
+            ${(b.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}
+          </ul>
+        </div>
+      </section>
+    </div>`;
+
+  document.getElementById("pick").addEventListener("submit", (ev2) => {
+    ev2.preventDefault();
+    const f = new FormData(ev2.target);
+    location.href = `cash-flow.html?d=${f.get("d")}&n=${f.get("n")}`;
+  });
+
+  const msg = (t, ok) => { document.getElementById("msg").innerHTML =
+      `<div class="alert ${ok ? "alert-ok" : ""}">${esc(t)}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); };
+
+  const form = document.getElementById("obligation");
+  if (form) form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(form);
+    try {
+      await rpc("cashflow_obligation_save", {
+        p_id: null, p_title: f.get("title"), p_category: f.get("category"),
+        p_amount: Number(f.get("amount")), p_currency: f.get("currency"),
+        p_due_date: f.get("due_date"), p_recurrence: f.get("recurrence"),
+        p_recurrence_months: Number(f.get("recurrence_months") || 1),
+        p_recurrence_day_mode: f.get("recurrence_day_mode"),
+        p_payment_method: f.get("payment_method"), p_payment_bank: f.get("payment_bank") || null,
+        p_notes: ""
+      });
+      location.reload();
+    } catch (err) { msg(String(err.message || err)); }
+  });
+
+  document.getElementById("savesafe").addEventListener("click", async () => {
+    try {
+      await rpc("cashflow_setting_save", { p_key: "minimum_safe_cash", p_value: String(document.getElementById("safe").value || "0") });
+      location.reload();
+    } catch (err) { msg(String(err.message || err)); }
+  });
+
+  // live: any movement anywhere changes the token, so the screen refreshes itself
+  if (params.get("static") === "1") return;
+  let token = b.live_token;
+  let busy = false;
+  setInterval(async () => {
+    if (busy || document.hidden || ["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+    busy = true;
+    try {
+      const s = await rpc("cashflow_live_state", {});
+      const dot = document.getElementById("dot");
+      if (s.token && s.token !== token) {
+        token = s.token;
+        if (dot) dot.classList.add("stale");
+        document.getElementById("live").textContent = "حركة جديدة — تحديث…";
+        setTimeout(() => location.reload(), 800);
+      }
+    } catch (e) {} finally { busy = false; }
+  }, 15000);
+})();
+</script>
+</body>
+</html>

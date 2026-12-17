@@ -40,6 +40,10 @@ const NAV_MODULES = [
   { type: "link", href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
   { type: "link", href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
   { type: "link", href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" },
+  { type: "module", key: "cashflow", label: "التدفقات النقدية", sections: [
+      { label: "السيولة", links: [
+          { href: "cash-flow.html", key: "cashflow", label: "مركز السيولة" },
+          { href: "cash-flow-details.html", key: "cashflow_details", label: "الحركة التفصيلية" } ] } ] },
   { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
       { label: "الموردين والمستحقات", links: [
           { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },
