@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مضاربة جديدة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#0f8b7a">
+<style>
+.kpi-value{overflow-wrap:anywhere}
+.kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
+@media (max-width:1100px){ .kpi-compact .kpi-value{font-size:15px} }
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form-grid label{display:grid;gap:5px;font-size:12px;color:var(--g-text-dim);font-weight:600}
+@media (max-width:700px){ .form-grid{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="facility-data.js"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("facilities", me);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const d = await FacilityData.load();
+  document.getElementById("boot").remove();
+  const money2 = (v) => fmtMoney2(Number(v || 0));
+  const a = d.adib;
+
+  /* The settlement date is the system's, not the user's: draw + 5 calendar
+     months with the day clamped to the end of that month, exactly as his old
+     facility_due_after_five_months (main.py:18883). */
+  function dueAfterFiveMonths(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return "";
+    const [y, m, dd] = iso.split("-").map(Number);
+    const idx = (m - 1) + 5;
+    const year = y + Math.floor(idx / 12);
+    const month = (idx % 12) + 1;
+    const last = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    const day = Math.min(dd, last);
+    return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("التسهيلات المصرفية", "مضاربة جديدة",
+      `الحد المشترك 54 مليون · المتاح الآن ${money2(a.available)} ج.م`,
+      `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
+    <section class="kpi-grid kpi-grid-3 kpi-compact">
+      ${kpi("الحد المعتمد", money2(a.limit), "بالجنيه المصري")}
+      ${kpi("المستخدم", money2(a.used), `${fmtPct(a.util)} من الحد`)}
+      ${kpi("المتاح", money2(a.available), "قابل للسحب الآن", a.available < 0 ? "kpi-rose" : "")}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>بيانات المضاربة</h2>
+        <span class="muted small">تاريخ الاستحقاق يُحسب: تاريخ الفتح + 5 أشهر ميلادية، ويُقيّد بآخر يوم في الشهر</span></div>
+      <form id="f" class="form-grid">
+        <label>رقم المضاربة (المرجع)
+          <input class="ctl-input" id="no" required placeholder="مثال 600000665500">
+        </label>
+        <label>نوع الدعم
+          <select class="ctl-input" id="type"><option>Clean</option><option>Semi Support</option></select>
+        </label>
+        <label>تاريخ الفتح / السحب
+          <input class="ctl-input" type="date" id="draw" required value="${today}">
+        </label>
+        <label>القيمة
+          <input class="ctl-input" type="number" step="0.01" min="0.01" id="amount" required placeholder="0.00">
+        </label>
+        <label>الحساب الذي تم الصرف منه
+          <select class="ctl-input" id="bank">${d.adibAccounts.map((b) => `<option value="${b.id}">${esc(b.name)} — ${esc(b.currency)}</option>`).join("")}</select>
+        </label>
+        <label id="certWrap" style="display:none">شهادة / مستند الدعم
+          <input class="ctl-input" id="cert" placeholder="رقم الشهادة">
+        </label>
+        <label style="grid-column:1/-1">ملاحظات
+          <input class="ctl-input" id="notes" placeholder="اختياري">
+        </label>
+      </form>
+      <div class="filters" style="margin-top:14px">
+        <button class="btn btn-primary" id="save">فتح المضاربة</button>
+        <span class="muted small" id="hint"></span>
+      </div>
+      <div id="msg"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>ما سيحدث عند الفتح</h2></div>
+      <div class="table-wrap"><table class="table"><tbody>
+        <tr><td>تاريخ الاستحقاق المحسوب</td><td class="num" id="due">—</td></tr>
+        <tr><td>المتاح بعد الفتح</td><td class="num" id="after">—</td></tr>
+        <tr><td>حركة بنكية</td><td>إيداع تمويل مضاربة بقيمة المضاربة في الحساب المختار بتاريخ الفتح</td></tr>
+        <tr><td>الحد المستخدم</td><td>يزيد بقيمة المضاربة بالكامل</td></tr>
+      </tbody></table></div>
+    </section>`;
+
+  const el = (id) => document.getElementById(id);
+  const drawEl = el("draw"), amtEl = el("amount"), typeEl = el("type"), noEl = el("no");
+
+  function refresh() {
+    const due = dueAfterFiveMonths(drawEl.value);
+    el("due").textContent = due ? fmtDate(due) : "—";
+    const amt = Number(amtEl.value || 0);
+    el("after").textContent = amt > 0 ? money2(a.available - amt) : "—";
+    el("certWrap").style.display = typeEl.value === "Semi Support" ? "" : "none";
+    const over = amt > a.available;
+    el("hint").innerHTML = over
+      ? `<span style="color:#8d2f42">القيمة أكبر من المتاح ${money2(a.available)} — سيُرفض الطلب</span>`
+      : "";
+  }
+  [drawEl, amtEl, typeEl].forEach((x) => x.addEventListener("input", refresh));
+  typeEl.addEventListener("change", refresh);
+  refresh();
+
+  el("save").addEventListener("click", async () => {
+    const box = el("msg");
+    box.innerHTML = "";
+    if (!noEl.value.trim() || !amtEl.value || !drawEl.value) {
+      box.innerHTML = `<div class="alert">رقم المضاربة والتاريخ والقيمة مطلوبة.</div>`;
+      return;
+    }
+    el("save").disabled = true;
+    try {
+      const r = await rpc("facility_mudaraba_open", {
+        p_facility: d.facility.id,
+        p_mudaraba_no: noEl.value.trim(),
+        p_support_type: typeEl.value,
+        p_draw_date: drawEl.value,
+        p_bank: el("bank").value,
+        p_amount: Number(amtEl.value),
+        p_support_certificate: el("cert").value || "",
+        p_notes: el("notes").value || ""
+      });
+      box.innerHTML = `<div class="alert alert-ok">
+        تم فتح المضاربة <b>${esc(r.mudaraba_no)}</b> بقيمة ${money2(r.amount)} ج.م،
+        تاريخ الفتح ${fmtDate(r.draw_date)}، وتاريخ الاستحقاق المحسوب ${fmtDate(r.due_date)}.
+        المستخدم الآن ${money2(r.facility_used)} والمتاح ${money2(r.facility_available)}.
+        <a href="credit-facilities.html">عرض التسهيلات</a>
+      </div>`;
+      noEl.value = ""; amtEl.value = "";
+      refresh();
+    } catch (e) {
+      box.innerHTML = `<div class="alert">${esc(e.message || "تعذّر فتح المضاربة.")}</div>`;
+    } finally {
+      el("save").disabled = false;
+    }
+  });
+})();
+</script>
+</body>
+</html>

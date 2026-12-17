@@ -44,7 +44,11 @@ const FacilityData = (() => {
       ["costs", "adib_finance_cost_actual", { select: "*", order: "cost_date" }],
       ["saibPayments", "saib_murabaha_payments", { select: "*", order: "payment_date" }],
       ["settings", "cashflow_settings", { select: "*" }],
-      ["banksTable", "bank_accounts", { select: "id,name,currency", order: "name" }]
+      ["banksTable", "bank_accounts", { select: "id,name,currency", order: "name" }],
+      ["chequesTable", "bank_future_checks", { select: "*", order: "due_date" }],
+      ["plans", "supplier_check_plans", { select: "id,actual_check_id,financing_source,status", order: "id" }],
+      ["allocations", "facility_check_payments", { select: "*", order: "id" }],
+      ["suppliers", "suppliers", { select: "id,name", order: "name" }]
     ];
     const got = await Promise.all(jobs.map((j) => get(j[1], j[2])));
     jobs.forEach((j, i) => {
@@ -107,6 +111,31 @@ const FacilityData = (() => {
     out.adib.used = out.adib.drawn + out.adib.guarantees;
     out.adib.available = out.adib.limit - out.adib.used;
     out.adib.util = out.adib.limit ? (out.adib.used / out.adib.limit) * 100 : 0;
+
+    /* Cheque allowance: a mudaraba can back cheques up to its original amount,
+       less whatever it has already backed. This is his rule (main.py:18471-18473),
+       and it is deliberately not the same thing as its paid balance. */
+    out.allocatedByMudaraba = new Map();
+    for (const a of out.allocations) {
+      const k = String(a.mudaraba_id);
+      out.allocatedByMudaraba.set(k, (out.allocatedByMudaraba.get(k) || 0) + num(a.amount));
+    }
+    out.checkAvailable = (m) => Math.max(0, num(m.original_amount) - (out.allocatedByMudaraba.get(String(m.id)) || 0));
+
+    /* A cheque is eligible when its supplier check plan says the ADIB facility
+       finances it, which is where his old system kept that tag too. */
+    const adibPlanCheques = new Set(out.plans
+      .filter((p) => p.financing_source === "adib_facility" && p.actual_check_id)
+      .map((p) => String(p.actual_check_id)));
+    out.eligibleCheques = out.chequesTable
+      .filter((c) => c.status === "معلق" && (c.financing_source === "adib_facility" || adibPlanCheques.has(String(c.id))))
+      .filter((c) => !out.allocations.some((a) => String(a.check_id) === String(c.id)))
+      .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")));
+    out.adibAccounts = out.banks.filter((b) => /أبو ظبي الإسلامي/.test(b.name));
+    const supplierName = new Map((out.suppliers || []).map((x) => [String(x.id), x.name]));
+    for (const c of out.eligibleCheques) {
+      c.payee = supplierName.get(String(c.supplier_id)) || c.beneficiary || "";
+    }
 
     const saibOpen = out.saib.filter((m) => num(m.outstanding_amount) > 0);
     out.saibSummary = {

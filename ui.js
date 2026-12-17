@@ -38,6 +38,8 @@ const NAV_MODULES = [
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
   { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
   { type: "link", href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
+  { type: "link", href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
+  { type: "link", href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" },
   { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
       { label: "الموردين والمستحقات", links: [
           { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },

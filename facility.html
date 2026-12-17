@@ -7,6 +7,11 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <meta name="theme-color" content="#0f8b7a">
+<style>
+.kpi-value{overflow-wrap:anywhere}
+.pay-grid{display:grid;grid-template-columns:1.4fr auto 1fr 1fr 1.4fr auto;gap:8px;align-items:center}
+@media (max-width:1000px){ .pay-grid{grid-template-columns:1fr 1fr} }
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -59,6 +64,21 @@
     </section>
 
     <section class="panel">
+      <div class="panel-head"><h2>سداد المضاربة</h2>
+        <span class="muted small">جزئي أو كامل · الحد يتحرر بقيمة الأصل المسدد فقط</span></div>
+      <div class="pay-grid">
+        <input id="payAmt" class="ctl-input" type="number" step="0.01" min="0.01" placeholder="قيمة السداد">
+        <button id="payAll" class="btn btn-ghost btn-sm" type="button">كامل المتبقي</button>
+        <input id="payDate" class="ctl-input" type="date" value="${today}" title="تاريخ السداد">
+        <input id="payCost" class="ctl-input" type="number" step="0.01" min="0" value="0" placeholder="تكلفة التمويل" title="تكلفة التمويل عند السداد">
+        <select id="payBank" class="ctl-input">${d.adibAccounts.map((b) => `<option value="${b.id}">${esc(b.name)}</option>`).join("")}</select>
+        <button id="payGo" class="btn btn-primary" type="button">تسجيل السداد</button>
+      </div>
+      <div id="payMsg"></div>
+      <p class="muted small" style="margin:0">قيمة الأصل المسدد تخرج من المستخدم وتدخل في المتاح بنفس المقدار. تكلفة التمويل تُسجل كمصروف على المضاربة ولا تحرر حدًا.</p>
+    </section>
+
+    <section class="panel">
       <div class="panel-head"><h2>حساب التكلفة للفترة</h2>
         <span class="muted small">نفس محرك النظام القديم — ربح يومي على الرصيد المتبقي، والدمغة شهرية كاملة</span></div>
       <div class="filters">
@@ -99,6 +119,37 @@
 `;
 
   /* ---- the engine, run over the whole facility and read for this mudaraba ---- */
+  const payAll = document.getElementById("payAll");
+  const payAmt = document.getElementById("payAmt");
+  payAll.addEventListener("click", () => { payAmt.value = Number(m.outstanding_amount).toFixed(2); });
+  document.getElementById("payGo").addEventListener("click", async () => {
+    const box = document.getElementById("payMsg");
+    box.innerHTML = "";
+    const amt = Number(payAmt.value || 0);
+    if (!(amt > 0)) { box.innerHTML = `<div class="alert">أدخل قيمة سداد أكبر من صفر.</div>`; return; }
+    const btn = document.getElementById("payGo");
+    btn.disabled = true;
+    try {
+      const r = await rpc("facility_mudaraba_pay", {
+        p_mudaraba: m.id,
+        p_bank: document.getElementById("payBank").value,
+        p_date: document.getElementById("payDate").value,
+        p_amount: amt,
+        p_finance_cost: Number(document.getElementById("payCost").value || 0)
+      });
+      box.innerHTML = `<div class="alert alert-ok">
+        تم تسجيل سداد ${money2(r.principal_paid)} على المضاربة ${esc(r.mudaraba_no)}.
+        المتبقي ${money2(r.outstanding_amount)} والحالة ${esc(r.status)}.
+        المستخدم من الحد ${money2(r.facility_used)} والمتاح ${money2(r.facility_available)}
+        — تحرر ${money2(r.released)} من الأصل.
+      </div>`;
+    } catch (e) {
+      box.innerHTML = `<div class="alert">${esc(e.message || "تعذّر تسجيل السداد.")}</div>`;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   const E = await import("./facility-engine.mjs");
   const kd = FacilityData.keyed(d);
   const kid = kd.key.get(String(m.id));

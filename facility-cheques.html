@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صرف الشيكات من التسهيل — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#0f8b7a">
+<style>
+.kpi-value{overflow-wrap:anywhere}
+.kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
+@media (max-width:1100px){ .kpi-compact .kpi-value{font-size:15px} }
+.alloc-row{display:grid;grid-template-columns:2.2fr 1fr auto;gap:8px;margin-bottom:6px}
+@media (max-width:700px){ .alloc-row{grid-template-columns:1fr} }
+.alloc-sum{font-size:12px}
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="facility-data.js"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("facilities", me);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const d = await FacilityData.load();
+  document.getElementById("boot").remove();
+  const money2 = (v) => fmtMoney2(Number(v || 0));
+
+  const openMud = d.mudarabas
+    .filter((m) => Number(m.outstanding_amount) > 0 || m.status === "قائم")
+    .filter((m) => d.checkAvailable(m) > 0.005)
+    .sort((x, y) => String(x.due_date || "").localeCompare(String(y.due_date || "")));
+  const totalAvailable = openMud.reduce((a, m) => a + d.checkAvailable(m), 0);
+  const chequeTotal = d.eligibleCheques.reduce((a, c) => a + Number(c.amount || 0), 0);
+  const bank = d.adibAccounts[0] || null;
+  const optionFor = (m) => `<option value="${m.id}">${esc(m.mudaraba_no)} — ${esc(m.support_type)} — متاح ${money2(d.checkAvailable(m))} — استحقاق ${m.due_date ? fmtDate(m.due_date) : "—"}</option>`;
+
+  const chequeCard = (c) => `
+    <section class="panel" data-check="${c.id}">
+      <div class="panel-head">
+        <h2>شيك ${esc(c.check_no)} · ${esc(c.payee || "—")}</h2>
+        <span class="muted small">استحقاق ${fmtDate(c.due_date)} · <b>${money2(c.amount)}</b> ج.م</span>
+      </div>
+      <div class="alloc-list">
+        <div class="alloc-row">
+          <select class="ctl-input mud">${openMud.map(optionFor).join("")}</select>
+          <input class="ctl-input amt" type="number" step="0.01" min="0.01" placeholder="المبلغ" value="${Number(c.amount).toFixed(2)}">
+          <button class="btn btn-ghost btn-sm rm" type="button">حذف</button>
+        </div>
+      </div>
+      <div class="filters" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm add" type="button">أضف مضاربة</button>
+        <input class="ctl-input dt" type="date" value="${today}" style="flex:0 0 170px">
+        <span class="alloc-sum muted small"></span>
+        <button class="btn btn-primary btn-sm go" type="button">صرف الشيك</button>
+      </div>
+      <div class="msg"></div>
+    </section>`;
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("التسهيلات المصرفية", "صرف الشيكات من التسهيل",
+      `الشيكات المعلقة المرتبطة بتمويل التسهيل · ${d.eligibleCheques.length} شيك`,
+      `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
+    <section class="kpi-grid kpi-grid-3 kpi-compact">
+      ${kpi("شيكات جاهزة للصرف", d.eligibleCheques.length, `بالجنيه المصري · إجمالي ${money2(chequeTotal)}`)}
+      ${kpi("متاح للشيكات", money2(totalAvailable), `ليس حد التسهيل · ${openMud.length} مضاربة لديها متبقٍ للشيكات`)}
+      ${kpi("المستخدم من الحد", money2(d.adib.used), "لا يتغيّر بصرف الشيك", "")}
+    </section>
+    <div class="alert alert-ok">
+      صرف الشيك لا يغيّر المستخدم من الحد: قيمة المضاربة استخدمت الحد يوم فتحها، والشيك يخرج من الحساب
+      لا من الحد. الحد يتحرر عند سداد أصل المضاربة.
+    </div>
+    ${d.eligibleCheques.length ? d.eligibleCheques.map(chequeCard).join("")
+      : `<div class="panel"><div class="alert">لا يوجد شيك معلق مرتبط بتمويل التسهيل الآن.</div></div>`}`;
+
+  function wire(card) {
+    const checkAmount = Number(d.eligibleCheques.find((x) => x.id === card.dataset.check).amount);
+    const list = card.querySelector(".alloc-list");
+    const sumEl = card.querySelector(".alloc-sum");
+    const msg = card.querySelector(".msg");
+
+    function recalc() {
+      const rows = [...list.querySelectorAll(".alloc-row")];
+      const sum = rows.reduce((a, r) => a + Number(r.querySelector(".amt").value || 0), 0);
+      const diff = Math.round((checkAmount - sum) * 100) / 100;
+      sumEl.innerHTML = diff === 0
+        ? `<span class="chip chip-teal">مطابق لقيمة الشيك</span>`
+        : `<span class="chip chip-warn">فرق ${money2(diff)} — يجب أن يساوي الشيك</span>`;
+      return { rows, diff };
+    }
+    list.addEventListener("input", recalc);
+    card.querySelector(".add").addEventListener("click", () => {
+      const row = list.querySelector(".alloc-row").cloneNode(true);
+      row.querySelector(".amt").value = "";
+      list.appendChild(row);
+      recalc();
+    });
+    list.addEventListener("click", (ev) => {
+      if (ev.target.classList.contains("rm") && list.querySelectorAll(".alloc-row").length > 1) {
+        ev.target.closest(".alloc-row").remove();
+        recalc();
+      }
+    });
+    card.querySelector(".go").addEventListener("click", async () => {
+      const { rows, diff } = recalc();
+      msg.innerHTML = "";
+      if (diff !== 0) {
+        msg.innerHTML = `<div class="alert">إجمالي التوزيع يجب أن يساوي قيمة الشيك بالضبط (${money2(checkAmount)}).</div>`;
+        return;
+      }
+      const allocations = rows
+        .map((r) => ({ mudaraba: r.querySelector(".mud").value, amount: Number(r.querySelector(".amt").value || 0) }))
+        .filter((x) => x.amount > 0);
+      if (!allocations.length) { msg.innerHTML = `<div class="alert">أدخل مبلغ توزيع واحدًا على الأقل.</div>`; return; }
+      const go = card.querySelector(".go");
+      go.disabled = true;
+      try {
+        const r = await rpc("facility_check_settle", {
+          p_check: card.dataset.check,
+          p_bank: bank ? bank.id : null,
+          p_date: card.querySelector(".dt").value,
+          p_allocations: allocations
+        });
+        msg.innerHTML = `<div class="alert alert-ok">
+          تم صرف الشيك ${esc(r.check_no)} بقيمة ${money2(r.settled)} على ${r.allocations} مضاربة.
+          المستخدم من الحد كما هو: ${money2(d.adib.used)} — لم يتغيّر.
+        </div>`;
+        card.querySelector(".go").disabled = true;
+      } catch (e) {
+        msg.innerHTML = `<div class="alert">${esc(e.message || "تعذّر صرف الشيك.")}</div>`;
+        go.disabled = false;
+      }
+    });
+    recalc();
+  }
+  document.querySelectorAll("[data-check]").forEach(wire);
+})();
+</script>
+</body>
+</html>
