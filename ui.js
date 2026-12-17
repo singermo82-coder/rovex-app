@@ -258,6 +258,8 @@ const PRINT_CSS = `
 .print-company { font-weight:700; font-size:17px; }
 .print-title { color:#0b6f61; font-size:12px; font-weight:600; letter-spacing:1px; margin-top:2px; }
 .print-period { font-size:12.5px; color:#55616f; text-align:left; line-height:1.8; }
+.print-closing .sign { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:18px; font-size:12px; color:#55616f; }
+.print-closing .sign div { border-top:1px solid #d8d8d8; padding-top:8px; text-align:center; }
 .print-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:8px 0 12px; }
 .print-kpis div { border:1px solid #dfe5ec; border-radius:8px; padding:6px 9px; }
 .print-kpis span { display:block; font-size:10.5px; color:#77828f; }

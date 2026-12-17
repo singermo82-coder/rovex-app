@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشف حساب عميل — طباعة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  const p = new URLSearchParams(location.search);
+  const id = p.get("id");
+  const today = new Date().toISOString().slice(0, 10);
+  const from = p.get("from") || today.slice(0, 8) + "01";
+  const to = p.get("to") || today;
+  if (!id) {
+    const boot = document.getElementById("boot");
+    if (boot) boot.remove();
+    document.getElementById("content").innerHTML = `<div class="panel" style="padding:22px;text-align:center">
+      <h2 style="margin:0 0 6px">اختر عميلًا من الدليل</h2>
+      <p class="muted" style="margin:0 0 14px">هذه الورقة تُطبع لعميل واحد. افتح دليل العملاء واختر العميل.</p>
+      <a class="btn btn-primary" href="customers.html">دليل العملاء</a></div>`;
+    return;
+  }
+  await printPage(async () => {
+    const st = await rpc("customer_statement", { p_customer: id, p_from: from, p_to: to });
+    if (!st) throw new Error("العميل غير موجود.");
+    const rows = st.rows || [];
+    const trs = rows.map((r) => '<tr><td>' + fmtDate(r.d) + '</td><td>' + esc(r.kind) + '</td><td>' +
+      esc(r.reference || "—") + '</td><td class="muted small">' + esc(r.details || "") + '</td>' +
+      '<td class="num">' + (Number(r.debit) ? fmtMoney(r.debit) : "—") + '</td>' +
+      '<td class="num">' + (Number(r.credit) ? fmtMoney(r.credit) : "—") + '</td>' +
+      '<td class="num">' + fmtMoney(r.running) + '</td></tr>');
+    const opening = '<tr><td>' + fmtDate(st.from) + '</td><td>رصيد مُدوَّر</td><td>—</td>' +
+      '<td class="muted small">ما قبل الفترة</td><td class="num">—</td><td class="num">—</td>' +
+      '<td class="num">' + fmtMoney(st.brought_forward) + '</td></tr>';
+    return printDoc({
+      title: 'كشف حساب عميل',
+      back: 'statement.html?id=' + encodeURIComponent(id) + '&from=' + from + '&to=' + to,
+      period: { from: st.from, to: st.to },
+      meta: [['العميل', st.customer.name], ['المندوب', st.customer.representative || '—'],
+             ['العملة', st.customer.account_currency || 'EGP']],
+      kpis: [['رصيد مُدوَّر', fmtMoney(st.brought_forward)], ['مدين الفترة', fmtMoney(st.debit_total)],
+             ['دائن الفترة', fmtMoney(st.credit_total)], ['الرصيد في ' + fmtDate(st.to), fmtMoney(st.closing)]],
+      sections: [{ heading: 'حركة كشف الحساب',
+        cols: ['التاريخ', 'البيان', 'المرجع', 'تفاصيل', 'مدين', 'دائن', 'الرصيد'],
+        rows: [opening].concat(trs),
+        foot: '<th colspan="4">الإجمالي</th><th class="num">' + fmtMoney(st.debit_total) +
+              '</th><th class="num">' + fmtMoney(st.credit_total) + '</th><th class="num">' + fmtMoney(st.closing) + '</th>' }],
+      closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>' +
+        '<p class="muted small" style="margin:10px 0 0">' +
+        (Number(st.closing) < 0 ? 'رصيد دائن (دفعة مقدمة) في ' + fmtDate(st.to) + ': ' + fmtMoney(Math.abs(Number(st.closing))) + ' ' + esc(st.customer.account_currency || 'EGP')
+                                : 'الرصيد المستحق في ' + fmtDate(st.to) + ': ' + fmtMoney(Math.abs(Number(st.closing))) + ' ' + esc(st.customer.account_currency || 'EGP')) +
+        ' · الفواتير بتاريخ استحقاقها، والتحصيلات والكوبونات المعتمدة دائنة.</p>'
+    });
+  });
+})();
+</script>
+</body>
+</html>

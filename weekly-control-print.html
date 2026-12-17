@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اعتماد أرصدة الأسابيع — طباعة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  const p = new URLSearchParams(location.search);
+  const periodStart = p.get("p") || null;
+  await printPage(async () => {
+    const res = await rpc("weekly_control", { p_period_start: periodStart });
+    const rows = res.rows || [];
+    const manual = rows.filter((r) => r.is_manual).length;
+    const trs = rows.map((r) => '<tr><td class="strong">' + esc(r.customer_name) + '</td>' +
+      '<td class="num muted">' + fmtMoney(r.auto_opening) + '</td>' +
+      '<td class="num">' + (r.opening_overdue != null ? fmtMoney(r.opening_overdue) : '') + '</td>' +
+      '<td class="num">' + (r.pending_coupons != null ? fmtMoney(r.pending_coupons) : '') + '</td>' +
+      '<td class="num">' + fmtMoney(r.offer_discount) + '</td>' +
+      '<td class="muted small">' + esc(r.notes || '') + '</td></tr>');
+    return printDoc({
+      title: 'اعتماد أرصدة الأسابيع',
+      back: 'weekly-control.html?p=' + res.period_start,
+      period: { from: res.period_start, to: res.period_end },
+      meta: [['العملاء بأرقام يدوية', String(manual)], ['عدد العملاء', String(rows.length)]],
+      sections: [{ heading: 'أرصدة الأسبوع',
+        cols: ['العميل', 'الافتتاحي التلقائي', 'متأخرات أول الفترة', 'كوبونات معلقة', 'خصم عروض', 'ملاحظات'],
+        rows: trs }],
+      closing: '<p class="muted small" style="margin:10px 0 14px">الرصيد التلقائي هو إغلاق الأسبوع السابق. ما كُتب هنا يخص هذا الأسبوع وحده.</p>' +
+        '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>'
+    });
+  });
+})();
+</script>
+</body>
+</html>
