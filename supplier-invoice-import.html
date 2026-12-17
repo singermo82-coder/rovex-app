@@ -1,0 +1,56 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>استيراد فواتير الموردين — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const log = await rpc("supplier_import_log", {});
+    const inserted = log.reduce((a, b) => a + Number(b.inserted_count || 0), 0);
+    const dup = log.reduce((a, b) => a + Number(b.duplicate_count || 0), 0);
+    const unmatched = log.reduce((a, b) => a + Number(b.unmatched_count || 0), 0);
+    const amount = log.reduce((a, b) => a + Number(b.total_amount || 0), 0);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "استيراد فواتير الموردين",
+        m0(log.length) + " عملية استيراد مسجلة",
+        '<a class="btn" href="supplier-deliveries.html">التوريدات</a>')}
+      ${moduleNav("imp")}
+      <section class="kpi-grid">
+        ${kpi("فواتير مضافة", m0(inserted), "عبر كل الملفات")}
+        ${kpi("مكررة", m0(dup), "رُفضت لأنها موجودة")}
+        ${kpi("بدون مورد", m0(unmatched), "تحتاج مراجعة", "kpi-rose")}
+        ${kpi("إجمالي القيمة", m2(amount), "قيمة ما أُضيف")}
+      </section>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>ملف جديد</h2></div>
+          <form class="form" id="impForm">
+            <label>ملف Excel<input type="file" id="file" accept=".xlsx,.xls,.csv"></label>
+            <div class="notes">الاستيراد يعرض معاينة قبل الحفظ: عدد السطور، المكرر، ومن لم يُطابق اسمه موردًا.
+              المطابقة بالاسم ثم الاسم البديل ثم الاسم المطبَّع.</div>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">معاينة</button>
+              <span class="muted small" id="hint"></span></div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>سجل الاستيراد</h2></div>
+          ${table(["التاريخ", "الملف", "مضاف", "مكرر", "بدون مورد", "القيمة"],
+            log.map(l => '<tr><td>' + dt(l.imported_at) + '</td><td>' + esc(l.source_file) + '</td>' +
+              '<td class="num">' + m0(l.inserted_count) + '</td><td class="num">' + m0(l.duplicate_count) + '</td>' +
+              '<td class="num">' + m0(l.unmatched_count) + '</td><td>' + money(l.total_amount) + '</td></tr>'))}
+        </section>
+      </div>`;
+    document.getElementById("impForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = document.getElementById("file").files[0];
+      document.getElementById("hint").textContent = f ? "جارٍ تجهيز المعاينة لـ " + f.name : "اختر ملفًا أولًا.";
+    });
+  });
+})();
+
+</script></body></html>

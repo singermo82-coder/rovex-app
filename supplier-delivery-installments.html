@@ -1,0 +1,49 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جدول سداد الفاتورة — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const id = new URLSearchParams(location.search).get("id");
+    const d = await rpc("supplier_delivery_detail", { p_delivery: id });
+    const dv = d.delivery || {};
+    const ins = d.installments || [];
+    const total = ins.reduce((a, b) => a + Number(b.amount || 0), 0);
+    const paid = ins.reduce((a, b) => a + Number(b.paid_amount || 0), 0);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "جدول سداد — " + esc(dv.supplier_name || ""),
+        "فاتورة " + esc(dv.invoice_no || "بدون رقم") + " · استحقاق " + dt(dv.due_date),
+        '<a class="btn" href="supplier-deliveries.html">التوريدات</a>')}
+      <section class="kpi-grid">
+        ${kpi("قيمة الفاتورة", m2(dv.amount), esc(dv.currency))}
+        ${kpi("المسدد", m2(dv.paid_amount), "")}
+        ${kpi("المتبقي", m2(dv.remaining), "", "kpi-rose")}
+        ${kpi("عدد الدفعات", m0(ins.length), ins.length ? "جدول سداد" : "بدون جدول")}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>الدفعات</h2>
+          <span class="muted small">${m2(total)} إجمالي الجدول · مسدد ${m2(paid)}</span></div>
+        ${table(["الدفعة", "الاستحقاق", "القيمة", "المسدد", "المتبقي", "الحالة"],
+          ins.map(i => '<tr><td class="num">' + m0(i.installment_no) + '</td><td>' + dt(i.due_date) + '</td>' +
+            '<td>' + money(i.amount) + '</td><td>' + money(i.paid_amount) + '</td><td>' + money(i.remaining) +
+            '</td><td>' + badge(i.status) + '</td></tr>'))}
+        <div class="notes">عند وجود جدول سداد يستبدل النظام الشيك المخطط الواحد بشيك مخطط لكل دفعة، ويُلغى الشيك القديم
+          (لا يُحذف) حتى يبقى الأثر. الدفعة المسددة بالكامل يُلغى شيكها بقيمة صفر.</div>
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>السداد على هذه الفاتورة</h2></div>
+        ${table(["التاريخ", "المبلغ", "الطريقة", "المرجع", "المصدر"],
+          (d.payments || []).map(p => '<tr><td>' + dt(p.payment_date) + '</td><td>' + money(p.amount) + '</td>' +
+            '<td>' + esc(p.payment_method) + '</td><td>' + esc(p.reference_no || "—") + '</td>' +
+            '<td>' + esc(p.source_type || "يدوي") + '</td></tr>'))}
+      </section>`;
+  });
+})();
+
+</script></body></html>

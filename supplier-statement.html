@@ -1,0 +1,45 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشف حساب مورد — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const id = new URLSearchParams(location.search).get("id");
+    const s = await rpc("supplier_statement", { p_supplier: id });
+    const dir = await rpc("supplier_directory", {});
+    const sup = dir.find(x => String(x.id) === String(id)) || {};
+    const t = s.totals || {};
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "كشف حساب — " + (sup.name || ""),
+        "من " + dt(s.date_from) + " إلى " + dt(s.date_to) + " · العملة " + esc(s.currency),
+        '<a class="btn btn-primary" href="supplier-statement-print.html?id=' + id + '">طباعة</a>' +
+        '<a class="btn" href="supplier-360.html?id=' + id + '">ملف المورد</a>')}
+      <section class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        ${kpi("الرصيد الافتتاحي", m2(t.opening), "قبل أول حركة في الفترة")}
+        ${kpi("مدين (توريدات)", m2(t.debit), "فواتير المورد")}
+        ${kpi("دائن (سداد)", m2(t.credit), "نقدية " + m2(t.cash_credit) + " · شيكات " + m2(t.check_credit))}
+        ${kpi("الرصيد الختامي", m2(t.closing), "المستحق الآن", Number(t.closing) > 0 ? "kpi-rose" : "")}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>حركة الحساب</h2>
+          <span class="muted small">${m0((s.items || []).length)} حركة · غير مغطى بشيك ${m2(s.uncovered)}</span></div>
+        <p class="scroll-hint">اسحب الجدول أفقيًا لرؤية بقية الأعمدة</p>
+        ${table(["التاريخ", "البيان", "مدين", "دائن", "الرصيد"],
+          (s.items || []).map(x => '<tr><td>' + dt(x.date) + '</td><td>' + esc(x.description) + '</td>' +
+            '<td>' + (Number(x.debit) ? money(x.debit) : '<span class="muted">—</span>') + '</td>' +
+            '<td>' + (Number(x.credit) ? money(x.credit) : '<span class="muted">—</span>') + '</td>' +
+            '<td>' + money(x.balance) + '</td></tr>'),
+          '<th>الإجمالي</th><th></th><th>' + m2(t.debit) + '</th><th>' + m2(t.credit) + '</th><th>' + m2(t.closing) + '</th>')}
+        <div class="notes">الشيكات القائمة ${m2(s.actual_checks_total)} · الشيكات المخططة ${m2(s.planned_checks_total)} ·
+          الشيك تحت التحصيل يُخصم من الرصيد يوم تسليمه، وعند الصرف يحل محله السداد الفعلي فلا يُحسب مرتين.</div>
+      </section>`;
+  });
+})();
+
+</script></body></html>

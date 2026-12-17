@@ -1,0 +1,32 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طباعة جدول الاستحقاقات — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await printPage(async () => {
+    const rows = (await rpc("supplier_due_schedule", {})).filter(r => Number(r.remaining) > 0.005);
+    const groups = {};
+    rows.forEach(r => { (groups[r.state] = groups[r.state] || []).push(r); });
+    const sum = a => a.reduce((x, y) => x + Number(y.remaining || 0), 0);
+    return printDoc({
+      title: 'جدول استحقاقات الموردين', back: 'supplier-due-schedule.html',
+      period: { from: rows.length ? rows[0].due_date : null, to: rows.length ? rows[rows.length - 1].due_date : null },
+      kpis: Object.keys(groups).slice(0, 4).map(k => [k, m2(sum(groups[k]))]),
+      sections: Object.keys(groups).map(k => ({
+        heading: k, cols: ['المورد', 'الفاتورة', 'الاستحقاق', 'القيمة', 'المتبقي'],
+        rows: groups[k].map(r => '<tr><td>' + esc(r.supplier_name) + '</td><td>' + esc(r.invoice_no || '—') + '</td><td>' +
+          dt(r.due_date) + '</td><td class="n">' + m2(r.amount) + '</td><td class="n">' + m2(r.remaining) + '</td></tr>'),
+        foot: '<th>الإجمالي</th><th></th><th></th><th></th><th class="n">' + m2(sum(groups[k])) + '</th>'
+      }))
+    });
+  });
+})();
+
+</script></body></html>

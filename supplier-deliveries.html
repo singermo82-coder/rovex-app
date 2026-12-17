@@ -1,0 +1,66 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التوريدات والفواتير — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const rows = await rpc("supplier_due_schedule_all", {});
+    const dir = await rpc("supplier_directory", {});
+    let q = "", st = "all";
+    function draw() {
+      const f = rows.filter(r => (!q || String(r.supplier_name).includes(q) || String(r.invoice_no || "").includes(q))
+        && (st === "all" || (st === "open" ? Number(r.remaining) > 0.005 : Number(r.remaining) <= 0.005)));
+      const tot = f.reduce((a, b) => a + Number(b.amount || 0), 0);
+      const rem = f.reduce((a, b) => a + Number(b.remaining || 0), 0);
+      const cols = ["المورد", "الفاتورة", "التوريد", "الاستحقاق", "القيمة", "المسدد", "المتبقي", "الحالة", ""];
+      const body = f.map(function (r) {
+        return '<tr><td><a href="supplier-360.html?id=' + r.supplier_id + '">' + esc(r.supplier_name) + '</a></td>' +
+          '<td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.supply_date) + '</td><td>' + dt(r.due_date) + '</td>' +
+          '<td>' + money(r.amount) + '</td><td>' + money(r.paid_amount) + '</td>' +
+          '<td>' + money(r.remaining) + '</td><td>' + badge(r.state) + '</td>' +
+          '<td><a class="btn btn-sm" href="supplier-delivery-installments.html?id=' + r.id + '">جدول السداد</a></td></tr>';
+      });
+      const foot = '<th>الإجمالي</th><th></th><th></th><th></th><th>' + m2(tot) + '</th><th>' + m2(tot - rem) +
+        '</th><th>' + m2(rem) + '</th><th></th><th></th>';
+      const rowsHtml = table(cols, body, foot, true);
+      c.innerHTML = `
+        ${pageHead("الموردين والمستحقات", "التوريدات وفواتير الموردين",
+          m0(f.length) + " مستند · المتبقي " + m2(rem),
+          '<a class="btn btn-primary" href="supplier-deliveries-print.html">طباعة</a>' +
+          '<a class="btn" href="suppliers.html">الرئيسية</a>')}
+        ${moduleNav("del")}
+        <section class="kpi-grid">
+          ${kpi("عدد المستندات", m0(f.length), "بعد التصفية")}
+          ${kpi("إجمالي التوريدات", m2(tot), "قيمة الفواتير")}
+          ${kpi("المسدد", m2(tot - rem), "من واقع السداد")}
+          ${kpi("المتبقي", m2(rem), "ما زال مفتوحًا", "kpi-rose")}
+        </section>
+        <section class="panel">
+          <div class="filters">
+            <input id="q" placeholder="ابحث بالمورد أو رقم الفاتورة" value="${esc(q)}">
+            <button class="btn btn-sm ${st === "all" ? "btn-primary" : ""}" data-st="all">الكل</button>
+            <button class="btn btn-sm ${st === "open" ? "btn-primary" : ""}" data-st="open">مفتوح</button>
+            <button class="btn btn-sm ${st === "paid" ? "btn-primary" : ""}" data-st="paid">مسدد</button>
+          </div>
+          <p class="scroll-hint">اسحب الجدول أفقيًا لرؤية بقية الأعمدة</p>
+          ${rowsHtml}
+          ${cardList(f.slice(0, 40).map(r => '<a class="cust-card" href="supplier-delivery-installments.html?id=' + r.id + '">' +
+            '<div class="cust-card-top"><strong>' + esc(r.supplier_name) + '</strong>' + badge(r.state) + '</div>' +
+            '<div class="muted small">' + esc(r.invoice_no || "بدون رقم") + ' · استحقاق ' + dt(r.due_date) + '</div>' +
+            '<div class="cust-card-nums"><div><span class="lbl">القيمة</span><span class="val">' + m2(r.amount) + '</span></div>' +
+            '<div><span class="lbl">المتبقي</span><span class="val">' + m2(r.remaining) + '</span></div></div></a>'))}
+        </section>`;
+      document.getElementById("q").addEventListener("input", e => { q = e.target.value.trim(); draw(); document.getElementById("q").focus(); });
+      c.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => { st = b.dataset.st; draw(); }));
+    }
+    draw();
+  });
+})();
+
+</script></body></html>

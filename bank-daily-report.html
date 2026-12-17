@@ -12,13 +12,14 @@
 <div id="err" style="display:none"></div>
 <script src="config.js"></script>
 <script src="api.js"></script>
-<script src="banks.js"></script>
+<script src="ui.js"></script><script src="banks.js"></script>
 <script>
 boot(async () => {
   const date = qDate();
-  const [d, ref] = await Promise.all([
+  const [d, ref, mv] = await Promise.all([
     call("bank_daily_data", { p_date: date }),
-    call("banks_reference", {})
+    call("banks_reference", {}),
+    call("bank_day_movements", { p_date: date })
   ]);
   const order = ref.report_order || {};
   const rank = (r) => (order[r.name] !== undefined ? Number(order[r.name]) : 1000);
@@ -29,20 +30,53 @@ boot(async () => {
   const fb = d.flow_breakdown || {}, fbRows = fb.rows || [], ft = fb.totals || {};
   const dc = fb.double_count || {}, dcPairs = dc.pairs || [];
 
-  const body = rows.map(r => {
+  // حركة اليوم لكل حساب، مقسومة إلى داخل وخارج، لتُقرأ الحسابات بطاقات لا بجدول عريض.
+  const SRC_AR = { customer: "تحصيل عميل", supplier: "سداد مورد", transfer: "تحويل",
+                   fx_exchange: "صرف عملة", future_check: "شيك مصروف", manual: "حركة يدوية" };
+  const movesBy = {};
+  (Array.isArray(mv) ? mv : []).forEach(m => {
+    const k = m.bank_account_id || m.bid;
+    if (!k) return;
+    (movesBy[k] = movesBy[k] || { in: [], out: [] })[m.direction === "in" ? "in" : "out"].push(m);
+  });
+  // الوسم يظهر فقط حين لا يذكر البيان نوع الحركة بنفسه، فلا يُقرأ النوع مرتين.
+  const mvList = (list, cls) => list.length
+    ? `<ul>${list.map(m => {
+        const tag = SRC_AR[m.source] || m.source || "";
+        const desc = m.description || m.ttype || "";
+        const lead = tag && !String(desc).startsWith(tag) ? `<span class="bc-tag">${esc(tag)}</span>` : "";
+        return `<li><span class="bc-desc">${lead}${esc(desc)}</span><span class="bc-amt ${cls}">${fmt2(m.amount)}</span></li>`;
+      }).join("")}</ul>`
+    : `<div class="bc-none">لا حركة</div>`;
+
+  const cards = rows.map(r => {
     const rv = (res.by_bank || {})[r.bank_id] || {};
-    return `<tr>
-      <td>${esc(r.name)}</td>
-      <td class="num dim">${esc(r.currency)}</td>
-      <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
-      <td class="num pos">${r.incoming ? fmt2(r.incoming) : "—"}</td>
-      <td class="num neg">${r.outgoing ? fmt2(r.outgoing) : "—"}</td>
-      <td class="num strong">${fmt2(r.balance)}</td>
-      <td class="num dim">${rv.next7 ? fmt2(rv.next7) : "—"}</td>
-      <td class="num dim">${rv.next30 ? fmt2(rv.next30) : "—"}</td>
-      <td class="num ${Number(rv.overdue) > 0 ? "neg" : "dim"}">${rv.overdue ? fmt2(rv.overdue) : "—"}</td>
-      <td class="num ${Number(rv.available_after_7) < 0 ? "neg" : ""}">${rv.available_after_7 !== undefined ? fmt2(rv.available_after_7) : fmt2(r.balance)}</td>
-    </tr>`;
+    const m = movesBy[r.bank_id] || { in: [], out: [] };
+    return `<div class="bank-card">
+      <div class="bc-head"><strong>${esc(r.name)}</strong><span class="bc-ccy">${esc(r.currency)}</span></div>
+      <div class="bc-nums">
+        <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span>${srcChip(r.opening_source)}</div>
+        <div><span class="lbl">داخل</span><span class="val pos">${fmt2(r.incoming)}</span></div>
+        <div><span class="lbl">خارج</span><span class="val neg">${fmt2(r.outgoing)}</span></div>
+        <div><span class="lbl">الرصيد</span><span class="val strong">${fmt2(r.balance)}</span></div>
+      </div>
+      ${(m.in.length + m.out.length) ? `<div class="bc-detail">
+        <div class="bc-col">
+          <div class="bc-col-head"><span>داخل</span><span class="bc-count">${m.in.length ? `${m.in.length} حركة` : ""}</span></div>
+          ${mvList(m.in, "pos")}
+        </div>
+        <div class="bc-col">
+          <div class="bc-col-head"><span>خارج</span><span class="bc-count">${m.out.length ? `${m.out.length} حركة` : ""}</span></div>
+          ${mvList(m.out, "neg")}
+        </div>
+      </div>` : `<div class="bc-none">لا حركة على هذا الحساب في هذا اليوم</div>`}
+      <div class="bc-foot">
+        <span>شيكات 7 أيام <b>${rv.next7 ? fmt2(rv.next7) : "—"}</b></span>
+        <span>شيكات 30 <b>${rv.next30 ? fmt2(rv.next30) : "—"}</b></span>
+        <span>متأخر <b>${rv.overdue ? fmt2(rv.overdue) : "—"}</b></span>
+        <span>متاح بعد 7 <b>${rv.available_after_7 !== undefined ? fmt2(rv.available_after_7) : "—"}</b></span>
+      </div>
+    </div>`;
   }).join("");
 
   const pending = (res.rows || []).filter(r => r.urgency === "overdue" || r.urgency === "today");
@@ -68,38 +102,16 @@ boot(async () => {
     </div>
 
     ${panel("حركة الحسابات", `
-      <div class="acct-cards">
-        ${rows.map(r => {
-          const rv = (res.by_bank || {})[r.bank_id] || {};
-          return `<div class="acct-card">
-            <div class="acct-card-top"><strong>${esc(r.name)}</strong>
-              <span class="muted small">${esc(r.currency)}</span></div>
-            <div class="acct-card-nums">
-              <div><span class="lbl">افتتاحي</span><span class="val">${fmt2(r.opening)}</span>${srcChip(r.opening_source)}</div>
-              <div><span class="lbl">داخل</span><span class="val pos">${fmt2(r.incoming)}</span></div>
-              <div><span class="lbl">خارج</span><span class="val neg">${fmt2(r.outgoing)}</span></div>
-              <div><span class="lbl">الرصيد</span><span class="val strong">${fmt2(r.balance)}</span></div>
-              <div><span class="lbl">شيكات 7</span><span class="val">${rv.next7 ? fmt2(rv.next7) : "—"}</span></div>
-              <div><span class="lbl">متاح بعد 7</span><span class="val">${rv.available_after_7 !== undefined ? fmt2(rv.available_after_7) : "—"}</span></div>
-            </div></div>`;
-        }).join("")}
+      <div class="bank-cards">${cards || `<div class="empty">لا توجد حسابات نشطة.</div>`}</div>
+      <div class="bc-totals">
+        <div><span class="lbl">إجمالي الافتتاحي</span><span class="val">${fmt2(tot.opening)}</span></div>
+        <div><span class="lbl">إجمالي الداخل</span><span class="val pos">${fmt2(tot.incoming)}</span></div>
+        <div><span class="lbl">إجمالي الخارج</span><span class="val neg">${fmt2(tot.outgoing)}</span></div>
+        <div><span class="lbl">إجمالي الرصيد</span><span class="val">${fmt2(tot.balance)}</span></div>
+        <div><span class="lbl">شيكات 7 أيام</span><span class="val">${fmt2(d.checks_next7)}</span></div>
+        <div><span class="lbl">متاح بعد 7</span><span class="val ${Number(d.safe_after_7) < 0 ? "neg" : ""}">${fmt2(d.safe_after_7)}</span></div>
       </div>
-      <div class="table-wrap hide-sm-table"><table class="table bank-table">
-        <thead><tr>
-          <th>الحساب</th><th>العملة</th><th class="num">افتتاحي</th><th class="num">داخل</th><th class="num">خارج</th>
-          <th class="num">الرصيد</th><th class="num">شيكات 7</th><th class="num">شيكات 30</th>
-          <th class="num">متأخر</th><th class="num">متاح بعد 7</th>
-        </tr></thead>
-        <tbody>${body || `<tr><td colspan="10" class="empty">لا توجد حسابات نشطة.</td></tr>`}</tbody>
-        <tfoot><tr>
-          <th colspan="2">الإجمالي</th>
-          <th class="num">${fmt2(tot.opening)}</th><th class="num">${fmt2(tot.incoming)}</th>
-          <th class="num">${fmt2(tot.outgoing)}</th><th class="num">${fmt2(tot.balance)}</th>
-          <th class="num">${fmt2(d.checks_next7)}</th><th class="num">${fmt2(d.checks_next30)}</th>
-          <th class="num">${fmt2(d.checks_overdue)}</th><th class="num">${fmt2(d.safe_after_7)}</th>
-        </tr></tfoot>
-      </table></div>
-      <p class="muted small" style="margin:8px 0 0">
+      <p class="muted small" style="margin:10px 0 0">
         مصادر الافتتاحي: <span class="src src-manual">يدوي</span> مُدخل لليوم نفسه،
         <span class="src src-carried">مرحل</span> إقفال اليوم السابق،
         <span class="src src-unknown">غير محدد</span> لا يوجد سند للسلسلة.

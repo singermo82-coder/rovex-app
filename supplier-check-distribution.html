@@ -1,0 +1,55 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>توزيع الشيكات — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const checks = await rpc("supplier_split_checks", {});
+    const detail = await rpc("supplier_split_check_detail", {});
+    const first = checks[0] || {};
+    const allocs = (first.id === (detail.check_id || first.id)) ? (detail.allocations || []) : (detail.allocations || []);
+    const total = checks.reduce((a, b) => a + Number(b.amount || 0), 0);
+    const allocated = checks.reduce((a, b) => a + Number(b.allocated || 0), 0);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "توزيع الشيكات",
+        m0(checks.length) + " شيك · موزع " + m2(allocated) + " من " + m2(total),
+        '<a class="btn" href="suppliers.html">الرئيسية</a>')}
+      ${moduleNav("dist")}
+      <section class="kpi-grid">
+        ${kpi("عدد الشيكات", m0(checks.length), "شيكات موزعة على عدة فواتير")}
+        ${kpi("إجمالي قيمتها", m2(total), "قيمة الشيكات")}
+        ${kpi("الموزع", m2(allocated), "على فواتير الموردين")}
+        ${kpi("غير الموزع", m2(total - allocated), "يبقى تغطية على الشيك", "kpi-rose")}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>الشيكات</h2><span class="muted small">التوزيع لا يتجاوز قيمة الشيك أبدًا</span></div>
+        <p class="scroll-hint">اسحب الجدول أفقيًا</p>
+        ${table(["التاريخ", "رقم الشيك", "البنك", "المستفيد", "القيمة", "الموزع", "المتبقي على الشيك", "التغطية", "عدد التوزيعات"],
+          checks.map(ch => '<tr><td>' + dt(ch.check_date) + '</td><td>' + esc(ch.check_no) + '</td>' +
+            '<td>' + esc(ch.bank_name || "—") + '</td><td>' + esc(ch.beneficiary || "—") + '</td>' +
+            '<td>' + money(ch.amount) + '</td><td>' + money(ch.allocated) + '</td>' +
+            '<td>' + money(ch.free_amount) + '</td><td>' + (ch.batch_id ? '<span class="chip chip-teal">مغطى بدفعة</span>' : '<span class="chip">غير مغطى</span>') +
+            '</td><td class="num">' + m0(ch.allocation_count) + '</td></tr>'),
+          '<th>الإجمالي</th><th></th><th></th><th></th><th>' + m2(total) + '</th><th>' + m2(allocated) + '</th><th>' + m2(total - allocated) + '</th><th></th>')}
+      </section>
+      <section class="panel">
+        <div class="panel-head"><h2>توزيعات الشيك ${esc(first.check_no || "")}</h2>
+          <span class="muted small">${m0(allocs.length)} توزيع</span></div>
+        ${table(["التاريخ", "المورد", "الفاتورة", "البنك الوجهة", "المبلغ", "النوع"],
+          allocs.map(a => '<tr><td>' + dt(a.allocation_date) + '</td><td>' + esc(a.supplier_name || "—") + '</td>' +
+            '<td>' + esc(a.invoice_no || "—") + '</td><td>' + esc(a.destination_bank || "—") + '</td>' +
+            '<td>' + money(a.amount) + '</td><td>' + esc(a.allocation_type) + '</td></tr>'))}
+        <div class="notes">الشيك الداخل في دفعة تسوية مكتملة يُعرض مغطى بالدفعة ويظهر رقم الدفعة، ولا يُطبع كشيك مفتوح:
+          المتبقي الخام يبقى كما هو، و«القيمة ناقص التوزيعات» لا تكون سالبة أبدًا.</div>
+        <div class="notes">الشيك الموزع ليس سدادًا: يصبح نقدًا فقط عند صرف الشيك المصرفي، ولهذا لا يظهر في حركة كشف الحساب قبل الصرف.</div>
+      </section>`;
+  });
+})();
+
+</script></body></html>

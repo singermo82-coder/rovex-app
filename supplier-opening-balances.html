@@ -1,0 +1,37 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأرصدة الافتتاحية — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const rows = await rpc("supplier_opening_balances", {});
+    const withBal = rows.filter(r => r.amount !== null && r.amount !== undefined);
+    const total = withBal.reduce((a, b) => a + Number(b.amount || 0), 0);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "الأرصدة الافتتاحية",
+        m0(withBal.length) + " مورد له رصيد افتتاحي · الإجمالي " + m2(total),
+        '<a class="btn" href="suppliers.html">الرئيسية</a>')}
+      ${moduleNav("open")}
+      <section class="panel">
+        <div class="panel-head"><h2>رصيد البداية لكل مورد</h2>
+          <span class="muted small">يُحسب داخل كشف الحساب قبل أول حركة</span></div>
+        <p class="scroll-hint">اسحب الجدول أفقيًا</p>
+        ${table(["المورد", "العملة", "تاريخ الرصيد", "الرصيد", "أول حركة", "فواتير", "سدادات", "ملاحظات"],
+          rows.map(r => '<tr><td><a href="supplier-360.html?id=' + r.id + '">' + esc(r.name) + '</a></td>' +
+            '<td>' + esc(r.settlement_currency) + '</td><td>' + dt(r.opening_date) + '</td>' +
+            '<td>' + (r.amount === null ? '<span class="muted">—</span>' : money(r.amount)) + '</td>' +
+            '<td>' + dt(r.first_movement) + '</td><td class="num">' + m0(r.invoice_count) + '</td>' +
+            '<td class="num">' + m0(r.payment_count) + '</td><td class="muted small">' + esc(r.notes || "") + '</td></tr>'),
+          '<th>الإجمالي</th><th></th><th></th><th>' + m2(total) + '</th><th></th><th></th><th></th><th></th>')}
+        <div class="notes">تاريخ غير صحيح يُرفض برسالة «تاريخ الرصيد الافتتاحي غير صحيح.» — كما في النظام القديم.</div>
+      </section>`;
+  });
+})();
+
+</script></body></html>

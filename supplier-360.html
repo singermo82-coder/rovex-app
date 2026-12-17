@@ -1,0 +1,65 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملف المورد — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const id = new URLSearchParams(location.search).get("id");
+    const p = await rpc("supplier_360", { p_supplier: id });
+    const s = p.supplier || {};
+    const st = await rpc("supplier_statement", { p_supplier: id });
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", s.name,
+        "رصيد المورد حتى اليوم · " + esc(p.supplier_currency) + " · أيام سداد " + m0(s.credit_days),
+        '<a class="btn btn-primary" href="supplier-payment-form.html?id=' + s.id + '">تسجيل سداد</a>' +
+        '<a class="btn" href="supplier-statement.html?id=' + s.id + '">كشف الحساب</a>' +
+        '<a class="btn" href="supplier-360-print.html?id=' + s.id + '">طباعة</a>')}
+      <div class="alert ${Number(p.overdue) > 0 ? "" : "alert-ok"}">${esc(p.account_alert)}</div>
+      <section class="kpi-grid">
+        ${kpi("الرصيد المستحق", m2(p.outstanding), "من كشف الحساب", Number(p.outstanding) > 0 ? "kpi-rose" : "")}
+        ${kpi("متأخر", m2(p.overdue), "قبل تاريخ الاستحقاق")}
+        ${kpi("خلال 30 يوم", m2(p.next30), "استحقاقات قريبة")}
+        ${kpi("مدفوع من بداية السنة", m2(p.paid_ytd), "سداد فعلي")}
+        ${kpi("تغطية الشيكات", pct(p.check_coverage), "شيكات قائمة مقابل المستحق")}
+        ${kpi("غير مغطى", m2(p.uncovered), "مستحق بلا شيك")}
+      </section>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>استحقاقات قادمة</h2><span class="muted small">أقرب 8 فواتير</span></div>
+          ${table(["الفاتورة", "التوريد", "الاستحقاق", "المتبقي", "الحالة"],
+            (p.due_rows || []).map(r => '<tr><td>' + esc(r.invoice_no || "—") + '</td>' +
+              '<td>' + dt(r.supply_date) + '</td><td>' + dt(r.due_date) + '</td>' +
+              '<td>' + money(r.remaining) + '</td><td>' + badge(r.state) + '</td></tr>'))}
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>الشيكات</h2><span class="muted small">أقرب 12 شيكًا</span></div>
+          ${table(["التاريخ", "النوع", "البنك", "رقم الشيك", "القيمة"],
+            (p.check_rows || []).map(r => '<tr><td>' + dt(r.date) + '</td>' +
+              '<td>' + badge(r.kind) + '</td><td>' + esc(r.bank_name || "—") + '</td>' +
+              '<td>' + esc(r.check_no || "—") + '</td><td>' + money(r.amount) + '</td></tr>'))}
+        </section>
+      </div>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>آخر الحركة</h2><span class="muted small">آخر نشاط ${dt(p.last_activity)}</span></div>
+          ${table(["التاريخ", "البيان", "المبلغ"], (p.recent || []).map(r =>
+            '<tr><td>' + dt(r.date) + '</td><td>' + esc(r.description) + '</td><td>' + money(r.amount) + '</td></tr>'))}
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>أكبر الفواتير المفتوحة</h2></div>
+          ${table(["الفاتورة", "الاستحقاق", "المتبقي"], (p.top_invoices || []).map(r =>
+            '<tr><td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.remaining) + '</td></tr>'))}
+          <div class="notes">متوسط أيام السداد ${m2(p.avg_payment_days)} يومًا · عدد الفواتير ${m0(p.delivery_count)} · عدد السدادات ${m0(p.payment_count)}.
+            إجمالي التوريدات ${m2(p.total)} · إجمالي المسدد ${m2(p.paid_total)}.</div>
+        </section>
+      </div>`;
+  });
+})();
+
+</script></body></html>

@@ -1,0 +1,67 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الموردين والمستحقات — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const d = await rpc("supplier_dashboard", {});
+    const screens = [
+      ["suppliers-directory.html", "دليل الموردين", "كل مورد ورصيده وتوريداته"],
+      ["supplier-dashboard.html", "لوحة الموردين", "المستحق والمتأخر والشيكات"],
+      ["supplier-deliveries.html", "التوريدات والفواتير", "المستندات وأعمار الاستحقاق"],
+      ["supplier-due-schedule.html", "جدول الاستحقاقات", "ما هو مستحق ومتى"],
+      ["supplier-statements.html", "كشوف الحساب", "كشف حساب مطبوع لكل مورد"],
+      ["supplier-check-conversion.html", "تحويل الشيكات", "من شيك مخطط إلى شيك مكتوب"],
+      ["supplier-future-checks.html", "الشيكات المستقبلية", "الشيكات القادمة ومعاينتها"],
+      ["supplier-check-distribution.html", "توزيع الشيكات", "شيك واحد على عدة فواتير"],
+      ["supplier-opening-balances.html", "الأرصدة الافتتاحية", "رصيد البداية لكل مورد"],
+      ["supplier-invoice-import.html", "استيراد الفواتير", "ملفات الموردين وسجل الاستيراد"]
+    ];
+    const peak = Math.max.apply(null, (d.monthly || []).map(y => Number(y.paid) || 0).concat([1]));
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "الموردين والمستحقات",
+        "الموقف حتى " + dt(d.today) + " · " + m0(d.suppliers_count) + " مورد نشط",
+        '<a class="btn btn-primary" href="supplier-deliveries.html">تسجيل توريد</a>' +
+        '<a class="btn" href="supplier-payment-form.html">تسجيل سداد</a>')}
+      <section class="kpi-grid">
+        ${kpi("إجمالي المستحق", m2(d.outstanding), "كل التوريدات المفتوحة")}
+        ${kpi("المتأخر", m2(d.overdue), "تجاوز تاريخ الاستحقاق", "kpi-rose")}
+        ${kpi("خلال 7 أيام", m2(d.next7), "مستحق هذا الأسبوع")}
+        ${kpi("خلال 30 يوم", m2(d.next30), "نافذة الشهر")}
+        ${kpi("مدفوع هذا الشهر", m2(d.paid_mtd), "من أول الشهر إلى اليوم")}
+        ${kpi("مدفوع من بداية السنة", m2(d.paid_ytd), "سداد فعلي")}
+      </section>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>أكبر الموردين مستحقًا</h2>
+            <a class="btn btn-sm" href="suppliers-directory.html">الدليل</a></div>
+          ${table(["المورد", "المستحق"], (d.by_supplier || []).map(x =>
+            '<tr><td><a href="supplier-360.html?id=' + x.id + '">' + esc(x.name) + '</a></td><td>' + money(x.amount) + '</td></tr>'))}
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>السداد آخر ستة أشهر</h2></div>
+          <div class="aging">${(d.monthly || []).map((x, i) => {
+            const w = Math.round((Number(x.paid) || 0) / peak * 100);
+            return '<div><div class="aging-top"><span class="aging-label">' + esc(x.label) +
+              '</span><span class="aging-amount num">' + m2(x.paid) + '</span></div>' +
+              '<div class="track"><div class="fill fill-' + ((i % 4) + 1) + '" style="width:' + w + '%"></div></div></div>';
+          }).join("")}</div>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="panel-head"><h2>شاشات الموردين</h2><span class="muted small">كل شاشة تفتح على بياناته الحقيقية</span></div>
+        <div class="kpi-grid kpi-grid-3">${screens.map(s2 =>
+          '<a class="kpi" href="' + s2[0] + '" style="text-decoration:none;color:inherit">' +
+          '<span class="kpi-label">' + esc(s2[1]) + '</span>' +
+          '<span class="strong" style="font-size:14px;margin-top:6px">' + esc(s2[2]) + '</span></a>').join("")}</div>
+      </section>`;
+  });
+})();
+
+</script></body></html>

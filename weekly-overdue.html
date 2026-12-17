@@ -35,7 +35,7 @@
   const rows = res.rows || [], t = res.totals || {};
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
-      `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}`,
+      `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}${res.date_to !== res.report_date ? ` · الأرقام حتى ${fmtDate(res.report_date)}` : ""}`,
       `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
     <section class="panel">
       <form class="filters" id="f">

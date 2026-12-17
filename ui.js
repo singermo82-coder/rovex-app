@@ -7,6 +7,8 @@ const fmtPct = (v, d = 1) => Number(v || 0).toFixed(d) + "%";
 /* the suppliers module calls its formatters by their own names; these are thin
    aliases over the shell's, so each rule has exactly one implementation */
 const m2 = fmtMoney2, m0 = fmtMoney, pct = fmtPct;
+const cur = (v, c) => fmtMoney2(v) + " " + (c || "ج.م");
+const dt = (v) => fmtDate(v);
 function fmtDate(v) {
   if (!v) return "—";
   const d = new Date(v + (String(v).length === 10 ? "T00:00:00" : ""));
@@ -34,6 +36,26 @@ const NAV_MODULES = [
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
   { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
+  { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
+      { label: "الموردين والمستحقات", links: [
+          { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },
+          { href: "suppliers-directory.html", key: "sup_dir", label: "الدليل" },
+          { href: "supplier-form.html", key: "sup_form", label: "مورد جديد" },
+          { href: "supplier-360.html", key: "sup_360", label: "ملف المورد" } ] },
+      { label: "المدفوعات والشيكات", links: [
+          { href: "supplier-payment-form.html", key: "sup_pay", label: "تسجيل سداد" },
+          { href: "supplier-future-checks.html", key: "sup_fut", label: "الشيكات المستقبلية" },
+          { href: "supplier-check-conversion.html", key: "sup_conv", label: "تحويل الشيكات" },
+          { href: "supplier-check-distribution.html", key: "sup_dist", label: "توزيع الشيكات" } ] },
+      { label: "الاستحقاقات والتوريدات", links: [
+          { href: "supplier-due-schedule.html", key: "sup_due", label: "جدول الاستحقاقات" },
+          { href: "supplier-deliveries.html", key: "sup_del", label: "التوريدات" },
+          { href: "supplier-delivery-installments.html", key: "sup_inst", label: "جدول السداد" } ] },
+      { label: "الأرصدة والتقارير", links: [
+          { href: "supplier-dashboard.html", key: "sup_dash", label: "اللوحة" },
+          { href: "supplier-statements.html", key: "sup_stmt", label: "الكشوف" },
+          { href: "supplier-opening-balances.html", key: "sup_open", label: "الأرصدة الافتتاحية" },
+          { href: "supplier-invoice-import.html", key: "sup_imp", label: "استيراد الفواتير" } ] } ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
 
@@ -90,7 +112,7 @@ function activeLabelFor(active) {
   return "";
 }
 
-function shell(active, me) {
+function shell(active, me, opts) {
   const links = navMarkup(active);
   const activeLabel = activeLabelFor(active);
 
@@ -135,7 +157,7 @@ function shell(active, me) {
   window.__me = me || null;
   wireNavModules();
   wireNavPanel();
-  wirePrint();
+  if (!opts || opts.print !== false) wirePrint();
 }
 
 function wireNavModules() {
@@ -275,6 +297,7 @@ function printDoc(cfg) {
   /* Pages are filled by measuring the real page element at the print width, one
      row at a time, instead of adding up estimated block heights. Screen and
      print therefore lay out the same, and the page count is the true count. */
+  if (!cfg.company) cfg.company = companyName();
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;left:-9999px;top:0;width:" + PRINT_W + "px";
   holder.innerHTML = "<style>" + PRINT_CSS + "</style>";
@@ -283,10 +306,14 @@ function printDoc(cfg) {
   holder.appendChild(doc);
   document.body.appendChild(holder);
 
-  const budget = PRINT_H - 2;
+  /* a flowed document (the banks print pages) mixes cards and tables, and Chrome
+     breaks a card or a table row onto the next sheet a little before the measured
+     box runs out; the margin keeps the measured page and the printed page agreeing */
+  const budget = PRINT_H - 2 - (cfg.flow ? 45 : 0);
   const pages = [];
   let page = null;
   let tbody = null;
+  let cards = null;
   let curSec = -1;
 
   const height = () => page.getBoundingClientRect().height;
@@ -298,6 +325,7 @@ function printDoc(cfg) {
     doc.appendChild(page);
     pages.push(page);
     tbody = null;
+    cards = null;
     curSec = -1;
   };
 
@@ -310,14 +338,81 @@ function printDoc(cfg) {
       "</tr></thead><tbody></tbody>";
     page.appendChild(h);
     page.appendChild(tbl);
+    if (sec.note) {
+      const n = document.createElement("p");
+      n.className = "print-note";
+      n.innerHTML = sec.note;
+      page.appendChild(n);
+    }
     tbody = tbl.querySelector("tbody");
+    curSec = si;
+  };
+
+  /* a card section (one box per account, two across) paginates the same way:
+     append a card, measure the page, and open a new page when it no longer fits.
+     A card is never split across a page. */
+  const openCards = (si) => {
+    const sec = cfg.sections[si];
+    const h = document.createElement("h3");
+    h.textContent = (sec.heading || "") + (pages.length > 1 ? " (تكملة)" : "");
+    if (sec.heading) page.appendChild(h);
+    const box = document.createElement("div");
+    box.className = "print-cards";
+    box.style.cssText = "display:grid;grid-template-columns:repeat(" + (sec.cardCols || 2) + ",1fr);gap:8px;align-items:start";
+    page.appendChild(box);
+    cards = box;
     curSec = si;
   };
 
   newPage();
   (cfg.sections || []).forEach((sec, si) => {
-    if (curSec >= 0) newPage();
+    if (curSec >= 0 && !cfg.flow) newPage();
+    if (sec.blocks) {
+      const openBlocks = () => { curSec = si; };
+      openBlocks();
+      (sec.blocks || []).forEach((html) => {
+        page.insertAdjacentHTML("beforeend", html);
+        const last = page.lastElementChild;
+        if (height() > budget && page.children.length > 1) {
+          last.remove();
+          newPage();
+          page.insertAdjacentHTML("beforeend", html);
+        }
+      });
+      return;
+    }
+    if (sec.cards) {
+      openCards(si);
+      (sec.cards || []).forEach((html) => {
+        cards.insertAdjacentHTML("beforeend", html);
+        if (height() > budget) {
+          cards.lastElementChild.remove();
+          if (!cards.children.length) {
+            /* the box and its heading did not fit in the room left: move the
+               section to a fresh page rather than leave an empty heading */
+            const box = cards;
+            const h = box.previousElementSibling;
+            box.remove();
+            if (h && h.tagName === "H3") h.remove();
+          }
+          newPage();
+          openCards(si);
+          cards.insertAdjacentHTML("beforeend", html);
+        }
+      });
+      return;
+    }
     openSection(si);
+    if (height() > budget) {
+      /* the heading and the header row alone did not fit in the room left, so the
+         table would print as a header on one page and its rows on the next */
+      const tbl = tbody.closest("table");
+      const h = tbl.previousElementSibling;
+      tbl.remove();
+      if (h && h.tagName === "H3") h.remove();
+      newPage();
+      openSection(si);
+    }
     const rows = (sec.rows && sec.rows.length)
       ? sec.rows
       : ['<tr><td colspan="' + sec.cols.length + '">لا توجد بيانات</td></tr>'];
@@ -349,6 +444,18 @@ function printDoc(cfg) {
     }
   });
 
+  if (cfg.closing) {
+    const box = document.createElement("div");
+    box.className = "print-closing";
+    box.innerHTML = cfg.closing;
+    page.appendChild(box);
+    if (height() > budget) {
+      box.remove();
+      newPage();
+      page.appendChild(box);
+    }
+  }
+
   const total = pages.length;
   const heights = pages.map((pg) => Math.round(pg.getBoundingClientRect().height));
   pages.forEach((pg, i) => {
@@ -366,12 +473,101 @@ function printDoc(cfg) {
     '<button class="btn btn-primary" onclick="window.print()">طباعة</button> ' +
     '<button class="btn" type="button" id="print-back">رجوع</button></div>';
   holder.remove();
+  if (cfg.back) window.__printBack = cfg.back;
   window.__printDiag = { pageBox: PRINT_H, width: PRINT_W, pages: total, heights: heights };
   return html;
 }
 
 /* after render: if any page is taller than its box the page count is a lie, so
    every footer drops the total and keeps the page number alone. */
+/* the banks print pages build their own document (head, tables, card boxes, a
+   signature block). This turns that document into a printDoc cfg, so they print
+   through the same paginator as the rest of the app instead of the browser's own
+   page breaks. */
+function printCfgFromBanks(root, opts) {
+  const o = opts || {};
+  const cfg = {
+    company: o.company || companyName(),
+    title: o.title || "",
+    sub: o.sub || "",
+    flow: true,
+    sections: [],
+  };
+  let heading = "";
+  let pending = [];
+  const flush = () => {
+    if (pending.length) {
+      cfg.sections.push({ blocks: pending });
+      pending = [];
+    }
+  };
+  Array.from(root.children).forEach((n) => {
+    if (n.classList.contains("no-print") || n.classList.contains("print-head")) return;
+    if (/^H[1-3]$/.test(n.tagName)) { flush(); heading = n.textContent.trim(); return; }
+    if (n.classList.contains("bank-cards") || n.classList.contains("acct-cards")) {
+      flush();
+      cfg.sections.push({
+        heading: heading,
+        cards: Array.from(n.children).map((c) => c.outerHTML),
+        cardCols: o.cardCols || 2,
+      });
+      heading = "";
+      return;
+    }
+    const tbl = n.tagName === "TABLE" ? n : n.querySelector("table");
+    if (tbl) {
+      flush();
+      const cols = Array.from(tbl.querySelectorAll("thead th")).map((th) => th.innerHTML);
+      const rows = Array.from(tbl.querySelectorAll("tbody tr")).map((tr) => tr.outerHTML);
+      const tf = tbl.querySelector("tfoot tr");
+      cfg.sections.push({ heading: heading, cols: cols, rows: rows, foot: tf ? tf.innerHTML : "" });
+      heading = "";
+      return;
+    }
+    pending.push(n.outerHTML);
+  });
+  flush();
+  return cfg;
+}
+
+/* the module print pages build a cfg and hand it to printDoc; this is the wrapper
+   that puts the document on the screen, wires رجوع, and checks the page count */
+async function printPage(fn) {
+  /* the print pages do not run the shell, so fetch the company name here: every
+     page of the document carries it */
+  if (!window.__me) { try { window.__me = await rpc("me", {}); } catch (e) {} }
+  const html = await fn();
+  const root = document.getElementById("content") || document.body;
+  const boot = document.getElementById("boot");
+  if (boot) boot.remove();
+  root.innerHTML = html;
+  const back = document.getElementById("print-back");
+  if (back) back.addEventListener("click", () => {
+    if (window.__printBack) location.href = window.__printBack;
+    else history.back();
+  });
+  verifyPrintPages();
+  return window.__printDiag;
+}
+
+/* render a banks print page through the paginator, in place */
+function printBanksView(rootId, opts) {
+  const root = document.getElementById(rootId || "root");
+  if (!root) return null;
+  const o = Object.assign({}, opts || {});
+  const head = root.querySelector(".print-head h1");
+  if (!o.title && head) o.title = head.textContent.trim();
+  const meta = root.querySelector(".print-meta");
+  if (!o.sub && meta) o.sub = meta.textContent.trim();
+  const cfg = printCfgFromBanks(root, o);
+  const html = printDoc(cfg);
+  root.innerHTML = html;
+  const back = document.getElementById("print-back");
+  if (back) back.addEventListener("click", () => { if (o.back) location.href = o.back; else history.back(); });
+  verifyPrintPages();
+  return window.__printDiag;
+}
+
 function verifyPrintPages() {
   let bad = 0;
   document.querySelectorAll(".print-page").forEach((pg) => {

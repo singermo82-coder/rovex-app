@@ -1,0 +1,40 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>جدول الاستحقاقات — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const rows = await rpc("supplier_due_schedule", {});
+    const buckets = { "متأخر": [], "مستحق اليوم": [], "مستحق خلال 7 أيام": [], "قادم": [] };
+    rows.forEach(r => { if (buckets[r.state]) buckets[r.state].push(r); });
+    const sum = (a) => a.reduce((x, y) => x + Number(y.remaining || 0), 0);
+    const open = rows.filter(r => Number(r.remaining) > 0.005);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "جدول الاستحقاقات",
+        "من 30 يومًا سابقًا إلى 120 يومًا قادمة · " + m0(open.length) + " مستند مفتوح",
+        '<a class="btn" href="supplier-deliveries.html">كل التوريدات</a>')}
+      ${moduleNav("due")}
+      <section class="kpi-grid">
+        ${kpi("متأخر", m2(sum(buckets["متأخر"])), m0(buckets["متأخر"].length) + " مستند", "kpi-rose")}
+        ${kpi("مستحق اليوم", m2(sum(buckets["مستحق اليوم"])), m0(buckets["مستحق اليوم"].length) + " مستند")}
+        ${kpi("خلال 7 أيام", m2(sum(buckets["مستحق خلال 7 أيام"])), m0(buckets["مستحق خلال 7 أيام"].length) + " مستند")}
+        ${kpi("قادم", m2(sum(buckets["قادم"])), m0(buckets["قادم"].length) + " مستند")}
+      </section>
+      ${Object.keys(buckets).map(k => `
+        <section class="panel">
+          <div class="panel-head"><h2>${k}</h2><span class="muted small">${m2(sum(buckets[k]))} · ${m0(buckets[k].length)} مستند</span></div>
+          ${table(["المورد", "الفاتورة", "التوريد", "الاستحقاق", "القيمة", "المتبقي"],
+            buckets[k].slice(0, 25).map(r => '<tr><td>' + esc(r.supplier_name) + '</td><td>' + esc(r.invoice_no || "—") +
+              '</td><td>' + dt(r.supply_date) + '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.amount) +
+              '</td><td>' + money(r.remaining) + '</td></tr>'))}
+        </section>`).join("")}`;
+  });
+})();
+
+</script></body></html>

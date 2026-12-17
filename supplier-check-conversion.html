@@ -1,0 +1,48 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تحويل الشيكات — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const plans = await rpc("supplier_check_conversion", {});
+    const banks = await rpc("supplier_banks", {});
+    const total = plans.reduce((a, b) => a + Number(b.amount || 0), 0);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "تحويل الشيكات المخططة",
+        m0(plans.length) + " شيك مخطط · " + m2(total),
+        '<a class="btn" href="supplier-check-conversion-print.html">طباعة</a>')}
+      ${moduleNav("conv")}
+      <section class="panel">
+        <div class="panel-head"><h2>شيكات جاهزة للكتابة</h2>
+          <span class="muted small">اختر البنك واكتب رقم الشيك ثم حوّله</span></div>
+        <p class="scroll-hint">اسحب الجدول أفقيًا</p>
+        ${table(["المورد", "الفاتورة", "تاريخ الشيك", "القيمة", "البنك المخطط", "رقم الشيك", "البنك", ""],
+          plans.slice(0, 40).map(p => '<tr><td>' + esc(p.supplier_name) + '</td><td>' + esc(p.invoice_no || "—") +
+            '</td><td>' + dt(p.planned_date) + '</td><td>' + money(p.amount) + '</td>' +
+            '<td>' + esc(p.planned_bank_name || "—") + '</td>' +
+            '<td><input class="inline" style="width:110px" placeholder="رقم الشيك" data-plan="' + p.id + '"></td>' +
+            '<td><select data-bank="' + p.id + '" style="min-width:150px">' + banks.map(b =>
+              '<option value="' + b.id + '">' + esc(b.name) + '</option>').join("") + '</select></td>' +
+            '<td><button class="btn btn-sm btn-primary" data-write="' + p.id + '">تحويل</button></td></tr>'),
+          '<th>الإجمالي</th><th></th><th></th><th>' + m2(total) + '</th><th></th><th></th><th></th><th></th>')}
+        <div class="notes">التحويل ينشئ الشيك المصرفي الفعلي ويربط الخطة به (status مكتوب). لا يمكن تحويل خطة ملغاة،
+          ورقم مستخدم في بنك آخر يُرفض.</div>
+      </section>`;
+    c.querySelectorAll("[data-write]").forEach(btn => btn.addEventListener("click", async () => {
+      const id = btn.dataset.write;
+      const no = c.querySelector('[data-plan="' + id + '"]').value.trim();
+      const bank = c.querySelector('[data-bank="' + id + '"]').value;
+      if (!no) { btn.textContent = "اكتب الرقم"; return; }
+      await rpc("supplier_check_plan_write", { p_plan: id, p_bank: bank, p_check_no: no });
+      btn.textContent = "تم"; btn.disabled = true;
+    }));
+  });
+})();
+
+</script></body></html>

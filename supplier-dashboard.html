@@ -1,0 +1,62 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الموردين — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const d = await rpc("supplier_dashboard", {});
+    const peak = Math.max.apply(null, (d.monthly || []).map(y => Number(y.paid) || 0).concat([1]));
+    const peakS = Math.max.apply(null, (d.by_supplier || []).map(y => Number(y.amount) || 0).concat([1]));
+    const totalB = (d.buckets || []).reduce((a, b) => a + Number(b.amount || 0), 0) || 1;
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "لوحة الموردين",
+        "المستحق والمتأخر والسداد حتى " + dt(d.today),
+        '<a class="btn" href="supplier-due-schedule.html">جدول الاستحقاقات</a>')}
+      <section class="kpi-grid">
+        ${kpi("إجمالي المستحق", m2(d.outstanding), "كل الفواتير المفتوحة")}
+        ${kpi("المتأخر", m2(d.overdue), "قبل تاريخ الاستحقاق", "kpi-rose")}
+        ${kpi("خلال 7 أيام", m2(d.next7), "هذا الأسبوع")}
+        ${kpi("خلال 30 يوم", m2(d.next30), "نافذة الشهر")}
+        ${kpi("مدفوع هذا الشهر", m2(d.paid_mtd), "سداد فعلي")}
+        ${kpi("مدفوع من بداية السنة", m2(d.paid_ytd), "من 1 يناير")}
+      </section>
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>أعمار المستحق</h2><span class="muted small">${m2(totalB)}</span></div>
+          <div class="aging">${(d.buckets || []).map((b, i) => {
+            const share = Number(b.amount || 0) / totalB * 100;
+            return '<div><div class="aging-top"><span class="aging-label">' + esc(b.label) +
+              '</span><span class="aging-amount num">' + m2(b.amount) + '</span></div>' +
+              '<div class="track"><div class="fill fill-' + ((i % 4) + 1) + '" style="width:' + share + '%"></div></div>' +
+              '<div class="aging-pct muted small">' + pct(share) + '</div></div>';
+          }).join("")}</div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>ترتيب الموردين بالمستحق</h2></div>
+          <div class="aging">${(d.by_supplier || []).map(x =>
+            '<div><div class="aging-top"><span class="aging-label">' + esc(x.name) +
+            '</span><span class="aging-amount num">' + m2(x.amount) + '</span></div>' +
+            '<div class="track"><div class="fill fill-4" style="width:' +
+            Math.round((Number(x.amount) || 0) / peakS * 100) + '%"></div></div></div>').join("")}</div>
+        </section>
+      </div>
+      <section class="panel">
+        <div class="panel-head"><h2>السداد آخر ستة أشهر</h2><span class="muted small">سداد فعلي لكل شهر</span></div>
+        <div class="aging">${(d.monthly || []).map((x, i) =>
+          '<div><div class="aging-top"><span class="aging-label">' + esc(x.label) +
+          '</span><span class="aging-amount num">' + m2(x.paid) + '</span></div>' +
+          '<div class="track"><div class="fill" style="width:' +
+          Math.round((Number(x.paid) || 0) / peak * 100) + '%"></div></div></div>').join("")}</div>
+      </section>
+      <div class="notes">الأرقام محسوبة من التوريدات والسداد والشيكات كما هي في النظام القديم:
+        نافذة السبعة أيام داخل نافذة الثلاثين، والمتأخر هو ما تجاوز تاريخ استحقاقه فقط.</div>`;
+  });
+})();
+
+</script></body></html>

@@ -1,0 +1,82 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تسجيل سداد — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const dir = await rpc("supplier_directory", {});
+    const banks = await rpc("supplier_banks", {});
+    const due = await rpc("supplier_due_schedule_all", {});
+    const pre = new URLSearchParams(location.search).get("id") || "";
+    const open = due.filter(r => Number(r.remaining) > 0.005);
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "تسجيل سداد لمورد",
+        "السداد يخصم من رصيد الفاتورة ويحرك الشيك المخطط تلقائيًا",
+        '<a class="btn" href="supplier-deliveries.html">التوريدات</a>')}
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>بيانات السداد</h2></div>
+          <form class="form" id="payForm">
+            <label>المورد
+              <select id="sup">${dir.map(s => '<option value="' + s.id + '"' + (String(s.id) === pre ? " selected" : "") +
+                '>' + esc(s.name) + '</option>').join("")}</select></label>
+            <div class="form-row">
+              <label>تاريخ السداد<input type="date" id="pdate" value="${new Date().toISOString().slice(0,10)}"></label>
+              <label>المبلغ<input type="number" step="0.01" id="amount" placeholder="0.00"></label>
+            </div>
+            <div class="form-row">
+              <label>العملة<select id="cur"><option>EGP</option><option>USD</option><option>EUR</option></select></label>
+              <label>طريقة السداد
+                <select id="method">${banks.map(b => '<option>' + esc(b.name) + '</option>').join("")}<option>نقدًا</option></select></label>
+            </div>
+            <div class="form-row">
+              <label>رقم المرجع<input id="ref" placeholder="رقم الشيك أو الإيصال"></label>
+              <label>الفاتورة (اختياري)<select id="dlv"><option value="">— بدون ربط —</option></select></label>
+            </div>
+            <label>ملاحظات<textarea id="notes" rows="2"></textarea></label>
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit">حفظ السداد</button>
+              <span class="muted small" id="hint">لن يُحفظ شيء قبل التأكيد.</span>
+            </div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>فواتير المورد المفتوحة</h2><span class="muted small" id="openCount"></span></div>
+          <div id="openList"></div>
+        </section>
+      </div>`;
+    const sup = document.getElementById("sup"), dlv = document.getElementById("dlv");
+    const list = document.getElementById("openList"), count = document.getElementById("openCount");
+    function refresh() {
+      const rows = open.filter(r => String(r.supplier_id) === sup.value);
+      count.textContent = rows.length + " فاتورة مفتوحة";
+      dlv.innerHTML = '<option value="">— بدون ربط —</option>' + rows.map(r =>
+        '<option value="' + r.id + '">' + esc(r.invoice_no || "بدون رقم") + ' · متبقي ' + m2(r.remaining) + '</option>').join("");
+      list.innerHTML = table(["الفاتورة", "الاستحقاق", "المتبقي"], rows.map(r =>
+        '<tr><td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.remaining) + '</td></tr>'));
+    }
+    sup.addEventListener("change", refresh); refresh();
+    document.getElementById("payForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const amount = Number(document.getElementById("amount").value || 0);
+      const hint = document.getElementById("hint");
+      if (!(amount > 0)) { hint.textContent = "أدخل مبلغًا أكبر من صفر."; return; }
+      const id = await rpc("supplier_payment_create", {
+        p_supplier: sup.value, p_date: document.getElementById("pdate").value, p_amount: amount,
+        p_currency: document.getElementById("cur").value, p_method: document.getElementById("method").value,
+        p_reference: document.getElementById("ref").value, p_notes: document.getElementById("notes").value,
+        p_delivery: dlv.value || null
+      });
+      hint.textContent = "تم حفظ السداد " + m2(amount) + ".";
+      setTimeout(() => location.href = "supplier-360.html?id=" + sup.value, 600);
+    });
+  });
+})();
+
+</script></body></html>

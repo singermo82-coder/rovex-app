@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طباعة الشيكات المخططة — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await printPage(async () => {
+    const plans = await rpc("supplier_check_conversion", {});
+    const total = plans.reduce((a, b) => a + Number(b.amount || 0), 0);
+    return printDoc({
+      title: 'شيكات موردين مخططة للكتابة', back: 'supplier-check-conversion.html',
+      period: { from: plans.length ? plans[0].planned_date : null, to: plans.length ? plans[plans.length - 1].planned_date : null },
+      kpis: [['عدد الشيكات', m0(plans.length)], ['الإجمالي', m2(total)], ['أقرب تاريخ', dt(plans.length ? plans[0].planned_date : null)], ['', '']],
+      sections: [{ heading: 'الشيكات المخططة',
+        cols: ['المورد', 'الفاتورة', 'التاريخ', 'القيمة', 'البنك', 'رقم الشيك'],
+        rows: plans.map(p => '<tr><td>' + esc(p.supplier_name) + '</td><td>' + esc(p.invoice_no || '—') + '</td><td>' +
+          dt(p.planned_date) + '</td><td class="n">' + m2(p.amount) + '</td><td>' + esc(p.planned_bank_name || '') +
+          '</td><td></td></tr>'),
+        foot: '<th>الإجمالي</th><th></th><th></th><th class="n">' + m2(total) + '</th><th></th><th></th>' }]
+    });
+  });
+})();
+
+</script></body></html>

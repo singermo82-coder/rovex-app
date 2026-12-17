@@ -14,8 +14,7 @@ const fmt2 = (v) => {
   return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 const fmt0 = (v) => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
-  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* esc, kpi come from ui.js (the shared shell); this module no longer defines its own. */
 const dmy = (v) => {
   if (!v) return "—";
   const s = String(v).slice(0, 10).split("-");
@@ -46,37 +45,10 @@ const MOD_TABS = [
 ];
 
 function banksShell(active, me) {
-  const nav = [
-    ["index.html", "dashboard", "لوحة المتابعة"],
-    ["customers.html", "customers", "العملاء"],
-    ["collections.html", "collections", "التحصيل"],
-    ["banks.html", "banks", "البنوك والخزينة"],
-    ["account.html", "account", "الحساب"],
-  ];
-  const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
-  document.body.insertAdjacentHTML("afterbegin", `
-    <div class="shell">
-      <aside class="sidebar">
-        <div class="brand">
-          <div class="brand-mark">R</div>
-          <div class="brand-copy"><strong class="wordmark">ROVEX</strong>
-            <small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
-        </div>
-        <nav class="nav">
-          ${nav.map(([href, key, label]) =>
-            `<a class="nav-link ${key === "banks" ? "active" : ""}" href="${href}">${label}</a>`).join("")}
-        </nav>
-        <div class="sidebar-foot">
-          <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
-            <div class="user-name">${esc(me ? me.full_name : "")}</div>
-            <div class="user-role">${role}</div>
-          </a>
-          <button class="btn btn-ghost btn-sm" onclick="signOut && signOut()">خروج</button>
-        </div>
-      </aside>
-      <div class="main"><main class="content" id="content"></main></div>
-    </div>`);
-  document.querySelector(".shell").classList.add("ready");
+  /* the shared shell: same sidebar as the rest of the app (ui.js), banks highlighted,
+     and without the shell's own print button - these screens print through their own
+     print pages. The module keeps its own nine-screen tab strip underneath. */
+  shell("banks", me, { print: false });
   const c = document.getElementById("content");
   if (c) {
     c.insertAdjacentHTML("beforebegin",
@@ -92,10 +64,6 @@ function head(eyebrow, title, sub, actions) {
     <div class="page-head-side">${actions || ""}</div>
   </div>`;
 }
-const kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}">
-  <span class="kpi-label">${esc(label)}</span>
-  <span class="kpi-value">${value}</span>
-  <span class="kpi-foot">${foot || ""}</span></div>`;
 const panel = (title, body, side) => `<div class="panel">
   ${title ? `<div class="panel-head"><h2>${esc(title)}</h2><div>${side || ""}</div></div>` : ""}
   ${body}</div>`;

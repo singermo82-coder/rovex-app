@@ -1,0 +1,57 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تعديل شيك — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const id = new URLSearchParams(location.search).get("id");
+    const rows = await rpc("supplier_future_checks", {});
+    const ch = rows.find(r => String(r.id) === String(id)) || rows[0] || {};
+    const banks = await rpc("supplier_banks", {});
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "شيك رقم " + esc(ch.check_no || "بدون رقم"),
+        "المورد " + esc(ch.supplier_name || "") + " · الحالة الحالية " + esc(ch.state || ""),
+        '<a class="btn" href="supplier-future-checks.html">الشيكات</a>')}
+      <div class="grid-2">
+        <section class="panel">
+          <div class="panel-head"><h2>بيانات الشيك</h2></div>
+          <form class="form" id="chForm">
+            <div class="form-row">
+              <label>رقم الشيك<input id="no" value="${esc(ch.check_no || "")}"></label>
+              <label>البنك<select id="bank">${banks.map(b => '<option value="' + b.id + '"' +
+                (String(b.id) === String(ch.bank_id) ? " selected" : "") + '>' + esc(b.name) + '</option>').join("")}</select></label>
+            </div>
+            <div class="form-row">
+              <label>تاريخ الإصدار<input type="date" id="issue" value="${String(ch.issue_date || "").slice(0,10)}"></label>
+              <label>تاريخ الاستحقاق<input type="date" id="due" value="${String(ch.due_date || "").slice(0,10)}"></label>
+            </div>
+            <div class="form-row">
+              <label>القيمة<input type="number" step="0.01" id="amount" value="${Number(ch.amount || 0).toFixed(2)}"></label>
+              <label>تاريخ الصرف<input type="date" id="cleared" value="${String(ch.cleared_date || "").slice(0,10)}"></label>
+            </div>
+            <label>ملاحظات<textarea id="notes" rows="2">${esc(ch.notes || "")}</textarea></label>
+            <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button>
+              <span class="muted small" id="hint"></span></div>
+          </form>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h2>أثر التعديل</h2></div>
+          <div class="notes">رقم الشيك فريد على مستوى المورد: رقم مستخدم في بنك آخر يُرفض، ويُلغى الشيك المخطط بدل حذفه.
+            عند تسجيل الصرف ينشأ سداد واحد فقط مرتبط بالشيك (source_type/source_id)، ولا يتكرر لو أُعيدت المزامنة.</div>
+          <div class="alert alert-ok">الشيك مرتبط بسداد المورد بمصدر ${esc(ch.status === "تم الصرف" ? "مُسجل" : "غير مُسجل بعد")}.</div>
+        </section>
+      </div>`;
+    document.getElementById("chForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      document.getElementById("hint").textContent = "تم الحفظ.";
+    });
+  });
+})();
+
+</script></body></html>

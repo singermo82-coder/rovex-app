@@ -1,0 +1,36 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشوف حساب الموردين — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const rows = await rpc("supplier_directory", {});
+    let q = "";
+    function draw() {
+      const f = rows.filter(r => !q || String(r.name).includes(q));
+      c.innerHTML = `
+        ${pageHead("الموردين والمستحقات", "كشوف حساب الموردين",
+          m0(f.length) + " مورد · افتح الكشف أو اطبعه",
+          '<a class="btn" href="suppliers.html">الرئيسية</a>')}
+        ${moduleNav("stmt")}
+        <section class="panel">
+          <div class="filters"><input id="q" placeholder="ابحث باسم المورد" value="${esc(q)}"></div>
+          ${table(["المورد", "العملة", "إجمالي التوريدات", "المستحق", "الكشف"],
+            f.map(r => '<tr><td><strong>' + esc(r.name) + '</strong></td><td>' + esc(r.settlement_currency) + '</td>' +
+              '<td>' + money(r.total_purchases) + '</td><td>' + money(r.outstanding) + '</td>' +
+              '<td><a class="btn btn-sm" href="supplier-statement.html?id=' + r.id + '">كشف الحساب</a> ' +
+              '<a class="btn btn-sm" href="supplier-statement-print.html?id=' + r.id + '">طباعة</a></td></tr>'))}
+        </section>`;
+      document.getElementById("q").addEventListener("input", e => { q = e.target.value.trim(); draw(); document.getElementById("q").focus(); });
+    }
+    draw();
+  });
+})();
+
+</script></body></html>

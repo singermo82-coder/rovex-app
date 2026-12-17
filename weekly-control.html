@@ -29,7 +29,7 @@
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
   const p = new URLSearchParams(location.search);
-  const periodStart = p.get("p") || new Date().toISOString().slice(0, 10);
+  const periodStart = p.get("p") || null;   // null lets the server use the shared week anchor
   const res = await rpc("weekly_control", { p_period_start: periodStart });
   document.getElementById("boot").remove();
   const rows = res.rows || [];
@@ -40,7 +40,7 @@
       `<a class="btn btn-ghost" href="weekly-overdue.html?d=${res.period_end}">التقرير الأسبوعي</a>`)}
     <section class="panel">
       <form class="filters" id="f">
-        <input type="date" name="p" value="${periodStart}" aria-label="بداية الفترة">
+        <input type="date" name="p" value="${res.period_start}" aria-label="بداية الفترة">
         <button class="btn" type="submit">عرض</button>
       </form>
       <p class="muted small">الرصيد التلقائي هو إغلاق الأسبوع السابق. اترك الحقول فارغة لاستخدامه.</p>
@@ -84,7 +84,7 @@
       offer_discount: r.offer_discount || null,
       notes: r.notes || ""
     }));
-    const out = await rpc("weekly_control_save", { p_period_start: periodStart, p_rows: payload });
+    const out = await rpc("weekly_control_save", { p_period_start: res.period_start, p_rows: payload });
     const box = document.getElementById("done");
     if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
     box.innerHTML = `<div class="notes">تم حفظ ${out.saved} صف وتفريغ ${out.cleared} صف.</div>`;

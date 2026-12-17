@@ -1,0 +1,51 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الشيكات المستقبلية — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const rows = await rpc("supplier_future_checks", {});
+    const pend = rows.filter(r => r.status === "معلق");
+    const cleared = rows.filter(r => r.status === "تم الصرف");
+    const noNo = rows.filter(r => !String(r.check_no || "").trim());
+    const sum = (a) => a.reduce((x, y) => x + Number(y.amount || 0), 0);
+    const recon = await rpc("supplier_pending_checks_summary", {});
+    const gap = await rpc("supplier_cash_gap", {});
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", "الشيكات المستقبلية",
+        m0(rows.length) + " شيك · معلق " + m0(pend.length) + " · تم الصرف " + m0(cleared.length),
+        '<a class="btn btn-primary" href="supplier-check-conversion.html">تحويل شيك مخطط</a>')}
+      ${moduleNav("fut")}
+      <section class="kpi-grid">
+        ${kpi("شيكات معلقة", m2(sum(pend)), m0(pend.length) + " شيك", "kpi-rose")}
+        ${kpi("تم صرفها", m2(sum(cleared)), m0(cleared.length) + " شيك")}
+        ${kpi("بدون رقم شيك", m0(noNo.length), "لا تُعد شيكًا فعليًا حتى يُسجل رقمها", "kpi-rose")}
+      </section>
+      <div class="notes" id="pendingRecon">جارٍ حساب مطابقة الشيكات المعلقة…</div>
+      <section class="panel">
+        <div class="panel-head"><h2>الشيكات المسجلة</h2><span class="muted small">مرتبة بتاريخ الاستحقاق</span></div>
+        <p class="scroll-hint">اسحب الجدول أفقيًا</p>
+        ${table(["الاستحقاق", "رقم الشيك", "البنك", "المورد", "القيمة", "الحالة", "الصرف", ""],
+          rows.map(r => '<tr><td>' + dt(r.due_date) + '</td><td>' + esc(r.check_no || "—") + '</td>' +
+            '<td>' + esc(r.bank_name || "—") + '</td><td>' + esc(r.supplier_name || "—") + '</td>' +
+            '<td>' + money(r.amount) + '</td><td>' + badge(r.state) + '</td><td>' + dt(r.cleared_date) + '</td>' +
+            '<td><a class="btn btn-sm" href="supplier-check-edit.html?id=' + r.id + '">تعديل</a></td></tr>'))}
+        <div class="notes">الشيك يُعد فعليًا فقط عندما يكون له رقم وبنك. الشيك بلا رقم يظهر في «مخطط» لا في «فعلي».</div>
+      </section>`;
+    document.getElementById("pendingRecon").textContent =
+      "المطابقة مع البنوك: الشيكات المعلقة كلها " + m0(recon.all_pending_count) + " شيكًا بقيمة " +
+      m2(recon.all_pending_total) + " · منها " + m0(recon.with_supplier_count) + " شيكًا مرتبطًا بمورد بقيمة " +
+      m2(recon.with_supplier_total) + " · وبلا مورد " + m0(recon.without_supplier_count) + " (" +
+      m2(recon.without_supplier_total) + "). الفرق بين رقم البنوك ورقمنا يجب أن يساوي الشيكات بلا مورد، وهو صفر اليوم. " +
+      "وسداد نقدي بلا حساب خزينة: " + m0(gap.count) + " سداد بقيمة " + m2(gap.amount) +
+      " — السدادات الجديدة تُربط بالخزينة تلقائيًا، والقديمة لا تُعاد كتابتها.";
+  });
+})();
+
+</script></body></html>

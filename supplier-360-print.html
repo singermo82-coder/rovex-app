@@ -1,0 +1,38 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طباعة ملف المورد — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await printPage(async () => {
+    const id = new URLSearchParams(location.search).get("id");
+    const p = await rpc("supplier_360", { p_supplier: id });
+    const s = p.supplier || {};
+    return printDoc({
+      title: 'ملف مورد', back: 'supplier-360.html?id=' + id,
+      period: { from: p.last_activity, to: new Date().toISOString().slice(0, 10) },
+      meta: [['المورد', s.name], ['العملة', p.supplier_currency], ['أيام السداد', String(s.credit_days || '')]],
+      kpis: [['المستحق', m2(p.outstanding)], ['متأخر', m2(p.overdue)],
+             ['خلال 30 يوم', m2(p.next30)], ['تغطية الشيكات', pct(p.check_coverage)]],
+      sections: [
+        { heading: 'أقرب الاستحقاقات', cols: ['الفاتورة', 'التوريد', 'الاستحقاق', 'المتبقي', 'الحالة'],
+          rows: (p.due_rows || []).map(r => '<tr><td>' + esc(r.invoice_no || '—') + '</td><td>' + dt(r.supply_date) +
+            '</td><td>' + dt(r.due_date) + '</td><td class="n">' + m2(r.remaining) + '</td><td>' + esc(r.state) + '</td></tr>') },
+        { heading: 'الشيكات', cols: ['التاريخ', 'النوع', 'البنك', 'رقم الشيك', 'القيمة'],
+          rows: (p.check_rows || []).map(r => '<tr><td>' + dt(r.date) + '</td><td>' + esc(r.kind) + '</td><td>' +
+            esc(r.bank_name || '—') + '</td><td>' + esc(r.check_no || '—') + '</td><td class="n">' + m2(r.amount) + '</td></tr>') },
+        { heading: 'آخر حركات المورد', cols: ['التاريخ', 'البيان', 'القيمة'],
+          rows: (p.recent || []).map(r => '<tr><td>' + dt(r.date) + '</td><td>' + esc(r.description) +
+            '</td><td class="n">' + m2(r.amount) + '</td></tr>') }
+      ]
+    });
+  });
+})();
+
+</script></body></html>

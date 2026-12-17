@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script><script src="banks.js"></script>
 <div class="print-wrap" id="root"><div class="skeleton">جارٍ التحميل…</div></div>
 <script>
 (async () => {
@@ -60,6 +60,11 @@
         <td class="num">${fmt2(a.amount)}</td><td>${dmy(a.allocation_date)}</td></tr>`).join("")}</tbody>
     </table>
     <div class="sign"><div>أعدها</div><div>راجعها</div><div>اعتمدها</div></div>`;
+  /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company
+     and the title on every page, and no card or row split across a break. */
+  try { window.__me = await rpc("me", {}); } catch (e) {}
+  printBanksView("root", { back: `bank-settlements.html?date=${date}` });
+
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;

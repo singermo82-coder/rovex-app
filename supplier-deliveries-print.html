@@ -1,0 +1,33 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طباعة التوريدات — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await printPage(async () => {
+    const rows = (await rpc("supplier_due_schedule_all", {})).filter(r => Number(r.remaining) > 0.005);
+    const tot = rows.reduce((a, b) => a + Number(b.remaining || 0), 0);
+    const val = rows.reduce((a, b) => a + Number(b.amount || 0), 0);
+    return printDoc({
+      title: 'توريدات الموردين المفتوحة', back: 'supplier-deliveries.html',
+      period: { from: rows.reduce((a, b) => (a && a < b.supply_date ? a : b.supply_date), rows.length ? rows[0].supply_date : null),
+                to: new Date().toISOString().slice(0, 10) },
+      kpis: [['عدد المستندات', m0(rows.length)], ['إجمالي القيمة', m2(val)],
+             ['المتبقي', m2(tot)], ['نسبة المتبقي', pct(val ? tot / val * 100 : 0)]],
+      sections: [{ heading: 'المستندات المفتوحة',
+        cols: ['المورد', 'الفاتورة', 'التوريد', 'الاستحقاق', 'القيمة', 'المتبقي', 'الحالة'],
+        rows: rows.map(r => '<tr><td>' + esc(r.supplier_name) + '</td><td>' + esc(r.invoice_no || '—') + '</td><td>' +
+          dt(r.supply_date) + '</td><td>' + dt(r.due_date) + '</td><td class="n">' + m2(r.amount) + '</td><td class="n">' +
+          m2(r.remaining) + '</td><td>' + esc(r.state) + '</td></tr>'),
+        foot: '<th>الإجمالي</th><th></th><th></th><th></th><th class="n">' + m2(val) + '</th><th class="n">' + m2(tot) + '</th><th></th>' }]
+    });
+  });
+})();
+
+</script></body></html>

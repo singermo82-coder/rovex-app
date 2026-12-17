@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script><script src="banks.js"></script>
 <div class="print-wrap" id="root"><div class="skeleton">جارٍ التحميل…</div></div>
 <script>
 (async () => {
@@ -57,6 +57,11 @@
     </table>
     <p class="muted small">شيكات لم تُصرف حتى نهاية الفترة: ${(st.outstanding_checks || []).length} بإجمالي ${fmt2(st.outstanding_total)}</p>
     <div class="sign"><div>المحاسب</div><div>المراجع</div><div>المدير المالي</div></div>`;
+  /* print through the shell's paginator: real A4 pages, صفحة X من Y, the company
+     and the title on every page, and no card or row split across a break. */
+  try { window.__me = await rpc("me", {}); } catch (e) {}
+  printBanksView("root", { back: `bank-statement.html?bank_id=${bankId}&from=${from}&to=${to}` });
+
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;

@@ -1,0 +1,58 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل الموردين — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+(async () => {
+  await boot("suppliers", async (c) => {
+    const rows = await rpc("supplier_directory", {});
+    let q = "";
+    c.innerHTML = pageHead("الموردين والمستحقات", "دليل الموردين",
+        m0(rows.length) + " مورد · إجمالي المستحق " + m2(rows.reduce((a, b) => a + Number(b.outstanding || 0), 0)),
+        '<a class="btn btn-primary" href="supplier-form.html">مورد جديد</a>' +
+        '<a class="btn" href="suppliers.html">الرئيسية</a>') +
+      moduleNav("dir") +
+      '<section class="panel"><div class="filters">' +
+      '<input id="q" placeholder="ابحث باسم المورد"></div><div id="results"></div></section>';
+
+    function html(f) {
+      const totalOut = f.reduce((a, b) => a + Number(b.outstanding || 0), 0);
+      const cols = ["المورد", "الحالة", "العملة", "أيام السداد", "فواتير", "إجمالي التوريدات", "المستحق", ""];
+      const body = f.map(function (r) {
+        return '<tr><td><a href="supplier-360.html?id=' + r.id + '">' + esc(r.name) + '</a>' +
+          (r.phone ? '<div class="muted small">' + esc(r.phone) + '</div>' : '') + '</td>' +
+          '<td>' + badge(r.status) + '</td>' +
+          '<td>' + esc(r.settlement_currency) + '</td>' +
+          '<td class="num">' + m0(r.credit_days) + '</td>' +
+          '<td class="num">' + m0(r.delivery_count) + '</td>' +
+          '<td>' + money(r.total_purchases) + '</td>' +
+          '<td>' + money(r.outstanding) + '</td>' +
+          '<td><a class="btn btn-sm" href="supplier-360.html?id=' + r.id + '">360</a></td></tr>';
+      });
+      const foot = '<th>الإجمالي</th><th></th><th></th><th></th><th class="num">' +
+        m0(f.reduce((a, b) => a + Number(b.delivery_count || 0), 0)) + '</th><th>' +
+        m2(f.reduce((a, b) => a + Number(b.total_purchases || 0), 0)) + '</th><th>' + m2(totalOut) + '</th><th></th>';
+      const cards = f.map(function (r) {
+        return '<a class="cust-card" href="supplier-360.html?id=' + r.id + '">' +
+          '<div class="cust-card-top"><strong>' + esc(r.name) + '</strong>' + badge(r.status) + '</div>' +
+          '<div class="cust-card-nums"><div><span class="lbl">المستحق</span><span class="val">' + m2(r.outstanding) + '</span></div>' +
+          '<div><span class="lbl">فواتير</span><span class="val">' + m0(r.delivery_count) + '</span></div>' +
+          '<div><span class="lbl">العملة</span><span class="val">' + esc(r.settlement_currency) + '</span></div></div></a>';
+      });
+      return '<p class="scroll-hint">اسحب الجدول أفقيًا لرؤية بقية الأعمدة</p>' +
+        table(cols, body, foot, true) + cardList(cards);
+    }
+
+    function paint() {
+      const f = rows.filter(r => !q || String(r.name).includes(q));
+      document.getElementById("results").innerHTML = html(f);
+    }
+    paint();
+    document.getElementById("q").addEventListener("input", (e) => { q = e.target.value.trim(); paint(); });
+  });
+})();
+</script></body></html>

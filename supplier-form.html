@@ -1,0 +1,71 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>بيانات المورد — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await boot("suppliers", async (c) => {
+    const id = new URLSearchParams(location.search).get("id");
+    const p = id ? await rpc("supplier_profile", { p_supplier: id }) : { supplier: {} };
+    const s = p.supplier || {};
+    c.innerHTML = `
+      ${pageHead("الموردين والمستحقات", id ? "تعديل مورد" : "مورد جديد",
+        id ? esc(s.name) : "الاسم لا يتكرر داخل الشركة",
+        '<a class="btn" href="suppliers-directory.html">الدليل</a>')}
+      <section class="panel">
+        <form class="form" id="supForm">
+          <div class="form-row">
+            <label>اسم المورد<input id="name" value="${esc(s.name || "")}" required></label>
+            <label>الحالة<select id="status"><option${s.status === "نشط" ? " selected" : ""}>نشط</option><option${s.status === "متوقف" ? " selected" : ""}>متوقف</option></select></label>
+          </div>
+          <div class="form-row">
+            <label>عملة التسوية<select id="cur"><option${s.settlement_currency === "EGP" ? " selected" : ""}>EGP</option>
+              <option${s.settlement_currency === "USD" ? " selected" : ""}>USD</option>
+              <option${s.settlement_currency === "EUR" ? " selected" : ""}>EUR</option></select></label>
+            <label>أيام السداد<input type="number" id="days" value="${s.credit_days || 30}"></label>
+          </div>
+          <div class="form-row">
+            <label>الهاتف<input id="phone" value="${esc(s.phone || "")}"></label>
+            <label>مسؤول التواصل<input id="contact" value="${esc(s.contact_person || "")}"></label>
+          </div>
+          <div class="form-row">
+            <label>نوع التوريد<input id="stype" value="${esc(s.supply_type || "")}"></label>
+            <label>الرقم الضريبي<input id="tax" value="${esc(s.tax_no || "")}"></label>
+          </div>
+          <label>ملاحظات<textarea id="notes" rows="2">${esc(s.notes || "")}</textarea></label>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button>
+            <span class="muted small" id="hint"></span></div>
+        </form>
+      </section>
+      ${id ? `<section class="panel"><div class="panel-head"><h2>آخر الفواتير</h2></div>
+        ${table(["الفاتورة", "التوريد", "الاستحقاق", "القيمة", "المتبقي", "الحالة"],
+          (p.deliveries || []).slice(0, 10).map(d => '<tr><td>' + esc(d.invoice_no || "—") + '</td><td>' + dt(d.supply_date) +
+            '</td><td>' + dt(d.due_date) + '</td><td>' + money(d.amount) + '</td><td>' + money(d.remaining) +
+            '</td><td>' + badge(d.status) + '</td></tr>'))}</section>` : ""}`;
+    document.getElementById("supForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const body = {
+        p_name: document.getElementById("name").value.trim(),
+        p_status: document.getElementById("status").value,
+        p_currency: document.getElementById("cur").value,
+        p_credit_days: Number(document.getElementById("days").value || 30),
+        p_phone: document.getElementById("phone").value,
+        p_contact: document.getElementById("contact").value,
+        p_supply_type: document.getElementById("stype").value,
+        p_tax_no: document.getElementById("tax").value,
+        p_notes: document.getElementById("notes").value
+      };
+      if (id) body.p_supplier = id;
+      await rpc(id ? "supplier_update" : "supplier_create", body);
+      document.getElementById("hint").textContent = "تم الحفظ.";
+      setTimeout(() => location.href = "suppliers-directory.html", 600);
+    });
+  });
+})();
+
+</script></body></html>

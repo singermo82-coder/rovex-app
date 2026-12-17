@@ -1,0 +1,39 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>طباعة كشف الحساب — ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="icon" href="favicon.ico">
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
+<script src="supplier.js"></script>
+<script>
+
+(async () => {
+  await printPage(async () => {
+    const id = new URLSearchParams(location.search).get("id");
+    const s = await rpc("supplier_statement", { p_supplier: id });
+    const dir = await rpc("supplier_directory", {});
+    const sup = dir.find(x => String(x.id) === String(id)) || {};
+    const t = s.totals || {};
+    const rows = (s.items || []).map(x => '<tr><td>' + dt(x.date) + '</td><td>' + esc(x.description) + '</td>' +
+      '<td class="n">' + (Number(x.debit) ? m2(x.debit) : '') + '</td>' +
+      '<td class="n">' + (Number(x.credit) ? m2(x.credit) : '') + '</td>' +
+      '<td class="n">' + m2(x.balance) + '</td></tr>');
+    rows.unshift('<tr><td>' + dt(s.date_from) + '</td><td>رصيد ما قبل الفترة</td><td></td><td></td>' +
+      '<td class="n">' + m2(t.opening) + '</td></tr>');
+    return printDoc({
+      title: 'كشف حساب مورد', back: 'supplier-statement.html?id=' + id,
+      period: { from: s.date_from, to: s.date_to },
+      meta: [['المورد', sup.name || ''], ['العملة', s.currency], ['أيام السداد', String(sup.credit_days || '')]],
+      kpis: [['رصيد أول المدة', m2(t.opening)], ['فواتير الفترة', m2(t.debit)],
+             ['السدادات الفعلية', m2(t.cash_credit)], ['الرصيد الحالي', m2(t.closing)]],
+      sections: [{ heading: 'حركات كشف حساب المورد',
+        cols: ['التاريخ', 'البيان', 'مدين', 'دائن', 'الرصيد'], rows: rows,
+        foot: '<th>الإجمالي</th><th></th><th class="n">' + m2(t.debit) + '</th><th class="n">' + m2(t.credit) +
+              '</th><th class="n">' + m2(t.closing) + '</th>' }]
+    });
+  });
+})();
+
+</script></body></html>
