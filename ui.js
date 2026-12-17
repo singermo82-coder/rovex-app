@@ -210,31 +210,230 @@ function errorBox(msg) {
 function canWrite(me) { return me && (me.role === "owner" || me.role === "accountant"); }
 
 /* ---------- print / PDF ----------
-   A report page prints as a document, not as a screenshot of the app: the
-   print head carries the company, the report title and the period it covers,
-   the app chrome is dropped by the print stylesheet, and the data table is
-   forced back to a real table so its header row repeats on every page. */
+   One paginator for every module. A report prints as a document of real pages:
+   each page carries the company, the report title and the period, the column
+   header repeats, and the footer says صفحة X من Y. The page box and the @page
+   margins are derived from the same numbers, so they cannot drift apart. */
+const PRINT_PAGE = { w: 210, h: 297, top: 12, right: 10, bottom: 16, left: 10 };
+const PRINT_W = Math.round((PRINT_PAGE.w - PRINT_PAGE.left - PRINT_PAGE.right) / 25.4 * 96);
+const PRINT_H = Math.round((PRINT_PAGE.h - PRINT_PAGE.top - PRINT_PAGE.bottom) / 25.4 * 96);
+const PRINT_FOOT = 30;
+
+const PRINT_CSS = `
+@page { size: A4; margin: ${PRINT_PAGE.top}mm ${PRINT_PAGE.right}mm ${PRINT_PAGE.bottom}mm ${PRINT_PAGE.left}mm; }
+.print-doc { background:#fff; color:#16202b; }
+.print-page { padding: 0 0 ${PRINT_FOOT}px; page-break-after: always; break-after: page; position: relative; }
+.print-page:last-child { page-break-after: auto; break-after: auto; }
+.print-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px;
+  border-bottom:1px solid #333; padding-bottom:8px; margin-bottom:10px; }
+.print-company { font-weight:700; font-size:17px; }
+.print-title { color:#0b6f61; font-size:12px; font-weight:600; letter-spacing:1px; margin-top:2px; }
+.print-period { font-size:12.5px; color:#55616f; text-align:left; line-height:1.8; }
+.print-kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:8px 0 12px; }
+.print-kpis div { border:1px solid #dfe5ec; border-radius:8px; padding:6px 9px; }
+.print-kpis span { display:block; font-size:10.5px; color:#77828f; }
+.print-kpis b { display:block; font-size:15px; }
+.print-doc h3 { font-size:13px; margin:12px 0 5px; }
+.print-doc table { width:100%; border-collapse:collapse; font-size:11px; }
+.print-doc thead { display:table-header-group; }
+.print-doc th { background:#eef1f5; color:#55616f; font-weight:600; text-align:right; padding:5px 7px; border-bottom:1px solid #d8d8d8; }
+.print-doc td { padding:4px 7px; border-bottom:1px solid #eceff3; }
+.print-doc tfoot th { background:#f7f9fb; border-top:1px solid #333; }
+.print-doc .num, .print-doc td.n { text-align:right; direction:ltr; unicode-bidi:embed; }
+.print-foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between;
+  border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#77828f; }
+@media print {
+  .sidebar, .nav-panel, .nav-backdrop, .nav-toggle, .nav-current, .page-head, .filters,
+  .btn, .notes, .scroll-hint, .noprint { display:none !important; }
+  .shell { display:block !important; } .main, .content { padding:0 !important; max-width:none !important; }
+  body { background:#fff !important; }
+}`;
+
+function printHeadHtml(cfg, first) {
+  const period = cfg.period
+    ? '<div><b>الفترة</b> من ' + fmtDate(cfg.period.from) + ' إلى ' + fmtDate(cfg.period.to) + '</div>'
+    : (cfg.periodText ? '<div>' + esc(cfg.periodText) + '</div>' : '');
+  let h = '<div class="print-head"><div><div class="print-company">' + esc(cfg.company || "") +
+    '</div><div class="print-title">' + esc(cfg.title || "") + '</div></div><div class="print-period">' +
+    period + (cfg.meta || []).map((m) => '<div>' + esc(m[0]) + ': <b>' + esc(m[1]) + '</b></div>').join("") +
+    '<div>تاريخ الطباعة: ' + fmtDate(new Date().toISOString().slice(0, 10)) + '</div></div></div>';
+  if (first && cfg.kpis && cfg.kpis.length) {
+    h += '<div class="print-kpis">' + cfg.kpis.map((k) =>
+      '<div><span>' + esc(k[0]) + '</span><b>' + k[1] + '</b></div>').join("") + '</div>';
+  }
+  return h;
+}
+
+function printDoc(cfg) {
+  /* Pages are filled by measuring the real page element at the print width, one
+     row at a time, instead of adding up estimated block heights. Screen and
+     print therefore lay out the same, and the page count is the true count. */
+  const holder = document.createElement("div");
+  holder.style.cssText = "position:absolute;left:-9999px;top:0;width:" + PRINT_W + "px";
+  holder.innerHTML = "<style>" + PRINT_CSS + "</style>";
+  const doc = document.createElement("div");
+  doc.className = "print-doc";
+  holder.appendChild(doc);
+  document.body.appendChild(holder);
+
+  const budget = PRINT_H - 2;
+  const pages = [];
+  let page = null;
+  let tbody = null;
+  let curSec = -1;
+
+  const height = () => page.getBoundingClientRect().height;
+
+  const newPage = () => {
+    page = document.createElement("section");
+    page.className = "print-page";
+    page.innerHTML = printHeadHtml(cfg, pages.length === 0);
+    doc.appendChild(page);
+    pages.push(page);
+    tbody = null;
+    curSec = -1;
+  };
+
+  const openSection = (si) => {
+    const sec = cfg.sections[si];
+    const h = document.createElement("h3");
+    h.textContent = sec.heading + (pages.length > 1 ? " (تكملة)" : "");
+    const tbl = document.createElement("table");
+    tbl.innerHTML = "<thead><tr>" + sec.cols.map((c) => "<th>" + c + "</th>").join("") +
+      "</tr></thead><tbody></tbody>";
+    page.appendChild(h);
+    page.appendChild(tbl);
+    tbody = tbl.querySelector("tbody");
+    curSec = si;
+  };
+
+  newPage();
+  (cfg.sections || []).forEach((sec, si) => {
+    if (curSec >= 0) newPage();
+    openSection(si);
+    const rows = (sec.rows && sec.rows.length)
+      ? sec.rows
+      : ['<tr><td colspan="' + sec.cols.length + '">لا توجد بيانات</td></tr>'];
+    rows.forEach((html) => {
+      tbody.insertAdjacentHTML("beforeend", html);
+      const last = tbody.lastElementChild;
+      if (height() > budget && tbody.children.length > 1) {
+        last.remove();
+        newPage();
+        openSection(si);
+        tbody.insertAdjacentHTML("beforeend", html);
+      }
+    });
+    if (sec.foot) {
+      const tf = document.createElement("tfoot");
+      tf.innerHTML = "<tr>" + sec.foot + "</tr>";
+      tbody.parentNode.appendChild(tf);
+      if (height() > budget && tbody.children.length > 1) {
+        tbody.parentNode.removeChild(tf);
+        const carry = tbody.lastElementChild;
+        carry.remove();
+        newPage();
+        openSection(si);
+        tbody.insertAdjacentHTML("beforeend", carry.outerHTML);
+        const tf2 = document.createElement("tfoot");
+        tf2.innerHTML = "<tr>" + sec.foot + "</tr>";
+        tbody.parentNode.appendChild(tf2);
+      }
+    }
+  });
+
+  const total = pages.length;
+  const heights = pages.map((pg) => Math.round(pg.getBoundingClientRect().height));
+  pages.forEach((pg, i) => {
+    pg.setAttribute("data-page", String(i + 1));
+    const foot = document.createElement("div");
+    foot.className = "print-foot";
+    foot.innerHTML = "<span>" + esc(cfg.company || "") + " · " + esc(cfg.title || "") + "</span>" +
+      '<span class="page-no">صفحة ' + (i + 1) + " من " + total + "</span>";
+    pg.appendChild(foot);
+  });
+
+  const html = '<style>' + PRINT_CSS + '</style><div class="print-doc" id="printdoc">' +
+    pages.map((pg) => pg.outerHTML).join("") + '</div>' +
+    '<div class="noprint" style="text-align:center;margin:14px 0">' +
+    '<button class="btn btn-primary" onclick="window.print()">طباعة</button> ' +
+    '<button class="btn" type="button" id="print-back">رجوع</button></div>';
+  holder.remove();
+  window.__printDiag = { pageBox: PRINT_H, width: PRINT_W, pages: total, heights: heights };
+  return html;
+}
+
+/* after render: if any page is taller than its box the page count is a lie, so
+   every footer drops the total and keeps the page number alone. */
+function verifyPrintPages() {
+  let bad = 0;
+  document.querySelectorAll(".print-page").forEach((pg) => {
+    const foot = pg.querySelector(".print-foot");
+    const footH = foot ? foot.offsetHeight : 0;
+    if (pg.scrollHeight - footH > PRINT_H + 4) bad++;
+  });
+  if (bad) {
+    document.querySelectorAll(".print-foot .page-no").forEach((el, i) => {
+      el.textContent = "صفحة " + (i + 1);
+    });
+  }
+  return { pages: document.querySelectorAll(".print-page").length, overflowed: bad, pageBox: PRINT_H, width: PRINT_W };
+}
+
 function companyName() {
   return (window.__me && (window.__me.tenant_name || window.__me.company_name)) || "";
 }
 
-function buildPrintHead() {
+/* Build the print document from what the screen already shows, so a report page
+   needs no print code of its own: head from .page-head, KPIs, and the data table. */
+function reportConfig() {
   const content = document.getElementById("content");
-  if (!content) return;
-  const table = content.querySelector(".table");
-  const cards = content.querySelector(".card-list");
-  if (!table && !cards) return;
+  if (!content) return null;
+  const table = content.querySelector("table.table");
+  if (!table) return null;
   const h1 = content.querySelector(".page-head h1");
-  const period = content.querySelector(".page-head p");
-  const head = document.createElement("div");
-  head.className = "print-head";
-  head.innerHTML = `
-    <div class="ph-row"><b>${esc(companyName())}</b><span>${esc(fmtDate(new Date().toISOString().slice(0, 10)))}</span></div>
-    <h2>${esc(h1 ? h1.textContent.trim() : document.title)}</h2>
-    <div class="ph-period">${esc(period ? period.textContent.trim() : "")}</div>`;
-  const old = content.querySelector(".print-head");
-  if (old) old.remove();
-  content.prepend(head);
+  const sub = content.querySelector(".page-head p");
+  const cols = Array.prototype.map.call(table.querySelectorAll("thead th"), (th) => th.innerHTML.trim());
+  const rows = Array.prototype.map.call(table.querySelectorAll("tbody tr"), (tr) => {
+    Array.prototype.forEach.call(tr.children, (td) => {
+      if (td.classList.contains("num") && !td.classList.contains("n")) td.classList.add("n");
+    });
+    return tr.outerHTML;
+  });
+  const footTr = table.querySelector("tfoot tr");
+  const kpis = Array.prototype.map.call(content.querySelectorAll(".kpi"), (k) => {
+    const label = k.querySelector(".kpi-label");
+    const value = k.querySelector(".kpi-value");
+    return [label ? label.textContent.trim() : "", value ? value.innerHTML.trim() : ""];
+  });
+  const eyebrow = content.querySelector(".page-head .eyebrow");
+  return {
+    company: companyName(),
+    title: h1 ? h1.textContent.trim() : document.title,
+    periodText: sub ? sub.textContent.trim() : "",
+    kpis: kpis,
+    sections: [{
+      heading: eyebrow ? eyebrow.textContent.trim() : (h1 ? h1.textContent.trim() : ""),
+      cols: cols,
+      rows: rows,
+      foot: footTr ? footTr.innerHTML : null
+    }]
+  };
+}
+
+function openPrintView() {
+  const content = document.getElementById("content");
+  const cfg = reportConfig();
+  if (!content || !cfg) return null;
+  const restore = content.innerHTML;
+  content.innerHTML = printDoc(cfg);
+  const back = document.getElementById("print-back");
+  if (back) back.addEventListener("click", () => {
+    content.innerHTML = restore;
+    wirePrint();
+  });
+  window.__printCheck = verifyPrintPages();
+  return window.__printCheck;
 }
 
 function wirePrint() {
@@ -243,15 +442,14 @@ function wirePrint() {
   let scheduled = false;
   const refresh = () => {
     scheduled = false;
-    if (!content.querySelector(".table, .card-list")) return;
-    buildPrintHead();
+    if (!content.querySelector("table.table")) return;
     const side = content.querySelector(".page-head-side");
     if (side && !side.querySelector(".print-btn")) {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn btn-ghost print-btn";
       btn.textContent = "طباعة / PDF";
-      btn.addEventListener("click", () => { buildPrintHead(); window.print(); });
+      btn.addEventListener("click", () => { openPrintView(); });
       side.appendChild(btn);
     }
   };
@@ -261,6 +459,5 @@ function wirePrint() {
     setTimeout(refresh, 30);
   });
   observer.observe(content, { childList: true, subtree: true });
-  window.addEventListener("beforeprint", buildPrintHead);
   refresh();
 }
