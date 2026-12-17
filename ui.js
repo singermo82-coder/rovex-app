@@ -37,6 +37,7 @@ const NAV_MODULES = [
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
   { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
+  { type: "link", href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
   { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
       { label: "الموردين والمستحقات", links: [
           { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },

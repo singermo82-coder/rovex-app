@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التسهيلات المصرفية — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#0f8b7a">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="facility-data.js"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("facilities", me);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const monthStart = today.slice(0, 7) + "-01";
+  const d = await FacilityData.load();
+  document.getElementById("boot").remove();
+
+  const money2 = (v) => fmtMoney2(Number(v || 0));
+  const money0 = (v) => fmtMoney(Number(v || 0));
+  const eng2 = (v) => money2(v); // the engine returns money strings, not cents
+  const bar = (pct, cls) => `<div class="track"><div class="fill ${cls || ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
+  const stateChip = (st) => st === "مسدد"
+    ? `<span class="chip chip-teal">مسدد</span>`
+    : `<span class="chip chip-warn">قائم</span>`;
+
+  // The cost engine is the one matched to the old system, run on these rows.
+  const E = await import("./facility-engine.mjs");
+  const res = E.computeActual(FacilityData.portfolio(d), { startDate: monthStart, endDate: today, ledger: false });
+  const t = res.totals;
+  const gapTables = ["adib_historical_cost_settlements", "adib_finance_cost_actual"].filter((x) => d.missing.indexOf(x) >= 0);
+
+  const a = d.adib, sb = d.saibSummary;
+
+  /* ---- facility cards ---- */
+  const adibCard = `
+    <section class="panel">
+      <div class="panel-head">
+        <h2>${esc(d.facility ? d.facility.bank_name : "ADIB")} — ${esc(d.facility ? d.facility.facility_name : "")}</h2>
+        <span class="chip chip-teal">${d.facility && d.facility.revolving ? "دوار — يعاد استخدام المسدد" : ""}</span>
+      </div>
+      <div class="kpi-grid kpi-grid-3">
+        ${kpi("الحد المعتمد", money0(a.limit), `الحد الأصلي ${money0(a.parentLimit)}`)}
+        ${kpi("المستخدم", money0(a.used), `${fmtPct(a.util)} من الحد`)}
+        ${kpi(a.available < 0 ? "التجاوز" : "المتاح", money0(Math.abs(a.available)), a.available < 0 ? "الاستخدام فوق الحد" : "قابل للسحب الآن", a.available < 0 ? "kpi-rose" : "")}
+      </div>
+      ${bar(a.util)}
+      <div class="table-wrap" style="margin-top:14px">
+        <table class="table">
+          <tbody>
+            <tr><td>مضاربات Clean قائمة</td><td class="num">${money2(a.clean)}</td></tr>
+            <tr><td>مضاربات Semi Support قائمة</td><td class="num">${money2(a.semi)}</td></tr>
+            <tr><td>أصل مسحوب (${a.openCount} مضاربة قائمة)</td><td class="num">${money2(a.drawn)}</td></tr>
+            <tr><td>خطابات ضمان قائمة (${a.guaranteeCount}) — تُحسب في الحد ولا تُسحب نقدًا</td><td class="num">${money2(a.guarantees)}</td></tr>
+            <tr><td><b>إجمالي الاستخدام</b></td><td class="num"><b>${money2(a.used)}</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>`;
+
+  const saibCard = `
+    <section class="panel">
+      <div class="panel-head">
+        <h2>بنك ساييب SAIB — مرابحات</h2>
+        <span class="chip ${sb.limit == null ? "chip-warn" : "chip-teal"}">${sb.limit == null ? "الحد غير مسجل" : "الحد مسجل"}</span>
+      </div>
+      <div class="kpi-grid kpi-grid-3">
+        ${kpi("الحد المعتمد", sb.limit == null ? "—" : money0(sb.limit), "من إعدادات الخزينة saib_limit")}
+        ${kpi("المستخدم", money0(sb.drawn), `${sb.openCount} مرابحة قائمة`)}
+        ${kpi("المتاح", sb.available == null ? "—" : money0(sb.available), sb.limit == null ? "بانتظار تسجيل الحد" : `${fmtPct(sb.util)} من الحد`)}
+      </div>
+      ${bar(sb.util)}
+      <div class="alert" style="margin-top:14px">
+        المرابحات مسجلة بالأصل والمسدد والمتبقي، والحد من إعدادات الخزينة. النظام القديم لا يحسب ربحًا على
+        مرابحات SAIB ولا يطبّق عليها نسبة: التكلفة تُسجل كما يخصمها البنك عند السداد. سجل السداد لم يُنقل
+        بعد، فالشاشة تعرض السجل والحد فقط دون تكلفة.
+      </div>
+    </section>`;
+
+  /* ---- guarantees ---- */
+  const gRows = d.guarantees.map((g) => `
+    <tr>
+      <td><b>${esc(g.guarantee_no)}</b></td>
+      <td class="num">${money2(g.original_amount)}</td>
+      <td class="num">${money2(g.settled_amount)}</td>
+      <td class="num"><b>${money2(g.outstanding_amount)}</b></td>
+      <td>${g.issue_date ? fmtDate(g.issue_date) : "—"}</td>
+      <td>${g.expiry_date ? fmtDate(g.expiry_date) : "—"}</td>
+      <td><span class="chip ${g.status === "قائم" ? "chip-teal" : "chip-warn"}">${esc(g.status)}</span></td>
+    </tr>`).join("");
+
+  /* ---- mudarabas ---- */
+  const types = [...new Set(d.mudarabas.map((m) => m.support_type))];
+  const mudTable = (rows) => {
+    const open = rows.filter((m) => Number(m.outstanding_amount) > 0);
+    const body = rows.map((m) => `
+      <tr>
+        <td>${esc(m.support_type)}</td>
+        <td><a href="facility.html?m=${encodeURIComponent(m.id)}"><b>${esc(m.mudaraba_no)}</b></a></td>
+        <td class="num">${money2(m.original_amount)}</td>
+        <td class="num">${money2(m.paid_amount)}</td>
+        <td class="num"><b>${money2(m.outstanding_amount)}</b></td>
+        <td>${m.draw_date ? fmtDate(m.draw_date) : '<span class="muted small">تاريخ الاستيراد ' + fmtDate(m.created_at) + "</span>"}</td>
+        <td>${m.due_date ? fmtDate(m.due_date) : "—"}</td>
+        <td>${stateChip(m.status)}</td>
+      </tr>`).join("");
+    return `
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr>
+            <th>النوع</th><th>رقم المضاربة</th><th>الأصل</th><th>المسدد</th><th>المتبقي</th>
+            <th>تاريخ السحب</th><th>الاستحقاق</th><th>الحالة</th>
+          </tr></thead>
+          <tbody>${body || '<tr><td class="empty" colspan="8">لا توجد صفوف مطابقة</td></tr>'}</tbody>
+          <tfoot><tr>
+            <th colspan="2">${rows.length} مضاربة · ${open.length} قائمة</th>
+            <th class="num">${money2(rows.reduce((x, m) => x + Number(m.original_amount), 0))}</th>
+            <th class="num">${money2(rows.reduce((x, m) => x + Number(m.paid_amount), 0))}</th>
+            <th class="num">${money2(rows.reduce((x, m) => x + Number(m.outstanding_amount), 0))}</th>
+            <th colspan="3"></th>
+          </tr></tfoot>
+        </table>
+      </div>`;
+  };
+
+  const saibRows = d.saib.map((m) => `
+    <tr>
+      <td><b>${esc(m.murabaha_no)}</b></td>
+      <td class="num">${money2(m.amount)}</td>
+      <td class="num">${money2(m.paid_amount)}</td>
+      <td class="num"><b>${money2(m.outstanding_amount)}</b></td>
+      <td>${fmtDate(m.due_date)}</td>
+      <td><span class="muted small">${m.draw_date ? fmtDate(m.draw_date) : "لا يوجد تاريخ سحب — الاستحقاق هو التاريخ المسجل الوحيد"}</span></td>
+      <td>${stateChip(m.status)}</td>
+    </tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("التسهيلات المصرفية", "التسهيلات والحدود",
+      `الموقف حتى ${fmtDate(today)} · الحدود والتسهيلات في حساب واحد`,
+      `<a class="btn btn-ghost" href="credit-facilities.html">تحديث</a>`)}
+    <section class="kpi-grid">
+      ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `بالجنيه المصري · ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
+      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `بالجنيه المصري · أصل مسحوب وخطابات ضمان`)}
+      ${kpi("المتاح", money0(a.available + (sb.available || 0)), "بالجنيه المصري · على مستوى التسهيلين")}
+      ${kpi("تكلفة التمويل", eng2(t.totalCents), `بالجنيه المصري · من ${fmtDate(monthStart)} إلى ${fmtDate(today)}`, "kpi-rose")}
+      ${kpi("مضاربات قائمة", a.openCount, `من ${a.totalCount} مضاربة مسجلة`)}
+      ${kpi("خطابات ضمان قائمة", a.guaranteeCount, money2(a.guarantees))}
+    </section>
+    ${d.fx.other.length ? `<div class="alert">
+      يوجد ${d.fx.other.length} سداد من حسابات بعملات أخرى بإجمالي ${money2(d.fx.otherTotal)} لم يُجمع مع أرقام الجنيه أعلاه:
+      ${d.fx.other.map((x) => esc(x.currency + " " + x.account + " " + money2(x.amount) + " في " + fmtDate(x.date))).join(" · ")}.
+    </div>` : ""}
+    ${d.fx.noAccount ? `<div class="alert">${d.fx.noAccount} سداد بلا حساب مسجل، خارج أي إجمالي.</div>` : ""}
+    ${gapTables.length ? `<div class="alert">
+      تكلفة الفترة أعلاه = الربح المحسوب ${eng2(t.simProfitCents)} + الدمغة ${eng2(t.simStampCents)}.
+      جدولا التسويات التاريخية والتكاليف الإضافية لم يُنقلا إلى ROVEX بعد، فهما غير محسوبين هنا،
+      وفي النظام القديم لنفس الفترة يكون الإجمالي أعلى بهذا الفرق.
+    </div>` : ""}
+    <div class="grid-2">${adibCard}${saibCard}</div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>خطابات الضمان</h2>
+        <span class="muted small">القائم ${money2(a.guarantees)} · تُحسب داخل الحد ولا تُعد أصلًا مسحوبًا</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>رقم الخطاب</th><th>القيمة</th><th>تمت تسويته</th><th>القائم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th></tr></thead>
+          <tbody>${gRows || '<tr><td class="empty" colspan="7">لا توجد خطابات</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>المضاربات</h2>
+        <span class="muted small">اضغط رقم المضاربة لعرض السداد وحساب التكلفة يومًا بيوم</span>
+      </div>
+      <div class="filters">
+        <input id="q" type="search" placeholder="ابحث برقم المضاربة">
+        <select id="type" class="ctl-input" style="flex:0 0 190px"><option value="">كل الأنواع</option>${types.map((x) => `<option>${esc(x)}</option>`).join("")}</select>
+        <select id="st" class="ctl-input" style="flex:0 0 150px"><option value="">الكل</option><option value="قائم">قائم</option><option value="مسدد">مسدد</option></select>
+      </div>
+      <div id="mud-host"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>سجل مرابحات SAIB</h2>
+        <span class="muted small">${sb.totalCount} مرابحة · أصل ${money2(sb.totalAmount)} · مسدد ${money2(sb.paid)}</span>
+      </div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>رقم المرابحة</th><th>الأصل</th><th>المسدد</th><th>المتبقي</th><th>الاستحقاق</th><th>تاريخ البدء</th><th>الحالة</th></tr></thead>
+          <tbody>${saibRows}</tbody>
+        </table>
+      </div>
+    </section>`;
+
+  /* ---- filters ---- */
+  const host = document.getElementById("mud-host");
+  const q = document.getElementById("q"), typeSel = document.getElementById("type"), stSel = document.getElementById("st");
+  function render() {
+    const term = q.value.trim();
+    const rows = d.mudarabas
+      .filter((m) => !term || String(m.mudaraba_no).indexOf(term) >= 0)
+      .filter((m) => !typeSel.value || m.support_type === typeSel.value)
+      .filter((m) => !stSel.value || m.status === stSel.value)
+      .sort((x, y) => (x.status === y.status
+        ? String(x.due_date || "").localeCompare(String(y.due_date || ""))
+        : (x.status === "قائم" ? -1 : 1)));
+    host.innerHTML = mudTable(rows);
+  }
+  [q, typeSel, stSel].forEach((el) => el.addEventListener("input", render));
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مضاربة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#0f8b7a">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="facility-data.js"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("facilities", me);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const d = await FacilityData.load();
+  const id = new URLSearchParams(location.search).get("m");
+  const m = d.mudarabas.find((x) => String(x.id) === String(id));
+  document.getElementById("boot").remove();
+  const money2 = (v) => fmtMoney2(Number(v || 0));
+  const eng2 = (v) => money2(v); // the engine returns money strings, not cents
+
+  if (!m) {
+    document.getElementById("content").innerHTML = pageHead("التسهيلات", "مضاربة غير موجودة", "", "") +
+      `<div class="alert">لم أجد هذه المضاربة. <a href="credit-facilities.html">العودة للتسهيلات</a></div>`;
+    return;
+  }
+
+  const pays = d.payments.filter((p) => String(p.mudaraba_id) === String(m.id))
+    .sort((a, b) => String(a.payment_date).localeCompare(String(b.payment_date)));
+  const setts = d.settlements.filter((x) => String(x.mudaraba_id) === String(m.id));
+  const costs = d.costs.filter((x) => String(x.mudaraba_id) === String(m.id));
+
+  const payRows = pays.map((p) => `
+    <tr><td>${fmtDate(p.payment_date)}</td><td class="num">${money2(p.amount)}</td>
+    <td class="muted small">${esc(d.bankName(p.bank_id))}</td></tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("مضاربة " + esc(m.support_type), esc(m.mudaraba_no),
+      `الحد المشترك 54 مليون — ${esc(m.status)}`,
+      `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
+    <section class="kpi-grid">
+      ${kpi("الأصل", money2(m.original_amount), "قيمة المضاربة كما سُجلت")}
+      ${kpi("المسدد", money2(m.paid_amount), `${pays.length} دفعة مسجلة`)}
+      ${kpi("المتبقي", money2(m.outstanding_amount), "يُحتسب عليه الربح يوميًا", "kpi-rose")}
+      ${kpi("الاستحقاق", m.due_date ? fmtDate(m.due_date) : "—", "")}
+      ${kpi("تاريخ السحب", m.draw_date ? fmtDate(m.draw_date) : "غير مسجل", m.draw_date ? "" : "الحساب يبدأ من تاريخ الاستيراد " + fmtDate(m.created_at))}
+      ${kpi("الحالة", esc(m.status), "")}
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>حساب التكلفة للفترة</h2>
+        <span class="muted small">نفس محرك النظام القديم — ربح يومي على الرصيد المتبقي، والدمغة شهرية كاملة</span></div>
+      <div class="filters">
+        <input id="from" class="ctl-input" type="date" value="${today.slice(0, 7)}-01">
+        <input id="to" class="ctl-input" type="date" value="${today}">
+        <button id="run" class="btn btn-primary">احسب</button>
+      </div>
+      <div id="calc"></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>السداد</h2>
+        <span class="muted small">${money2(pays.reduce((a, p) => a + Number(p.amount), 0))} إجمالي المسدد</span></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>التاريخ</th><th>المبلغ</th><th>الحساب</th></tr></thead>
+          <tbody>${payRows || '<tr><td class="empty" colspan="3">لا توجد دفعات مسجلة</td></tr>'}</tbody>
+        </table>
+      </div>
+    </section>
+
+    ${setts.length || costs.length ? `
+    <section class="panel">
+      <div class="panel-head"><h2>تسويات وتكاليف مسجلة على هذه المضاربة</h2></div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>النوع</th><th>التاريخ</th><th>الشهر</th><th>المبلغ</th><th>ملاحظات</th></tr></thead>
+          <tbody>
+            ${setts.map((x) => `<tr><td>تسوية تاريخية</td><td>${fmtDate(x.posting_date)}</td><td>${esc(x.period_month)}</td>
+              <td class="num">${money2(Number(x.profit_amount) + Number(x.stamp_amount) + Number(x.closing_profit))}</td>
+              <td class="muted small">${esc(x.notes || "")}</td></tr>`).join("")}
+            ${costs.map((x) => `<tr><td>${esc(x.cost_type)}</td><td>${fmtDate(x.cost_date)}</td><td>—</td>
+              <td class="num">${money2(x.amount)}</td><td class="muted small">${esc(x.notes || "")}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    </section>` : ""}
+`;
+
+  /* ---- the engine, run over the whole facility and read for this mudaraba ---- */
+  const E = await import("./facility-engine.mjs");
+  const kd = FacilityData.keyed(d);
+  const kid = kd.key.get(String(m.id));
+  const fromEl = document.getElementById("from"), toEl = document.getElementById("to");
+  const host = document.getElementById("calc");
+
+  function calc() {
+    const startDate = fromEl.value, endDate = toEl.value;
+    if (!startDate || !endDate || startDate > endDate) {
+      host.innerHTML = `<div class="alert">الفترة غير صحيحة: البداية يجب أن تسبق النهاية.</div>`;
+      return;
+    }
+    const res = E.computeActual(FacilityData.portfolio(d), { startDate, endDate, ledger: true });
+    const mine = res.rows.find((r) => r.mudarabaId === kid);
+    const led = res.ledger.find((r) => r.mudarabaId === kid);
+    const t = res.totals;
+    const profit = mine ? mine.profitCents : "0";
+    const stamp = mine ? mine.stampCents : "0";
+    const total = eng2(mine ? mine.totalCents : "0");
+
+    const monthRows = led ? led.months.map((x) => `
+      <tr><td>${esc(x.month)}</td><td class="num">${eng2(x.profit)}</td>
+      <td>${x.settled ? '<span class="chip chip-teal">مسوى تاريخيًا — لا يُحسب</span>' : '<span class="chip">محسوب</span>'}</td></tr>`).join("") : "";
+
+    const dayRows = led ? led.days.map((x) => `
+      <tr><td>${fmtDate(x.date)}</td><td class="num">${esc(x.annualRate)}</td>
+      <td class="num">${money2(x.opening)}</td>
+      <td class="num">${x.counted ? eng2(x.profit) : "—"}</td>
+      <td class="num">${Number(x.payment) ? money2(x.payment) : "—"}</td>
+      <td class="num">${money2(x.closing)}</td></tr>`).join("") : "";
+
+    const paidRows = pays.reduce((a, p) => a + Number(p.amount), 0);
+    const storedOpen = Number(m.outstanding_amount);
+    const derivedOpen = Math.max(0, Number(m.original_amount) - paidRows);
+    const gapNote = Math.abs(derivedOpen - storedOpen) > 0.005 ? `<div class="alert">
+      المسدد المخزن ${money2(m.paid_amount)} يختلف عن مجموع الدفعات المسجلة ${money2(paidRows)} بفرق ${money2(Math.abs(derivedOpen - storedOpen))}.
+      محرك التكلفة يحسب على الدفعات المسجلة كما يفعل النظام القديم، فيبقى ${money2(derivedOpen)} داخل الحساب
+      رغم أن حالة المضاربة المخزنة «${esc(m.status)}».
+    </div>` : "";
+
+    host.innerHTML = `
+      ${gapNote}
+      <div class="kpi-grid kpi-grid-3">
+        ${kpi("ربح هذه المضاربة", eng2(profit), `${mine ? mine.stampMonths : 0} شهر دمغة`)}
+        ${kpi("دمغة", eng2(stamp), "٢٠٠٠ لكل ألف شهريًا")}
+        ${kpi("إجمالي على المضاربة", total, `${fmtDate(startDate)} — ${fmtDate(endDate)}`)}
+      </div>
+      ${monthRows ? `<div class="table-wrap" style="margin-top:12px"><table class="table">
+        <thead><tr><th>الشهر</th><th>الربح</th><th>المصدر</th></tr></thead><tbody>${monthRows}</tbody></table></div>` : ""}
+      <details style="margin-top:12px">
+        <summary class="muted small">اليوم بيوم (${led ? led.days.length : 0} سطر)</summary>
+        <div class="table-wrap" style="margin-top:8px"><table class="table">
+          <thead><tr><th>اليوم</th><th>النسبة</th><th>رصيد البداية</th><th>ربح اليوم</th><th>سداد</th><th>رصيد النهاية</th></tr></thead>
+          <tbody>${dayRows || '<tr><td class="empty" colspan="6">لا حركة في هذه الفترة</td></tr>'}</tbody></table></div>
+      </details>
+      <p class="muted small" style="margin-top:10px">
+        إجمالي التسهيل كله لنفس الفترة: ربح ${eng2(t.grandProfitCents)} + دمغة ${eng2(t.grandStampCents)}
+        + تكاليف مسجلة ${eng2(t.actualCostsCents)} = ${eng2(t.totalCents)}.
+      </p>`;
+  }
+  document.getElementById("run").addEventListener("click", calc);
+  calc();
+})();
+</script>
+</body>
+</html>
