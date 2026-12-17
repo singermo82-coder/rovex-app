@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسابيع التأخير المعتمدة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+/* أسابيع التأخير — the old system's delay-manual (main.py:6857) and incentive carry
+   (main.py:1596): a manually approved historical balance in weeks with the date it was
+   approved, plus the automatic count of weeks the customer appeared in the overdue
+   report after that date. One week = one percent. */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("wcontrol", me);
+  const res = await rpc("delay_manual", { p_as_of: null });
+  document.getElementById("boot").remove();
+  const rows = res.rows || [];
+  const carryTotal = rows.reduce((a, r) => a + Number(r.carry_weeks || 0), 0);
+  const autoTotal = rows.reduce((a, r) => a + Number(r.current_weeks || 0), 0);
+  document.getElementById("content").innerHTML = `
+    ${pageHead("الفواتير", "أسابيع التأخير المعتمدة",
+      `حتى ${fmtDate(res.as_of)} · مرحّل ${carryTotal} أسبوع · تلقائي ${autoTotal} أسبوع`,
+      `<a class="btn btn-ghost" href="weekly-overdue.html">التقرير الأسبوعي</a>`)}
+    <section class="panel">
+      <div class="notes">الرصيد المرحّل يدوي حتى تاريخ الاعتماد، وبعده يُحتسب كل أسبوع يظهر فيه العميل في تقرير المتأخرات مرة واحدة. الأسبوع = 1%.</div>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>العميل</th><th class="num">أسابيع مرحّلة</th><th>تاريخ الاعتماد</th>
+            <th class="num">أسابيع تلقائية</th><th class="num">الإجمالي</th><th class="num">النسبة</th></tr></thead>
+          <tbody>
+            ${rows.map(r => `<tr>
+              <td class="strong">${esc(r.customer_name)}</td>
+              <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="carry_weeks" inputmode="numeric" value="${Number(r.carry_weeks || 0)}"></td>
+              <td><input class="ctl-input" type="date" data-c="${r.customer_id}" data-k="start_date" value="${r.start_date || "2026-09-03"}"></td>
+              <td class="num muted">${r.current_weeks}</td>
+              <td class="num" data-total="${r.customer_id}">${r.total_weeks}</td>
+              <td class="num">${Number(r.total_weeks || 0)}%</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="save" type="button">حفظ أسابيع التأخير</button>
+      </div>
+      <div id="done"></div>
+    </section>`;
+  document.getElementById("save").addEventListener("click", async (ev) => {
+    ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
+    const by = {};
+    document.querySelectorAll(".ctl-input").forEach(inp => {
+      const c = inp.getAttribute("data-c"), k = inp.getAttribute("data-k");
+      by[c] = by[c] || { customer_id: c };
+      by[c][k] = inp.value.trim();
+    });
+    const out = await rpc("delay_manual_save", { p_rows: Object.values(by) });
+    const box = document.getElementById("done");
+    if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
+    box.innerHTML = `<div class="notes">تم حفظ ${out.saved} عميل.</div>`;
+    setTimeout(() => location.reload(), 1200);
+  });
+})();
+</script>
+</body>
+</html>

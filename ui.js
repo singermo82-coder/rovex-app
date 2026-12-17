@@ -20,6 +20,7 @@ function shell(active, me) {
     ["upcoming-dues.html", "upcoming", "الاستحقاقات القادمة"],
     ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],
     ["weekly-control.html", "wcontrol", "اعتماد الأسابيع"],
+    ["delay-manual.html", "delay", "أسابيع التأخير"],
     ["collections.html", "collections", "التحصيل"],
     ["account.html", "account", "الحساب"]
   ];
