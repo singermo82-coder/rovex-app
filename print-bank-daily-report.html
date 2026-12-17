@@ -63,7 +63,30 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
         <th class="num">${fmt2(tot.balance)}</th><th class="num">${fmt2(d.checks_next7)}</th>
         <th class="num">${fmt2(d.checks_overdue)}</th><th class="num">${fmt2(d.safe_after_7)}</th></tr></tfoot>
     </table>
-    <p class="muted small">المكافئ بالجنيه لإجمالي الرصيد: ${fmt2(tot.balance_egp)} ج.م بأحدث سعر لكل عملة.</p>
+    <h2 style="font-size:13px;margin:14px 0 6px">المركز بعملة كل حساب ثم بالجنيه</h2>
+    <table class="table">
+      <thead><tr><th>العملة</th><th class="num">عدد الحسابات</th><th class="num">الافتتاحي</th>
+        <th class="num">الداخل</th><th class="num">الخارج</th><th class="num">الرصيد</th>
+        <th class="num">السعر</th><th>تاريخ السعر</th><th class="num">الرصيد بالجنيه</th></tr></thead>
+      <tbody>${(d.by_currency || []).map(c => {
+        const r = (d.egp && d.egp.per_currency || []).find(x => x.currency === c.currency) || {};
+        return `<tr>
+          <td>${esc(c.currency)}</td>
+          <td class="num">${fmt0(c.accounts)}</td>
+          <td class="num">${fmt2(c.opening)}</td>
+          <td class="num">${fmt2(c.incoming)}</td>
+          <td class="num">${fmt2(c.outgoing)}</td>
+          <td class="num">${fmt2(c.balance)}</td>
+          <td class="num">${c.currency === "EGP" ? "1.0000" : fmt2(c.rate)}</td>
+          <td class="muted small">${r.rate_date ? dmy(r.rate_date) : "—"}</td>
+          <td class="num">${fmt2(c.balance_egp)}</td>
+        </tr>`;
+      }).join("")}</tbody>
+      <tfoot><tr><th>الإجمالي بالجنيه</th><th></th><th class="num">${fmt2(tot.opening_egp)}</th>
+        <th class="num">${fmt2(tot.incoming_egp || 0)}</th><th class="num">${fmt2(tot.outgoing_egp || 0)}</th>
+        <th></th><th></th><th></th><th class="num">${fmt2(tot.balance_egp)}</th></tr></tfoot>
+    </table>
+    <p class="muted small">كل عملة بعملتها أولًا، ثم محوَّلة بسعر تاريخ التقرير. ${fmt2(tot.balance)} هو مجموع الأرصدة بعملاتها مختلطة، ولهذا يختلف عن الجنيه؛ المكافئ الصحيح هو ${fmt2(tot.balance_egp)}.</p>
 
     ${dc.has_double_count ? `
     <h2 style="font-size:13px;margin:16px 0 6px">سداد مسجَّل مرتين في هذا اليوم</h2>
