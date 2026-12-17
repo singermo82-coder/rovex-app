@@ -46,14 +46,16 @@ const BANK_LOGOS = [
   ["بنك مصر", "banque-misr.png"],
   ["البنك الأهلي", "nbe.svg"]
 ];
-const WHITE_LOGOS = { "alexbank.png": 1, "adib.png": 1, "fab.svg": 1 };
 const TALL_LOGOS = { "nbk.svg": 1, "saib.png": 1 };
+/* adib.png publishes a white mark and we have no positive version of it yet, so it
+   keeps the dark tile alone; every other mark sits on white. */
+const DARK_LOGOS = { "adib.png": 1 };
 function bankLogoTile(name) {
   const n = String(name || "");
   const hit = BANK_LOGOS.find(function (pair) { return n.indexOf(pair[0]) >= 0; });
   if (!hit) return "";
   const file = hit[1];
-  const cls = "bc-logo" + (WHITE_LOGOS[file] ? " dark" : "") + (TALL_LOGOS[file] ? " tall" : "");
+  const cls = "bc-logo" + (DARK_LOGOS[file] ? " dark" : "") + (TALL_LOGOS[file] ? " tall" : "");
   return '<span class="' + cls + '"><img src="logos/' + file + '" alt=""></span>';
 }
 
