@@ -19,6 +19,10 @@
 <script src="api.js"></script>
 <script src="ui.js"></script>
 <script>
+(() => {
+const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (name, args, ms) => __deadline(rpc(name, args), ms);
+
 /* ملف العميل 360 — batch 3 of module 1.
    Every figure here is a hard fact from api.customer_360, which reads the same
    functions the customer list and the statement read, so the three screens cannot
@@ -28,14 +32,14 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
 (async () => {
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("customers", me);
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
   const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
   if (!id) { location.href = "customers.html"; return; }
-  const d = await rpc("customer_360", { p_customer: id, p_as_of: asOf });
+  const d = await R("customer_360", { p_customer: id, p_as_of: asOf });
   document.getElementById("boot").remove();
   const c = d.customer || {}, f = d.facts || {}, w = d.weekly || {}, sc = d.scoring || {};
   const recent = d.recent || [];
@@ -120,6 +124,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   const b = document.getElementById("boot");
   if (b) b.innerHTML = errorBox(String(e && e.message || e));
 });
+})();
 </script>
 </body>
 </html>

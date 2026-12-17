@@ -30,7 +30,9 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script src="ui.js"></script>
-<script>
+<script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (name, args, ms) => __deadline(rpc(name, args), ms);
+
 /* اعتماد أرصدة الأسابيع — the old system's weekly control (main.py:6776 / 6819).
    The automatic opening is the previous week's closing. Anything typed here
    overrides that period only; emptying all four fields puts the row back to
@@ -65,14 +67,14 @@ function historyPanel(rows) {
     <p class="muted small">الأسبوع مفتوح للتعديل دائمًا؛ هذا السجل يبيّن من غيّر وماذا، ولا يمنع التعديل.</p></section>`;
 }
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
   const p = new URLSearchParams(location.search);
   const periodStart = p.get("p") || new Date().toISOString().slice(0, 10);
   const [res, hist] = await Promise.all([
-    rpc("weekly_control", { p_period_start: periodStart }),
-    rpc("weekly_value_history", { p_period_start: periodStart })
+    R("weekly_control", { p_period_start: periodStart }),
+    R("weekly_value_history", { p_period_start: periodStart })
   ]);
   document.getElementById("boot").remove();
   const rows = res.rows || [];
@@ -147,7 +149,7 @@ function historyPanel(rows) {
       offer_discount: r.offer_discount || null,
       notes: r.notes || ""
     }));
-    const out = await rpc("weekly_control_save", { p_period_start: periodStart, p_rows: payload });
+    const out = await R("weekly_control_save", { p_period_start: periodStart, p_rows: payload });
     const box = document.getElementById("done");
     if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
     box.innerHTML = `<div class="notes">تم حفظ ${out.saved} صف وتفريغ ${out.cleared} صف.</div>`;

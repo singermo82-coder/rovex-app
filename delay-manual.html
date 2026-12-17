@@ -18,7 +18,9 @@
 <script src="config.js"></script>
 <script src="api.js"></script>
 <script src="ui.js"></script>
-<script>
+<script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (name, args, ms) => __deadline(rpc(name, args), ms);
+
 /* أسابيع التأخير — the old system's delay-manual (main.py:6857) and incentive carry
    (main.py:1596): a manually approved historical balance in weeks with the date it was
    approved, plus the automatic count of weeks the customer appeared in the overdue
@@ -53,12 +55,12 @@ function historyPanel(rows) {
     <p class="muted small">الأسبوع مفتوح للتعديل دائمًا؛ هذا السجل يبيّن من غيّر وماذا، ولا يمنع التعديل.</p></section>`;
 }
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
   const [res, histAll] = await Promise.all([
-    rpc("delay_manual", { p_as_of: null }),
-    rpc("weekly_value_history", { p_period_start: null })
+    R("delay_manual", { p_as_of: null }),
+    R("weekly_value_history", { p_period_start: null })
   ]);
   const hist = (histAll || []).filter(h => h.field === "carry_weeks" || h.field === "start_date");
   document.getElementById("boot").remove();
@@ -102,7 +104,7 @@ function historyPanel(rows) {
       by[c] = by[c] || { customer_id: c };
       by[c][k] = inp.value.trim();
     });
-    const out = await rpc("delay_manual_save", { p_rows: Object.values(by) });
+    const out = await R("delay_manual_save", { p_rows: Object.values(by) });
     const box = document.getElementById("done");
     if (!out.ok) { box.innerHTML = errorBox(out.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
     box.innerHTML = `<div class="notes">تم حفظ ${out.saved} عميل.</div>`;

@@ -21,13 +21,17 @@
 <script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
 <div class="print-wrap" id="root"><div class="skeleton">جارٍ التحميل…</div></div>
 <script>
+(() => {
+const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (name, args, ms) => __deadline(rpc(name, args), ms);
+
 const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
 (async () => {
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
   const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
-  const d = await rpc("customer_360", { p_customer: id, p_as_of: asOf });
+  const d = await R("customer_360", { p_customer: id, p_as_of: asOf });
   const c = d.customer || {}, f = d.facts || {}, w = d.weekly || {}, recent = d.recent || [];
   document.getElementById("root").innerHTML = `
     <div class="no-print" style="display:flex;gap:8px;margin-bottom:12px">
@@ -96,6 +100,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;
 });
+})();
 </script>
 </body>
 </html>

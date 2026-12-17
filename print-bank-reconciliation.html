@@ -22,14 +22,16 @@
 </style>
 </head>
 <body>
-<script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script><script src="banks.js"></script>
+<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
 <div class="print-wrap" id="root"><div class="skeleton">جارٍ التحميل…</div></div>
-<script>
+<script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (name, args, ms) => __deadline(rpc(name, args), ms);
+
 (async () => {
   const date = qDate();
   const bankId = BQ.get("bank_id");
   const from = BQ.get("from") || date.slice(0,8) + "01", to = BQ.get("to") || date;
-  const st = await rpc("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: true });
+  const st = await R("bank_statement", { p_bank: bankId, p_from: from, p_to: to, p_exclude_check_linked: false });
   const b = st.bank || {};
   const outs = Number(st.outstanding_total || 0);
   const book = Number(st.closing || 0);
@@ -62,8 +64,6 @@
     </div>
     <p class="muted small">الفرق بين الرصيدين يُحسب عند حفظ المذكرة في شاشة كشف الحساب. هذه الورقة تُطبع بالقيم المدخلة فيها.</p>
     <div class="sign"><div>أعدها</div><div>راجعها</div><div>اعتمدها</div></div>`;
-  try { window.__me = await rpc("me", {}); } catch (e) {}
-  printBanksView("root", { back: `bank-statement.html?bank_id=${bankId}&from=${from}&to=${to}` });
 })().catch(e => {
   const r = document.getElementById("root");
   if (r) r.innerHTML = `<div class="alert">تعذّر تحميل النموذج: ${String(e && e.message || e)}</div>`;
