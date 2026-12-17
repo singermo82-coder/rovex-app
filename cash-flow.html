@@ -150,7 +150,7 @@
     </section>
 
     <section class="kpi-grid">
-      ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `البنوك + المرحّل لنا − المرحّل علينا · لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "")}
+      ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "")}
       ${kpi("أرصدة البنوك والخزائن", money(b.opening_egp), "بسعر العملة لكل حساب")}
       ${kpi(missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة",
             money(b.closing),
