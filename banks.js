@@ -66,6 +66,16 @@ const TALL_LOGOS = { "nbk.svg": 1, "saib.png": 1 };
    44x44 square edge to edge, no white behind it and no border. Every other mark sits
    on a white tile with a hairline border. */
 const ICON_LOGOS = { "alexbank-icon.png": 1 };
+/* some banks pages load this file without ui.js, others with it: define esc and kpi
+   only when the shell has not already provided them, and never as a second top-level
+   const (that is a redeclaration error and kills the whole file) */
+if (typeof window.esc !== "function") {
+  window.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+if (typeof window.kpi !== "function") {
+  window.kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${foot ? `<div class="kpi-foot">${foot}</div>` : ""}</div>`;
+}
+
 function bankLogoTile(name) {
   const n = String(name || "");
   const hit = BANK_LOGOS.find(function (pair) { return n.indexOf(pair[0]) >= 0; });
