@@ -145,7 +145,7 @@ boot(async () => {
           <th class="num">${fmt2(egpTot.balance_egp)}</th></tr></tfoot>
       </table></div>
       <p class="muted small" style="margin:8px 0 0">
-        كل عملة تُعرض أولًا بعملتها، ثم بالجنيه: الافتتاحي بسعر تاريخ التقرير، وكل حركة بسعر تاريخها.
+        كل عملة تُعرض أولًا بعملتها، ثم بالجنيه: الأرصدة تُجمع كل واحدة بعملتها كما هي، ثم يُضرب رصيد كل عملة في سعر تاريخ التقرير ويُجمع الناتج للحصول على المكافئ بالجنيه. الافتتاحي بسعر تاريخ التقرير، وكل حركة بسعر تاريخها.
         ${Number(egpTot.revaluation_diff) ? `فرق تقييم الرصيد بسعر اليوم: ${fmt2(egpTot.revaluation_diff)} ج.م.` : ""}</p>
       <p class="muted small" style="margin:10px 0 0">
         مصادر الافتتاحي: <span class="src src-manual">يدوي</span> مُدخل لليوم نفسه،

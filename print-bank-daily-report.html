@@ -102,7 +102,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
         <th class="num">${fmt2(tot.incoming_egp || 0)}</th><th class="num">${fmt2(tot.outgoing_egp || 0)}</th>
         <th></th><th></th><th></th><th class="num">${fmt2(tot.balance_egp)}</th></tr></tfoot>
     </table>
-    <p class="muted small">كل عملة بعملتها أولًا، ثم محوَّلة بسعر تاريخ التقرير. ${fmt2(tot.balance)} هو مجموع الأرصدة بعملاتها مختلطة، ولهذا يختلف عن الجنيه؛ المكافئ الصحيح هو ${fmt2(tot.balance_egp)}.</p>
+    <p class="muted small">كل عملة تُعرض أولًا بعملتها، ثم بالجنيه: الأرصدة تُجمع كل واحدة بعملتها، ثم يُضرب رصيد كل عملة في سعر تاريخ التقرير ويُجمع الناتج. ${fmt2(tot.balance)} هو مجموع الأرصدة بعملاتها مختلطة قبل التحويل، ولهذا يختلف عن الجنيه؛ المكافئ بالجنيه هو ${fmt2(tot.balance_egp)}..</p>
 
     ${dc.has_double_count ? `
     <h2 style="font-size:13px;margin:16px 0 6px">سداد مسجَّل مرتين في هذا اليوم</h2>
