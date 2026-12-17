@@ -54,11 +54,16 @@ function navMarkup(active) {
     }
     const inside = m.sections.some((s) => s.links.some((l) => l.href === activeHref));
     const open = inside ? " open" : "";
-    const sections = m.sections.map((s) => `
-          <div class="nav-section">
-            <div class="nav-section-label">${s.label}</div>
+    const sections = m.sections.map((s) => {
+      // Hide the section label when one of its own screens already carries that name,
+      // so the list never reads as a screen listed twice.
+      const showLabel = !s.links.some((l) => l.label === s.label);
+      return `
+          <div class="nav-section${showLabel ? "" : " bare"}">
+            ${showLabel ? `<div class="nav-section-label">${s.label}</div>` : ""}
             ${s.links.map((l) => `<a class="nav-link ${l.href === activeHref ? "active" : ""}" href="${l.href}">${l.label}</a>`).join("")}
-          </div>`).join("");
+          </div>`;
+    }).join("");
     return `<div class="nav-group${open}">
         <button class="nav-module" type="button" aria-expanded="${inside ? "true" : "false"}">
           <span>${m.label}</span><span class="nav-caret" aria-hidden="true"></span>
