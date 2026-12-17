@@ -23,7 +23,7 @@ function shell(active, me) {
     <div class="shell">
       <aside class="sidebar">
         <div class="brand">
-          <div class="brand-mark">R</div>
+          <div class="brand-mark"><img src="brand-mark.svg" alt=""></div>
           <div class="brand-copy"><strong class="wordmark">ROVEX</strong><small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
         </div>
         <nav class="nav">
