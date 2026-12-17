@@ -139,10 +139,11 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
   const isCash = (r) => String(r.name || "").indexOf("الخزينة") >= 0;
   const banks = rows.filter((r) => !isCash(r));
   const cash = rows.filter(isCash);
-  const cashIdle = cash.every((r) => !Number(r.incoming) && !Number(r.outgoing) && !Number(r.opening) && !Number(r.balance));
+  const cashIdle = cash.every((r) => !Number(r.incoming) && !Number(r.outgoing));
+  const cashHeld = cash.filter((r) => Number(r.balance));
   const cashLine = cash.length ? `<div class="cashline">${
       cashIdle
-        ? `الخزينة النقدية: لا حركة اليوم — الأرصدة 0.00`
+        ? `الخزينة النقدية: لا حركة اليوم${cashHeld.length ? " — الأرصدة: " + cashHeld.map((r) => `${esc(r.name)} ${fmt2(r.balance)}`).join(" · ") : " — الأرصدة 0.00"}`
         : cash.map((r) => `${esc(r.name)}: ${fmt2(r.balance)}`).join(" · ")
     }</div>` : "";
 
