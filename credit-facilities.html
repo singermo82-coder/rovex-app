@@ -7,6 +7,16 @@
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <meta name="theme-color" content="#0f8b7a">
+<style>
+/* Long money values must never run into the neighbouring cell. The card KPIs
+   carry the widest numbers on the page, so they get their own size. */
+.kpi-value{overflow-wrap:anywhere}
+/* a money figure is never broken across lines: it shrinks instead */
+.kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
+@media (max-width:1100px){ .kpi-compact .kpi-value{font-size:15px} }
+@media (max-width:700px){ .kpi-compact .kpi-value{font-size:16px} }
+@media (max-width:430px){ .kpi-compact .kpi-value{font-size:13px} }
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -40,6 +50,9 @@
   const res = E.computeActual(FacilityData.portfolio(d), { startDate: monthStart, endDate: today, ledger: false });
   const t = res.totals;
   const gapTables = ["adib_historical_cost_settlements", "adib_finance_cost_actual"].filter((x) => d.missing.indexOf(x) >= 0);
+  const qs = new URLSearchParams(location.search);
+  const winFrom = qs.get("from") || monthStart;
+  const winTo = qs.get("to") || today;
 
   const a = d.adib, sb = d.saibSummary;
 
@@ -50,7 +63,7 @@
         <h2>${esc(d.facility ? d.facility.bank_name : "ADIB")} — ${esc(d.facility ? d.facility.facility_name : "")}</h2>
         <span class="chip chip-teal">${d.facility && d.facility.revolving ? "دوار — يعاد استخدام المسدد" : ""}</span>
       </div>
-      <div class="kpi-grid kpi-grid-3">
+      <div class="kpi-grid kpi-grid-3 kpi-compact">
         ${kpi("الحد المعتمد", money0(a.limit), `الحد الأصلي ${money0(a.parentLimit)}`)}
         ${kpi("المستخدم", money0(a.used), `${fmtPct(a.util)} من الحد`)}
         ${kpi(a.available < 0 ? "التجاوز" : "المتاح", money0(Math.abs(a.available)), a.available < 0 ? "الاستخدام فوق الحد" : "قابل للسحب الآن", a.available < 0 ? "kpi-rose" : "")}
@@ -75,7 +88,7 @@
         <h2>بنك ساييب SAIB — مرابحات</h2>
         <span class="chip ${sb.limit == null ? "chip-warn" : "chip-teal"}">${sb.limit == null ? "الحد غير مسجل" : "الحد مسجل"}</span>
       </div>
-      <div class="kpi-grid kpi-grid-3">
+      <div class="kpi-grid kpi-grid-3 kpi-compact">
         ${kpi("الحد المعتمد", sb.limit == null ? "—" : money0(sb.limit), "من إعدادات الخزينة saib_limit")}
         ${kpi("المستخدم", money0(sb.drawn), `${sb.openCount} مرابحة قائمة`)}
         ${kpi("المتاح", sb.available == null ? "—" : money0(sb.available), sb.limit == null ? "بانتظار تسجيل الحد" : `${fmtPct(sb.util)} من الحد`)}
@@ -166,8 +179,25 @@
       تكلفة الفترة أعلاه = الربح المحسوب ${eng2(t.simProfitCents)} + الدمغة ${eng2(t.simStampCents)}.
       جدولا التسويات التاريخية والتكاليف الإضافية لم يُنقلا إلى ROVEX بعد، فهما غير محسوبين هنا،
       وفي النظام القديم لنفس الفترة يكون الإجمالي أعلى بهذا الفرق.
-    </div>` : ""}
+    </div>` : `<div class="alert alert-ok">
+      الحساب كامل: الربح المحسوب ${eng2(t.simProfitCents)} + الدمغة ${eng2(t.simStampCents)}
+      + التكاليف الإضافية المسجلة ${eng2(t.actualCostsCents)} = ${eng2(t.totalCents)}.
+      والتسويات التاريخية داخلة كما سُجلت: أي شهر مسجّل فيه تسوية يُقرأ بقيمته المسجلة ولا يُعاد حسابه.
+    </div>`}
     <div class="grid-2">${adibCard}${saibCard}</div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>حساب التكلفة لأي فترة</h2>
+        <span class="muted small">الربح يوميًا على الرصيد، والدمغة شهر كامل لكل شهر تُمسّه الفترة، والتسويات المسجلة كما هي</span>
+      </div>
+      <div class="filters">
+        <input id="cfrom" class="ctl-input" type="date" value="${winFrom}" style="flex:0 0 190px">
+        <input id="cto" class="ctl-input" type="date" value="${winTo}" style="flex:0 0 190px">
+        <button id="crun" class="btn btn-primary">احسب</button>
+      </div>
+      <div id="cres"></div>
+    </section>
 
     <section class="panel">
       <div class="panel-head">
@@ -224,6 +254,31 @@
   }
   [q, typeSel, stSel].forEach((el) => el.addEventListener("input", render));
   render();
+
+  /* any window, same engine, same rules */
+  const cf = document.getElementById("cfrom"), ct = document.getElementById("cto");
+  function calcWindow() {
+    const from = cf.value, to = ct.value;
+    const out = document.getElementById("cres");
+    if (!from || !to || from > to) {
+      out.innerHTML = `<div class="alert">الفترة غير صحيحة: البداية يجب أن تسبق النهاية.</div>`;
+      return;
+    }
+    const r = E.computeActual(FacilityData.portfolio(d), { startDate: from, endDate: to, ledger: false });
+    const x = r.totals;
+    const hist = (Number(x.historicalProfitCents) + Number(x.historicalStampCents) + Number(x.historicalClosingCents)).toFixed(2);
+    out.innerHTML = `
+      <div class="kpi-grid kpi-grid-3">
+        ${kpi("ربح محسوب", eng2(x.simProfitCents), `${r.rows.length} مضاربة دخلت الحساب`)}
+        ${kpi("دمغة", eng2(x.simStampCents), "شهر كامل لكل شهر تُمسّه الفترة")}
+        ${kpi("الإجمالي", eng2(x.totalCents), `${fmtDate(from)} — ${fmtDate(to)}`, "kpi-rose")}
+        ${kpi("تسويات تاريخية", eng2(hist), `${r.historicalRows.length} تسوية مسجلة، تُقرأ ولا تُعاد حسابها`)}
+        ${kpi("تكاليف إضافية مسجلة", eng2(x.actualCostsCents), `${r.actualCostRows.length} حركة`)}
+        ${kpi("صافي الفترة", eng2(x.totalCents), "ربح + دمغة + تسويات + تكاليف")}
+      </div>`;
+  }
+  document.getElementById("crun").addEventListener("click", calcWindow);
+  calcWindow();
 })();
 </script>
 </body>
