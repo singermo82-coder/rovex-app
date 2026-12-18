@@ -12,7 +12,8 @@
   .card .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
   .card .sub{font-size:11.5px;color:var(--g-text-dim);line-height:1.7}
   .card .acts{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
-  .warnbox{background:#fff6e0;border:1px solid #e6d9b8;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.8}
+  .warnbox{background:transparent;border:0;border-radius:0;padding:0;font-size:12.5px;line-height:1.9;color:var(--g-text-dim)}
+  .big.txt{font-size:21px;line-height:1.5}
 </style>
 </head>
 <body data-tab="closing">
@@ -27,12 +28,18 @@ boot(async () => {
   const date = qDate();
   const from = BQ.get("from") || date.slice(0,4) + "-01-01";
   const to = BQ.get("to") || date;
-  const [bs, is, cf, fa] = await Promise.all([
+  const [bs, is, cf, fa, tb] = await Promise.all([
     R("balance_sheet", { p_as_of: to }),
     R("income_statement", { p_from: from, p_to: to }),
     R("cash_flow_direct", { p_from: from, p_to: to }),
-    R("fixed_assets_list")
+    R("fixed_assets_list"),
+    R("gl_trial_balance", { p_from: from, p_to: to })
   ]);
+  const tbRows = (tb || []).filter(r => Number(r.debit) || Number(r.credit));
+  const totDr = tbRows.reduce((s, r) => s + Number(r.debit || 0), 0);
+  const totCr = tbRows.reduce((s, r) => s + Number(r.credit || 0), 0);
+  const gap = totDr - totCr;
+  const balanced = Math.abs(gap) < 0.005;
   const qs = `from=${from}&to=${to}&as_of=${to}`;
 
   document.getElementById("content").innerHTML = `
@@ -71,8 +78,8 @@ boot(async () => {
         <div class="acts"><a class="btn btn-ghost" href="assets.html?date=${date}">السجل</a></div></div>
 
       <div class="card"><h3>ميزان المراجعة</h3>
-        <div class="big">${fmt2(0)}</div>
-        <div class="sub">الفرق بين المدين والدائن — يجب أن يكون صفرًا</div>
+        <div class="big txt">${balanced ? "المدين = الدائن" : "الفرق " + fmt2(gap)}</div>
+        <div class="sub">مدين ${fmt2(totDr)} · دائن ${fmt2(totCr)} · ${tbRows.length} حسابًا${balanced ? "<br>الفرق 0.00 — الميزان متوازن" : "<br>الفرق يجب أن يكون صفرًا"}</div>
         <div class="acts"><a class="btn btn-ghost" href="print-trial-balance.html?${qs}">طباعة</a>
           <a class="btn btn-ghost" href="ledger.html?date=${date}">الشاشة</a></div></div>
     </div>
