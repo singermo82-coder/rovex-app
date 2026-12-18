@@ -21,6 +21,32 @@
     .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
     .table-wrap table.bank-table{min-width:600px}
   }
+
+  /* على الموبايل: كل حساب بلوك — الكود والاسم، ثم مدين ودائن جنبًا إلى جنب، ثم ملاحظة.
+     وشريط الفرق وشريط الحفظ يبقيان ظاهرين أثناء الكتابة. */
+  @media (max-width:560px){
+    .ob-totals{position:sticky;top:0;z-index:7;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+    .ob-actions{position:sticky;bottom:0;z-index:7;background:#fff;box-shadow:0 -2px 6px rgba(0,0,0,.06)}
+    .table-wrap{overflow:visible}
+    .table-wrap table.bank-table{min-width:0}
+    .bank-table thead{display:none}
+    .bank-table,.bank-table tbody{display:block;width:100%}
+    .bank-table tbody tr[data-code]{
+      display:grid;grid-template-columns:1fr 1fr;
+      grid-template-areas:"code name" "debit credit" "note note";
+      gap:6px 10px;padding:10px;margin:0 0 10px;border:1px solid var(--g-line);border-radius:12px}
+    .bank-table tbody tr[data-code] td{border:0;padding:0;display:block}
+    .bank-table tbody tr[data-code] td:nth-child(1){grid-area:code;font-weight:700;color:var(--g-text-dim)}
+    .bank-table tbody tr[data-code] td:nth-child(2){grid-area:name;font-weight:600}
+    .bank-table tbody tr[data-code] td:nth-child(3){display:none}
+    .bank-table tbody tr[data-code] td:nth-child(4){grid-area:debit}
+    .bank-table tbody tr[data-code] td:nth-child(5){grid-area:credit}
+    .bank-table tbody tr[data-code] td:nth-child(6){grid-area:note}
+    .bank-table tbody tr[data-code] td:nth-child(4)::before{content:"مدين";display:block;font-size:11px;color:var(--g-text-dim);margin-bottom:2px}
+    .bank-table tbody tr[data-code] td:nth-child(5)::before{content:"دائن";display:block;font-size:11px;color:var(--g-text-dim);margin-bottom:2px}
+    .bank-table tbody tr[data-code] td:nth-child(6)::before{content:"ملاحظة";display:block;font-size:11px;color:var(--g-text-dim);margin-bottom:2px}
+    .bank-table tbody tr[data-code] input{width:100%;scroll-margin-bottom:120px;scroll-margin-top:120px}
+  }
 </style>
 </head>
 <body data-tab="opening">
@@ -65,7 +91,7 @@ async function load() {
     ${locked ? `<div class="panel"><div class="locked">أرصدة ${YEAR} معتمدة ومقفلة — لا تُعدَّل. أي تصحيح بقيد موثّق بسببه، ويظهر أسفل الصفحة.
       ${d.approved_at ? "اعتُمدت في " + dmy(String(d.approved_at).slice(0,10)) : ""}</div></div>` : ""}
 
-    <div class="panel"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:baseline">
+    <div class="panel ob-totals"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:baseline">
       <div><div class="muted small">إجمالي المدين</div><div class="big" id="td">${fmt2(d.total_debit)}</div></div>
       <div><div class="muted small">إجمالي الدائن</div><div class="big" id="tc">${fmt2(d.total_credit)}</div></div>
       <div><div class="muted small">الفرق — لا يُحفظ إلا إذا كان صفرًا</div>
@@ -82,7 +108,7 @@ async function load() {
         <td class="num"><input name="c" inputmode="decimal" value="${Number(r.credit)?fmt2(r.credit):""}" ${locked?"disabled":""}></td>
         <td class="hide-sm"><input name="n" value="${esc(r.note||"")}" ${locked?"disabled":""} style="width:100%"></td></tr>`).join("")}
       </tbody></table></div>`)}
-    <div class="panel" style="display:flex;gap:10px;flex-wrap:wrap">
+    <div class="panel ob-actions" style="display:flex;gap:10px;flex-wrap:wrap">
       <button class="btn btn-primary" id="save" ${locked?"disabled":""}>حفظ المسودة</button>
       <button class="btn" id="approve" ${locked?"disabled":""}>اعتماد وقفل</button>
       <span class="muted small" id="msg"></span>
