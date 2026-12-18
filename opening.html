@@ -14,6 +14,13 @@
   .ok{color:#0a6b3a;font-weight:700}.bad{color:#8a1010;font-weight:700}
   .locked{background:#eef7ee;border:1px solid #bcd9bc;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.8}
   @media (max-width:760px){.hide-sm{display:none}.bank-table input{width:84px;font-size:11px}}
+
+  /* كود الحساب لا يتكسر على الموبايل، والجدول يتمرر أفقيًا بدل أن ينضغط */
+  .bank-table td:first-child,.bank-table th:first-child{white-space:nowrap}
+  @media (max-width:560px){
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap table.bank-table{min-width:600px}
+  }
 </style>
 </head>
 <body data-tab="opening">
