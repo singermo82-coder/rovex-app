@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الأصول الثابتة · ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="banks.css">
+<style>
+  #content{max-width:100%;overflow-x:hidden}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
+  .empty-note{background:#fff6e0;border:1px solid #e6d9b8;border-radius:8px;padding:12px;font-size:13px;line-height:1.9}
+  @media (max-width:760px){.hide-sm{display:none}.bank-table td,.bank-table th{font-size:11px;padding:4px}
+    .bank-table td.num,.bank-table th.num{white-space:nowrap}}
+</style>
+</head>
+<body data-tab="assets">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
+<script>
+const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
+const R=(fn,args)=>DL(rpc(fn,args||{}));
+
+boot(async () => {
+  const d = await R("fixed_assets_list");
+  const rows = d.rows || [];
+  const empty = d.count === 0;
+
+  const form = `
+    <div class="panel"><div class="panel-head"><h3>إضافة أصل</h3></div>
+      <form id="af" class="form" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end">
+        <div class="form-row"><label>اسم الأصل</label><input name="name" required></div>
+        <div class="form-row"><label>الفئة</label><input name="category" placeholder="سيارات، معدات، مباني…"></div>
+        <div class="form-row"><label>التكلفة</label><input name="cost" type="number" step="0.01" required></div>
+        <div class="form-row"><label>تاريخ التشغيل</label><input name="in_service" type="date" required></div>
+        <div class="form-row"><label>العمر (شهور)</label><input name="life" type="number" required></div>
+        <div class="form-row"><label>الطريقة</label><select name="method">
+          <option value="straight_line">قسط ثابت</option></select></div>
+        <div class="form-row"><label>قيمة الإنقاذ</label><input name="salvage" type="number" step="0.01" value="0"></div>
+        <div class="form-row"><label>ملاحظات</label><input name="notes"></div>
+        <div class="form-row"><button class="btn btn-primary" type="submit">حفظ</button></div>
+      </form>
+      <div class="muted small" style="margin-top:8px">لا شيء يُملأ تلقائيًا: كل أصل يُدخَل بيدك، ولا يُقدَّر أي رقم.</div>
+    </div>`;
+
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", "الأصول الثابتة",
+      `${d.count} أصلًا · إجمالي التكلفة ${fmt2(d.total_cost)}`, "")}
+    <div class="kpi-grid">
+      ${kpi("عدد الأصول", String(d.count), "")}
+      ${kpi("إجمالي التكلفة", fmt2(d.total_cost), "")}
+      ${kpi("الإهلاك الشهري", fmt2(rows.reduce((s,r)=>s+Number(r.monthly||0),0)), "")}
+    </div>
+    ${empty ? `<div class="panel"><div class="empty-note">${esc(d.note || "السجل فارغ.")}<br>
+      حتى تُدخل أصولك، سطر الإهلاك في قائمة الدخل يظهر صفرًا، ولن يُقدَّر بأي حال.</div></div>` : ""}
+    ${form}
+    ${panel("السجل", `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>الأصل</th><th class="hide-sm">الفئة</th><th class="num">التكلفة</th>
+        <th class="hide-sm">تاريخ التشغيل</th><th class="hide-sm">العمر (شهر)</th>
+        <th class="num">إهلاك شهري</th><th class="num">مجمع الإهلاك</th><th class="num">القيمة الدفترية</th>
+        <th class="hide-sm">ملاحظات</th></tr></thead>
+      <tbody>${rows.map(r=>`<tr>
+        <td>${esc(r.name)}</td><td class="hide-sm">${esc(r.category||"—")}</td>
+        <td class="num">${fmt2(r.cost)}</td><td class="hide-sm">${r.in_service_date?dmy(r.in_service_date):"—"}</td>
+        <td class="hide-sm">${r.useful_life_months||"—"}</td>
+        <td class="num">${fmt2(r.monthly)}</td><td class="num">${fmt2(r.accumulated)}</td>
+        <td class="num">${fmt2(r.nbv)}</td><td class="hide-sm muted small">${esc(r.notes||"")}</td></tr>`).join("")
+        || `<tr><td colspan="9" class="empty">السجل فارغ — لا أصول مسجلة.</td></tr>`}</tbody>
+    </table></div>`)}`;
+
+  document.getElementById("af").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      await R("fixed_asset_save", {
+        p_id: null, p_name: f.get("name"), p_category: f.get("category") || null,
+        p_cost: Number(f.get("cost")), p_in_service: f.get("in_service"),
+        p_life_months: Number(f.get("life")), p_method: f.get("method"),
+        p_salvage: Number(f.get("salvage") || 0), p_notes: f.get("notes") || null
+      });
+      location.reload();
+    } catch (err) { alert(err.message || String(err)); }
+  });
+});
+</script>
+</body></html>
