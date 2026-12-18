@@ -17,6 +17,14 @@
   .grp td{background:rgba(0,0,0,.035);font-weight:700}
   .tot td{font-weight:700;border-top:2px solid var(--g-text)}
   .note{font-size:11px;color:var(--g-text-dim)}
+
+  /* على الموبايل: الجدول يتمرر أفقيًا بدل أن ينضغط ويكسر كود الحساب والنوع */
+  @media (max-width:560px){
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap table.bank-table{min-width:640px}
+    .bank-table th,.bank-table td{white-space:nowrap}
+    .bank-table .badge,.bank-table .chip{white-space:nowrap}
+  }
 </style>
 </head>
 <body data-tab="budget">
