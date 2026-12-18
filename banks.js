@@ -54,6 +54,8 @@ const MOD_TABS = [
   ["budget.html", "budget", "البادجت"],
   ["opening.html", "opening", "فتح السنة"],
   ["before-close.html", "before_close", "قبل الإقفال"],
+  ["closing.html", "closing", "الحسابات الختامية"],
+  ["assets.html", "assets", "الأصول الثابتة"],
   ["users.html", "users", "صلاحيات المستخدمين"],
 ];
 
@@ -116,7 +118,7 @@ function banksShell(active, me) {
   const here = (location.pathname.split("/").pop() || "index.html");
   const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || "البنوك والخزينة";
   /* صفحات المحاسبة ليست «البنوك»: القسم المضيء لها هو الحسابات العامة */
-  const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html"];
+  const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html", "closing.html", "assets.html"];
   const inAcct = ACCT_TABS.indexOf(here) >= 0;
   const inBanks = (MOD_TABS.some((t) => t[0] === here) || here === "") && !inAcct;
   document.body.insertAdjacentHTML("afterbegin", `
