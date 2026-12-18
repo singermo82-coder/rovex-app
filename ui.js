@@ -19,7 +19,6 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const NAV_MODULES = [
-  { type: "link", href: "dashboard.html", key: "dash", label: "لوحة الإدارة" },
   { type: "link", href: "index.html", key: "dashboard", label: "لوحة المتابعة" },
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
