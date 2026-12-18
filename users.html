@@ -25,6 +25,14 @@
   .panel,.kpi{min-width:0}
   .table-wrap{overflow-x:auto;max-width:100%}
   .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
+  .pill{white-space:nowrap}
+  /* على الموبايل: جدول المستخدمين يتمرر أفقيًا بدل أن ينضغط ويقطع البريد */
+  @media (max-width:560px){
+    .table-wrap .bank-table{min-width:560px}
+    .bank-table td,.bank-table th{white-space:nowrap;word-break:normal}
+    .perm-grid{font-size:12px}
+    .perm-grid th,.perm-grid td{padding:6px 4px}
+  }
 </style>
 </head>
 <body data-tab="users">
