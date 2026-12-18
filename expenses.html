@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المصروفات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<style>
+  #content{max-width:100%;overflow-x:hidden}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
+  .ref{font-family:ui-monospace,monospace;font-size:12px;color:var(--g-text-dim)}
+  .cat-row{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--g-line);font-size:12.5px}
+  .cat-row:last-child{border-bottom:0}
+  @media (max-width:760px){
+    .hide-sm{display:none}
+    .bank-table td,.bank-table th{font-size:11px;padding:4px 4px}
+    .bank-table td.num,.bank-table th.num{white-space:nowrap}
+  }
+</style>
+</head>
+<body data-tab="expenses">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (fn, args) => DL(rpc(fn, args || {}));
+
+boot(async () => {
+  const date = qDate();
+  const from = BQ.get("from") || "";
+  const to = BQ.get("to") || "";
+  const q = BQ.get("q") || "";
+  const d = await R("expenses_list", { p_from: from || null, p_to: to || null, p_q: q || null });
+  const rows = d.rows || [];
+  const bt = d.by_type || {};
+  const cats = Object.entries(bt).sort((a, b) => Number(b[1].total) - Number(a[1].total));
+
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", "المصروفات",
+      `${d.count} مصروفًا · الإجمالي ${fmt2(d.total)}`, "")}
+
+    <div class="kpi-grid">
+      ${kpi("عدد المصروفات", String(d.count), `${cats.length} نوعًا`)}
+      ${kpi("الإجمالي", fmt2(d.total), "بما فيها كل الأنواع")}
+      ${kpi("أكبر بند", cats[0] ? cats[0][0] : "—", cats[0] ? fmt2(cats[0][1].total) : "")}
+    </div>
+
+    <div class="panel"><form class="form stmt-bar" method="get">
+      <input type="hidden" name="date" value="${esc(date)}">
+      <div class="form-row"><label>من</label><input type="date" name="from" value="${esc(from)}"></div>
+      <div class="form-row"><label>إلى</label><input type="date" name="to" value="${esc(to)}"></div>
+      <div class="form-row"><label>بحث</label><input name="q" value="${esc(q)}" placeholder="بند أو مستفيد أو مرجع"></div>
+      <button class="btn btn-primary" type="submit">عرض</button>
+    </form></div>
+
+    <div class="panel">
+      <div class="panel-head"><h3>الأنواع المستخدمة</h3></div>
+      ${cats.map(([k, v]) => `<div class="cat-row"><span>${esc(k || "غير مصنّف")}</span>
+        <span><span class="muted small">${v.n} · </span><b>${fmt2(v.total)}</b></span></div>`).join("")
+        || `<div class="empty">لا مصروفات.</div>`}
+    </div>
+
+    ${panel("المصروفات", `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>التاريخ</th><th>النوع</th><th>البند</th><th>المستفيد</th><th class="hide-sm">البنك</th>
+        <th class="num">المبلغ</th><th>العملة</th><th class="hide-sm">المرجع</th><th class="hide-sm">ملاحظات</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td>${r.expense_date ? dmy(r.expense_date) : "—"}</td>
+        <td>${esc(r.expense_type || "")}</td>
+        <td>${esc(r.expense_item || "")}</td>
+        <td>${esc(r.beneficiary || "")}</td>
+        <td class="muted small hide-sm">${esc(r.bank_name || "—")}</td>
+        <td class="num">${fmt2(r.amount)}</td>
+        <td class="muted small">${esc(r.currency || "EGP")}</td>
+        <td class="ref hide-sm">${esc(r.reference_no || "")}</td>
+        <td class="muted small hide-sm">${esc((r.notes || "").slice(0, 60))}</td></tr>`).join("")
+        || `<tr><td colspan="9" class="empty">لا مصروفات في هذه الفترة.</td></tr>`}</tbody>
+    </table></div>`)}`;
+});
+</script>
+</body>
+</html>
