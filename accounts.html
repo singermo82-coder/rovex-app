@@ -27,6 +27,14 @@
     .bank-table td.num,.bank-table th.num{white-space:nowrap}
     .ref{font-size:10.5px}
   }
+
+  /* على الموبايل: الجدول يتمرر أفقيًا بدل أن ينضغط ويكسر كود الحساب والنوع */
+  @media (max-width:560px){
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap table.bank-table{min-width:640px}
+    .bank-table th,.bank-table td{white-space:nowrap}
+    .bank-table .badge,.bank-table .chip{white-space:nowrap}
+  }
 </style>
 </head>
 <body data-tab="accounts">
