@@ -49,6 +49,9 @@ const MOD_TABS = [
   ["bank-import.html", "import", "استيراد الكشوف"],
   ["bank-connectivity.html", "conn", "مركز المطابقة"],
   ["ledger.html", "ledger", "الأستاذ العام"],
+  ["accounts.html", "accounts", "دليل الحسابات"],
+  ["expenses.html", "expenses", "المصروفات"],
+  ["budget.html", "budget", "البادجت"],
   ["users.html", "users", "صلاحيات المستخدمين"],
 ];
 
@@ -95,7 +98,8 @@ function bankLogoTile(name) {
 function banksShell(active, me) {
   /* نفس بنود الشريط الجانبي في ui.js: من داخل البنوك لازم يوصل لأي قسم */
   const nav = [
-    ["index.html", "dashboard", "لوحة المتابعة"],
+    ["dashboard.html", "dash", "لوحة الإدارة"],
+    ["position.html", "position", "الموقف المالي"],
     ["customers.html", "customers", "العملاء"],
     ["banks.html", "banks", "البنوك والخزينة"],
     ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
