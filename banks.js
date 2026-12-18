@@ -112,6 +112,7 @@ function banksShell(active, me) {
     ["facility-cheques.html", "fac_cheques", "صرف الشيكات"],
     ["cash-flow.html", "cashflow", "التدفقات النقدية"],
     ["suppliers.html", "sup_hub", "الموردين والمستحقات"],
+    ["users.html", "settings", "الإعدادات"],
     ["account.html", "account", "الحساب"],
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
@@ -120,7 +121,9 @@ function banksShell(active, me) {
   /* صفحات المحاسبة ليست «البنوك»: القسم المضيء لها هو الحسابات العامة */
   const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html", "closing.html", "assets.html"];
   const inAcct = ACCT_TABS.indexOf(here) >= 0;
-  const inBanks = (MOD_TABS.some((t) => t[0] === here) || here === "") && !inAcct;
+  /* صلاحيات المستخدمين صفحة إعدادات لا صفحة بنوك: القسم المضيء لها هو الإعدادات */
+  const activeKey = active === "users" ? "settings" : active;
+  const inBanks = (MOD_TABS.some((t) => t[0] === here) || here === "") && !inAcct && activeKey !== "settings";
   document.body.insertAdjacentHTML("afterbegin", `
     <div class="shell">
       <aside class="sidebar">
@@ -132,7 +135,7 @@ function banksShell(active, me) {
         <span class="nav-current">${esc(curLabel)}</span>
         <nav class="nav">
           ${nav.map(([href, key, label]) =>
-            `<a class="nav-link ${(key === active || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+            `<a class="nav-link ${(key === activeKey || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
         </nav>
         <div class="sidebar-foot">
           <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
@@ -153,7 +156,7 @@ function banksShell(active, me) {
         <button class="nav-close" type="button" aria-label="إغلاق القائمة">×</button></div>
       <div class="nav-panel-links">
         ${nav.map(([href, key, label]) =>
-          `<a class="nav-link ${(key === active || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+          `<a class="nav-link ${(key === activeKey || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
       </div>
       <div class="nav-panel-foot">
         <a class="user-chip" href="account.html"><div class="user-name">${esc(me ? me.full_name : "")}</div>
