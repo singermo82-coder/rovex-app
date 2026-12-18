@@ -17,6 +17,14 @@
   .orph b{font-weight:700}
   #detail .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:12.5px}
   #detail .kv span:nth-child(odd){color:var(--g-text-dim)}
+
+  /* على الموبايل: الجدول يتمرر أفقيًا بدل أن ينضغط ويكسر كود الحساب والنوع */
+  @media (max-width:560px){
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap table.bank-table{min-width:640px}
+    .bank-table th,.bank-table td{white-space:nowrap}
+    .bank-table .badge,.bank-table .chip{white-space:nowrap}
+  }
 </style>
 </head>
 <body data-tab="ledger">
