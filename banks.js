@@ -107,6 +107,7 @@ function banksShell(active, me) {
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
   const here = (location.pathname.split("/").pop() || "index.html");
+  const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || "البنوك والخزينة";
   const inBanks = MOD_TABS.some((t) => t[0] === here) || here === "" ;
   document.body.insertAdjacentHTML("afterbegin", `
     <div class="shell">
@@ -116,6 +117,7 @@ function banksShell(active, me) {
           <div class="brand-copy"><strong class="wordmark">ROVEX</strong>
             <small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
         </div>
+        <span class="nav-current">${esc(curLabel)}</span>
         <nav class="nav">
           ${nav.map(([href, key, label]) =>
             `<a class="nav-link ${(key === active || (key === "banks" && inBanks)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
@@ -127,10 +129,41 @@ function banksShell(active, me) {
           </a>
           <button class="btn btn-ghost btn-sm" onclick="signOut && signOut()">خروج</button>
         </div>
+        <button class="nav-toggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav-panel">
+          <span></span><span></span><span></span>
+        </button>
       </aside>
       <div class="main"><main class="content" id="content"></main></div>
-    </div>`);
+    </div>
+    <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+    <nav class="nav-panel" id="nav-panel" aria-hidden="true" aria-label="القائمة">
+      <div class="nav-panel-head"><strong class="wordmark">ROVEX</strong>
+        <button class="nav-close" type="button" aria-label="إغلاق القائمة">×</button></div>
+      <div class="nav-panel-links">
+        ${nav.map(([href, key, label]) =>
+          `<a class="nav-link ${(key === active || (key === "banks" && inBanks)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+      </div>
+      <div class="nav-panel-foot">
+        <a class="user-chip" href="account.html"><div class="user-name">${esc(me ? me.full_name : "")}</div>
+          <div class="user-role">${role}</div></a>
+        <button class="btn btn-ghost btn-sm" onclick="signOut && signOut()">خروج</button>
+      </div>
+    </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  /* نفس سلوك شريط ui.js على التابلت والموبايل: زر قائمة ولوحة منسدلة */
+  (function wireBanksNav(){
+    const toggle = document.querySelector(".nav-toggle");
+    const panel = document.getElementById("nav-panel");
+    const backdrop = document.getElementById("nav-backdrop");
+    const close = document.querySelector(".nav-close");
+    if (!toggle || !panel || !backdrop) return;
+    const open = () => { document.body.classList.add("nav-open"); panel.setAttribute("aria-hidden","false"); toggle.setAttribute("aria-expanded","true"); backdrop.hidden = false; };
+    const shut = () => { document.body.classList.remove("nav-open"); panel.setAttribute("aria-hidden","true"); toggle.setAttribute("aria-expanded","false"); backdrop.hidden = true; };
+    toggle.addEventListener("click", open);
+    if (close) close.addEventListener("click", shut);
+    backdrop.addEventListener("click", shut);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+  })();
   const c = document.getElementById("content");
   if (c) {
     c.insertAdjacentHTML("beforebegin",
