@@ -74,7 +74,7 @@ boot(async () => {
           <td class="num ${Math.abs(gap) < 0.005 ? "" : "neg"}">${fmt2(gap)}</td></tr>
       </tbody></table></div>`;
 
-  const orphanBox = Number(orph.n) ? `<div class="alert" style="margin-bottom:10px">
+  const orphanBox = Number(orph.n) ? `<div class="muted small" style="margin-bottom:12px;line-height:1.9">
       <div class="orph">
         <div><b>${orph.n} حركة</b> حُذفت في النظام القديم بعد ترحيلها، ولم يُسجَّل لها عكس، فبقيت قيودها في دفتره:
           تحصيلات ${fmt2(tAmt("daily_collection"))} (${tCnt("daily_collection")}) ·
