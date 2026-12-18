@@ -14,6 +14,8 @@
   .perm-grid input[type=checkbox]{width:16px;height:16px;cursor:pointer}
   .perm-grid tr.ov td{background:rgba(200,150,0,.07)}
   .perm-grid tr.ov td:first-child::after{content:" •";color:#b8860b}
+  .perm-dead{display:inline-flex;align-items:center;gap:4px;cursor:default;opacity:.8}
+  .perm-dead input[type=checkbox]{cursor:not-allowed}
   .role-sel{padding:4px 6px;font-size:12.5px}
   .muted-row td{color:var(--g-text-dim)}
   .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px}
@@ -78,7 +80,9 @@ boot(async () => {
         ${data.actions.map(a => {
           const dead = a.key === "approve" && !s.approve_wired;
           return `<td>${dead
-            ? `<span class="muted small" title="لا يوجد بعد إجراء يعتمد على هذه الصلاحية">لسه مش مفعّل</span>`
+            ? `<label class="perm-dead" title="الاعتماد في قسم ${esc(s.name_ar)} غير مفعّل: لا يوجد بعد إجراء في البرنامج يطلبه">
+                 <input type="checkbox" disabled aria-label="اعتماد ${esc(s.name_ar)} غير مفعّل">
+                 <span class="muted small">غير مفعّل</span></label>`
             : `<label><input type="checkbox" data-uid="${esc(u.user_id)}" data-s="${esc(s.key)}" data-a="${esc(a.key)}"
                  ${effective(u, s.key, a.key) ? "checked" : ""} ${u.role === "owner" ? "disabled" : ""}></label>`}</td>`;
         }).join("")}
