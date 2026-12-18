@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قبل الإقفال · ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="banks.css">
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  #content{max-width:100%;overflow-x:hidden}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  table.bc{width:100%;border-collapse:collapse;font-size:12px}
+  table.bc th,table.bc td{border-bottom:1px solid var(--g-line);padding:7px 8px;vertical-align:top;text-align:right}
+  table.bc th{background:#f3f3f3}
+  table.bc td.amt{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+  table.bc td.dec{min-width:180px;border:1px dashed #bbb;background:#fcfcfc}
+  table.bc td.cost{max-width:340px;line-height:1.75;color:#333}
+  .n{display:inline-block;width:22px;height:22px;border-radius:11px;background:#111;color:#fff;text-align:center;line-height:22px;font-size:11px;margin-left:6px}
+  .note{font-size:11px;color:#555;margin-top:10px;line-height:1.8}
+  @media (max-width:760px){table.bc{font-size:10.5px}table.bc td.cost{max-width:none}}
+</style>
+</head>
+<body data-tab="closing">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
+<script>
+const ITEMS = [
+ { n:1, t:"١٧ قيدًا يتيمًا — حركات حذفها نظامه القديم بلا قيد عكسي، في ٨ حسابات",
+   a:"454,000 · 325,000 · 102,500 · −731,400 · −380,354 · 1,261,854 · −963,053 · 231,653",
+   c:"٨ من ٢٦ حسابًا لن تطابق دفاتره يوم الإقفال، و٢٠٢٧ تبدأ على فرق لا تفسير له.",
+   d:"" },
+ { n:2, t:"٥٣ قيدًا قديمًا بلا مصدر حيّ (١٩ بلا مصدر + ٣٤ عكسيًا)",
+   a:"17,250,836.42 مدينًا",
+   c:"تدخل افتتاحية ٢٠٢٧ كوقائع بلا حركة وراءها — وهو ما قال إنه لا يقبله. القرار: تُبقى كوقائع افتتاحية موثقة، أو تُسقط.",
+   d:"" },
+ { n:3, t:"فجوة التدفق النقدي — حركات بنكية غير مسجلة",
+   a:"30,666,590.80 للسنة · 8,698,041.43 في نوفمبر",
+   c:"تدفق ٢٠٢٧ لا يُبنى من الحركات قبل استكمال جانب البنك، ورصيد الإقفال 8,536,718.91 رقم مُدخل بيده لا مشتق.",
+   d:"" },
+ { n:4, t:"أرصدة مقلوبة: الموردون 2110 مدين · العملاء 1120 دائن",
+   a:"2110: 72,395,093.48 مدين / 58,346,894.18 دائن · 1120: 89,066,927.93 مدين / 99,192,426.73 دائن",
+   c:"كل كشف حساب مورد أو عميل في ٢٠٢٧ يبدأ من رقم ليس ما له وما عليه، وأول مطابقة في السنة الجديدة تفشل.",
+   d:"" },
+ { n:5, t:"سجل الأصول الثابتة فارغ",
+   a:"٠ أصلًا · إهلاك 0.00",
+   c:"٢٠٢٧ تبدأ بلا آلات في المركز المالي وبلا إهلاك في قائمة الدخل، ف الربح مبالغ فيه بقيمة اهتلاك أصوله.",
+   d:"" },
+ { n:6, t:"٥٥٢ صفًا تاريخيًا لـ١٥ عميلًا غير موجودين في جدول عملائه",
+   a:"48,563,855.47 مدين / 38,319,247.35 دائن",
+   c:"لو أي منهم ما زال يتعامل، افتتاحية ٢٠٢٧ ناقصة تاريخه، وأول فاتورة له تظهر كعميل جديد.",
+   d:"" },
+ { n:7, t:"البادجت: مفاتيح فعلية بلا حساب",
+   a:"٢٢ مفتاحًا من ٣٠ بلا حساب · ٢٦ سطر كميات بلا مفتاح",
+   c:"مقارنة البادجت بالفعلي في ٢٠٢٧ تظهر لـ٨ مفاتيح فقط، والباقي فراغ باسم المفتاح.",
+   d:"" },
+ { n:8, t:"تكلفة المبيعات ٢٠٢٧: هل يصبح 5100 حقيقيًا بقيد تحويل شهري",
+   a:"٢٠٢٦: مشتقة من التوريدات 47,228,885.08 · 5100 = 0.00",
+   c:"إن بقي مشتقًا، الدفتر لا يحمل التكلفة و٢٠٢٧ مثل ٢٠٢٦. وإن صار حقيقيًا، القوائم تُقارن سنتين بأساسين مختلفين.",
+   d:"" }
+];
+
+boot(async () => {
+  const rows = ITEMS.map(i => `<tr>
+      <td style="width:34px"><span class="n">${i.n}</span></td>
+      <td>${esc(i.t)}</td>
+      <td class="amt">${esc(i.a)}</td>
+      <td class="cost">${esc(i.c)}</td>
+      <td class="dec">${esc(i.d || "")}</td></tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", "قبل الإقفال",
+      `كل بند يحتاج قرارًا قبل إقفال ٢٠٢٦ · ${ITEMS.length} بنود`,
+      `<a class="btn btn-ghost" href="closing.html">الحسابات الختامية</a>`)}
+    <div class="panel"><div class="table-wrap"><table class="bc">
+      <thead><tr><th></th><th>البند</th><th>المبلغ</th><th>تكلفته لو بقي كما هو</th><th>القرار</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <div class="note">عمود «القرار» فارغ عن قصد: يُملأ بقراره أو بقرارك، ولا يُكتب فيه شيء من عندي.
+      ما لا يُقرَّر يُوثَّق أنه باقٍ كما هو، بسببه. الأرقام كلها مقروءة من قاعدة البيانات الحيّة في ١٨/١٢/٢٠٢٦.</div>
+    </div>`;
+});
+</script>
+</body></html>
