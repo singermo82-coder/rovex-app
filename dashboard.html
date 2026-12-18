@@ -89,12 +89,6 @@
 
   const custOf = (r) => r.ok ? (Array.isArray(r.v) ? r.v : (r.v.rows || [])) : null;
 
-  const D = dR.ok ? dR.v : null;
-  const CF = cfR.ok ? cfR.v : null;
-  const CFP = cfPrevR.ok ? cfPrevR.v : null;
-  const SUP = supR.ok ? supR.v : null;
-  const CUST = custR.ok ? (Array.isArray(custR.v) ? custR.v : (custR.v.rows || [])) : null;
-
   function draw(D, CF, CFP, SUP, CUST, pend) {
   const num = (v) => Number(v || 0);
   const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
