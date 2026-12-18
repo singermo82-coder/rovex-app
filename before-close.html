@@ -18,6 +18,20 @@
   .n{display:inline-block;width:22px;height:22px;border-radius:11px;background:#111;color:#fff;text-align:center;line-height:22px;font-size:11px;margin-left:6px}
   .note{font-size:11px;color:#555;margin-top:10px;line-height:1.8}
   @media (max-width:760px){table.bc{font-size:10.5px}table.bc td.cost{max-width:none}}
+
+  /* على الموبايل: كل بند بلوك، والمبلغ والقرار واضحين بدل جدول مضغوط */
+  @media (max-width:560px){
+    table.bc{font-size:13px}
+    table.bc thead{display:none}
+    table.bc,table.bc tbody{display:block;width:100%}
+    table.bc tr{display:block;border:1px solid var(--g-line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+    table.bc td{display:block;border:0;padding:4px 0;width:auto}
+    table.bc td:first-child{font-weight:700;color:var(--g-text-dim)}
+    table.bc td.amt{font-size:15px}
+    table.bc td.amt::before{content:"المبلغ · ";font-size:11px;font-weight:400;color:var(--g-text-dim)}
+    table.bc td.dec{min-width:0;margin-top:6px}
+    table.bc td.dec::before{content:"القرار";display:block;font-size:11px;color:var(--g-text-dim);margin-bottom:3px}
+  }
 </style>
 </head>
 <body data-tab="closing">
