@@ -76,19 +76,18 @@
   const prevWin = fmtDate(prevStart).slice(0, 5) + "–" + fmtDate(prevLastIso).slice(0, 5);
 
   const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e: e }));
-  /* البيانات تبدأ فورًا بالتوازي مع فحص العضوية، فلا تنتظر «me» قبل أول طلب */
-  const batch = Promise.all([
-    safe(rpc("dashboard", { p_date: today })),
-    safe(rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis })),
-    safe(rpc("cashflow_bundle", { p_start: prevStart, p_days: daysPrev })),
-    safe(rpc("supplier_dashboard", {})),
-    safe(rpc("customers_list", { p_q: null })),
-  ]);
+  /* الخمسة يبدأون فورًا بالتوازي، ثم يُرسم ما وصل، ويُعاد الرسم كاملًا عندما تصل الخزينة */
+  const pDash = safe(rpc("dashboard", { p_date: today }));
+  const pSup  = safe(rpc("supplier_dashboard", {}));
+  const pCust = safe(rpc("customers_list", { p_q: null }));
+  const pCf   = safe(rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis }));
+  const pCfP  = safe(rpc("cashflow_bundle", { p_start: prevStart, p_days: daysPrev }));
+
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("dashboard", me);
-  const [dR, cfR, cfPrevR, supR, custR] = await batch;
-  document.getElementById("boot").remove();
+
+  const custOf = (r) => r.ok ? (Array.isArray(r.v) ? r.v : (r.v.rows || [])) : null;
 
   const D = dR.ok ? dR.v : null;
   const CF = cfR.ok ? cfR.v : null;
@@ -96,6 +95,7 @@
   const SUP = supR.ok ? supR.v : null;
   const CUST = custR.ok ? (Array.isArray(custR.v) ? custR.v : (custR.v.rows || [])) : null;
 
+  function draw(D, CF, CFP, SUP, CUST, pend) {
   const num = (v) => Number(v || 0);
   const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
   const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
@@ -110,7 +110,9 @@
     const up = p >= 0;
     return `<span class="foot">${up ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}% عن ${prevWin} (${money(b)})</span>`;
   };
-  const missing = (what) => `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot miss">لم يصل رقم من الخادم</div></div>`;
+  const missing = (what) => pend
+    ? `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">…</div><div class="foot">جارٍ الحساب</div></div>`
+    : `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot miss">لم يصل رقم من الخادم</div></div>`;
 
   /* ---- money this month vs last ---- */
   const inNow = CF ? num(CF.total_in) : null, outNow = CF ? num(CF.total_out) : null;
@@ -123,7 +125,7 @@
   const wMax = Math.max.apply(null, weeks.map((w) => num(w.incoming)).concat([1]));
   const barsHtml = weeks.length
     ? weeks.map((w) => `<div class="b"><i style="height:${Math.max(3, Math.round(num(w.incoming) / wMax * 100))}%"></i><span>${fmtDate(w.week).slice(0, 5)}</span></div>`).join("")
-    : `<div class="muted small">لا أسابيع في الفترة</div>`;
+    : `<div class="muted small">${pend ? "جارٍ الحساب" : "لا أسابيع في الفترة"}</div>`;
 
   /* ---- aging ---- */
   const bands = [["1-30", "1–30 يوم", "f1"], ["31-60", "31–60 يوم", "f2"], ["61-90", "61–90 يوم", "f3"], ["90+", "أكثر من 90 يوم", "f4"]];
@@ -229,6 +231,17 @@
     </div>
 
     <div class="notes">المتأخرات رصيد مُرحّل أسبوعيًا، ليست مجموع الفواتير. «النقد بعد الالتزامات المرحّلة» لا يشمل مستحقات العملاء. الوارد الأسبوعي هو كل الوارد لا التحصيل من العملاء وحده.</div>`;
+  }
+
+  /* أول رسم: كل ما لا ينتظر الخزينة — تظهر أرقامه في نحو ثانيتين */
+  const [dR, supR, custR] = await Promise.all([pDash, pSup, pCust]);
+  draw(dR.ok ? dR.v : null, null, null, supR.ok ? supR.v : null, custOf(custR), true);
+  document.getElementById("boot").remove();
+
+  /* ثم الرسم الكامل عندما تصل الخزينة */
+  const [cfR, cfPrevR] = await Promise.all([pCf, pCfP]);
+  draw(dR.ok ? dR.v : null, cfR.ok ? cfR.v : null, cfPrevR.ok ? cfPrevR.v : null,
+       supR.ok ? supR.v : null, custOf(custR), false);
 })();
 </script>
 </body>
