@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الموظفون · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_emp", async () => {
+  const qs = new URLSearchParams(location.search);
+  let q = qs.get("q") || "", dept = qs.get("dept") || "", status = qs.get("status") || "";
+  let [list, depts] = await Promise.all([
+    HRC("hr_employees_list", { p_q: q || null, p_dept: dept || null, p_status: status || null }),
+    HRC("hr_departments", {})
+  ]);
+
+  function render() {
+    const total = list.length;
+    const cost = list.reduce((s, e) => s + Number(e.gross || 0), 0);
+    const rows = list.map(e => [
+      `<td class="wrap"><a href="hr-employee.html?id=${esc(e.id)}"><b>${esc(e.name)}</b></a>
+         <div class="muted small">${esc(e.code || "")} · ${esc(e.job || "")}</div></td>`,
+      `<td>${esc(e.department || "—")}</td>`,
+      `<td>${hrPill(e.status)}</td>`,
+      `<td>${hrDate(e.hire_date)}</td>`,
+      `<td class="num hr-money">${hrNum(e.basic)}</td>`,
+      `<td class="num hr-money">${hrNum(e.allowances)}</td>`,
+      `<td class="num hr-money strong">${hrNum(e.gross)}</td>`,
+      `<td class="num">${esc(e.insurance_no || "—")}</td>`,
+      `<td><a class="btn btn-ghost btn-xs" href="hr-employee.html?id=${esc(e.id)}">الملف</a></td>`
+    ].join("")).map(r => `<tr>${r}</tr>`).join("");
+
+    const filters = `<form class="panel form stmt-bar" method="get" id="f">
+        <div class="form-row"><label>بحث</label><input name="q" value="${esc(q)}" placeholder="اسم أو كود أو رقم قومي"></div>
+        <div class="form-row"><label>القسم</label><select name="dept">
+          <option value="">كل الأقسام</option>
+          ${(depts || []).map(d => `<option value="${esc(d.id)}" ${dept === d.id ? "selected" : ""}>${esc(d.name)}</option>`).join("")}
+        </select></div>
+        <div class="form-row"><label>الحالة</label><select name="status">
+          <option value="">الكل</option>
+          <option value="active" ${status === "active" ? "selected" : ""}>نشط</option>
+          <option value="on_leave" ${status === "on_leave" ? "selected" : ""}>في إجازة</option>
+          <option value="suspended" ${status === "suspended" ? "selected" : ""}>موقوف</option>
+          <option value="terminated" ${status === "terminated" ? "selected" : ""}>منتهي</option>
+        </select></div>
+        <button class="btn btn-primary" type="submit">عرض</button>
+      </form>`;
+
+    const table = `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>القسم</th><th>الحالة</th><th>تاريخ التعيين</th>
+          <th class="num">أساسي</th><th class="num">بدلات</th><th class="num">إجمالي</th>
+          <th class="num">الرقم التأميني</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="9" class="empty">لا موظفين مطابقين.</td></tr>'}</tbody>
+      </table></div>`;
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "الموظفون",
+        `${total} موظفًا · إجمالي الأجور الشهرية ${hr0(cost)} ج.م`,
+        `<a class="btn btn-ghost" href="hr.html">اللوحة</a>
+         <button class="btn btn-primary" id="btnNew">موظف جديد</button>`) +
+      filters +
+      panel("القائمة", table) +
+      `<div id="form"></div>`;
+
+    document.getElementById("btnNew").addEventListener("click", () => openForm(null));
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => openForm(b.dataset.open)));
+  }
+
+  function openForm(e) {
+    const box = document.getElementById("form");
+    box.innerHTML = panel(e ? "تعديل بيانات الموظف" : "موظف جديد", `
+      <form class="form" id="ef">
+        <div class="form-3">
+          <div class="form-row"><label>الكود</label><input name="code" required value="${esc(e ? e.code || "" : "")}"></div>
+          <div class="form-row"><label>الاسم</label><input name="full_name_ar" required value="${esc(e ? e.name || "" : "")}"></div>
+          <div class="form-row"><label>الوظيفة</label><input name="job_title" value="${esc(e ? e.job || "" : "")}"></div>
+          <div class="form-row"><label>القسم</label><select name="department_id">
+            <option value="">—</option>
+            ${(depts || []).map(d => `<option value="${esc(d.id)}" ${e && e.department_id === d.id ? "selected" : ""}>${esc(d.name)}</option>`).join("")}
+          </select></div>
+          <div class="form-row"><label>تاريخ التعيين</label><input type="date" name="hire_date" required value="${e ? String(e.hire_date || "").slice(0, 10) : ""}"></div>
+          <div class="form-row"><label>الرقم القومي</label><input name="national_id"></div>
+          <div class="form-row"><label>الهاتف</label><input name="phone" value="${esc(e ? e.phone || "" : "")}"></div>
+          <div class="form-row"><label>الرقم التأميني</label><input name="insurance_number" value="${esc(e ? e.insurance_no || "" : "")}"></div>
+          <div class="form-row"><label>الرقم الضريبي</label><input name="tax_number"></div>
+          <div class="form-row"><label>البنك</label><input name="bank_name"></div>
+          <div class="form-row"><label>رقم الحساب</label><input name="bank_account"></div>
+          <div class="form-row"><label>الحالة</label><select name="status">
+            <option value="active">نشط</option><option value="on_leave">في إجازة</option>
+            <option value="suspended">موقوف</option><option value="terminated">منتهي</option>
+          </select></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button>
+          <button class="btn btn-ghost" type="button" id="cancel">إلغاء</button></div>
+      </form>`);
+
+    document.getElementById("cancel").addEventListener("click", () => { box.innerHTML = ""; });
+    document.getElementById("ef").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(ev.target);
+      const payload = Object.fromEntries(f.entries());
+      if (e) payload.id = e.id;
+      try {
+        await HRC("hr_employee_save", { p: payload });
+        box.innerHTML = "";
+        list = await HRC("hr_employees_list", { p_q: q || null, p_dept: dept || null, p_status: status || null });
+        render();
+      } catch (err) { hrError(err); }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

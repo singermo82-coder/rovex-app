@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإجازات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_leaves", async () => {
+  const Y = Number(new URLSearchParams(location.search).get("y")) || new Date().getFullYear();
+  let [d, emps] = await Promise.all([HRC("hr_leaves_bundle", { p_year: Y }), HRC("hr_employees_list", {})]);
+  let tab = "requests";
+
+  const RULES = [
+    ["سنوية", "15 يومًا السنة الأولى · 21 من الثانية · 30 بعد 10 سنوات أو سن 50 · 45 لذوي الإعاقة · +7 للأعمال الخطرة", "م124"],
+    ["عارضة", "7 أيام في السنة، بحد أقصى يومان في المرة، وتُحسب من السنوية", "م128"],
+    ["مرضية", "75% لـ90 يومًا ثم 85%، بحد 180 يومًا في السنة", "م131 وتأمينات م76"],
+    ["وضع", "4 أشهر مدفوعة، بحد أدنى 45 يومًا بعد الوضع، بحد 3 مرات", "م54"],
+    ["حج", "شهر بعد 5 سنوات خدمة متصلة، مرة واحدة", "م130"],
+    ["امتحانات", "أيام الامتحان الفعلية مدفوعة ولا تُحسب من الرصيد", "م126"]
+  ];
+
+  function render() {
+    const reqs = d.requests || [];
+    const pending = reqs.filter(r => r.status === "submitted");
+    const balances = d.balances || [];
+
+    const reqTable = `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>النوع</th><th>من</th><th>إلى</th><th class="num">الأيام</th>
+          <th>الحالة</th><th>السبب</th><th></th></tr></thead>
+        <tbody>${reqs.map(r => `<tr>
+          <td class="wrap">${esc(r.name)}</td>
+          <td>${esc(r.type)}</td>
+          <td>${hrDate(r.from)}</td>
+          <td>${hrDate(r.to)}</td>
+          <td class="num">${hrNum(r.days, 0)}</td>
+          <td>${hrPill(r.status)}</td>
+          <td class="wrap muted small">${esc(r.reason || "")}</td>
+          <td>${r.status === "submitted"
+            ? `<button class="btn btn-ghost btn-xs" data-ok="${esc(r.id)}">اعتماد</button>
+               <button class="btn btn-danger btn-xs" data-no="${esc(r.id)}">رفض</button>` : ""}</td>
+        </tr>`).join("") || '<tr><td colspan="8" class="empty">لا طلبات.</td></tr>'}</tbody>
+      </table></div>`;
+
+    const balTable = `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>النوع</th><th class="num">الاستحقاق</th><th class="num">مرحّل</th>
+          <th class="num">مستخدم</th><th class="num">تعديل</th><th class="num">صُرف نقدًا</th><th class="num">المتبقي</th></tr></thead>
+        <tbody>${balances.map(b => `<tr>
+          <td class="wrap">${esc(b.name)}</td>
+          <td>${esc(b.type)}</td>
+          <td class="num">${hrNum(b.entitlement, 1)}</td>
+          <td class="num">${hrNum(b.carried, 1)}</td>
+          <td class="num">${hrNum(b.used, 1)}</td>
+          <td class="num">${hrNum(b.adjusted, 1)}</td>
+          <td class="num">${hrNum(b.paid_out || 0, 1)}</td>
+          <td class="num strong ${Number(b.remaining) < 0 ? "neg" : ""}">${hrNum(b.remaining, 1)}</td>
+        </tr>`).join("") || '<tr><td colspan="7" class="empty">لا أرصدة — اضغط «بناء أرصدة السنة».</td></tr>'}</tbody>
+      </table></div>`;
+
+    const types = `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>النوع</th><th class="num">أجر</th><th class="num">حد سنوي</th><th>من الرصيد السنوي؟</th><th>المرجع</th></tr></thead>
+        <tbody>${(d.types || []).map(t => `<tr>
+          <td>${esc(t.name_ar)}</td><td class="num">${hr0(t.paid_pct)}%</td>
+          <td class="num">${t.max_days_year == null ? "—" : hrNum(t.max_days_year, 0)}</td>
+          <td>${t.counts_from_annual ? "نعم" : "لا"}</td>
+          <td class="muted small">${esc(t.legal_ref || "")}</td></tr>`).join("")}</tbody>
+      </table></div>`;
+
+    const ruleBox = `<div class="hr-card"><h2>ما يقوله القانون</h2>
+        <table class="chk" style="width:100%">
+          ${RULES.map(([k, v, ref]) => `<tr><td style="white-space:nowrap"><b>${esc(k)}</b></td>
+            <td style="white-space:normal">${esc(v)}</td>
+            <td class="muted small" style="white-space:nowrap">${esc(ref)}</td></tr>`).join("")}
+        </table>
+        <p class="muted small" style="margin:8px 0 0">قانون العمل 14/2025 وتأمينات 148/2019 — القواعد كلها في سجل القواعد ومؤرخة. الرصيد لا يُصفَّر: كل حركة (استحقاق، ترحيل، استخدام، صرف نقدي، تسوية) تُسجَّل في سجل حركات الإجازة، والتسوية أو الصرف واجب كل ثلاث سنوات على الأكثر (م125) وعند انتهاء الخدمة.</p>
+      </div>`;
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "الإجازات",
+        `${pending.length} طلبًا بانتظار الاعتماد · سنة ${Y}`,
+        `<a class="btn btn-ghost" href="hr-leaves.html?y=${Y - 1}">${Y - 1}</a>
+         <a class="btn btn-ghost" href="hr-leaves.html?y=${Y + 1}">${Y + 1}</a>
+         <button class="btn btn-primary" id="btnAccrue">بناء أرصدة السنة</button>`) +
+      `<div class="panel">
+        <form class="form stmt-bar" id="lf">
+          <div class="form-row"><label>الموظف</label><select name="employee_id" required>
+            ${(emps || []).map(e => `<option value="${esc(e.id)}">${esc(e.name)}</option>`).join("")}
+          </select></div>
+          <div class="form-row"><label>النوع</label><select name="leave_type_id">
+            ${(d.types || []).map(t => `<option value="${esc(t.id)}">${esc(t.name_ar)}</option>`).join("")}
+          </select></div>
+          <div class="form-row"><label>من</label><input type="date" name="from_date" required></div>
+          <div class="form-row"><label>إلى</label><input type="date" name="to_date" required></div>
+          <button class="btn btn-primary" type="submit">تسجيل طلب</button>
+        </form>
+      </div>` +
+      `<div class="mod-tabs" style="margin-bottom:12px">
+        <a class="${tab === "requests" ? "on" : ""}" href="#" data-tab="requests">الطلبات</a>
+        <a class="${tab === "balances" ? "on" : ""}" href="#" data-tab="balances">الأرصدة</a>
+        <a class="${tab === "types" ? "on" : ""}" href="#" data-tab="types">الأنواع</a>
+      </div>` +
+      panel(tab === "requests" ? "الطلبات" : tab === "balances" ? "أرصدة الإجازات" : "أنواع الإجازات",
+            tab === "requests" ? reqTable : tab === "balances" ? balTable : types) +
+      `<div style="margin-top:16px">${ruleBox}</div>`;
+
+    document.querySelectorAll("[data-tab]").forEach(a => a.addEventListener("click", (ev) => {
+      ev.preventDefault(); tab = a.dataset.tab; render();
+    }));
+    document.querySelectorAll("[data-ok]").forEach(b => b.addEventListener("click", async () => {
+      try { await HRC("hr_leave_decide", { p_id: b.dataset.ok, p_status: "approved" }); await reload(); } catch (e) { hrError(e); }
+    }));
+    document.querySelectorAll("[data-no]").forEach(b => b.addEventListener("click", async () => {
+      try { await HRC("hr_leave_decide", { p_id: b.dataset.no, p_status: "rejected" }); await reload(); } catch (e) { hrError(e); }
+    }));
+    document.getElementById("btnAccrue").addEventListener("click", async () => {
+      try { await HRC("hr_leave_accrue", { p_year: Y }); await reload(); } catch (e) { hrError(e); }
+    });
+    document.getElementById("lf").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target).entries());
+      try { await HRC("hr_leave_request_save", { p: f }); ev.target.reset(); await reload(); } catch (e) { hrError(e); }
+    });
+  }
+
+  async function reload() { d = await HRC("hr_leaves_bundle", { p_year: Y }); render(); }
+  render();
+});
+</script>
+</body>
+</html>

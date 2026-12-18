@@ -239,15 +239,18 @@ const NAV_MODULES = [
           { href: "supplier-statements.html", key: "sup_stmt", label: "الكشوف" },
           { href: "supplier-opening-balances.html", key: "sup_open", label: "الأرصدة الافتتاحية" },
           { href: "supplier-invoice-import.html", key: "sup_imp", label: "استيراد الفواتير" } ] } ] },
+  /* الموارد البشرية: الخمس شاشات الموجودة اليوم فقط. القسيمة تُفتح من سطر في المسير، لا من القائمة.
+     شاشات جاهزة وتنتظر: hr.html، hr-employees.html، hr-payroll.html، hr-payslip.html، hr-leaves.html.
+     لسه جاية: hr-employee.html، hr-contracts.html، hr-attendance.html،
+     hr-settlement.html، hr-org.html، hr-reports.html، hr-settings.html. */
   { type: "module", key: "hr", label: "الموارد البشرية", sections: [
-      { label: "الموظفون", links: [
+      { label: "الملفات", links: [
           { href: "hr.html", key: "hr_dash", label: "لوحة الموارد البشرية" },
           { href: "hr-employees.html", key: "hr_emp", label: "الموظفون" } ] },
+      { label: "التشغيل", links: [
+          { href: "hr-leaves.html", key: "hr_leaves", label: "الإجازات" } ] },
       { label: "المرتبات", links: [
-          { href: "hr-payroll.html", key: "hr_pay", label: "المسير" },
-          { href: "hr-payslip.html", key: "hr_slip", label: "القسيمة" } ] },
-      { label: "الإجازات", links: [
-          { href: "hr-leaves.html", key: "hr_leave", label: "الإجازات" } ] } ] },
+          { href: "hr-payroll.html", key: "hr_pay", label: "مسير الرواتب" } ] } ] },
   { type: "module", key: "acct", label: "الحسابات العامة", sections: [
       { label: "الدفتر", links: [
           { href: "ledger.html", key: "ledger", label: "الأستاذ العام" },

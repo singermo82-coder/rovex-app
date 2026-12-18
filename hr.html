@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الموارد البشرية · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_dash", async () => {
+  const d = await HRC("hr_dashboard", {});
+  const maxDept = Math.max(1, ...d.by_department.map(x => x.n));
+  const maxCost = Math.max(1, ...d.last_runs.map(r => Number(r.cost || 0)));
+  const t = d.run ? d.run.totals : {};
+
+  document.getElementById("content").innerHTML = `
+    ${head("الموارد البشرية", "لوحة الموارد البشرية",
+      `${d.headcount} موظفًا نشطًا · الحد الأدنى للأجور الساري ${hr0(d.minimum_wage)} ج.م`,
+      `<a class="btn btn-ghost" href="hr-employees.html">الموظفون</a>
+       <a class="btn btn-primary" href="hr-payroll.html">مسير الرواتب</a>`)}
+
+    <div class="kpi-grid">
+      ${kpi("الموظفون", hr0(d.headcount), `${d.present_today} حاضر اليوم · ${d.absent_today} غائب`)}
+      ${kpi("تكلفة آخر مسير", hr0(t.employer_cost), d.run ? `شهر ${hrMonth(d.run.year, d.run.month)} · ${hrPill(d.run.status)}` : "لا مسير بعد")}
+      ${kpi("صافي المستحق", hr0(t.net), "ما يُصرف للموظفين")}
+      ${kpi("طلبات إجازة معلقة", hr0(d.pending_leaves), "بانتظار الاعتماد")}
+      ${kpi("عقود تنتهي خلال 60 يومًا", hr0(d.contracts_expiring), "تحتاج تجديدًا أو إخطارًا")}
+      ${kpi("مستندات تنتهي خلال 60 يومًا", hr0(d.documents_expiring), "بطاقات وشهادات صحية")}
+    </div>
+
+    <div class="hr-grid-2">
+      <div class="hr-card">
+        <h2>عدد الموظفين وتكلفتهم حسب القسم</h2>
+        <table class="table hr-table">
+          <thead><tr><th>القسم</th><th>العدد</th><th class="hr-col-bar" style="width:34%"></th><th class="num">تكلفة آخر مسير مرحّل</th></tr></thead>
+          <tbody>
+            ${d.by_department.map(x => `<tr>
+              <td>${esc(x.name || "بدون قسم")}</td>
+              <td class="num">${hr0(x.n)}</td>
+              <td class="hr-col-bar"><div class="hr-bar-track"><div class="hr-bar-fill" style="width:${Math.round(x.n / maxDept * 100)}%"></div></div></td>
+              <td class="num hr-money">${hr0(x.cost || 0)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+
+      <div class="hr-card">
+        <h2>اتجاه تكلفة الرواتب</h2>
+        <div class="hr-trend">
+          ${[...d.last_runs].reverse().map((r, i, arr) => `
+            <div>
+              <div class="col ${i === arr.length - 1 ? "on" : ""}" style="height:${Math.max(6, Math.round(Number(r.cost || 0) / maxCost * 96))}px"></div>
+              <small>${hrMonth(r.year, r.month)}</small>
+            </div>`).join("")}
+        </div>
+        <p class="muted small" style="margin:8px 0 0">آخر ستة أشهر · العمود الملوّن هو الشهر الحالي.</p>
+      </div>
+    </div>
+
+    <div class="hr-grid-2" style="margin-top:16px">
+      <div class="hr-card">
+        <h2>يحتاج إجراءً</h2>
+        <div class="hr-list">
+          <div class="hr-list-row"><span>طلبات إجازة بانتظار الاعتماد</span><b>${hr0(d.pending_leaves)}</b></div>
+          <div class="hr-list-row"><span>عقود تنتهي خلال 60 يومًا</span><b>${hr0(d.contracts_expiring)}</b></div>
+          <div class="hr-list-row"><span>مستندات تنتهي خلال 60 يومًا</span><b>${hr0(d.documents_expiring)}</b></div>
+          <div class="hr-list-row"><span>غياب مسجّل اليوم</span><b>${hr0(d.absent_today)}</b></div>
+        </div>
+      </div>
+
+      <div class="hr-card">
+        <h2>مسير الشهر</h2>
+        ${d.run ? `
+          <div class="hr-run-head">
+            <div><b>${hrMonth(d.run.year, d.run.month)}</b> · <span class="hr-tag">${esc(d.run.rule)}</span></div>
+            <div>${hrPill(d.run.status)}</div>
+          </div>
+          <div class="hr-list" style="margin-top:10px">
+            <div class="hr-list-row"><span>إجمالي الأجور</span><b class="hr-money">${hr0(t.gross)}</b></div>
+            <div class="hr-list-row"><span>تأمينات — حصة العامل</span><b class="hr-money">${hr0(t.insurance_employee)}</b></div>
+            <div class="hr-list-row"><span>ضريبة كسب العمل</span><b class="hr-money">${hr0(t.tax)}</b></div>
+            <div class="hr-list-row"><span>تكلفة الشركة</span><b class="hr-money">${hr0(t.employer_cost)}</b></div>
+          </div>
+          <div style="margin-top:12px"><a class="btn btn-primary" href="hr-payroll.html">فتح المسير</a></div>`
+        : `<p class="muted">لا مسير مفتوح لهذا الشهر.</p>
+           <a class="btn btn-primary" href="hr-payroll.html">فتح مسير</a>`}
+      </div>
+    </div>`;
+});
+</script>
+</body>
+</html>

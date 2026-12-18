@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قسيمة الراتب · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+<style>
+  .slip-wrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px;align-items:start}
+  .slip{background:#fff;border:1px solid var(--g-line);border-radius:14px;padding:22px 24px;min-width:0}
+  .slip-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;
+    border-bottom:2px solid var(--g-text);padding-bottom:10px;margin-bottom:14px}
+  .slip-head h2{font-size:18px;margin:0}
+  .slip-meta{display:grid;grid-template-columns:repeat(3,1fr);gap:6px 18px;font-size:12.5px;margin-bottom:14px}
+  .slip-meta span{color:var(--g-text-dim)}
+  .slip table{width:100%;border-collapse:collapse;font-size:13px}
+  .slip th{background:var(--g-bg-soft);padding:7px 9px;text-align:right;font-size:11.5px;color:var(--g-text-dim)}
+  .slip td{padding:7px 9px;border-bottom:1px solid var(--g-line-soft)}
+  .slip td.n{text-align:left;direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+  .slip .net{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding:12px 14px;
+    border:1px solid var(--g-line);border-radius:12px;background:var(--g-panel-2)}
+  .slip .net b{font-size:22px;direction:ltr;unicode-bidi:embed}
+  .slip-foot{margin-top:16px;font-size:11px;color:var(--g-text-mute);line-height:1.8}
+  .chk{width:100%;border-collapse:collapse;font-size:12.5px}
+  .chk th,.chk td{padding:6px 8px;border-bottom:1px solid var(--g-line-soft)}
+  .chk td.n{text-align:left;direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+  .chk .ok{color:#0a6b3a;font-weight:700}
+  .chk .bad{color:#a3324a;font-weight:700}
+  .verdict{padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:10px}
+  .verdict.ok{background:rgba(0,140,70,.10);color:#0a6b3a}
+  .verdict.bad{background:rgba(191,61,85,.10);color:#a3324a}
+  @media print{
+    .sidebar,.nav-panel,.nav-backdrop,.nav-toggle,.page-head,.btn,.noprint{display:none !important}
+    .shell{display:block !important}.main,.content{padding:0 !important;max-width:none !important}
+    body{background:#fff !important}.slip{border:0}.slip-wrap{grid-template-columns:1fr}
+  }
+  @media (max-width:1100px){ .slip-wrap{grid-template-columns:1fr} }
+  @media (max-width:700px){ .slip-meta{grid-template-columns:1fr 1fr} .slip{padding:14px} }
+</style>
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_pay", async () => {
+  const id = new URLSearchParams(location.search).get("id");
+  const d = await HRC("hr_payslip_get", { p_id: id });
+  if (!d) { document.getElementById("content").innerHTML = panel("", alertBox("القسيمة غير موجودة.")); return; }
+
+  const s = d.slip, e = d.employee, r = d.run, rule = d.rule || {};
+  const lines = d.lines || [];
+  const earn = lines.filter(l => l.kind === "earning");
+  const ded = lines.filter(l => l.kind === "deduction");
+  const empl = lines.filter(l => l.kind === "employer");
+
+  /* the run's own row for the same employee and month */
+  const run = await HRC("hr_payroll_get", { p_year: r.year, p_month: r.month });
+  const row = ((run || {}).payslips || []).find(x => x.employee_id === s.employee_id) || null;
+
+  const sum = (arr) => Math.round(arr.reduce((a, l) => a + Number(l.amount || 0), 0) * 100) / 100;
+  const near = (a, b) => Math.abs(Number(a || 0) - Number(b || 0)) < 0.011;
+  const base = Number(s.insurance_base || 0);
+
+  const checks = [
+    { k: "الأجر الأساسي", slip: s.basic, run: row && row.basic },
+    { k: "البدلات", slip: s.allowances, run: row && row.allowances },
+    { k: "العمل الإضافي", slip: s.overtime, run: row && row.overtime },
+    { k: "إجمالي المستحقات", slip: s.gross, run: row && row.gross },
+    { k: "أجر الاشتراك التأميني", slip: base, run: row && row.insurance_base },
+    { k: "تأمينات — حصة العامل", slip: s.insurance_employee, run: row && row.insurance_employee },
+    { k: "تأمينات — حصة صاحب العمل", slip: s.insurance_employer, run: row && row.insurance_employer },
+    { k: "ضريبة كسب العمل", slip: s.tax, run: row && row.tax },
+    { k: "الصافي", slip: s.net, run: row && row.net }
+  ];
+
+  /* arithmetic inside the slip itself */
+  const arith = [
+    { k: "مجموع المستحقات = الإجمالي", a: sum(earn), b: s.gross },
+    { k: "الإجمالي − الاستقطاعات = الصافي", a: Math.round((Number(s.gross) - sum(ded)) * 100) / 100, b: s.net },
+    { k: "حصة العامل = الأساس × 11%", a: Math.round(base * 0.11 * 100) / 100, b: s.insurance_employee },
+    { k: "حصة صاحب العمل = الأساس × 18.75%", a: Math.round(base * 0.1875 * 100) / 100, b: s.insurance_employer }
+  ];
+
+  const bad = checks.filter(c => !c.run || !near(c.slip, c.run)).length + arith.filter(c => !near(c.a, c.b)).length;
+
+  const line = (l) => `<tr><td>${esc(l.name_ar)}</td>
+      <td class="n">${l.qty == null ? "—" : hrNum(l.qty, 2)}</td>
+      <td class="n">${l.rate == null ? "—" : hrNum(l.rate)}</td>
+      <td class="n">${hrNum(l.amount)}</td></tr>`;
+
+  const slip = `<div class="slip">
+      <div class="slip-head">
+        <div><h2>قسيمة راتب</h2>
+          <div class="muted small">${esc(rule.code || "")} · ${esc(r.status === "posted" ? "مرحّلة" : "غير مرحّلة")}</div></div>
+        <div style="text-align:left"><b>ROVEX</b><div class="muted small">${hrMonth(r.year, r.month)}</div></div>
+      </div>
+
+      <div class="slip-meta">
+        <div><span>الاسم</span><br><b>${esc(e.full_name_ar)}</b></div>
+        <div><span>الكود</span><br><b>${esc(e.code || "—")}</b></div>
+        <div><span>الوظيفة</span><br><b>${esc(e.job_title || "—")}</b></div>
+        <div><span>القسم</span><br><b>${esc(d.department || "—")}</b></div>
+        <div><span>الرقم التأميني</span><br><b>${esc(e.insurance_number || "—")}</b></div>
+        <div><span>أيام العمل</span><br><b>${hr0(s.days_worked)} يومًا · غياب ${hr0(s.days_absent)}</b></div>
+      </div>
+
+      <table>
+        <thead><tr><th>المستحقات</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">المبلغ</th></tr></thead>
+        <tbody>${earn.map(line).join("")}
+          <tr><td colspan="3"><b>إجمالي المستحقات</b></td><td class="n"><b>${hrNum(s.gross)}</b></td></tr>
+        </tbody>
+      </table>
+
+      <table style="margin-top:12px">
+        <thead><tr><th>الاستقطاعات</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">المبلغ</th></tr></thead>
+        <tbody>${ded.map(line).join("") || '<tr><td colspan="4" class="muted">لا استقطاعات.</td></tr>'}
+          <tr><td colspan="3"><b>إجمالي الاستقطاعات</b></td><td class="n"><b>${hrNum(sum(ded))}</b></td></tr>
+        </tbody>
+      </table>
+
+      <div class="net"><span>صافي المستحق</span><b>${hrNum(s.net)} ج.م</b></div>
+
+      <table style="margin-top:12px">
+        <thead><tr><th>على الشركة</th><th class="n">الكمية</th><th class="n">السعر</th><th class="n">المبلغ</th></tr></thead>
+        <tbody>${empl.map(line).join("")}
+          <tr><td colspan="3"><b>تكلفة الشركة الإجمالية</b></td><td class="n"><b>${hrNum(s.employer_cost)}</b></td></tr>
+        </tbody>
+      </table>
+
+      <div class="slip-foot">
+        أجر الاشتراك التأميني المستخدم <b>${hrNum(base)}</b> ج.م، محصورًا بين الحد الأدنى والأقصى المعلنين.
+        حصة العامل <b>${hrNum(s.insurance_employee)}</b> = ${hrNum(base)} × 11%،
+        وحصة صاحب العمل <b>${hrNum(s.insurance_employer)}</b> = ${hrNum(base)} × 18.75%.
+        الضريبة محسوبة على أساس سنوي: (الإجمالي الخاضع × 12) − (تأمينات العامل × 12) − 20,000 إعفاء شخصي، ثم الشرائح التصاعدية، ثم تُقسم على 12.
+        ${s.calc_hash ? `<br>بصمة الحساب: ${esc(String(s.calc_hash).slice(0, 16))} — نفس المدخلات ونفس نسخة القواعد تعطيان نفس القسيمة.` : ""}
+        <br>هذه القسيمة بيان بمفردات الأجر وفق المادة 115 من قانون العمل 14/2025.
+      </div>
+    </div>`;
+
+  const verify = `<div class="panel noprint">
+      <div class="panel-head"><h2>مطابقة القسيمة مع المسير</h2></div>
+      <div class="verdict ${bad ? "bad" : "ok"}">
+        ${bad ? `${bad} بندًا لا يتطابق — لا تُصرف هذه القسيمة قبل المراجعة.`
+              : "كل بنود القسيمة تطابق سطر الموظف في مسير الشهر."}
+      </div>
+      <table class="chk">
+        <thead><tr><th>البند</th><th class="n">القسيمة</th><th class="n">المسير</th><th></th></tr></thead>
+        <tbody>
+          ${checks.map(c => {
+            const ok = c.run != null && near(c.slip, c.run);
+            return `<tr><td>${esc(c.k)}</td><td class="n">${hrNum(c.slip)}</td>
+              <td class="n">${c.run == null ? "—" : hrNum(c.run)}</td>
+              <td class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"}</td></tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+      <div class="panel-head" style="margin-top:14px"><h2>حساب القسيمة نفسها</h2></div>
+      <table class="chk">
+        <tbody>
+          ${arith.map(c => {
+            const ok = near(c.a, c.b);
+            return `<tr><td>${esc(c.k)}</td><td class="n">${hrNum(c.a)}</td>
+              <td class="n">${hrNum(c.b)}</td><td class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"}</td></tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+      <p class="muted small" style="margin:10px 0 0">
+        الأساس ونسبتا التأمينات تُحسب في دالة واحدة (<span class="ref">hr.insurance_base</span>) يستدعيها المسير والقسيمة معًا،
+        فلا يمكن أن يختلفا. هذه اللوحة تحقق من ذلك على الشاشة قبل الطباعة.
+      </p>
+    </div>`;
+
+  document.getElementById("content").innerHTML =
+    head("الموارد البشرية", "قسيمة الراتب",
+      `شهر ${hrMonth(r.year, r.month)} · ${esc(e.full_name_ar)}`,
+      `<button class="btn btn-ghost" onclick="history.back()">رجوع</button>
+       <button class="btn btn-primary" onclick="window.print()">طباعة / PDF</button>`) +
+    `<div class="slip-wrap">${slip}${verify}</div>`;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مسير الرواتب · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_pay", async () => {
+  const now = new Date();
+  const qs = new URLSearchParams(location.search);
+  const Y = Number(qs.get("y")) || now.getFullYear();
+  const M = Number(qs.get("m")) || (now.getMonth() + 1);
+  let data = await HRC("hr_payroll_get", { p_year: Y, p_month: M });
+
+  const prevM = M === 1 ? 12 : M - 1, prevY = M === 1 ? Y - 1 : Y;
+  const nextM = M === 12 ? 1 : M + 1, nextY = M === 12 ? Y + 1 : Y;
+
+  function slipRow(s) {
+    const cells = [
+      `<td class="wrap">${esc(s.name)}<div class="muted small">${esc(s.code || "")}</div></td>`,
+      `<td>${esc(s.department || "—")}</td>`,
+      `<td class="num">${hr0(s.days_worked)}</td>`,
+      `<td class="num hr-money">${hrNum(s.basic)}</td>`,
+      `<td class="num hr-money">${hrNum(s.allowances)}</td>`,
+      `<td class="num hr-money">${hrNum(s.overtime)}</td>`,
+      `<td class="num hr-money">${hrNum(s.gross)}</td>`,
+      `<td class="num hr-money">${hrNum(s.insurance_employee)}</td>`,
+      `<td class="num hr-money">${hrNum(s.tax)}</td>`,
+      `<td class="num hr-money">${hrNum(s.penalties)}</td>`,
+      `<td class="num hr-money strong">${hrNum(s.net)}</td>`,
+      `<td class="num hr-money">${hrNum(s.employer_cost)}</td>`,
+      `<td><a class="btn btn-ghost btn-xs" href="hr-payslip.html?id=${esc(s.id)}">القسيمة</a></td>`
+    ];
+    return `<tr>${cells.join("")}</tr>`;
+  }
+
+  function render() {
+    const run = data.run;
+    const t = (run && run.totals) || {};
+    const slips = data.payslips || [];
+    const rule = data.rule || {};
+    const canApprove = (window.__me || {}).role === "owner" || (window.__me || {}).role === "finance_manager";
+
+    const actions = `<a class="btn btn-ghost" href="hr-payroll.html?y=${prevY}&m=${prevM}">الشهر السابق</a>
+      <a class="btn btn-ghost" href="hr-payroll.html?y=${nextY}&m=${nextM}">الشهر التالي</a>`;
+
+    const kpis = `<div class="kpi-grid">
+        ${kpi("عدد القسائم", hr0(t.employees || slips.length), "موظفًا في المسير")}
+        ${kpi("إجمالي الأجور", hr0(t.gross), "أساسي + بدلات + إضافي − غياب")}
+        ${kpi("الصافي المستحق", hr0(t.net), "بعد التأمينات والضريبة والخصومات")}
+        ${kpi("تكلفة الشركة", hr0(t.employer_cost), "الأجور + حصة صاحب العمل")}
+        ${kpi("تأمينات", hr0((t.insurance_employee || 0) + (t.insurance_employer || 0)), "عامل " + hr0(t.insurance_employee) + " · شركة " + hr0(t.insurance_employer))}
+        ${kpi("ضريبة كسب العمل", hr0(t.tax), "محسوبة سنويًا على 12 شهرًا")}
+      </div>`;
+
+    const badges = [];
+    if (run.calc_hash) badges.push(`<span class="hr-tag">بصمة الحساب ${esc(String(run.calc_hash).slice(0, 10))}</span>`);
+    if (run.journal_entry_id) badges.push(`<span class="hr-tag">قيد اليومية مرتبط</span>`);
+
+    const bar = `<div class="panel">
+        <div class="hr-run-head">
+          <div><b>حالة المسير:</b> ${hrPill(run.status)} ${badges.join(" ")}</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" id="btnCompute">${run.status === "draft" ? "احسب" : "إعادة الحساب"}</button>
+            <button class="btn btn-ghost" id="btnApprove" ${run.status !== "computed" || !canApprove ? "disabled" : ""}>اعتماد</button>
+            <button class="btn btn-primary" id="btnPost" ${run.status !== "approved" ? "disabled" : ""}>ترحيل للأستاذ</button>
+            ${run.status === "posted" ? '<button class="btn btn-danger" id="btnReverse">عكس الترحيل</button>' : ""}
+          </div>
+        </div>
+        <p class="muted small" style="margin:10px 0 0">
+          الترحيل يمر بصلاحية <b>اعتماد</b> على الموارد البشرية و<b>إضافة</b> على الأستاذ العام، وينشئ قيدًا واحدًا لكل مسير،
+          ويُرفض إن سبق ترحيل نفس المسير. إعادة الحساب لا تُغيّر مسيرًا معتمدًا أو مرحّلًا.
+        </p>
+      </div>`;
+
+    const tfoot = slips.length
+      ? `<tfoot><tr><th colspan="6">الإجمالي</th>
+           <th class="num hr-money">${hrNum(t.gross)}</th>
+           <th class="num hr-money">${hrNum(t.insurance_employee)}</th>
+           <th class="num hr-money">${hrNum(t.tax)}</th>
+           <th class="num hr-money">${hrNum(t.deductions)}</th>
+           <th class="num hr-money">${hrNum(t.net)}</th>
+           <th class="num hr-money">${hrNum(t.employer_cost)}</th><th></th></tr></tfoot>`
+      : "";
+
+    const table = `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr>
+          <th>الموظف</th><th>القسم</th><th class="num">أيام</th><th class="num">أساسي</th>
+          <th class="num">بدلات</th><th class="num">إضافي</th><th class="num">إجمالي</th>
+          <th class="num">تأمينات</th><th class="num">ضريبة</th><th class="num">خصومات</th>
+          <th class="num">الصافي</th><th class="num">تكلفة الشركة</th><th></th>
+        </tr></thead>
+        <tbody>${slips.map(slipRow).join("") || '<tr><td colspan="13" class="empty">لا قسائم — اضغط «احسب».</td></tr>'}</tbody>
+        ${tfoot}
+      </table></div>`;
+
+    const rulePanel = `<div class="panel">
+        <div class="panel-head"><h2>نسخة القواعد المستخدمة في هذا المسير</h2></div>
+        <p class="muted small" style="margin:0">
+          ${esc(rule.title_ar || "—")} · سارية من ${hrDate(rule.effective_from)}
+          ${rule.checked_at ? " · آخر تحقق من المصادر " + hrDate(rule.checked_at) : ""}
+        </p>
+        <p class="muted small" style="margin:6px 0 0">
+          نفس الشهر ونفس نسخة القواعد يعطيان نفس القسيمة. أي تغيير في الأجر أو الحضور أو نسخة القواعد يغيّر بصمة الحساب،
+          فتظهر هنا قبل الترحيل.
+        </p>
+      </div>`;
+
+    const empty = `<div class="panel">
+        <div class="panel-head"><h2>لا مسير لهذا الشهر</h2></div>
+        <p class="muted">لم يُفتح مسير لشهر ${hrMonth(Y, M)} بعد. نسخة القواعد السارية: <b>${esc(rule.code || "—")}</b>.</p>
+        <button class="btn btn-primary" id="btnOpen">فتح المسير</button>
+      </div>`;
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "مسير الرواتب",
+           `شهر ${hrMonth(Y, M)} · نسخة القواعد ${esc(rule.code || "—")}`, actions) +
+      (run ? kpis + bar + panel("القسائم — " + slips.length, table) + rulePanel : empty);
+
+    const bind = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", fn); };
+    bind("btnOpen", async () => {
+      try { await HRC("hr_payroll_open", { p_year: Y, p_month: M }); await reload(); } catch (e) { hrError(e); }
+    });
+    bind("btnCompute", async () => {
+      try {
+        let rid = (data.run || {}).id;
+        if (!rid) { rid = await HRC("hr_payroll_open", { p_year: Y, p_month: M }); }
+        await HRC("hr_payroll_compute", { p_run: rid });
+        await reload();
+      } catch (e) { hrError(e); }
+    });
+    bind("btnApprove", async () => {
+      if (!confirm("اعتماد المسير يمنع إعادة حسابه. متابعة؟")) return;
+      try { await HRC("hr_payroll_approve", { p_run: run.id }); await reload(); } catch (e) { hrError(e); }
+    });
+    bind("btnPost", async () => {
+      if (!confirm("سيُنشأ قيد يومية واحد لهذا المسير. متابعة؟")) return;
+      try { await HRC("hr_payroll_post", { p_run: run.id }); await reload(); } catch (e) { hrError(e); }
+    });
+    bind("btnReverse", async () => {
+      const why = prompt("سبب عكس الترحيل:");
+      if (!why) return;
+      try { await HRC("hr_payroll_reverse", { p_run: run.id, p_reason: why }); await reload(); } catch (e) { hrError(e); }
+    });
+  }
+
+  async function reload() { data = await HRC("hr_payroll_get", { p_year: Y, p_month: M }); render(); }
+  render();
+});
+</script>
+</body>
+</html>
