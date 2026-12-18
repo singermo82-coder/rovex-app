@@ -6,6 +6,19 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="config.js"></script><script src="api.js"></script><script src="ui.js"></script>
 <script src="supplier.js"></script>
+<script>
+/* متوسط أيام السداد: رقم حقيقي، أو غياب ظاهر مع سببه — ولا صفر على الشاشة أبدًا */
+function avgDaysLine(p) {
+  const avg = Number(p.avg_payment_days || 0);
+  const unlinked = Number(p.unlinked_payments || 0);
+  if (avg > 0) return `متوسط أيام السداد ${m2(avg)} يومًا`;
+  if (unlinked > 0) {
+    const w = unlinked === 1 ? "سداد واحد" : (unlinked === 2 ? "سدادان" : (unlinked <= 10 ? unlinked + " سدادات" : unlinked + " سدادًا"));
+    return `متوسط أيام السداد — · ${w} بلا رابط توريد`;
+  }
+  return `متوسط أيام السداد — (لا يوجد سداد مرتبط بتوريد لقياسه)`;
+}
+</script>
 <script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (name, args, ms) => __deadline(rpc(name, args), ms);
 
@@ -59,9 +72,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
           <div class="panel-head"><h2>أكبر الفواتير المفتوحة</h2></div>
           ${table(["الفاتورة", "الاستحقاق", "المتبقي"], (p.top_invoices || []).map(r =>
             '<tr><td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.remaining) + '</td></tr>'))}
-          <div class="notes">${Number(p.avg_payment_days) > 0
-            ? `متوسط أيام السداد ${m2(p.avg_payment_days)} يومًا`
-            : `متوسط أيام السداد — (لا يوجد سداد مرتبط بتوريد لقياسه)`} · عدد الفواتير ${m0(p.delivery_count)} · عدد السدادات ${m0(p.payment_count)}.
+          <div class="notes">${avgDaysLine(p)} · عدد الفواتير ${m0(p.delivery_count)} · عدد السدادات ${m0(p.payment_count)}.
             إجمالي التوريدات ${m2(p.total)} · إجمالي المسدد ${m2(p.paid_total)}.</div>
         </section>
       </div>`;
