@@ -261,7 +261,7 @@ const PRINT_CSS = `
 .print-page { padding: 0 0 ${PRINT_FOOT}px; page-break-after: always; break-after: page; position: relative; }
 .print-page:last-child { page-break-after: auto; break-after: auto; }
 .print-brand { display:flex; align-items:center; gap:8px; }
-.print-logo { width:34px; height:34px; display:block; border-radius:5px; flex:0 0 auto; }
+.print-logo { width:40px; height:40px; display:block; border-radius:5px; flex:0 0 auto; }
 .print-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px;
   border-bottom:1px solid #333; padding-bottom:8px; margin-bottom:10px; }
 .print-company { font-weight:700; font-size:17px; }
