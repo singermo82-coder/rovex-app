@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صلاحيات المستخدمين · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<style>
+  .perm-grid{width:100%;border-collapse:collapse;font-size:12.5px}
+  .perm-grid th,.perm-grid td{border-bottom:1px solid var(--g-line);padding:6px 8px;text-align:center}
+  .perm-grid th:first-child,.perm-grid td:first-child{text-align:right}
+  .perm-grid td label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+  .perm-grid input[type=checkbox]{width:16px;height:16px;cursor:pointer}
+  .perm-grid tr.ov td{background:rgba(200,150,0,.07)}
+  .perm-grid tr.ov td:first-child::after{content:" •";color:#b8860b}
+  .role-sel{padding:4px 6px;font-size:12.5px}
+  .muted-row td{color:var(--g-text-dim)}
+  .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px}
+  .pill-on{background:rgba(0,140,70,.12);color:#0a6b3a}
+  .pill-off{background:rgba(180,0,0,.10);color:#8a1010}
+  /* keep the page readable even if the shell's layout css is missing */
+  #content{max-width:100%;overflow-x:hidden}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
+</style>
+</head>
+<body data-tab="users">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (fn, args) => DL(rpc(fn, args || {}));
+
+boot(async () => {
+  const me = await R("me_permissions", {});
+  if (!me.is_owner) {
+    document.getElementById("content").innerHTML = `
+      ${head("الإعدادات", "صلاحيات المستخدمين", "هذه الشاشة للمالك فقط", "")}
+      <div class="panel"><div class="alert">لا تملك صلاحية إدارة المستخدمين. الشاشة ترفضك هنا، وقاعدة البيانات ترفضك حتى لو ناديت الدالة مباشرة.</div></div>`;
+    return;
+  }
+  let data = await R("users_list", {});
+  let openUser = BQ.get("open") || null;
+
+  const roleName = (k) => (data.roles.find(r => r.key === k) || {}).name_ar || k;
+  const matrixFor = (role, section, action) => {
+    const r = data.role_matrix.find(x => x.role === role && x.section === section && x.action === action);
+    return r ? r.allowed : false;
+  };
+  const overrideFor = (uid, section, action) => {
+    const o = data.overrides.find(x => x.user_id === uid && x.section === section && x.action === action);
+    return o ? o.allowed : null;
+  };
+  const effective = (u, section, action) => {
+    const ov = overrideFor(u.user_id, section, action);
+    return ov === null ? matrixFor(u.role, section, action) : ov;
+  };
+
+  function grid(u) {
+    const rows = data.sections.filter(s => s.key !== "users").map(s => {
+      const hasOv = data.actions.some(a => overrideFor(u.user_id, s.key, a.key) !== null);
+      return `<tr class="${hasOv ? "ov" : ""}">
+        <td>${esc(s.name_ar)}</td>
+        ${data.actions.map(a => {
+          const dead = a.key === "approve" && !s.approve_wired;
+          return `<td>${dead
+            ? `<span class="muted small" title="لا يوجد بعد إجراء يعتمد على هذه الصلاحية">لسه مش مفعّل</span>`
+            : `<label><input type="checkbox" data-uid="${esc(u.user_id)}" data-s="${esc(s.key)}" data-a="${esc(a.key)}"
+                 ${effective(u, s.key, a.key) ? "checked" : ""} ${u.role === "owner" ? "disabled" : ""}></label>`}</td>`;
+        }).join("")}
+      </tr>`;
+    }).join("");
+    return `<div class="table-wrap"><table class="perm-grid">
+      <thead><tr><th>القسم</th>${data.actions.map(a => `<th>${esc(a.name_ar)}</th>`).join("")}</tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="muted small" style="margin:8px 0 0">العلامة • تعني أن هذا السطر يحمل تجاوزًا شخصيًا عن دور المستخدم. إزالة العلامة تُعيده إلى صلاحية الدور.</p>
+      <p class="muted small" style="margin:4px 0 0">«لسه مش مفعّل» تعني أن الصلاحية موجودة في المصفوفة لكن لا يوجد بعد إجراء في البرنامج يطلبها. اليوم باب الاعتماد الحقيقي واحد: ترحيل الحركة إلى الأستاذ العام.</p>`;
+  }
+
+  function render() {
+    const users = data.users || [];
+    const rows = users.map(u => `<tr>
+        <td>${esc(u.full_name || "—")}<div class="muted small">${esc(u.email || "")}</div></td>
+        <td>${u.role === "owner"
+          ? `<span class="pill pill-on">${esc(roleName(u.role))}</span>`
+          : `<select class="role-sel" data-uid="${esc(u.user_id)}">
+               ${data.roles.filter(r => r.key !== "owner").map(r =>
+                 `<option value="${esc(r.key)}" ${r.key === u.role ? "selected" : ""}>${esc(r.name_ar)}</option>`).join("")}
+             </select>`}</td>
+        <td>${u.is_active ? `<span class="pill pill-on">نشط</span>` : `<span class="pill pill-off">موقوف</span>`}</td>
+        <td class="num">${u.overrides || 0}</td>
+        <td><button class="btn btn-ghost btn-sm" data-open="${esc(u.user_id)}">الصلاحيات</button>
+          ${u.role === "owner"
+            ? `<span class="muted small">المالك — كل الصلاحيات</span>`
+            : `<button class="btn btn-ghost btn-sm" data-toggle="${esc(u.user_id)}" data-active="${u.is_active}">${u.is_active ? "إيقاف" : "تنشيط"}</button>`}</td>
+      </tr>`).join("");
+    const opened = openUser ? users.find(u => u.user_id === openUser) : null;
+
+    document.getElementById("content").innerHTML = `
+      ${head("الإعدادات", "صلاحيات المستخدمين",
+        `${users.length} مستخدمًا في الشركة · أنت ${esc(data.users.find(u => u.user_id === data.me)?.full_name || "")} (${esc(me.role_name)})`, "")}
+      <div class="kpi-grid">
+        ${kpi("دورك", me.role_name, me.is_owner ? "كل الصلاحيات" : "حسب المصفوفة")}
+        ${kpi("المستخدمون", String(users.length), `${users.filter(u => u.is_active).length} نشط`)}
+        ${kpi("الأدوار المتاحة", String(data.roles.length), "مالك · مدير مالي · محاسب · مراجع")}
+      </div>
+
+      ${panel("المستخدمون", `<div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>المستخدم</th><th>الدور</th><th>الحالة</th><th class="num">تجاوزات</th><th>إدارة</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5" class="empty">لا مستخدمين بعد.</td></tr>`}</tbody></table></div>`)}
+
+      ${opened ? panel(`صلاحيات ${esc(opened.full_name || opened.email)} — ${esc(roleName(opened.role))}`, grid(opened)) : ""}
+
+      ${panel("إضافة مستخدم", `
+        <form class="form" id="attachForm">
+          <p class="muted small" style="margin:0 0 8px">تربط حسابًا موجودًا بالشركة. لا تُنشئ كلمة مرور ولا ترسل دعوة.</p>
+          <div class="form-row"><label>البريد الإلكتروني للحساب</label><input name="email" type="email" required placeholder="name@example.com"></div>
+          <div class="form-row"><label>الاسم</label><input name="full_name" required></div>
+          <div class="form-row"><label>الدور</label><select name="role">
+            ${data.roles.filter(r => r.key !== "owner").map(r => `<option value="${esc(r.key)}">${esc(r.name_ar)}</option>`).join("")}
+          </select></div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">ربط المستخدم</button></div>
+        </form>`)}
+
+      <div id="audit"></div>`;
+
+    document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
+      openUser = b.dataset.open; render();
+    }));
+    document.querySelectorAll(".role-sel").forEach(s => s.addEventListener("change", async () => {
+      try { await R("user_set_role", { p_user: s.dataset.uid, p_role: s.value }); data = await R("users_list", {}); render(); }
+      catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر تغيير الدور."); document.getElementById("err").style.display = "block"; }
+    }));
+    document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
+      const active = b.dataset.active === "true";
+      try { await R("user_set_active", { p_user: b.dataset.toggle, p_active: !active }); data = await R("users_list", {}); render(); }
+      catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر التغيير."); document.getElementById("err").style.display = "block"; }
+    }));
+    document.querySelectorAll(".perm-grid input[type=checkbox]").forEach(cb => cb.addEventListener("change", async () => {
+      const u = data.users.find(x => x.user_id === cb.dataset.uid);
+      const roleDefault = matrixFor(u.role, cb.dataset.s, cb.dataset.a);
+      const value = cb.checked === roleDefault ? null : cb.checked;
+      try { await R("user_set_override", { p_user: cb.dataset.uid, p_section: cb.dataset.s, p_action: cb.dataset.a, p_allowed: value });
+            data = await R("users_list", {}); render(); }
+      catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر حفظ الصلاحية."); document.getElementById("err").style.display = "block"; }
+    }));
+    const form = document.getElementById("attachForm");
+    if (form) form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(form);
+      try {
+        await R("user_attach", { p_email: f.get("email"), p_full_name: f.get("full_name"), p_role: f.get("role") });
+        data = await R("users_list", {}); render();
+      } catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر ربط المستخدم."); document.getElementById("err").style.display = "block"; }
+    });
+    loadAudit();
+  }
+
+  async function loadAudit() {
+    const box = document.getElementById("audit");
+    if (!box) return;
+    box.innerHTML = panel("سجل الأثر", `<div class="skeleton">جارٍ التحميل…</div>`);
+    try {
+      const a = await R("audit_log", { p_limit: 40 });
+      const rows = (a.rows || []).map(r => `<tr>
+        <td>${new Date(r.at).toLocaleString("en-GB")}</td>
+        <td>${esc(r.full_name || r.email || r.user_id || "—")}</td>
+        <td>${esc(r.action || "")}</td>
+        <td>${esc(r.entity_type || "")}</td>
+        <td class="ref">${esc((r.entity_id || "").slice(0, 12))}</td></tr>`).join("");
+      box.innerHTML = panel("سجل الأثر", `<div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الجدول</th><th>المعرّف</th></tr></thead>
+        <tbody>${rows || `<tr><td colspan="5" class="empty">لا أثر بعد.</td></tr>`}</tbody></table></div>`);
+    } catch (e) { box.innerHTML = panel("سجل الأثر", alertBox(e.message || "تعذّر تحميل السجل.")); }
+  }
+
+  render();
+});
+</script>
+</body>
+</html>
