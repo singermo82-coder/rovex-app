@@ -1,0 +1,407 @@
+/* Point these at your Supabase project. */
+window.NIZAM = {
+  url: "https://wqlqzyrqgqbjpwgwmono.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxbHF6eXJxZ3FianB3Z3dtb25vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTI1NzMsImV4cCI6MjExMzA2ODU3M30.7I9QeHnSmVN6o3qh5BEWFna7vYKFhKzjqMEX180gHkI"
+};
+/* Supabase REST calls, no SDK: auth, session, and RPC. */
+
+const N = window.NIZAM;
+
+function saveSession(payload) {
+  if (!payload || !payload.access_token) return;
+  localStorage.setItem("nizam_session", JSON.stringify({
+    token: payload.access_token,
+    refresh: payload.refresh_token || null,
+    user: payload.user || null,
+    expires_at: Date.now() + (payload.expires_in || 3600) * 1000
+  }));
+}
+
+function session() {
+  try { return JSON.parse(localStorage.getItem("nizam_session") || "null"); }
+  catch (e) { return null; }
+}
+
+function clearSession() { localStorage.removeItem("nizam_session"); }
+
+function headers(auth) {
+  const h = { "apikey": N.anonKey, "Content-Type": "application/json" };
+  if (auth !== false) {
+    const s = session();
+    if (s && s.token) h["Authorization"] = "Bearer " + s.token;
+  }
+  return h;
+}
+
+async function authRequest(path, body) {
+  const res = await fetch(N.url + path, { method: "POST", headers: headers(false), body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data.error_description || data.msg || data.error || data.message || "تعذّر إكمال الطلب.";
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function signUp(email, password) { return authRequest("/auth/v1/signup", { email, password }); }
+async function signIn(email, password) { return authRequest("/auth/v1/token?grant_type=password", { email, password }); }
+
+/* ---------- ذاكرة الجلسة ----------
+   الصفحات تُفتح كاملة عند كل تنقّل، فكل قراءة تُدفع من جديد. هنا تُحفظ قراءات
+   القراءة فقط (لا الكتابة) في sessionStorage، لكل جلسة على حدة، بمدة صلاحية
+   قصيرة. أي عملية كتابة ناجحة تُفرّغ الذاكرة كلها حتى لا يُقرأ رقم قديم بعد حفظ. */
+const RPC_CACHE_TTL = {
+  me: 900000,               // العضوية والدور: أي كتابة تُفرّغ الذاكرة كلها
+  me_permissions: 900000,
+  banks_reference: 900000,  // البنوك وأنواع الحركة: مرجع شبه ثابت
+  gl_accounts: 900000,      // دليل الحسابات
+  users_list: 300000,
+  audit_log: 300000,
+  budget_view: 300000,
+  expenses_list: 300000,
+  fixed_assets_list: 300000,
+  opening_get: 300000,
+  dashboard: 300000,
+  cashflow_bundle: 300000,
+  supplier_dashboard: 300000,
+  customers_list: 300000,
+  bank_daily_data: 300000,
+  bank_day_movements: 300000,
+  gl_trial_balance: 300000,
+  gl_journal: 300000,
+  gl_orphans: 300000
+};
+const RPC_CACHE_PREFIX = "nizam_rpc:";
+
+function cacheKey(fn, args) {
+  return RPC_CACHE_PREFIX + fn + ":" + JSON.stringify(args || {});
+}
+
+function cacheRead(fn, args) {
+  const ttl = RPC_CACHE_TTL[fn];
+  if (!ttl) return null;
+  try {
+    const raw = sessionStorage.getItem(cacheKey(fn, args));
+    if (!raw) return null;
+    const box = JSON.parse(raw);
+    if (!box || (Date.now() - box.at) > ttl) { sessionStorage.removeItem(cacheKey(fn, args)); return null; }
+    return { hit: true, data: box.data };
+  } catch (e) { return null; }
+}
+
+function cacheWrite(fn, args, data) {
+  if (!RPC_CACHE_TTL[fn]) return;
+  try { sessionStorage.setItem(cacheKey(fn, args), JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
+}
+
+function cacheClear() {
+  try {
+    const dead = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.indexOf(RPC_CACHE_PREFIX) === 0) dead.push(k);
+    }
+    dead.forEach((k) => sessionStorage.removeItem(k));
+  } catch (e) {}
+}
+
+async function rpc(fn, args) {
+  const cached = cacheRead(fn, args);
+  if (cached) return cached.data;
+  const data = await rpcFetch(fn, args);
+  cacheWrite(fn, args, data);
+  if (!RPC_CACHE_TTL[fn]) cacheClear();   // كتابة: كل ما بعده يُقرأ من جديد
+  return data;
+}
+
+async function rpcFetch(fn, args) {
+  // The business functions live in the api schema; PostgREST picks the schema
+  // from the profile header, so every rpc call names it.
+  const h = headers();
+  h["Accept-Profile"] = "api";
+  h["Content-Profile"] = "api";
+  const res = await fetch(N.url + "/rest/v1/rpc/" + fn, {
+    method: "POST", headers: h, body: JSON.stringify(args || {})
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!res.ok) {
+    if (res.status === 401) { clearSession(); location.href = "login.html"; }
+    const msg = (data && (data.message || data.hint || data.error)) || "تعذّر تحميل البيانات.";
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function authError(data) {
+  const raw = (data && (data.msg || data.error_description || data.message || data.error)) || "";
+  const m = String(raw).toLowerCase();
+  if (m.includes("invalid login credentials")) return "كلمة المرور الحالية غير صحيحة.";
+  if (m.includes("should be different")) return "كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.";
+  if (m.includes("at least")) return "كلمة المرور الجديدة قصيرة: ٨ أحرف على الأقل.";
+  if (m.includes("weak")) return "كلمة المرور ضعيفة: استخدم حروف وأرقام.";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.";
+  return raw || "تعذّر إتمام الطلب.";
+}
+
+async function updatePassword(newPassword) {
+  const s = session();
+  if (!s || !s.token) throw new Error("انتهت الجلسة. ادخل من جديد.");
+  const res = await fetch(N.url + "/auth/v1/user", {
+    method: "PUT",
+    headers: { "apikey": N.anonKey, "Content-Type": "application/json", "Authorization": "Bearer " + s.token },
+    body: JSON.stringify({ password: newPassword })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) { clearSession(); location.href = "login.html"; }
+    throw new Error(authError(data));
+  }
+  return data;
+}
+
+async function signOut() {
+  try { await fetch(N.url + "/auth/v1/logout", { method: "POST", headers: headers() }); } catch (e) {}
+  clearSession();
+  location.href = "login.html";
+}
+
+function requireSession() {
+  const s = session();
+  if (!s || !s.token) { location.href = "login.html"; return null; }
+  return s;
+}
+/* banks.js — shell, formatting and small builders for module 3 screens.
+   Uses the app's own config.js / api.js (rpc) and styles.css; adds only the
+   module's navigation and a few table helpers. */
+
+const BQ = new URLSearchParams(location.search);
+const TODAY_ISO = () => {
+  const d = new Date();
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+const qDate = () => BQ.get("date") || TODAY_ISO();
+// يوم قبل أو بعد تاريخ، بحساب التقويم لا بجمع الأيام على النص
+const shiftDay = (iso, n) => {
+  const d = new Date(String(iso) + "T00:00:00");
+  if (isNaN(d)) return String(iso);
+  d.setDate(d.getDate() + n);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+};
+
+const fmt2 = (v) => {
+  const n = Number(v || 0);
+  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+};
+const fmt0 = (v) => Number(v || 0).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const dmy = (v) => {
+  if (!v) return "—";
+  const s = String(v).slice(0, 10).split("-");
+  return s.length === 3 ? `${s[2]}/${s[1]}/${s[0]}` : String(v);
+};
+const AR_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+const dayName = (iso) => {
+  const d = new Date(iso + "T00:00:00");
+  return isNaN(d) ? "" : AR_DAYS[d.getDay()];
+};
+const shortSrc = (s) => String(s || "").split("—")[0].trim();
+const srcChip = (s) => {
+  const k = s === "يدوي" ? "manual" : (s === "مرحل" ? "carried" : "unknown");
+  return `<span class="src src-${k}">${esc(s || "غير محدد")}</span>`;
+};
+const urgency = (u) => ({ overdue: ["u-overdue", "متأخر"], today: ["u-today", "اليوم"], soon: ["u-soon", "قريب"], later: ["u-later", "لاحق"] }[u] || ["u-mute", "—"]);
+
+const MOD_TABS = [
+  ["banks.html", "hub", "المركز"],
+  ["bank-daily-entry.html", "entry", "الإدخال اليومي"],
+  ["bank-daily-report.html", "report", "التقرير اليومي"],
+  ["bank-due-checks.html", "checks", "الشيكات المستحقة"],
+  ["bank-statement.html", "statement", "كشوف الحسابات"],
+  ["bank-settlements.html", "settle", "تسويات الشيكات"],
+  ["bank-rates.html", "rates", "أسعار العملات"],
+  ["bank-import.html", "import", "استيراد الكشوف"],
+  ["bank-connectivity.html", "conn", "مركز المطابقة"],
+  ["ledger.html", "ledger", "الأستاذ العام"],
+  ["accounts.html", "accounts", "دليل الحسابات"],
+  ["expenses.html", "expenses", "المصروفات"],
+  ["budget.html", "budget", "البادجت"],
+  ["opening.html", "opening", "فتح السنة"],
+  ["before-close.html", "before_close", "قبل الإقفال"],
+  ["closing.html", "closing", "الحسابات الختامية"],
+  ["assets.html", "assets", "الأصول الثابتة"],
+  ["users.html", "users", "صلاحيات المستخدمين"],
+];
+
+const BANK_LOGOS = [
+  ["الكويت الوطني", "nbk.svg"],
+  ["أبو ظبي الإسلامي", "adib.png"],
+  ["أبو ظبي الأول", "fab.svg"],
+  ["الإسكندرية", "alexbank-icon.png"],
+  ["قطر الوطني", "qnb.png"],
+  ["ساييب", "saib.png"],
+  ["التجاري الدولي", "cib.svg"],
+  ["بنك مصر", "banque-misr.png"],
+  ["البنك الأهلي", "nbe.svg"]
+];
+const TALL_LOGOS = { "nbk.svg": 1, "saib.png": 1 };
+/* ALEXBANK's mark is its own tile: the orange frame is the artwork, so it fills a
+   44x44 square edge to edge, no white behind it and no border. Every other mark sits
+   on a white tile with a hairline border. */
+const ICON_LOGOS = { "alexbank-icon.png": 1 };
+/* some banks pages load this file without ui.js, others with it: define esc and kpi
+   only when the shell has not already provided them, and never as a second top-level
+   const (that is a redeclaration error and kills the whole file) */
+if (typeof window.esc !== "function") {
+  window.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+if (typeof window.kpi !== "function") {
+  window.kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${foot ? `<div class="kpi-foot">${foot}</div>` : ""}</div>`;
+}
+
+if (typeof window.money2 !== "function") {
+  /* the banks screens call money2 for two-decimal money; it lives in ui.js on most
+     pages, so alias it here for the pages that load this file without the shell */
+  window.money2 = (v) => (typeof m2 === "function" ? m2(v) : String(v == null ? 0 : v));
+}
+function bankLogoTile(name) {
+  const n = String(name || "");
+  const hit = BANK_LOGOS.find(function (pair) { return n.indexOf(pair[0]) >= 0; });
+  if (!hit) return "";
+  const file = hit[1];
+  const cls = "bc-logo" + (ICON_LOGOS[file] ? " icon" : "") + (TALL_LOGOS[file] ? " tall" : "");
+  return '<span class="' + cls + '"><img src="logos/' + file + '" alt=""></span>';
+}
+
+function banksShell(active, me) {
+  /* نفس بنود الشريط الجانبي في ui.js: من داخل البنوك لازم يوصل لأي قسم */
+  const nav = [
+    ["dashboard.html", "dash", "لوحة الإدارة"],
+    ["position.html", "position", "الموقف المالي"],
+    ["customers.html", "customers", "العملاء"],
+    ["banks.html", "banks", "البنوك والخزينة"],
+    ["accounts.html", "acct", "الحسابات العامة"],
+    ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
+    ["facility-open.html", "fac_open", "مضاربة جديدة"],
+    ["facility-cheques.html", "fac_cheques", "صرف الشيكات"],
+    ["cash-flow.html", "cashflow", "التدفقات النقدية"],
+    ["suppliers.html", "sup_hub", "الموردين والمستحقات"],
+    ["users.html", "settings", "الإعدادات"],
+    ["account.html", "account", "الحساب"],
+  ];
+  const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
+  const here = (location.pathname.split("/").pop() || "index.html");
+  const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || "البنوك والخزينة";
+  /* صفحات المحاسبة ليست «البنوك»: القسم المضيء لها هو الحسابات العامة */
+  const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html", "closing.html", "assets.html"];
+  const inAcct = ACCT_TABS.indexOf(here) >= 0;
+  /* صلاحيات المستخدمين صفحة إعدادات لا صفحة بنوك: القسم المضيء لها هو الإعدادات */
+  const activeKey = active === "users" ? "settings" : active;
+  const inBanks = (MOD_TABS.some((t) => t[0] === here) || here === "") && !inAcct && activeKey !== "settings";
+  document.body.insertAdjacentHTML("afterbegin", `
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark"><img src="data:image/png;base64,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" alt=""></div>
+          <div class="brand-copy"><strong class="wordmark">ROVEX</strong>
+            <small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
+        </div>
+        <span class="nav-current">${esc(curLabel)}</span>
+        <nav class="nav">
+          ${nav.map(([href, key, label]) =>
+            `<a class="nav-link ${(key === activeKey || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+        </nav>
+        <div class="sidebar-foot">
+          <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
+            <div class="user-name">${esc(me ? me.full_name : "")}</div>
+            <div class="user-role">${role}</div>
+          </a>
+          <button class="btn btn-ghost btn-sm" onclick="signOut && signOut()">خروج</button>
+        </div>
+        <button class="nav-toggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav-panel">
+          <span></span><span></span><span></span>
+        </button>
+      </aside>
+      <div class="main"><main class="content" id="content"></main></div>
+    </div>
+    <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+    <nav class="nav-panel" id="nav-panel" aria-hidden="true" aria-label="القائمة">
+      <div class="nav-panel-head"><strong class="wordmark">ROVEX</strong>
+        <button class="nav-close" type="button" aria-label="إغلاق القائمة">×</button></div>
+      <div class="nav-panel-links">
+        ${nav.map(([href, key, label]) =>
+          `<a class="nav-link ${(key === activeKey || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+      </div>
+      <div class="nav-panel-foot">
+        <a class="user-chip" href="account.html"><div class="user-name">${esc(me ? me.full_name : "")}</div>
+          <div class="user-role">${role}</div></a>
+        <button class="btn btn-ghost btn-sm" onclick="signOut && signOut()">خروج</button>
+      </div>
+    </nav>`);
+  document.querySelector(".shell").classList.add("ready");
+  /* نفس سلوك شريط ui.js على التابلت والموبايل: زر قائمة ولوحة منسدلة */
+  (function wireBanksNav(){
+    const toggle = document.querySelector(".nav-toggle");
+    const panel = document.getElementById("nav-panel");
+    const backdrop = document.getElementById("nav-backdrop");
+    const close = document.querySelector(".nav-close");
+    if (!toggle || !panel || !backdrop) return;
+    const open = () => { document.body.classList.add("nav-open"); panel.setAttribute("aria-hidden","false"); toggle.setAttribute("aria-expanded","true"); backdrop.hidden = false; };
+    const shut = () => { document.body.classList.remove("nav-open"); panel.setAttribute("aria-hidden","true"); toggle.setAttribute("aria-expanded","false"); backdrop.hidden = true; };
+    toggle.addEventListener("click", open);
+    if (close) close.addEventListener("click", shut);
+    backdrop.addEventListener("click", shut);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
+  })();
+  const c = document.getElementById("content");
+  if (c) {
+    c.insertAdjacentHTML("beforebegin",
+      `<div class="mod-tabs">${MOD_TABS.map(([href, key, label]) =>
+        `<a class="${key === active ? "on" : ""}" href="${href}${BQ.get("date") ? "?date=" + BQ.get("date") : ""}">${label}</a>`).join("")}</div>`);
+  }
+}
+
+function head(eyebrow, title, sub, actions) {
+  return `<div class="page-head">
+    <div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1>
+      <p class="muted">${sub || ""}</p></div>
+    <div class="page-head-side">${actions || ""}</div>
+  </div>`;
+}
+const panel = (title, body, side) => `<div class="panel">
+  ${title ? `<div class="panel-head"><h2>${esc(title)}</h2><div>${side || ""}</div></div>` : ""}
+  ${body}</div>`;
+const alertBox = (m, ok) => `<div class="alert ${ok ? "alert-ok" : ""}">${esc(m)}</div>`;
+
+async function call(fn, args) {
+  try {
+    return await rpc(fn, args || {});
+  } catch (e) {
+    const box = document.getElementById("err");
+    if (box) { box.innerHTML = alertBox(e.message || "تعذّر تنفيذ الطلب."); box.style.display = "block"; }
+    throw e;
+  }
+}
+
+function dateBar(value, extra) {
+  return `<div class="panel"><form class="form stmt-bar" method="get">
+    <div class="form-row"><label>تاريخ الموقف</label>
+      <input type="date" name="date" value="${esc(value)}"></div>
+    ${extra || ""}
+    <button class="btn btn-primary" type="submit">عرض</button>
+  </form></div>`;
+}
+
+function boot(fn) {
+  document.addEventListener("DOMContentLoaded", async () => {
+    const b = document.getElementById("boot");
+    try {
+      const me = await rpc("me", {});
+      banksShell(document.body.dataset.tab || "", me);
+      if (b) b.remove();
+      await fn(me);
+    } catch (e) {
+      if (b) b.innerHTML = alertBox(e.message || "تعذّر تحميل الصفحة.");
+    }
+  });
+}
