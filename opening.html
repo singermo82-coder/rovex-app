@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فتح السنة · ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="banks.css">
+<style>
+  #content{max-width:100%;overflow-x:hidden}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  .bank-table td,.bank-table th{white-space:normal}
+  .bank-table input{width:110px;text-align:left;font-variant-numeric:tabular-nums;padding:3px 6px;border:1px solid var(--g-line);border-radius:5px}
+  .ok{color:#0a6b3a;font-weight:700}.bad{color:#8a1010;font-weight:700}
+  .locked{background:#eef7ee;border:1px solid #bcd9bc;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.8}
+  @media (max-width:760px){.hide-sm{display:none}.bank-table input{width:84px;font-size:11px}}
+</style>
+</head>
+<body data-tab="opening">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
+<script>
+const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||20000))]);
+const R=(fn,args)=>DL(rpc(fn,args||{}));
+let YEAR = Number(BQ.get("year") || 2027);
+const TYPES = { asset:"أصول", liability:"التزامات", equity:"حقوق ملكية", revenue:"إيرادات", expense:"مصروفات" };
+
+function totals() {
+  let d = 0, c = 0;
+  document.querySelectorAll("#ob tr[data-code]").forEach(tr => {
+    d += Number(String(tr.querySelector('[name="d"]').value).replace(/,/g,"") || 0);
+    c += Number(String(tr.querySelector('[name="c"]').value).replace(/,/g,"") || 0);
+  });
+  const diff = Math.round((d - c) * 100) / 100;
+  document.getElementById("td").textContent = fmt2(d);
+  document.getElementById("tc").textContent = fmt2(c);
+  const el = document.getElementById("df");
+  el.textContent = fmt2(diff);
+  el.className = "big " + (diff === 0 ? "ok" : "bad");
+  document.getElementById("save").disabled = diff !== 0;
+}
+
+async function load() {
+  const d = await R("opening_get", { p_year: YEAR });
+  const locked = d.status === "approved";
+  const rows = d.rows || [];
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", `فتح سنة ${YEAR}`,
+      `${d.filled} حسابًا بأرصدة · ${locked ? "معتمدة ومقفلة" : "مسودة"}`, "")}
+
+    <div class="panel"><form class="form stmt-bar" method="get">
+      <div class="form-row"><label>السنة</label><input name="year" type="number" value="${YEAR}"></div>
+      <button class="btn btn-primary" type="submit">عرض</button>
+      <button class="btn btn-ghost" type="button" id="sugg" ${locked ? "disabled" : ""}>اقترح من أرصدة ما قبل 1/1</button>
+    </form></div>
+
+    ${locked ? `<div class="panel"><div class="locked">أرصدة ${YEAR} معتمدة ومقفلة — لا تُعدَّل. أي تصحيح بقيد موثّق بسببه، ويظهر أسفل الصفحة.
+      ${d.approved_at ? "اعتُمدت في " + dmy(String(d.approved_at).slice(0,10)) : ""}</div></div>` : ""}
+
+    <div class="panel"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:baseline">
+      <div><div class="muted small">إجمالي المدين</div><div class="big" id="td">${fmt2(d.total_debit)}</div></div>
+      <div><div class="muted small">إجمالي الدائن</div><div class="big" id="tc">${fmt2(d.total_credit)}</div></div>
+      <div><div class="muted small">الفرق — لا يُحفظ إلا إذا كان صفرًا</div>
+        <div class="big ${Number(d.difference)===0?"ok":"bad"}" id="df">${fmt2(d.difference)}</div></div>
+    </div></div>
+
+    ${panel("الأرصدة الافتتاحية", `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>الكود</th><th>الحساب</th><th class="hide-sm">النوع</th>
+        <th class="num">مدين</th><th class="num">دائن</th><th class="hide-sm">ملاحظة</th></tr></thead>
+      <tbody id="ob">${rows.map(r=>`<tr data-code="${esc(r.code)}">
+        <td class="ref">${esc(r.code)}</td><td>${esc(r.name_ar)}</td>
+        <td class="hide-sm muted small">${esc(TYPES[r.type]||r.type)}</td>
+        <td class="num"><input name="d" inputmode="decimal" value="${Number(r.debit)?fmt2(r.debit):""}" ${locked?"disabled":""}></td>
+        <td class="num"><input name="c" inputmode="decimal" value="${Number(r.credit)?fmt2(r.credit):""}" ${locked?"disabled":""}></td>
+        <td class="hide-sm"><input name="n" value="${esc(r.note||"")}" ${locked?"disabled":""} style="width:100%"></td></tr>`).join("")}
+      </tbody></table></div>`)}
+    <div class="panel" style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary" id="save" ${locked?"disabled":""}>حفظ المسودة</button>
+      <button class="btn" id="approve" ${locked?"disabled":""}>اعتماد وقفل</button>
+      <span class="muted small" id="msg"></span>
+    </div>
+    ${(d.corrections||[]).length ? panel("التصحيحات الموثقة", `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>الحساب</th><th class="num">مدين</th><th class="num">دائن</th><th>السبب</th><th>التاريخ</th></tr></thead>
+      <tbody>${d.corrections.map(c=>`<tr><td>${esc(c.code)}</td><td class="num">${fmt2(c.debit_delta)}</td>
+        <td class="num">${fmt2(c.credit_delta)}</td><td>${esc(c.reason)}</td><td>${dmy(String(c.at).slice(0,10))}</td></tr>`).join("")}</tbody></table></div>`) : ""}`;
+
+  document.querySelectorAll('#ob input').forEach(i => i.addEventListener('input', totals));
+  totals();
+
+  document.getElementById("sugg")?.addEventListener("click", async () => {
+    const s = await R("opening_suggest", { p_year: YEAR });
+    const map = {}; (s.rows||[]).forEach(r => map[r.code] = r);
+    document.querySelectorAll("#ob tr[data-code]").forEach(tr => {
+      const r = map[tr.dataset.code];
+      tr.querySelector('[name="d"]').value = r && Number(r.debit) ? fmt2(r.debit) : "";
+      tr.querySelector('[name="c"]').value = r && Number(r.credit) ? fmt2(r.credit) : "";
+    });
+    totals();
+    document.getElementById("msg").textContent = s.note || "";
+  });
+
+  document.getElementById("save")?.addEventListener("click", async () => {
+    const rows = [];
+    document.querySelectorAll("#ob tr[data-code]").forEach(tr => {
+      const d = Number(String(tr.querySelector('[name="d"]').value).replace(/,/g,"") || 0);
+      const c = Number(String(tr.querySelector('[name="c"]').value).replace(/,/g,"") || 0);
+      if (d || c) rows.push({ code: tr.dataset.code, debit: d, credit: c, note: tr.querySelector('[name="n"]').value || null });
+    });
+    /* لا يُحفظ فرق: يُحسب هنا مرة أخرى مهما كانت حالة الزر */
+    const dd = rows.reduce((s, r) => s + Number(r.debit || 0) - Number(r.credit || 0), 0);
+    if (Math.abs(Math.round(dd * 100) / 100) > 0.005) {
+      document.getElementById("msg").textContent = `لم يُحفظ شيء: الفرق ${fmt2(Math.round(dd * 100) / 100)} وليس صفرًا.`;
+      return;
+    }
+    try {
+      const r = await R("opening_save", { p_year: YEAR, p_rows: rows });
+      document.getElementById("msg").textContent = `حُفظت المسودة: مدين ${fmt2(r.debit)} = دائن ${fmt2(r.credit)}`;
+    } catch (e) { alert(e.message || String(e)); }
+  });
+
+  document.getElementById("approve")?.addEventListener("click", async () => {
+    if (!confirm(`اعتماد أرصدة ${YEAR} يقفلها ولا يمكن تعديلها بعد ذلك. متأكد؟`)) return;
+    try { const r = await R("opening_approve", { p_year: YEAR }); location.reload(); }
+    catch (e) { alert(e.message || String(e)); }
+  });
+}
+boot(load);
+</script>
+</body></html>
