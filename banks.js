@@ -93,11 +93,16 @@ function bankLogoTile(name) {
 }
 
 function banksShell(active, me) {
+  /* نفس بنود الشريط الجانبي في ui.js: من داخل البنوك لازم يوصل لأي قسم */
   const nav = [
     ["index.html", "dashboard", "لوحة المتابعة"],
     ["customers.html", "customers", "العملاء"],
-    ["collections.html", "collections", "التحصيل"],
     ["banks.html", "banks", "البنوك والخزينة"],
+    ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
+    ["facility-open.html", "fac_open", "مضاربة جديدة"],
+    ["facility-cheques.html", "fac_cheques", "صرف الشيكات"],
+    ["cash-flow.html", "cashflow", "التدفقات النقدية"],
+    ["suppliers.html", "sup_hub", "الموردين والمستحقات"],
     ["account.html", "account", "الحساب"],
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
@@ -111,7 +116,7 @@ function banksShell(active, me) {
         </div>
         <nav class="nav">
           ${nav.map(([href, key, label]) =>
-            `<a class="nav-link ${key === "banks" ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+            `<a class="nav-link ${key === active ? "active" : ""}" href="${href}">${label}</a>`).join("")}
         </nav>
         <div class="sidebar-foot">
           <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
