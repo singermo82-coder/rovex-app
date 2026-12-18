@@ -63,10 +63,6 @@
 (async () => {
   const s = requireSession();
   if (!s) return;
-  const me = await rpc("me", {});
-  if (!me.member) { location.href = "signup.html"; return; }
-  shell("dashboard", me);
-
   const today = new Date().toISOString().slice(0, 10);
   const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
   const monthStart = today.slice(0, 8) + "01";
@@ -80,13 +76,18 @@
   const prevWin = fmtDate(prevStart).slice(0, 5) + "–" + fmtDate(prevLastIso).slice(0, 5);
 
   const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e: e }));
-  const [dR, cfR, cfPrevR, supR, custR] = await Promise.all([
+  /* البيانات تبدأ فورًا بالتوازي مع فحص العضوية، فلا تنتظر «me» قبل أول طلب */
+  const batch = Promise.all([
     safe(rpc("dashboard", { p_date: today })),
     safe(rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis })),
     safe(rpc("cashflow_bundle", { p_start: prevStart, p_days: daysPrev })),
     safe(rpc("supplier_dashboard", {})),
     safe(rpc("customers_list", { p_q: null })),
   ]);
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("dashboard", me);
+  const [dR, cfR, cfPrevR, supR, custR] = await batch;
   document.getElementById("boot").remove();
 
   const D = dR.ok ? dR.v : null;
