@@ -52,6 +52,8 @@ const MOD_TABS = [
   ["accounts.html", "accounts", "دليل الحسابات"],
   ["expenses.html", "expenses", "المصروفات"],
   ["budget.html", "budget", "البادجت"],
+  ["opening.html", "opening", "فتح السنة"],
+  ["before-close.html", "before_close", "قبل الإقفال"],
   ["users.html", "users", "صلاحيات المستخدمين"],
 ];
 
@@ -102,6 +104,7 @@ function banksShell(active, me) {
     ["position.html", "position", "الموقف المالي"],
     ["customers.html", "customers", "العملاء"],
     ["banks.html", "banks", "البنوك والخزينة"],
+    ["accounts.html", "acct", "الحسابات العامة"],
     ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
     ["facility-open.html", "fac_open", "مضاربة جديدة"],
     ["facility-cheques.html", "fac_cheques", "صرف الشيكات"],
@@ -112,7 +115,10 @@ function banksShell(active, me) {
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
   const here = (location.pathname.split("/").pop() || "index.html");
   const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || "البنوك والخزينة";
-  const inBanks = MOD_TABS.some((t) => t[0] === here) || here === "" ;
+  /* صفحات المحاسبة ليست «البنوك»: القسم المضيء لها هو الحسابات العامة */
+  const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html"];
+  const inAcct = ACCT_TABS.indexOf(here) >= 0;
+  const inBanks = (MOD_TABS.some((t) => t[0] === here) || here === "") && !inAcct;
   document.body.insertAdjacentHTML("afterbegin", `
     <div class="shell">
       <aside class="sidebar">
@@ -124,7 +130,7 @@ function banksShell(active, me) {
         <span class="nav-current">${esc(curLabel)}</span>
         <nav class="nav">
           ${nav.map(([href, key, label]) =>
-            `<a class="nav-link ${(key === active || (key === "banks" && inBanks)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+            `<a class="nav-link ${(key === active || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
         </nav>
         <div class="sidebar-foot">
           <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
@@ -145,7 +151,7 @@ function banksShell(active, me) {
         <button class="nav-close" type="button" aria-label="إغلاق القائمة">×</button></div>
       <div class="nav-panel-links">
         ${nav.map(([href, key, label]) =>
-          `<a class="nav-link ${(key === active || (key === "banks" && inBanks)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+          `<a class="nav-link ${(key === active || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
       </div>
       <div class="nav-panel-foot">
         <a class="user-chip" href="account.html"><div class="user-name">${esc(me ? me.full_name : "")}</div>
