@@ -95,8 +95,13 @@
   const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
   const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
   const deltaChip = (a, b) => {
+    if (b === null || a === null) return `<span class="foot">لا مقارنة</span>`;
+    /* نسبة على رقم تغيّرت إشارته لا معنى لها: تُقال الكلمتان والأرقام بجانب بعضها */
+    if ((a < 0) !== (b < 0)) {
+      return `<span class="foot">تحوّل من ${b < 0 ? "سالب" : "موجب"} إلى ${a < 0 ? "سالب" : "موجب"} · الشهر الماضي ${money(b)}</span>`;
+    }
     const p = pct(a, b);
-    if (p === null || !isFinite(p)) return `<span class="foot">لا مقارنة</span>`;
+    if (p === null || !isFinite(p)) return `<span class="foot">لا مقارنة (الشهر الماضي ${money(b)})</span>`;
     const up = p >= 0;
     return `<span class="foot">${up ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}% عن الشهر الماضي (${money(b)})</span>`;
   };
@@ -125,10 +130,14 @@
       <div class="track"><div class="fill ${cls}" style="width:${share.toFixed(1)}%"></div></div></div>`;
   }).join("") : `<div class="muted small">—</div>`;
 
+  /* أدنى رصيد = الإقفال عندما لا تكون هناك حركة بعد يوم الحد الأدنى */
+  const sameFloor = !!(CF && CF.lowest_balance != null && CF.closing != null &&
+    Math.abs(num(CF.lowest_balance) - num(CF.closing)) < 0.005);
+
   /* ---- tables ---- */
   const topOverdue = (D && D.overdue_rows ? D.overdue_rows : []).slice(0, 6);
-  const topCustomers = (CUST || []).map((r) => ({ name: r.name || r.customer_name, bal: num(r.balance != null ? r.balance : r.open_balance) }))
-    .filter((r) => r.name).sort((a, b) => b.bal - a.bal).slice(0, 6);
+  const topCustomers = (CUST || []).map((r) => ({ name: r.name || r.customer_name, bal: num(r.open) }))
+    .filter((r) => r.name && r.bal > 0.005).sort((a, b) => b.bal - a.bal).slice(0, 6);
 
   const supNext = (SUP && SUP.next) ? SUP.next.slice(0, 5) : [];
 
@@ -156,8 +165,8 @@
     <div class="dcards">
       ${CF ? `<div class="dcard c-slate"><div class="lbl">أرصدة البنوك والخزائن</div><div class="val">${money(CF.opening_egp)}</div><div class="foot">بسعر العملة لكل حساب · ${fmtDate(CF.start_date)}</div></div>` : missing("أرصدة البنوك")}
       ${CF ? `<div class="dcard ${num(CF.position) >= 0 ? "c-green" : "c-amber"}"><div class="lbl">النقد بعد الالتزامات المرحّلة</div><div class="val">${money(CF.position)}</div><div class="foot">لا يشمل مستحقات العملاء ${money(CF.management ? CF.management.customer_receivables : null)}</div></div>` : missing("النقد بعد الالتزامات")}
-      ${CF ? `<div class="dcard ${num(CF.closing) >= 0 ? "c-green" : "c-rose"}"><div class="lbl">الإقفال المتوقع</div><div class="val">${money(CF.closing)}</div><div class="foot">بعد ${CF.days} يوم · حتى ${fmtDate(CF.end_date)}</div></div>` : missing("الإقفال المتوقع")}
-      ${CF ? `<div class="dcard c-violet"><div class="lbl">أدنى رصيد متوقع</div><div class="val">${money(CF.lowest_balance)}</div><div class="foot">${CF.lowest_date ? "يوم " + fmtDate(CF.lowest_date) : "—"}</div></div>` : missing("أدنى رصيد")}
+      ${CF ? `<div class="dcard ${num(CF.closing) >= 0 ? "c-green" : "c-rose"}"><div class="lbl">الإقفال المتوقع — ${fmtDate(CF.end_date)}</div><div class="val">${money(CF.closing)}</div><div class="foot">بعد ${CF.days} يوم من ${fmtDate(CF.start_date)}${sameFloor ? " · لا حركة بعد " + fmtDate(CF.lowest_date) : ""}</div></div>` : missing("الإقفال المتوقع")}
+      ${CF ? `<div class="dcard c-violet"><div class="lbl">أدنى رصيد متوقع — ${CF.lowest_date ? fmtDate(CF.lowest_date) : "—"}</div><div class="val">${money(CF.lowest_balance)}</div><div class="foot">${sameFloor ? "هو نفسه الإقفال: لا حركة مجدولة بعد هذا اليوم" : "أقل رصيد داخل الفترة"}</div></div>` : missing("أدنى رصيد")}
     </div>
 
     <div class="dsec">
