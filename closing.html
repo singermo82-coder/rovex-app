@@ -11,9 +11,11 @@
   .card h3{margin:0;font-size:15px}
   .card .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
   .card .sub{font-size:11.5px;color:var(--g-text-dim);line-height:1.7}
+  .card .basis{font-size:11.5px;line-height:1.6;background:#f4f6fa;border:1px solid var(--g-line);border-radius:6px;padding:5px 7px}
+  .card .basis b{font-weight:700}
+  .card .period{font-size:11.5px;color:var(--g-text-dim);font-variant-numeric:tabular-nums}
   .card .acts{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
-  .warnbox{background:transparent;border:0;border-radius:0;padding:0;font-size:12.5px;line-height:1.9;color:var(--g-text-dim)}
-  .big.txt{font-size:21px;line-height:1.5}
+  .warnbox{background:#fff6e0;border:1px solid #e6d9b8;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.8}
 </style>
 </head>
 <body data-tab="closing">
@@ -24,10 +26,13 @@
 const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
 const R=(fn,args)=>DL(rpc(fn,args||{}));
 
+// الحسابات الختامية تُعرض على السنة المالية كاملة: 01/01 إلى 31/12.
+// الأساس يُطبع على الكارت نفسه، من الداتابيز، لا في حاشية.
 boot(async () => {
   const date = qDate();
-  const from = BQ.get("from") || date.slice(0,4) + "-01-01";
-  const to = BQ.get("to") || date;
+  const fy = (BQ.get("fy") || date.slice(0,4));
+  const from = BQ.get("from") || fy + "-01-01";
+  const to = BQ.get("to") || fy + "-12-31";
   const [bs, is, cf, fa, tb] = await Promise.all([
     R("balance_sheet", { p_as_of: to }),
     R("income_statement", { p_from: from, p_to: to }),
@@ -35,16 +40,14 @@ boot(async () => {
     R("fixed_assets_list"),
     R("gl_trial_balance", { p_from: from, p_to: to })
   ]);
-  const tbRows = (tb || []).filter(r => Number(r.debit) || Number(r.credit));
-  const totDr = tbRows.reduce((s, r) => s + Number(r.debit || 0), 0);
-  const totCr = tbRows.reduce((s, r) => s + Number(r.credit || 0), 0);
-  const gap = totDr - totCr;
-  const balanced = Math.abs(gap) < 0.005;
   const qs = `from=${from}&to=${to}&as_of=${to}`;
+  const period = `من ${dmy(from)} إلى ${dmy(to)}`;
+  const tbDiff = (tb||[]).reduce((s,r)=>s+Number(r.debit||0)-Number(r.credit||0),0);
+  const tbRows = (tb||[]).filter(r=>Number(r.debit)||Number(r.credit)).length;
 
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", "الحسابات الختامية",
-      `${dmy(from)} إلى ${dmy(to)}`, `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`)}
+      `السنة المالية ${fy} · ${period}`, `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`)}
 
     <div class="panel"><form class="form stmt-bar" method="get">
       <input type="hidden" name="date" value="${esc(date)}">
@@ -55,31 +58,40 @@ boot(async () => {
 
     <div class="hub">
       <div class="card"><h3>المركز المالي</h3>
+        <div class="period">كما في ${dmy(to)}</div>
         <div class="big">${fmt2(bs.total_assets)}</div>
         <div class="sub">إجمالي الأصول · الفرق ${fmt2(bs.difference)}<br>
           التزامات ${fmt2(bs.total_liabilities)} · حقوق ${fmt2(bs.total_equity)} · صافي الربح ${fmt2(bs.net_profit)}</div>
+        <div class="basis"><b>الأساس:</b> ${esc(bs.basis_note || "")}</div>
         <div class="acts"><a class="btn btn-ghost" href="print-balance-sheet.html?as_of=${to}">طباعة</a></div></div>
 
       <div class="card"><h3>قائمة الدخل</h3>
+        <div class="period">الفترة ${period}</div>
         <div class="big">${fmt2(is.net)}</div>
-        <div class="sub">صافي الربح · إيرادات ${fmt2(is.revenue)} · تكلفة مبيعات ${fmt2(is.cogs)}<br>
-          ${esc(is.basis_note || "")}</div>
+        <div class="sub">صافي الربح · إيرادات ${fmt2(is.revenue)} · تكلفة مبيعات ${fmt2(is.cogs)}</div>
+        <div class="basis"><b>الأساس:</b> ${esc(is.basis_note || "")}</div>
         <div class="acts"><a class="btn btn-ghost" href="print-income-statement.html?${qs}">طباعة</a></div></div>
 
       <div class="card"><h3>التدفق النقدي</h3>
+        <div class="period">الفترة ${period}</div>
         <div class="big">${fmt2(cf.closing_entered)}</div>
         <div class="sub">النقد آخر الفترة · من الحركات ${fmt2(cf.net_from_movements)}<br>
           سطر «${esc(cf.unrecorded_label)}» ${fmt2(cf.unrecorded)}</div>
+        <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>
         <div class="acts"><a class="btn btn-ghost" href="print-cash-flow.html?${qs}">طباعة</a></div></div>
 
       <div class="card"><h3>الإهلاكات</h3>
+        <div class="period">حتى ${dmy(to)}</div>
         <div class="big">${fmt2((fa.rows||[]).reduce((s,r)=>s+Number(r.monthly||0),0))}</div>
         <div class="sub">الإهلاك الشهري · ${fa.count} أصلًا مسجلًا${fa.count ? "" : "<br>السجل فارغ: لا إهلاك، ولا تقدير"}</div>
+        <div class="basis"><b>الأساس:</b> سجل الأصول الذي يدخله المالك، بلا أصل مخترع ولا نسبة تقديرية</div>
         <div class="acts"><a class="btn btn-ghost" href="assets.html?date=${date}">السجل</a></div></div>
 
       <div class="card"><h3>ميزان المراجعة</h3>
-        <div class="big txt">${balanced ? "المدين = الدائن" : "الفرق " + fmt2(gap)}</div>
-        <div class="sub">مدين ${fmt2(totDr)} · دائن ${fmt2(totCr)} · ${tbRows.length} حسابًا${balanced ? "<br>الفرق 0.00 — الميزان متوازن" : "<br>الفرق يجب أن يكون صفرًا"}</div>
+        <div class="period">الفترة ${period}</div>
+        <div class="big">${fmt2(tbDiff)}</div>
+        <div class="sub">الفرق بين المدين والدائن على ${tbRows} حسابًا — يجب أن يكون صفرًا</div>
+        <div class="basis"><b>الأساس:</b> من الدفتر، كل الحسابات التي عليها حركة في الفترة</div>
         <div class="acts"><a class="btn btn-ghost" href="print-trial-balance.html?${qs}">طباعة</a>
           <a class="btn btn-ghost" href="ledger.html?date=${date}">الشاشة</a></div></div>
     </div>
