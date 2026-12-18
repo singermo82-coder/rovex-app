@@ -106,6 +106,8 @@ function banksShell(active, me) {
     ["account.html", "account", "الحساب"],
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
+  const here = (location.pathname.split("/").pop() || "index.html");
+  const inBanks = MOD_TABS.some((t) => t[0] === here) || here === "" ;
   document.body.insertAdjacentHTML("afterbegin", `
     <div class="shell">
       <aside class="sidebar">
@@ -116,7 +118,7 @@ function banksShell(active, me) {
         </div>
         <nav class="nav">
           ${nav.map(([href, key, label]) =>
-            `<a class="nav-link ${key === active ? "active" : ""}" href="${href}">${label}</a>`).join("")}
+            `<a class="nav-link ${(key === active || (key === "banks" && inBanks)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
         </nav>
         <div class="sidebar-foot">
           <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
