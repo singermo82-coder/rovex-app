@@ -58,7 +58,8 @@ boot(async () => {
 
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", "البادجت",
-      `سنة ${d.year} · ${lines.length} بندًا · الإجمالي ${fmt2(d.total)}`,
+      `سنة ${d.year} · ${lines.length} بندًا · الإجمالي ${fmt2(d.total)}` +
+        (Number(d.total) === 0 ? " · البادجت بلا أرقام بعد: بنوده مربوطة بمفاتيح مالهاش حساب في الدفتر" : ""),
       (d.years || []).map(y => `<a class="btn btn-ghost ${y.year === d.year ? "" : "btn-primary"}" href="budget.html?year=${y.year}">${y.year}</a>`).join(" "))}
 
     <div class="kpi-grid">
