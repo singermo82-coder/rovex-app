@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الإدارة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<meta name="theme-color" content="#0f8b7a">
+<style>
+  .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61);color:#fff;border-radius:18px;padding:18px 20px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .dash-hero h1{font-size:22px;margin:2px 0 4px}
+  .dash-hero .sub{opacity:.85;font-size:12.5px}
+  .dash-hero .stamp{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.7}
+  .dcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
+  .dcard{border-radius:14px;padding:12px 14px;border:1px solid transparent;min-width:0}
+  .dcard .lbl{font-size:12px;font-weight:600;opacity:.85}
+  .dcard .val{font-size:24px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+  .dcard .foot{font-size:11px;opacity:.8;line-height:1.5}
+  .c-teal{background:#e8f5f2;border-color:#c9e6df;color:#0b5c50}
+  .c-blue{background:#e9f0fb;border-color:#cfdcf5;color:#1d3f7a}
+  .c-violet{background:#efeafb;border-color:#ddd3f4;color:#3f2f7a}
+  .c-amber{background:#fdf3e3;border-color:#f4e2c4;color:#7a5312}
+  .c-rose{background:#fbeaea;border-color:#f3d2d2;color:#8a2020}
+  .c-slate{background:#eef1f5;border-color:#dbe1e9;color:#2b3644}
+  .c-green{background:#e9f7ee;border-color:#cfe9d9;color:#12603a}
+  .dsec{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:14px}
+  .dpanel{background:#fff;border:1px solid var(--g-line);border-radius:14px;padding:14px}
+  .dpanel h2{font-size:14px;margin:0 0 2px}
+  .dpanel .cap{color:var(--g-text-dim);font-size:11.5px;margin-bottom:10px}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:6px}
+  .bars .b{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+  .bars .b i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#12a58f,#0b6f61)}
+  .bars .b span{font-size:10px;color:var(--g-text-dim);white-space:nowrap}
+  .aging .row{margin-bottom:9px}
+  .aging .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+  .aging .track{height:9px;background:var(--g-panel-2);border-radius:6px;overflow:hidden}
+  .aging .fill{height:100%;border-radius:6px}
+  .f1{background:#0f8b7a}.f2{background:#d9a13a}.f3{background:#5a5fc0}.f4{background:#c0505f}
+  .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .mini div{background:var(--g-panel-2);border-radius:10px;padding:8px 10px}
+  .mini span{display:block;font-size:10.5px;color:var(--g-text-dim)}
+  .mini b{font-size:15px;font-variant-numeric:tabular-nums;direction:ltr;display:block;text-align:right}
+  .miss{color:#8a1010;font-size:11px}
+  table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.dt th,table.dt td{padding:6px 8px;border-bottom:1px solid var(--g-line-soft);text-align:right}
+  table.dt td.num,table.dt th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+  @media (max-width:760px){
+    .dcard .val{font-size:20px}
+    .dash-hero{padding:14px}
+    .dsec{grid-template-columns:1fr}
+    table.dt{font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("dashboard", me);
+
+  const today = new Date().toISOString().slice(0, 10);
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  const monthStart = today.slice(0, 8) + "01";
+  const daysThis = Number(today.slice(8, 10));
+  const prev = new Date(y, m - 2, 1);
+  const prevStart = prev.getFullYear() + "-" + String(prev.getMonth() + 1).padStart(2, "0") + "-01";
+  const daysPrev = new Date(y, m - 1, 0).getDate();
+
+  const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e: e }));
+  const [dR, cfR, cfPrevR, supR, custR] = await Promise.all([
+    safe(rpc("dashboard", { p_date: today })),
+    safe(rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis })),
+    safe(rpc("cashflow_bundle", { p_start: prevStart, p_days: daysPrev })),
+    safe(rpc("supplier_dashboard", {})),
+    safe(rpc("customers_list", { p_q: null })),
+  ]);
+  document.getElementById("boot").remove();
+
+  const D = dR.ok ? dR.v : null;
+  const CF = cfR.ok ? cfR.v : null;
+  const CFP = cfPrevR.ok ? cfPrevR.v : null;
+  const SUP = supR.ok ? supR.v : null;
+  const CUST = custR.ok ? (Array.isArray(custR.v) ? custR.v : (custR.v.rows || [])) : null;
+
+  const num = (v) => Number(v || 0);
+  const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
+  const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
+  const deltaChip = (a, b) => {
+    const p = pct(a, b);
+    if (p === null || !isFinite(p)) return `<span class="foot">لا مقارنة</span>`;
+    const up = p >= 0;
+    return `<span class="foot">${up ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}% عن الشهر الماضي (${money(b)})</span>`;
+  };
+  const missing = (what) => `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot miss">لم يصل رقم من الخادم</div></div>`;
+
+  /* ---- money this month vs last ---- */
+  const inNow = CF ? num(CF.total_in) : null, outNow = CF ? num(CF.total_out) : null;
+  const inPrev = CFP ? num(CFP.total_in) : null, outPrev = CFP ? num(CFP.total_out) : null;
+  const netNow = (inNow !== null && outNow !== null) ? inNow - outNow : null;
+  const netPrev = (inPrev !== null && outPrev !== null) ? inPrev - outPrev : null;
+
+  /* ---- weekly incoming bars (from the cash centre's own weekly rows) ---- */
+  const weeks = (CF && CF.weekly) ? CF.weekly.slice(-8) : [];
+  const wMax = Math.max.apply(null, weeks.map((w) => num(w.incoming)).concat([1]));
+  const barsHtml = weeks.length
+    ? weeks.map((w) => `<div class="b"><i style="height:${Math.max(3, Math.round(num(w.incoming) / wMax * 100))}%"></i><span>${fmtDate(w.week).slice(0, 5)}</span></div>`).join("")
+    : `<div class="muted small">لا أسابيع في الفترة</div>`;
+
+  /* ---- aging ---- */
+  const bands = [["1-30", "1–30 يوم", "f1"], ["31-60", "31–60 يوم", "f2"], ["61-90", "61–90 يوم", "f3"], ["90+", "أكثر من 90 يوم", "f4"]];
+  const agingTotal = D ? num(D.aging.total) : 0;
+  const agingHtml = D ? bands.map(([k, label, cls]) => {
+    const amt = num(D.aging.bands[k]);
+    const share = agingTotal ? amt / agingTotal * 100 : 0;
+    return `<div class="row"><div class="top"><span>${label}</span><span><b>${money(amt)}</b> · ${share.toFixed(1)}%</span></div>
+      <div class="track"><div class="fill ${cls}" style="width:${share.toFixed(1)}%"></div></div></div>`;
+  }).join("") : `<div class="muted small">—</div>`;
+
+  /* ---- tables ---- */
+  const topOverdue = (D && D.overdue_rows ? D.overdue_rows : []).slice(0, 6);
+  const topCustomers = (CUST || []).map((r) => ({ name: r.name || r.customer_name, bal: num(r.balance != null ? r.balance : r.open_balance) }))
+    .filter((r) => r.name).sort((a, b) => b.bal - a.bal).slice(0, 6);
+
+  const supNext = (SUP && SUP.next) ? SUP.next.slice(0, 5) : [];
+
+  document.getElementById("content").innerHTML = `
+    <div class="dash-hero">
+      <div>
+        <div class="sub">مصانع نصار للمواسير والبلاستيك</div>
+        <h1>لوحة الإدارة</h1>
+        <div class="sub">كل رقم هنا من استدعاء حي، ومعه الفترة التي يقيسها</div>
+      </div>
+      <div class="stamp">
+        <div>اليوم ${fmtDate(today)}</div>
+        <div>الشهر ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div>مقارنةً بـ ${fmtDate(prevStart)} — ${fmtDate(new Date(y, m - 1, 0).toISOString().slice(0, 10))}</div>
+      </div>
+    </div>
+
+    <div class="dcards">
+      ${inNow === null ? missing("الداخل هذا الشهر") : `<div class="dcard c-teal"><div class="lbl">الداخل هذا الشهر</div><div class="val">${money(inNow)}</div>${deltaChip(inNow, inPrev)}</div>`}
+      ${outNow === null ? missing("الخارج هذا الشهر") : `<div class="dcard c-rose"><div class="lbl">الخارج هذا الشهر</div><div class="val">${money(outNow)}</div>${deltaChip(outNow, outPrev)}</div>`}
+      ${netNow === null ? missing("الصافي هذا الشهر") : `<div class="dcard ${netNow >= 0 ? "c-green" : "c-amber"}"><div class="lbl">الصافي هذا الشهر</div><div class="val">${money(netNow)}</div>${deltaChip(netNow, netPrev)}</div>`}
+      ${D ? `<div class="dcard c-blue"><div class="lbl">المتأخرات على العملاء</div><div class="val">${money(D.overdue_total)}</div><div class="foot">رصيد مُرحّل أسبوعيًا لـ ${(D.overdue_rows || []).length} عميل · حتى ${fmtDate(D.position_date)}</div></div>` : missing("المتأخرات على العملاء")}
+    </div>
+
+    <div class="dcards">
+      ${CF ? `<div class="dcard c-slate"><div class="lbl">أرصدة البنوك والخزائن</div><div class="val">${money(CF.opening_egp)}</div><div class="foot">بسعر العملة لكل حساب · ${fmtDate(CF.start_date)}</div></div>` : missing("أرصدة البنوك")}
+      ${CF ? `<div class="dcard ${num(CF.position) >= 0 ? "c-green" : "c-amber"}"><div class="lbl">النقد بعد الالتزامات المرحّلة</div><div class="val">${money(CF.position)}</div><div class="foot">لا يشمل مستحقات العملاء ${money(CF.management ? CF.management.customer_receivables : null)}</div></div>` : missing("النقد بعد الالتزامات")}
+      ${CF ? `<div class="dcard ${num(CF.closing) >= 0 ? "c-green" : "c-rose"}"><div class="lbl">الإقفال المتوقع</div><div class="val">${money(CF.closing)}</div><div class="foot">بعد ${CF.days} يوم · حتى ${fmtDate(CF.end_date)}</div></div>` : missing("الإقفال المتوقع")}
+      ${CF ? `<div class="dcard c-violet"><div class="lbl">أدنى رصيد متوقع</div><div class="val">${money(CF.lowest_balance)}</div><div class="foot">${CF.lowest_date ? "يوم " + fmtDate(CF.lowest_date) : "—"}</div></div>` : missing("أدنى رصيد")}
+    </div>
+
+    <div class="dsec">
+      <section class="dpanel">
+        <h2>الوارد الأسبوعي</h2>
+        <div class="cap">كل المصادر، من جدول الأسابيع في مركز السيولة · ${CF ? fmtDate(CF.start_date) + " — " + fmtDate(CF.end_date) : "—"}</div>
+        <div class="bars">${barsHtml}</div>
+      </section>
+      <section class="dpanel">
+        <h2>أعمار المتأخرات</h2>
+        <div class="cap">الفواتير المتأخرة فقط · ${D ? money(agingTotal) : "—"} حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+        <div class="aging">${agingHtml}</div>
+      </section>
+    </div>
+
+    <div class="dsec">
+      <section class="dpanel">
+        <h2>أكبر المتأخرات</h2>
+        <div class="cap">رصيد مُرحّل لكل عميل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+        <table class="dt"><thead><tr><th>العميل</th><th>المندوب</th><th class="num">المتأخرات</th></tr></thead>
+        <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">—</td></tr>`}</tbody></table>
+      </section>
+      <section class="dpanel">
+        <h2>أكبر العملاء رصيدًا</h2>
+        <div class="cap">من دليل العملاء، الرصيد المفتوح لكل عميل</div>
+        <table class="dt"><thead><tr><th>العميل</th><th class="num">الرصيد</th></tr></thead>
+        <tbody>${topCustomers.length ? topCustomers.map((r) => `<tr><td>${esc(r.name)}</td><td class="num">${money(r.bal)}</td></tr>`).join("") : `<tr><td colspan="2" class="muted">—</td></tr>`}</tbody></table>
+      </section>
+    </div>
+
+    <div class="dsec">
+      <section class="dpanel">
+        <h2>الموردون والمستحقات</h2>
+        <div class="cap">أرقام لوحة الموردين · حتى ${fmtDate(today)}</div>
+        <div class="mini">
+          <div><span>المستحق للموردين</span><b>${SUP ? money(SUP.outstanding) : "—"}</b></div>
+          <div><span>متأخر</span><b>${SUP ? money(SUP.overdue) : "—"}</b></div>
+          <div><span>مسدد هذا الشهر</span><b>${SUP ? money(SUP.paid_mtd) : "—"}</b></div>
+          <div><span>مسدد هذه السنة</span><b>${SUP ? money(SUP.paid_ytd) : "—"}</b></div>
+        </div>
+        <table class="dt" style="margin-top:10px"><thead><tr><th>استحقاق قريب</th><th>المورد</th><th class="num">المبلغ</th></tr></thead>
+        <tbody>${supNext.length ? supNext.map((r) => `<tr><td>${esc(r.due_date ? fmtDate(r.due_date) : (r.date ? fmtDate(r.date) : "—"))}</td><td>${esc(r.supplier_name || r.name || "—")}</td><td class="num">${money(r.amount != null ? r.amount : r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">—</td></tr>`}</tbody></table>
+      </section>
+      <section class="dpanel">
+        <h2>التحصيل والائتمان</h2>
+        <div class="cap">من لوحة المتابعة · الفترة ${D ? fmtDate(D.period_start) + " — " + fmtDate(D.period_end) : "—"}</div>
+        <div class="mini">
+          <div><span>تحصيل الفترة</span><b>${D ? money(D.collected_period) : "—"}</b></div>
+          <div><span>تحصيل من بداية السنة</span><b>${D ? money(D.collected_ytd) : "—"}</b></div>
+          <div><span>الرصيد المفتوح</span><b>${D ? money(D.total_open) : "—"}</b></div>
+          <div><span>استخدام حد الائتمان</span><b>${D && D.credit_util != null ? fmtPct(D.credit_util) : "—"}</b></div>
+        </div>
+        <div class="cap" style="margin-top:10px">عملاء نشطون ${D ? D.customers_count : "—"} · مستحق خلال 7 أيام ${D ? money(D.due7) : "—"}</div>
+      </section>
+    </div>
+
+    <div class="notes">المتأخرات رصيد مُرحّل أسبوعيًا، ليست مجموع الفواتير. «النقد بعد الالتزامات المرحّلة» لا يشمل مستحقات العملاء. الوارد الأسبوعي هو كل الوارد لا التحصيل من العملاء وحده.</div>`;
+})();
+</script>
+</body>
+</html>
