@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملف الموظف · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_emp", async () => {
+  const id = new URLSearchParams(location.search).get("id");
+  if (!id) { document.getElementById("content").innerHTML = panel("", alertBox("لا يوجد موظف محدد.")); return; }
+  let d = await HRC("hr_employee_get", { p_id: id });
+  if (!d) { document.getElementById("content").innerHTML = panel("", alertBox("الموظف غير موجود.")); return; }
+  let tab = new URLSearchParams(location.search).get("tab") || "data";
+
+  const CTYPE = {
+    indefinite: "غير محدد المدة", fixed: "محدد المدة", project: "لإنجاز عمل معين",
+    part_time: "بعض الوقت", remote: "عن بعد", flexible: "عمل مرن", job_share: "تقاسم العمل"
+  };
+  const CHANGE = {
+    hire: "تعيين", transfer: "نقل", promotion: "ترقية", salary: "تعديل أجر",
+    status: "تغيير حالة", contract: "عقد", document: "مستند", other: "أخرى"
+  };
+  const DOCTYPE = {
+    national_id: "بطاقة الرقم القومي", passport: "جواز سفر", health_card: "شهادة صحية",
+    work_permit: "تصريح عمل", certificate: "شهادة", contract: "عقد", other: "أخرى"
+  };
+  const today = new Date().toISOString().slice(0, 10);
+  const daysTo = (dt) => Math.round((new Date(dt + "T00:00:00") - new Date(today + "T00:00:00")) / 86400000);
+
+  function expBadge(dt) {
+    if (!dt) return '<span class="hr-pill hr-pill-off">بدون تاريخ</span>';
+    const n = daysTo(String(dt).slice(0, 10));
+    if (n < 0) return '<span class="hr-pill hr-pill-bad">منتهي</span>';
+    if (n <= 60) return '<span class="hr-pill hr-pill-warn">باقٍ ' + n + ' يومًا</span>';
+    return '<span class="hr-pill hr-pill-ok">سليم</span>';
+  }
+
+  function yearsOf(hire, end) {
+    if (!hire) return "—";
+    const a = new Date(hire), b = end ? new Date(end) : new Date();
+    const y = (b - a) / (365.25 * 86400000);
+    return (Math.floor(y * 10) / 10).toFixed(1);
+  }
+
+  function render() {
+    const e = d.employee, con = (d.contracts || [])[0] || null;
+    const allow = (con && con.allowances) || [];
+    const basic = con ? Number(con.basic || 0) : 0;
+    const allowSum = allow.reduce((a, x) => a + Number(x.amount || 0), 0);
+    const ins = (d.insurance_year || {}).base;
+    const computedBase = basic + allow.filter(a => a.in_insurance).reduce((a, x) => a + Number(x.amount || 0), 0);
+    const baseDiffers = ins != null && Math.abs(Number(ins) - computedBase) > 0.5;
+    const bal = (d.balances || [])[0] || null;
+
+    const kpis = `<div class="kpi-grid">
+      ${kpi("الأجر الأساسي", hr0(basic), con ? esc(CTYPE[con.type] || con.type) : "لا عقد ساري")}
+      ${kpi("البدلات", hr0(allowSum), allow.length + " بندًا")}
+      ${kpi("الإجمالي", hr0(basic + allowSum), "قبل الإضافي والخصم")}
+      ${kpi("أجر الاشتراك المسجَّل", ins == null ? "—" : hr0(ins),
+            baseDiffers ? "المحسوب من العقد: " + hr0(computedBase) : "مطابق للمحسوب من العقد")}
+      ${kpi("سنوات الخدمة", yearsOf(e.hire_date, e.end_date), "من " + hrDate(e.hire_date))}
+      ${kpi("رصيد الإجازة", bal ? hrNum(bal.remaining, 1) : "—", bal ? "من " + hrNum(bal.entitlement, 0) + " يومًا" : "لا رصيد")}
+    </div>`;
+
+    const baseNote = baseDiffers
+      ? '<p class="muted small" style="margin:-6px 0 14px">أجر الاشتراك المسجَّل في التأمينات (' + hr0(ins) +
+        ') يختلف عن المحسوب من العقد (' + hr0(computedBase) + '). المسجَّل هو ما أُبلغ به للتأمينات ويُستخدم في حساب القسط، ' +
+        'والمحسوب هو الأجر الأساسي مضافًا إليه البدلات الداخلة في أجر الاشتراك بعد استبعاد البدلات الأربعة (تأمينات 148/2019 م1/8).</p>'
+      : "";
+
+    const head2 = head("الموارد البشرية", e.full_name_ar,
+      `${esc(e.code || "")} · ${esc(e.job_title || "")} · ${esc(d.department || "")} · ${hrPill(e.status)}`,
+      `<a class="btn btn-ghost" href="hr-employees.html">القائمة</a>
+       <button class="btn btn-ghost" id="btnDoc">مستند جديد</button>
+       <button class="btn btn-primary" id="btnContract">عقد جديد</button>`);
+
+    const dataTab = panel("البيانات الأساسية", `
+      <div class="slip-meta" style="grid-template-columns:repeat(3,1fr)">
+        <div><span>الرقم القومي</span><br><b>${esc(e.national_id || "—")}</b></div>
+        <div><span>الهاتف</span><br><b>${esc(e.phone || "—")}</b></div>
+        <div><span>البريد</span><br><b>${esc(e.email || "—")}</b></div>
+        <div><span>الرقم التأميني</span><br><b>${esc(e.insurance_number || "—")}</b></div>
+        <div><span>الرقم الضريبي</span><br><b>${esc(e.tax_number || "—")}</b></div>
+        <div><span>البنك</span><br><b>${esc(e.bank_name || "—")} ${esc(e.bank_account || "")}</b></div>
+        <div><span>تاريخ التعيين</span><br><b>${hrDate(e.hire_date)}</b></div>
+        <div><span>تاريخ الانتهاء</span><br><b>${hrDate(e.end_date)}</b></div>
+        <div><span>محل الإقامة</span><br><b>${esc(e.address || "—")}</b></div>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">
+        ملف العامل يُحفظ خمس سنوات على الأقل من تاريخ انتهاء علاقة العمل (م92 من قانون العمل 14/2025)،
+        ويُقدَّم للجهة الإدارية أو المحكمة العمالية عند الطلب.
+      </p>`);
+
+    const contractsTab = (d.contracts || []).map(c => {
+      const rows = (c.allowances || []).map(a => `<tr>
+        <td>${esc(a.name_ar)}</td>
+        <td class="num hr-money">${hrNum(a.amount)}</td>
+        <td>${a.taxable ? "خاضع للضريبة" : "معفى"}</td>
+        <td>${a.in_insurance ? "داخل أجر الاشتراك" : "خارج أجر الاشتراك"}</td></tr>`).join("");
+      return `<div class="panel">
+        <div class="panel-head"><h2>عقد ${esc(c.no || "")} — ${esc(CTYPE[c.type] || c.type)}</h2>
+          <div>${hrPill(c.status)}</div></div>
+        <div class="slip-meta" style="grid-template-columns:repeat(4,1fr)">
+          <div><span>البداية</span><br><b>${hrDate(c.start)}</b></div>
+          <div><span>النهاية</span><br><b>${c.end ? hrDate(c.end) : "غير محدد المدة"}</b></div>
+          <div><span>نهاية الاختبار</span><br><b>${hrDate(c.probation_end)}</b></div>
+          <div><span>مهلة الإخطار</span><br><b>${c.notice_days ? c.notice_days + " يومًا" : "3 أشهر (م156)"}</b></div>
+        </div>
+        <p class="muted small" style="margin:10px 0 0">
+          أجر الاشتراك المحسوب من هذا العقد: <b>${hr0(Number(c.basic || 0) + (c.allowances || []).filter(a => a.in_insurance).reduce((a, x) => a + Number(x.amount || 0), 0))}</b> ج.م
+          — الأساسي مضافًا إليه البدلات الداخلة في أجر الاشتراك فقط.
+        </p>
+        <div class="table-wrap" style="margin-top:10px"><table class="table hr-table">
+          <thead><tr><th>البدل</th><th class="num">المبلغ</th><th>الضريبة</th><th>أجر الاشتراك</th></tr></thead>
+          <tbody>${rows || '<tr><td colspan="4" class="empty">لا بدلات في هذا العقد.</td></tr>'}</tbody>
+        </table></div>
+      </div>`;
+    }).join("") || panel("العقود", '<p class="muted">لا عقود مسجلة. العقد المكتوب من أربع نسخ إلزامي (م89).</p>');
+
+    const docsTab = panel("المستندات", `
+      <div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>النوع</th><th>الوصف</th><th>الرقم</th><th>الانتهاء</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>${(d.documents || []).map(x => `<tr>
+          <td>${esc(DOCTYPE[x.doc_type] || x.doc_type)}</td>
+          <td class="wrap">${esc(x.title || "—")}</td>
+          <td>${esc(x.number || "—")}</td>
+          <td>${hrDate(x.expiry_date)}</td>
+          <td>${expBadge(x.expiry_date)}</td>
+          <td>${x.id ? '<button class="btn btn-danger btn-xs" data-del-doc="' + esc(x.id) + '">حذف</button>' : ""}</td>
+        </tr>`).join("") || '<tr><td colspan="6" class="empty">لا مستندات.</td></tr>'}</tbody>
+      </table></div>`);
+
+    const histTab = panel("سجل التغييرات", `
+      <div class="hr-list">${(d.history || []).map(h => `<div class="hr-list-row">
+        <span><b>${esc(CHANGE[h.change_type] || h.change_type)}</b>
+          <span class="muted small"> — ${esc(h.reason || "")}</span></span>
+        <b>${hrDate(h.effective_date)}</b></div>`).join("") || '<p class="muted">لا سجل بعد.</p>'}</div>`);
+
+    const balTab = panel("أرصدة الإجازات", `
+      <div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>النوع</th><th class="num">السنة</th><th class="num">الاستحقاق</th>
+          <th class="num">مرحّل</th><th class="num">مستخدم</th><th class="num">تعديل</th>
+          <th class="num">صُرف نقدًا</th><th class="num">المتبقي</th></tr></thead>
+        <tbody>${(d.balances || []).map(b => `<tr>
+          <td>${esc(b.type)}</td><td class="num">${b.year}</td>
+          <td class="num">${hrNum(b.entitlement, 1)}</td><td class="num">${hrNum(b.carried, 1)}</td>
+          <td class="num">${hrNum(b.used, 1)}</td><td class="num">${hrNum(b.adjusted, 1)}</td>
+          <td class="num">${hrNum(b.paid_out || 0, 1)}</td>
+          <td class="num strong">${hrNum(b.remaining, 1)}</td></tr>`).join("") || '<tr><td colspan="8" class="empty">لا أرصدة.</td></tr>'}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">الرصيد لا يُصفَّر: الترحيل والاستخدام والصرف كلها حركات مسجلة، والتسوية أو الصرف واجب كل ثلاث سنوات على الأكثر (م125) وعند انتهاء الخدمة.</p>`);
+
+    const slipTab = panel("القسائم", `
+      <div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الشهر</th><th class="num">الإجمالي</th><th class="num">الصافي</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>${(d.payslips || []).map(s => `<tr>
+          <td>${hrMonth(s.year, s.month)}</td>
+          <td class="num hr-money">${hrNum(s.gross)}</td>
+          <td class="num hr-money strong">${hrNum(s.net)}</td>
+          <td>${hrPill(s.status)}</td>
+          <td><a class="btn btn-ghost btn-xs" href="hr-payslip.html?id=${esc(s.id)}">القسيمة</a></td></tr>`).join("")
+          || '<tr><td colspan="5" class="empty">لا قسائم.</td></tr>'}</tbody>
+      </table></div>`);
+
+    const TABS = [["data", "البيانات"], ["contracts", "العقود"], ["docs", "المستندات"],
+                  ["hist", "السجل"], ["bal", "الإجازات"], ["slips", "القسائم"]];
+    const tabsBar = '<div class="mod-tabs" style="margin-bottom:12px">' +
+      TABS.map(t => '<a class="' + (tab === t[0] ? "on" : "") + '" href="#" data-t="' + t[0] + '">' + t[1] + "</a>").join("") +
+      "</div>";
+
+    const body = tab === "data" ? dataTab : tab === "contracts" ? contractsTab : tab === "docs" ? docsTab
+               : tab === "hist" ? histTab : tab === "bal" ? balTab : slipTab;
+
+    document.getElementById("content").innerHTML = head2 + kpis + baseNote + tabsBar + body + '<div id="form"></div>';
+
+    document.querySelectorAll("[data-t]").forEach(a => a.addEventListener("click", (ev) => {
+      ev.preventDefault(); tab = a.dataset.t; render();
+    }));
+    document.getElementById("btnContract").addEventListener("click", contractForm);
+    document.getElementById("btnDoc").addEventListener("click", docForm);
+    document.querySelectorAll("[data-del-doc]").forEach(b => b.addEventListener("click", async () => {
+      if (!confirm("حذف المستند؟")) return;
+      try { await HRC("hr_document_delete", { p_id: b.dataset.delDoc }); await reload(); } catch (err) { hrError(err); }
+    }));
+  }
+
+  function contractForm() {
+    const box = document.getElementById("form");
+    box.innerHTML = panel("عقد جديد", `
+      <form class="form" id="cf">
+        <div class="form-3">
+          <div class="form-row"><label>رقم العقد</label><input name="contract_no"></div>
+          <div class="form-row"><label>النوع</label><select name="contract_type">
+            ${Object.keys(CTYPE).map(k => '<option value="' + k + '">' + CTYPE[k] + "</option>").join("")}
+          </select></div>
+          <div class="form-row"><label>الأجر الأساسي</label><input name="basic_wage" type="number" step="0.01" required></div>
+          <div class="form-row"><label>البداية</label><input type="date" name="start_date" required></div>
+          <div class="form-row"><label>النهاية</label><input type="date" name="end_date"></div>
+          <div class="form-row"><label>نهاية الاختبار</label><input type="date" name="probation_end"></div>
+          <div class="form-row"><label>مهلة الإخطار (يوم)</label><input name="notice_days" type="number" placeholder="اتركه فارغًا = 3 أشهر"></div>
+          <div class="form-row"><label>ساعات الأسبوع</label><input name="weekly_hours" type="number" step="0.5" placeholder="48"></div>
+          <div class="form-row"><label>تاريخ التوقيع</label><input type="date" name="signed_date"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ العقد</button>
+          <button class="btn btn-ghost" type="button" id="cx">إلغاء</button></div>
+      </form>`);
+    document.getElementById("cx").addEventListener("click", () => { box.innerHTML = ""; });
+    document.getElementById("cf").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target).entries());
+      f.employee_id = id;
+      try { await HRC("hr_contract_save", { p: f }); box.innerHTML = ""; await reload(); } catch (err) { hrError(err); }
+    });
+  }
+
+  function docForm() {
+    const box = document.getElementById("form");
+    box.innerHTML = panel("مستند جديد", `
+      <form class="form" id="df">
+        <div class="form-3">
+          <div class="form-row"><label>النوع</label><select name="doc_type">
+            ${Object.keys(DOCTYPE).map(k => '<option value="' + k + '">' + DOCTYPE[k] + "</option>").join("")}
+          </select></div>
+          <div class="form-row"><label>الوصف</label><input name="title"></div>
+          <div class="form-row"><label>الرقم</label><input name="number"></div>
+          <div class="form-row"><label>تاريخ الإصدار</label><input type="date" name="issue_date"></div>
+          <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" name="expiry_date"></div>
+          <div class="form-row"><label>ملاحظات</label><input name="notes"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button>
+          <button class="btn btn-ghost" type="button" id="dx">إلغاء</button></div>
+      </form>`);
+    document.getElementById("dx").addEventListener("click", () => { box.innerHTML = ""; });
+    document.getElementById("df").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target).entries());
+      f.employee_id = id;
+      try { await HRC("hr_document_save", { p: f }); box.innerHTML = ""; await reload(); } catch (err) { hrError(err); }
+    });
+  }
+
+  async function reload() { d = await HRC("hr_employee_get", { p_id: id }); render(); }
+  render();
+});
+</script>
+</body>
+</html>
