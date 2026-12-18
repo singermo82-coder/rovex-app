@@ -286,6 +286,9 @@ function banksShell(active, me) {
     ["facility-cheques.html", "fac_cheques", "صرف الشيكات"],
     ["cash-flow.html", "cashflow", "التدفقات النقدية"],
     ["suppliers.html", "sup_hub", "الموردين والمستحقات"],
+    ["hr.html", "hr", "الموارد البشرية"],
+    ["budget.html", "budget", "البادجت"],
+    ["fleet.html", "fleet", "أسطول الشركة"],
     ["users.html", "settings", "الإعدادات"],
     ["account.html", "account", "الحساب"],
   ];

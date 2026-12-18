@@ -239,6 +239,34 @@ const NAV_MODULES = [
           { href: "supplier-statements.html", key: "sup_stmt", label: "الكشوف" },
           { href: "supplier-opening-balances.html", key: "sup_open", label: "الأرصدة الافتتاحية" },
           { href: "supplier-invoice-import.html", key: "sup_imp", label: "استيراد الفواتير" } ] } ] },
+  { type: "module", key: "hr", label: "الموارد البشرية", sections: [
+      { label: "الموظفون", links: [
+          { href: "hr.html", key: "hr_dash", label: "لوحة الموارد البشرية" },
+          { href: "hr-employees.html", key: "hr_emp", label: "الموظفون" } ] },
+      { label: "المرتبات", links: [
+          { href: "hr-payroll.html", key: "hr_pay", label: "المسير" },
+          { href: "hr-payslip.html", key: "hr_slip", label: "القسيمة" } ] },
+      { label: "الإجازات", links: [
+          { href: "hr-leaves.html", key: "hr_leave", label: "الإجازات" } ] } ] },
+  { type: "module", key: "acct", label: "الحسابات العامة", sections: [
+      { label: "الدفتر", links: [
+          { href: "ledger.html", key: "ledger", label: "الأستاذ العام" },
+          { href: "accounts.html", key: "accounts", label: "دليل الحسابات" },
+          { href: "expenses.html", key: "expenses", label: "المصروفات" } ] },
+      { label: "الإقفال", links: [
+          { href: "opening.html", key: "opening", label: "فتح السنة" },
+          { href: "before-close.html", key: "before_close", label: "قبل الإقفال" },
+          { href: "closing.html", key: "closing", label: "الحسابات الختامية" },
+          { href: "assets.html", key: "assets", label: "الأصول الثابتة" } ] },
+      { label: "الإدارة", links: [
+          { href: "budget.html", key: "budget", label: "البادجت" },
+          { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
+  { type: "module", key: "budget", label: "البادجت", sections: [
+      { label: "البادجت", links: [
+          { href: "budget.html", key: "budget", label: "البادجت السنوي" } ] } ] },
+  { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
+      { label: "الأسطول", links: [
+          { href: "fleet.html", key: "fleet", label: "أسطول الشركة" } ] } ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
 

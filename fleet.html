@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسطول الشركة · ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="banks.css">
+<style>
+  #content{max-width:100%;overflow-x:hidden}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
+  .empty-note{background:transparent;border:0;padding:0;font-size:12.5px;line-height:1.9;color:var(--g-text-dim)}
+  @media (max-width:760px){.hide-sm{display:none}.bank-table td,.bank-table th{font-size:11px;padding:4px}
+    .bank-table td.num,.bank-table th.num{white-space:nowrap}}
+</style>
+</head>
+<body data-tab="fleet">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="b-full.js"></script>
+<script>
+const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
+const R=(fn,args)=>DL(rpc(fn,args||{}));
+const IS_VEHICLE = /سيار|مركب|شاحن|نقل|فان|موتوسيكل|دراج|لوري|truck|car|vehicle|van/i;
+
+boot(async () => {
+  const d = await R("fixed_assets_list");
+  const all = d.rows || [];
+  const rows = all.filter(r => IS_VEHICLE.test(String(r.category || "")));
+
+  const total = rows.reduce((s,r) => s + Number(r.cost || 0), 0);
+  const monthly = rows.reduce((s,r) => s + Number(r.monthly || 0), 0);
+  const nbv = rows.reduce((s,r) => s + Number(r.nbv || 0), 0);
+
+  const head = pageHead("أسطول الشركة", "أسطول الشركة",
+    `${rows.length} مركبة · من سجل الأصول الثابتة`,
+    `<a class="btn btn-ghost" href="assets.html">سجل الأصول</a>`);
+
+  const kpis = `<div class="kpi-grid">
+    ${kpi("عدد المركبات", String(rows.length), "فئة سيارة أو مركبة في سجل الأصول")}
+    ${kpi("إجمالي التكلفة", fmt2(total), "تكلفة الاقتناء المسجلة")}
+    ${kpi("الإهلاك الشهري", fmt2(monthly), "قسط ثابت على العمر المسجل")}
+    ${kpi("صافي القيمة الدفترية", fmt2(nbv), "التكلفة ناقص الإهلاك المتراكم")}
+  </div>`;
+
+  const table = `<div class="panel"><div class="panel-head"><h3>المركبات</h3></div>
+    <div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>المركبة</th><th class="hide-sm">الفئة</th><th>التشغيل</th>
+        <th class="num">التكلفة</th><th class="num hide-sm">العمر (شهر)</th>
+        <th class="num">الإهلاك الشهري</th><th class="num">صافي القيمة</th><th class="hide-sm">ملاحظات</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td>${esc(r.name)}</td><td class="hide-sm">${esc(r.category || "—")}</td>
+        <td>${esc(r.in_service ? fmtDate(r.in_service) : "—")}</td>
+        <td class="num">${fmt2(r.cost)}</td><td class="num hide-sm">${esc(r.life_months || "—")}</td>
+        <td class="num">${fmt2(r.monthly)}</td><td class="num">${fmt2(r.nbv)}</td>
+        <td class="hide-sm muted small">${esc(r.notes || "")}</td></tr>`).join("")
+        || `<tr><td colspan="8" class="empty">لا مركبات مسجّلة بعد.</td></tr>`}</tbody>
+    </table></div></div>`;
+
+  const note = rows.length ? "" : `<div class="panel"><div class="empty-note">
+    لا مركبة في الأسطول بعد، ولا مركبة مخترعة هنا. الأسطول يقرأ من سجل الأصول الثابتة:
+    سجّل السيارة هناك بفئة «سيارات» — التكلفة وتاريخ التشغيل والعمر — وتظهر في هذه الشاشة بأرقامها.
+    <a href="assets.html">سجل الأصول الثابتة</a></div></div>`;
+
+  const gap = `<div class="panel"><div class="empty-note">
+    ما لا تقرأه هذه الشاشة بعد، لأنه غير مسجّل في البرنامج: لوحة السيارة، السائق، قراءة العداد،
+    استهلاك الوقود، الصيانة، التأمين، وانتهاء الرخصة. تحتاج جدول أسطول في قاعدة البيانات، ولم يُبنَ بعد.
+  </div></div>`;
+
+  document.getElementById("content").innerHTML = head + kpis + note + table + gap;
+});
+</script>
+</body></html>
