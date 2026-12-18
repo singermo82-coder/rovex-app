@@ -49,6 +49,7 @@ const MOD_TABS = [
   ["bank-import.html", "import", "استيراد الكشوف"],
   ["bank-connectivity.html", "conn", "مركز المطابقة"],
   ["ledger.html", "ledger", "الأستاذ العام"],
+  ["users.html", "users", "صلاحيات المستخدمين"],
 ];
 
 const BANK_LOGOS = [
