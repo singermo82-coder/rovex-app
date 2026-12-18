@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل الحسابات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<style>
+  #content{max-width:100%;overflow-x:hidden}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+  .panel,.kpi{min-width:0}
+  .table-wrap{overflow-x:auto;max-width:100%}
+  .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
+  .ref{font-family:ui-monospace,monospace;font-size:12px;color:var(--g-text-dim)}
+  .indent{display:inline-block;width:14px}
+  .t-chip{display:inline-block;padding:1px 7px;border-radius:9px;font-size:11px;background:rgba(0,0,0,.05)}
+  .t-asset{background:rgba(0,110,190,.10);color:#0b4f86}
+  .t-liability{background:rgba(190,90,0,.12);color:#8a4a00}
+  .t-equity{background:rgba(120,0,160,.10);color:#5d0f7a}
+  .t-revenue{background:rgba(0,140,70,.12);color:#0a6b3a}
+  .t-expense{background:rgba(180,0,0,.10);color:#8a1010}
+  .neg{color:#8a1010}
+  @media (max-width:760px){
+    .hide-sm{display:none}
+    .bank-table td,.bank-table th{font-size:11px;padding:4px 4px}
+    .bank-table td.num,.bank-table th.num{white-space:nowrap}
+    .ref{font-size:10.5px}
+  }
+</style>
+</head>
+<body data-tab="accounts">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="banks.js"></script>
+<script>
+const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (fn, args) => DL(rpc(fn, args || {}));
+
+const TYPE_AR = { asset: "أصول", liability: "التزامات", equity: "حقوق ملكية", revenue: "إيرادات", expense: "مصروفات" };
+
+boot(async () => {
+  const date = qDate();
+  const from = BQ.get("from") || date.slice(0,4) + "-01-01";
+  const to = BQ.get("to") || date;
+  const type = BQ.get("type") || "";
+  const q = BQ.get("q") || "";
+  const d = await R("gl_accounts", { p_from: from, p_to: to });
+  const all = d.accounts || [];
+  const rows = all.filter(a =>
+    (!type || a.account_type === type) &&
+    (!q || (a.code + " " + a.name_ar + " " + (a.parent_code || "")).toLowerCase().includes(q.toLowerCase())));
+
+  const bt = d.by_type || {};
+  const tKpi = (k) => `${kpi(TYPE_AR[k] || k, fmt2((bt[k] || {}).balance), `${(bt[k] || {}).n || 0} حسابًا`)}`;
+
+  const tr = (a) => `<tr>
+      <td class="ref">${esc(a.code)}</td>
+      <td><span class="indent"></span>${esc(a.name_ar)}</td>
+      <td><span class="t-chip t-${esc(a.account_type)}">${esc(TYPE_AR[a.account_type] || a.account_type)}</span></td>
+      <td class="muted small hide-sm">${esc(a.parent_code || "—")}</td>
+      <td class="muted small hide-sm">${a.is_postable ? "قابل للترحيل" : "تجميعي"}</td>
+      <td class="num">${fmt2(a.debit)}</td>
+      <td class="num">${fmt2(a.credit)}</td>
+      <td class="num ${Number(a.balance) < 0 ? "neg" : ""}">${fmt2(a.balance)}</td>
+      <td class="num hide-sm">${a.lines}</td>
+      <td class="muted small hide-sm">${a.last_date ? dmy(a.last_date) : "—"}</td>
+      <td class="muted small hide-sm">${(a.banks || []).join(" · ") || "—"}</td>
+    </tr>`;
+
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", "دليل الحسابات",
+      `${all.length} حسابًا · ${dmy(from)} إلى ${dmy(to)}`,
+      `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`)}
+
+    <div class="kpi-grid">
+      ${tKpi("asset")}${tKpi("liability")}${tKpi("equity")}${tKpi("revenue")}${tKpi("expense")}
+    </div>
+
+    <div class="panel"><form class="form stmt-bar" method="get">
+      <input type="hidden" name="date" value="${esc(date)}">
+      <div class="form-row"><label>من</label><input type="date" name="from" value="${esc(from)}"></div>
+      <div class="form-row"><label>إلى</label><input type="date" name="to" value="${esc(to)}"></div>
+      <div class="form-row"><label>النوع</label><select name="type">
+        <option value="">كل الأنواع</option>
+        ${Object.entries(TYPE_AR).map(([k,v]) => `<option value="${k}" ${k===type?"selected":""}>${v}</option>`).join("")}
+      </select></div>
+      <div class="form-row"><label>بحث</label><input name="q" value="${esc(q)}" placeholder="كود أو اسم"></div>
+      <button class="btn btn-primary" type="submit">عرض</button>
+    </form></div>
+
+    ${panel("الحسابات", `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>الكود</th><th>الاسم</th><th>النوع</th><th class="hide-sm">الأب</th><th class="hide-sm">الترحيل</th>
+        <th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th>
+        <th class="num hide-sm">سطور</th><th class="hide-sm">آخر حركة</th><th class="hide-sm">البنوك المرتبطة</th></tr></thead>
+      <tbody>${rows.map(tr).join("") || `<tr><td colspan="11" class="empty">لا حسابات مطابقة.</td></tr>`}</tbody>
+    </table></div>`)}`;
+});
+</script>
+</body>
+</html>
