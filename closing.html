@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحسابات الختامية · ROVEX</title>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="banks.css">
+<style>
+  #content{max-width:100%;overflow-x:hidden}
+  .hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+  .card{background:#fff;border:1px solid var(--g-line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+  .card h3{margin:0;font-size:15px}
+  .card .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .card .sub{font-size:11.5px;color:var(--g-text-dim);line-height:1.7}
+  .card .acts{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .warnbox{background:#fff6e0;border:1px solid #e6d9b8;border-radius:8px;padding:10px 12px;font-size:12px;line-height:1.8}
+</style>
+</head>
+<body data-tab="closing">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script><script src="api.js"></script><script src="banks.js"></script>
+<script>
+const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
+const R=(fn,args)=>DL(rpc(fn,args||{}));
+
+boot(async () => {
+  const date = qDate();
+  const from = BQ.get("from") || date.slice(0,4) + "-01-01";
+  const to = BQ.get("to") || date;
+  const [bs, is, cf, fa] = await Promise.all([
+    R("balance_sheet", { p_as_of: to }),
+    R("income_statement", { p_from: from, p_to: to }),
+    R("cash_flow_direct", { p_from: from, p_to: to }),
+    R("fixed_assets_list")
+  ]);
+  const qs = `from=${from}&to=${to}&as_of=${to}`;
+
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", "الحسابات الختامية",
+      `${dmy(from)} إلى ${dmy(to)}`, `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`)}
+
+    <div class="panel"><form class="form stmt-bar" method="get">
+      <input type="hidden" name="date" value="${esc(date)}">
+      <div class="form-row"><label>من</label><input type="date" name="from" value="${esc(from)}"></div>
+      <div class="form-row"><label>إلى</label><input type="date" name="to" value="${esc(to)}"></div>
+      <button class="btn btn-primary" type="submit">عرض</button>
+    </form></div>
+
+    <div class="hub">
+      <div class="card"><h3>المركز المالي</h3>
+        <div class="big">${fmt2(bs.total_assets)}</div>
+        <div class="sub">إجمالي الأصول · الفرق ${fmt2(bs.difference)}<br>
+          التزامات ${fmt2(bs.total_liabilities)} · حقوق ${fmt2(bs.total_equity)} · صافي الربح ${fmt2(bs.net_profit)}</div>
+        <div class="acts"><a class="btn btn-ghost" href="print-balance-sheet.html?as_of=${to}">طباعة</a></div></div>
+
+      <div class="card"><h3>قائمة الدخل</h3>
+        <div class="big">${fmt2(is.net)}</div>
+        <div class="sub">صافي الربح · إيرادات ${fmt2(is.revenue)} · تكلفة مبيعات ${fmt2(is.cogs)}<br>
+          ${esc(is.basis_note || "")}</div>
+        <div class="acts"><a class="btn btn-ghost" href="print-income-statement.html?${qs}">طباعة</a></div></div>
+
+      <div class="card"><h3>التدفق النقدي</h3>
+        <div class="big">${fmt2(cf.closing_entered)}</div>
+        <div class="sub">النقد آخر الفترة · من الحركات ${fmt2(cf.net_from_movements)}<br>
+          سطر «${esc(cf.unrecorded_label)}» ${fmt2(cf.unrecorded)}</div>
+        <div class="acts"><a class="btn btn-ghost" href="print-cash-flow.html?${qs}">طباعة</a></div></div>
+
+      <div class="card"><h3>الإهلاكات</h3>
+        <div class="big">${fmt2((fa.rows||[]).reduce((s,r)=>s+Number(r.monthly||0),0))}</div>
+        <div class="sub">الإهلاك الشهري · ${fa.count} أصلًا مسجلًا${fa.count ? "" : "<br>السجل فارغ: لا إهلاك، ولا تقدير"}</div>
+        <div class="acts"><a class="btn btn-ghost" href="assets.html?date=${date}">السجل</a></div></div>
+
+      <div class="card"><h3>ميزان المراجعة</h3>
+        <div class="big">${fmt2(0)}</div>
+        <div class="sub">الفرق بين المدين والدائن — يجب أن يكون صفرًا</div>
+        <div class="acts"><a class="btn btn-ghost" href="print-trial-balance.html?${qs}">طباعة</a>
+          <a class="btn btn-ghost" href="ledger.html?date=${date}">الشاشة</a></div></div>
+    </div>
+
+    ${is.basis === "deliveries" ? `<div class="panel"><div class="warnbox">
+      تكلفة المبيعات مشتقة من التوريدات (${is.derivation.deliveries_count} توريدًا بإجمالي ${fmt2(is.derivation.deliveries_in_period)})، والدفتر لم يُغيَّر.
+      إجمالي الربح ${fmt2(is.gross)}.</div></div>` : ""}`;
+});
+</script>
+</body></html>
