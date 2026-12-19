@@ -271,14 +271,16 @@ const NAV_MODULES = [
           { href: "closing.html", key: "closing", label: "الحسابات الختامية" },
           { href: "assets.html", key: "assets", label: "الأصول الثابتة" } ] },
       { label: "الإدارة", links: [
-          { href: "budget.html", key: "budget", label: "البادجت" },
-          { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
+          { href: "budget.html", key: "budget", label: "البادجت" } ] } ] },
   { type: "module", key: "budget", label: "البادجت", sections: [
       { label: "البادجت", links: [
           { href: "budget.html", key: "budget", label: "البادجت السنوي" } ] } ] },
   { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
       { label: "الأسطول", links: [
           { href: "fleet.html", key: "fleet", label: "أسطول الشركة" } ] } ] },
+  { type: "module", key: "settings", label: "الإعدادات", sections: [
+      { label: "الإعدادات", links: [
+          { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
 
