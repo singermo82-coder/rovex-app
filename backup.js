@@ -112,58 +112,109 @@
     });
   }
 
-  /* ---------- قراءة رد الخادم ---------- */
+  /* ---------- MD5: التحقق من كل عضو قبل وضعه في الملف ---------- */
+  function md5hex(u8) {
+    var sh = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,
+              5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+              4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,
+              6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+    var K = new Uint32Array(64);
+    for (var i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+    function add(a, b) { return (a + b) & 0xFFFFFFFF; }
+    var len = u8.length;
+    var padded = new Uint8Array((((len + 8) >> 6) + 1) * 64);
+    padded.set(u8);
+    padded[len] = 0x80;
+    var dv = new DataView(padded.buffer);
+    var bits = len * 8;
+    dv.setUint32(padded.length - 8, bits >>> 0, true);
+    dv.setUint32(padded.length - 4, Math.floor(bits / 4294967296), true);
+    var a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+    for (var off = 0; off < padded.length; off += 64) {
+      var M = new Uint32Array(16);
+      for (var j = 0; j < 16; j++) M[j] = dv.getUint32(off + j * 4, true);
+      var A = a0, B = b0, C = c0, D = d0;
+      for (var r = 0; r < 64; r++) {
+        var F, g;
+        if (r < 16) { F = (B & C) | (~B & D); g = r; }
+        else if (r < 32) { F = (D & B) | (~D & C); g = (5 * r + 1) % 16; }
+        else if (r < 48) { F = B ^ C ^ D; g = (3 * r + 5) % 16; }
+        else { F = C ^ (B | ~D); g = (7 * r) % 16; }
+        var tmp = D; D = C; C = B;
+        var x = add(add(A, F), add(K[r], M[g]));
+        B = add(B, ((x << sh[r]) | (x >>> (32 - sh[r]))));
+        A = tmp;
+      }
+      a0 = add(a0, A); b0 = add(b0, B); c0 = add(c0, C); d0 = add(d0, D);
+    }
+    function hex(n) {
+      var out = "";
+      for (var i = 0; i < 4; i++) out += ((n >>> (i * 8)) & 0xFF).toString(16).padStart(2, "0");
+      return out;
+    }
+    return hex(a0) + hex(b0) + hex(c0) + hex(d0);
+  }
+
+  /* ---------- نداء الخادم ----------
+     لا نستخدم R المشترك: مهلة الرد فيه ١٥ ثانية، وdata.sql وحده يقاس ١٤ ثانية على الخادم،
+     فكان سيرفض النسخة عند أول ملف كبير. هنا مهلة لكل ملف على حدة. */
+  function token() {
+    try {
+      var s = JSON.parse(localStorage.getItem("nizam_session") || "null");
+      return s && (s.access_token || s.token);
+    } catch (e) { return null; }
+  }
+  function call(fn, args, ms) {
+    var n = window.NIZAM || {};
+    var tok = token() || n.anonKey;
+    var ctl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = null;
+    if (ctl) timer = setTimeout(function () { ctl.abort(); }, ms || 120000);
+    var p = fetch(n.url + "/rest/v1/rpc/" + fn, {
+      method: "POST",
+      signal: ctl ? ctl.signal : undefined,
+      headers: {
+        "apikey": n.anonKey,
+        "Authorization": "Bearer " + tok,
+        "Content-Type": "application/json",
+        "Accept-Profile": "api",
+        "Content-Profile": "api"
+      },
+      body: JSON.stringify(args || {})
+    }).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res.text().then(function (txt) {
+        var data = null;
+        try { data = txt ? JSON.parse(txt) : null; } catch (e) { data = txt; }
+        if (!res.ok) {
+          var m = (data && (data.message || data.hint || data.details)) || txt || ("HTTP " + res.status);
+          throw new Error(String(m).slice(0, 300));
+        }
+        return data;
+      });
+    }, function (e) {
+      if (timer) clearTimeout(timer);
+      if (e && e.name === "AbortError") throw new Error("انتهت المهلة قبل وصول الرد من الخادم.");
+      throw e;
+    });
+    return p;
+  }
+
+  /* ---------- قراءة قائمة الأعضاء ---------- */
   var REQUIRED = ["schema.sql", "data.sql", "counts.json", "README.txt", "PROOF.txt"];
 
-  function b64ToBytes(b64) {
-    var bin = atob(String(b64).replace(/\s+/g, ""));
-    var out = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out;
-  }
-
-  function memberValue(v) {
-    if (v == null) return null;
-    if (typeof v === "string") return utf8(v);
-    if (v.base64 || v.content_base64) return b64ToBytes(v.base64 || v.content_base64);
-    if (typeof v.text === "string") return utf8(v.text);
-    if (typeof v.content === "string") return utf8(v.content);
-    if (typeof v.data === "string") return utf8(v.data);
-    return null;
-  }
-
-  /* يحوّل أي شكل معقول إلى {filename, entries}. يُرفض الرد الناقص بدل تنزيل نصف نسخة. */
-  function assemble(resp) {
-    if (!resp || typeof resp !== "object") throw new Error("وصل رد فارغ من الخادم.");
-    var filename = resp.filename || resp.file_name || resp.name || "";
-    var m = resp.members || resp.files || resp.entries;
-    var entries = [];
-
-    if (resp.base64 || resp.content_base64) {
-      return { filename: filename || fallbackName(), zip: b64ToBytes(resp.base64 || resp.content_base64) };
-    }
-    if (resp.url) return { filename: filename || fallbackName(), url: resp.url };
-
-    if (Array.isArray(m)) {
-      if (m.length && typeof m[0] === "string") {
-        return { filename: filename || fallbackName(), names: m.slice(), token: resp.token || resp.upload_id || null };
-      }
-      m.forEach(function (x) {
-        var bytes = memberValue(x);
-        if (x && x.name && bytes) entries.push({ name: x.name, data: bytes });
-      });
-    } else if (m && typeof m === "object") {
-      Object.keys(m).forEach(function (k) {
-        var bytes = memberValue(m[k]);
-        if (bytes) entries.push({ name: k, data: bytes });
-      });
-    }
-
-    if (!entries.length) {
-      throw new Error("الرد لا يحتوي ملفات النسخة (members). أرسل لي شكل الرد كما وصل.");
-    }
-    checkComplete(entries);
-    return { filename: filename || fallbackName(), entries: entries };
+  function normaliseList(resp) {
+    var arr = Array.isArray(resp) ? resp
+      : (resp && (resp.members || resp.files || resp.entries)) || null;
+    if (!arr || !arr.length) throw new Error("قائمة ملفات النسخة لم تصل من الخادم.");
+    return arr.map(function (x) {
+      if (typeof x === "string") return { name: x, size: null, hash: null };
+      return {
+        name: x.name || x.member || x.path || "",
+        size: (x.size != null) ? x.size : ((x.bytes != null) ? x.bytes : null),
+        hash: x.hash || x.md5 || null
+      };
+    }).filter(function (x) { return !!x.name; });
   }
 
   function checkComplete(entries) {
@@ -181,24 +232,37 @@
     return "rovex-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".zip";
   }
 
-  /* ---------- الجلب: رد واحد، أو ملف لكل نداء ---------- */
+  /* ---------- الجلب: قائمة، ثم عضو عضو، مع تحقق md5 لكل عضو ---------- */
   function fetchMembers(onProgress) {
-    return R("backup_dump", {}).then(function (resp) {
-      var plan = assemble(resp);
-      if (plan.entries || plan.zip || plan.url) return plan;
-      /* أسماء فقط: نداء لكل عضو */
-      var names = plan.names, out = [], i = 0;
+    return call("backup_member_list", {}, 90000).then(function (resp) {
+      var list = normaliseList(resp);
+      var out = [], i = 0, totalBytes = 0;
+      if (onProgress) onProgress(0, list.length, "");
       function step() {
-        if (i >= names.length) { checkComplete(out); return { filename: plan.filename, entries: out }; }
-        var name = names[i];
-        if (onProgress) onProgress(i + 1, names.length, name);
-        return R("backup_dump", { p_member: name, p_token: plan.token })
-          .then(function (r) {
-            var bytes = memberValue(r && (r.member || r));
-            if (!bytes) throw new Error("ملف " + name + " رجع فارغًا.");
-            out.push({ name: name, data: bytes });
-            i++; return step();
-          });
+        if (i >= list.length) {
+          checkComplete(out);
+          return { filename: fallbackName(), entries: out, bytes: totalBytes };
+        }
+        var m = list[i];
+        if (onProgress) onProgress(i + 1, list.length, m.name);
+        return call("backup_member", { p_name: m.name }, 180000).then(function (r) {
+          var text = (r && typeof r === "object" && typeof r.text === "string") ? r.text : r;
+          if (typeof text !== "string") throw new Error("ملف " + m.name + " رجع بشكL غير متوقع.");
+          var bytes = utf8(text);
+          if (m.size != null && bytes.length !== m.size) {
+            throw new Error("حجم " + m.name + " وصل " + bytes.length + " بايت بدل " + m.size + ". لم يُنزَّل شيء.");
+          }
+          if (m.hash) {
+            var got = md5hex(bytes);
+            if (got !== String(m.hash).toLowerCase()) {
+              throw new Error("ملف " + m.name + " وصل تالفًا (md5 مختلف). لم يُنزَّل شيء.");
+            }
+          }
+          totalBytes += bytes.length;
+          out.push({ name: m.name, data: bytes, hash: m.hash || null });
+          i++;
+          return step();
+        });
       }
       return step();
     });
@@ -208,43 +272,52 @@
   function download(btn, st) {
     btn.disabled = true;
     btn.textContent = "جارٍ إنشاء النسخة…";
-    st.textContent = "يُبنى الملف على الخادم بنفس شيفرة النسخة اليومية. لا تغلق الصفحة حتى ينتهي.";
-    var t0 = Date.now();
-    return fetchMembers(function (i, n) {
-      st.textContent = "جارٍ تجميع الملفات… " + i + " من " + n;
+    st.textContent = "جارٍ قراءة قائمة الملفات من الخادم… قد تأخذ عشر ثوانٍ.";
+    var t0 = Date.now(), total = 0;
+    return fetchMembers(function (i, n, name) {
+      total = n;
+      st.textContent = i === 0
+        ? "جارٍ قراءة قائمة الملفات… " + n + " ملفًا."
+        : "جارٍ تجميع الملفات… " + i + " من " + n + (name ? " — " + name : "");
     }).then(function (plan) {
-      if (plan.zip) return plan;
-      if (plan.url) { window.location.href = plan.url; return plan; }
-      st.textContent = "يُضغط الملف…";
+      st.textContent = "يُضغط الملف… " + plan.entries.length + " ملفًا، " + (plan.bytes / 1048576).toFixed(1) + " ميجا خام.";
       return makeZip(plan.entries).then(function (bytes) {
         var blob = new Blob([bytes], { type: "application/zip" });
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         a.href = url; a.download = plan.filename; document.body.appendChild(a); a.click();
         setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 4000);
-        return { filename: plan.filename, bytes: bytes.length, members: plan.entries.length };
+        return { filename: plan.filename, bytes: bytes.length, members: plan.entries.length, zip: bytes };
       });
     }).then(function (r) {
       var secs = Math.round((Date.now() - t0) / 1000);
-      if (!r || !r.bytes) { st.textContent = "تم فتح رابط التنزيل."; return; }
       var nd = new Date();
       var dstr = (nd.getDate() < 10 ? "0" : "") + nd.getDate() + "/" +
                  (nd.getMonth() < 9 ? "0" : "") + (nd.getMonth() + 1) + "/" + nd.getFullYear();
       st.textContent = "تم — نسخة بتاريخ " + dstr +
         "، حجم " + (r.bytes / 1048576).toFixed(1) + " ميجا · " + r.filename +
         " · " + r.members + " ملفًا في " + secs + " ثانية";
+      window.__ROVEX_LAST_BACKUP = r;
+      return r;
     }).catch(function (e) {
       var msg = String((e && e.message) || e);
-      st.textContent = /Could not find the function|does not exist|schema cache/i.test(msg)
+      st.textContent = /Could not find the function|does not exist|schema cache|PGRST202/i.test(msg)
         ? "لم تُنشأ النسخة: خدمة النسخ الاحتياطي في الخادم لم تُفعّل بعد. لم يحدث شيء، ولا يوجد ملف نصف مكتمل."
         : "لم تُنشأ النسخة: " + msg;
-    }).then(function () {
+      throw e;
+    }).then(function (r) {
       btn.textContent = "نسخة احتياطية الآن";
       btn.disabled = false;
+      return r;
+    }, function (e) {
+      btn.textContent = "نسخة احتياطية الآن";
+      btn.disabled = false;
+      throw e;
     });
   }
 
   window.ROVEX_BACKUP = {
-    assemble: assemble, makeZip: makeZip, fetchMembers: fetchMembers, download: download, crc32: crc32
+    makeZip: makeZip, fetchMembers: fetchMembers, download: download,
+    crc32: crc32, md5hex: md5hex, normaliseList: normaliseList
   };
 })();
