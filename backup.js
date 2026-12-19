@@ -312,17 +312,31 @@
           pi++;
           if (pi >= g.parts.length) {
             var whole = joinBytes(g.bytes);
-            /* تحقق على العضو كاملًا من صف السيرفر المجمّع، لا من حسابنا وحده */
-            if (g.whole) {
-              if (g.whole.size != null && whole.length !== g.whole.size) {
-                throw new Error("العضو " + g.name + " بعد التجميع " + whole.length + " بايت بدل " + g.whole.size + ". لم يُنزَّل شيء.");
+            /* تحقق على العضو كاملًا من صف السيرفر المجمّع، لا من حسابنا وحده.
+               الخادم يعيد بناء العضو الكبير أحيانًا وقت القراءة، فيصل صف مجمّع مؤقت ناقص.
+               عند الاختلاف نعيد قراءة القائمة وحدها (رخيصة) ونقارن بالبايتات التي عندنا. */
+            function checkWhole(row) {
+              if (!row) return true;
+              if (row.size != null && whole.length !== row.size) return false;
+              if (row.hash) return md5hex(whole) === String(row.hash).toLowerCase();
+              return true;
+            }
+            if (!checkWhole(g.whole)) {
+              var triesLeft = 2;
+              function recheck() {
+                if (triesLeft-- <= 0) return Promise.reject(new Error(
+                  "العضو " + g.name + " بعد التجميع " + whole.length + " بايت، والخادم يعلن حجمًا آخر. لم يُنزَّل شيء."));
+                return call("backup_member_list", {}, 90000).then(function (fresh) {
+                  var fr = groupParts(normaliseList(fresh)).filter(function (x) { return x.name === g.name; })[0];
+                  if (checkWhole(fr && fr.whole)) return true;
+                  return new Promise(function (r) { setTimeout(r, 2500); }).then(recheck);
+                });
               }
-              if (g.whole.hash) {
-                var gh = md5hex(whole);
-                if (gh !== String(g.whole.hash).toLowerCase()) {
-                  throw new Error("العضو " + g.name + " بعد التجميع لا يطابق بصمة الخادم. لم يُنزَّل شيء.");
-                }
-              }
+              return recheck().then(function () {
+                totalBytes += whole.length;
+                out.push({ name: g.name, data: whole, hash: (g.whole && g.whole.hash) || null, parts: g.parts.length });
+                return step();
+              });
             }
             totalBytes += whole.length;
             out.push({ name: g.name, data: whole, hash: g.whole ? g.whole.hash : null, parts: g.parts.length });
