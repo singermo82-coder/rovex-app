@@ -2,7 +2,7 @@
    القاعدة: الصفحة والملفات تُخدَم من الكاش فورًا وتُحدَّث في الخلفية (stale-while-revalidate).
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا. */
-const BUILD = "100638";
+const BUILD = "101246";
 const SHELL_CACHE = "rovex-shell-" + BUILD;
 const META_CACHE = "rovex-meta-" + BUILD;
 const PRECACHE = [
@@ -45,9 +45,12 @@ self.addEventListener("fetch", (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(SHELL_CACHE);
-    const hit = await cache.match(req, { ignoreSearch: true });
+    /* مفتاح واحد لكل ملف بلا بارامترات: التحديث يستبدل نفس المدخل،
+       وإلا بقي الإصدار القديم في الكاش إلى الأبد لأن ignoreSearch يجده دائمًا. */
+    const key = new Request(url.origin + url.pathname, { method: "GET" });
+    const hit = await cache.match(key);
     const network = fetch(req).then((res) => {
-      if (res && res.ok) cache.put(req, res.clone());
+      if (res && res.ok) cache.put(key, res.clone());
       return res;
     }).catch(() => null);
     if (hit) { event.waitUntil(network); return hit; }   // من الكاش فورًا، والتحديث في الخلفية
