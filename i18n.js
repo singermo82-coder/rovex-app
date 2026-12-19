@@ -248,6 +248,32 @@
     return (L === "en" ? t.en : t.ar)(p || {});
   }
 
+  /* ملاحظات الخادم: عندما تصل كودًا وقيمًا تُترجم من القاموس وتُركَّب،
+     وعندما تصل نصًا جاهزًا تُعرض كما هي وتُعدّ، حتى نرى تقدم التحويل بالأرقام. */
+  var NOTE_PLAIN = 0, NOTE_CODE = 0;
+  function noteObject(n) {
+    if (n == null) return "";
+    if (typeof n === "string") { NOTE_PLAIN++; return translate(n); }
+    if (typeof n === "object") {
+      var code = n.code || n.key || n.id;
+      var vals = n.values || n.vars || n.params || {};
+      if (code) {
+        var tpl = DICT["note:" + code] || DICT[code];
+        if (tpl) {
+          NOTE_CODE++;
+          return String(tpl).replace(/\{(\w+)\}/g, function (m, k) {
+            return (vals[k] != null) ? vals[k] : m;
+          });
+        }
+      }
+      var raw = n.text || n.message || "";
+      if (raw) { NOTE_PLAIN++; return translate(raw); }
+    }
+    return String(n);
+  }
+  window.ROVEX_NOTE_OBJ = noteObject;
+  window.ROVEX_NOTE_STATS = function () { return { plain: NOTE_PLAIN, coded: NOTE_CODE }; };
+
   window.T = translate;
   window.ROVEX_NOTE = note;
   window.ROVEX_I18N = { lang: L, t: translate, note: note, dict: DICT };
