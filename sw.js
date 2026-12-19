@@ -2,7 +2,7 @@
    القاعدة: الصفحة والملفات تُخدَم من الكاش فورًا وتُحدَّث في الخلفية (stale-while-revalidate).
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا. */
-const BUILD = "20261219.1004";
+const BUILD = "100638";
 const SHELL_CACHE = "rovex-shell-" + BUILD;
 const META_CACHE = "rovex-meta-" + BUILD;
 const PRECACHE = [

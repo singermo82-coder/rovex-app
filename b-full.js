@@ -1141,7 +1141,7 @@ function boot(fn) {
 }
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
-window.ROVEX_BUILD = "20261219.1004";
+window.ROVEX_BUILD = "100638";
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("sw.js").catch(function () {});
