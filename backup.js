@@ -212,7 +212,9 @@
       return {
         name: x.name || x.member || x.path || "",
         size: (x.size != null) ? x.size : ((x.bytes != null) ? x.bytes : null),
-        hash: x.hash || x.md5 || null
+        hash: x.hash || x.md5 || null,
+        joined: !!(x.joined || x.is_joined),
+        partCount: x.parts || x.part_count || null
       };
     }).filter(function (x) { return !!x.name; });
   }
@@ -249,8 +251,10 @@
      الأعضاء الكبيرة تصل أجزاءً باسم member.partN. نجمعها بالترتيب الرقمي ونضعها في
      الملف باسم العضو نفسه، ونتحقق من كل جزء بحجمه وبصمته قبل أن نضمّه. */
   function groupParts(list) {
-    var order = [], byBase = {};
+    var order = [], byBase = {}, whole = {};
     list.forEach(function (m) {
+      /* صف مجمّع: السيرفر ينشر فيه بصمة العضو كاملًا. لا يُنزَّل، بل يُستخدم للتحقق. */
+      if (m.joined) { whole[m.name] = m; return; }
       var mm = /^(.*)\.part(\d+)$/.exec(m.name);
       var base = mm ? mm[1] : m.name;
       var part = mm ? Number(mm[2]) : 1;
@@ -259,7 +263,7 @@
     });
     return order.map(function (base) {
       var parts = byBase[base].sort(function (a, b) { return a.part - b.part; });
-      return { name: base, parts: parts };
+      return { name: base, parts: parts, whole: whole[base] || null };
     });
   }
 
@@ -308,8 +312,20 @@
           pi++;
           if (pi >= g.parts.length) {
             var whole = joinBytes(g.bytes);
+            /* تحقق على العضو كاملًا من صف السيرفر المجمّع، لا من حسابنا وحده */
+            if (g.whole) {
+              if (g.whole.size != null && whole.length !== g.whole.size) {
+                throw new Error("العضو " + g.name + " بعد التجميع " + whole.length + " بايت بدل " + g.whole.size + ". لم يُنزَّل شيء.");
+              }
+              if (g.whole.hash) {
+                var gh = md5hex(whole);
+                if (gh !== String(g.whole.hash).toLowerCase()) {
+                  throw new Error("العضو " + g.name + " بعد التجميع لا يطابق بصمة الخادم. لم يُنزَّل شيء.");
+                }
+              }
+            }
             totalBytes += whole.length;
-            out.push({ name: g.name, data: whole, hash: null, parts: g.parts.length });
+            out.push({ name: g.name, data: whole, hash: g.whole ? g.whole.hash : null, parts: g.parts.length });
           }
           return step();
         });
