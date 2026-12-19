@@ -50,7 +50,7 @@
     [/·\s*تحصيل\s/g, "· collection "], [/·\s*توريد\s/g, "· delivery "],
     [/·\s*سداد\s/g, "· payment "], [/·\s*تحويل\s/g, "· transfer "],
     [/·\s*صرف\s/g, "· disbursement "],
-    [/(:)\s*تحصيل\s/g, "$1 collection "], [/(:)\s*توريد\s/g, "$1 delivery "],[/·\s*الإجمالي\s/g, "· Total "]
+    [/(:)\s*تحصيل\s/g, "$1 collection "], [/(:)\s*توريد\s/g, "$1 delivery "],[/تحصيل عميل — /g, "customer collection — "],[/سداد مورد — /g, "supplier payment — "],[/تحويل بين حسابات بنكية — /g, "transfer between bank accounts — "],[/قيد عكسي — /g, "reversal — "],[/·\s*الإجمالي\s/g, "· Total "]
   ];
 
   function translate(s) {
