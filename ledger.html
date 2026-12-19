@@ -80,8 +80,13 @@ boot(async () => {
           <td class="num ${Math.abs(gap) < 0.005 ? "" : "neg"}">${fmt2(gap)}</td></tr>
       </tbody></table></div>`;
 
+  const oDates = (orph.rows || []).map(r => r.entry_date).filter(Boolean).sort();
+  const oSpan = oDates.length ? dmy(oDates[0]) + " — " + dmy(oDates[oDates.length - 1]) : "";
   const orphanBox = Number(orph.n) ? `<div class="muted small" style="margin-bottom:12px;line-height:1.9">
       <div class="orph">
+        <div><b>لقطة من النظام القديم${oSpan ? " — حركات بتاريخ " + oSpan : ""}.</b>
+          ليست فحصًا حيًا للدفتر الحالي: هذه صورة مجمّدة لحركات محذوفة في نظامه القديم، لا تتغيّر
+          عندما يظهر يتيم جديد ولا تفرغ عندما يُصلَح السبب.</div>
         <div><b>${orph.n} حركة</b> حُذفت في النظام القديم بعد ترحيلها، ولم يُسجَّل لها عكس، فبقيت قيودها في دفتره:
           تحصيلات ${fmt2(tAmt("daily_collection"))} (${tCnt("daily_collection")}) ·
           توريدات ${fmt2(tAmt("supplier_delivery"))} (${tCnt("supplier_delivery")}) ·
@@ -114,7 +119,7 @@ boot(async () => {
       ${kpi("مجموع المدين", fmt2(totDr), `${tbRows.length} حسابًا`)}
       ${kpi("مجموع الدائن", fmt2(totCr), "يجب أن يساوي المدين")}
       ${kpi("فرق الميزان", fmt2(gap), Math.abs(gap) < 0.005 ? "متوازن" : "غير متوازن")}
-      ${kpi("حركات محذوفة في دفتره", String(orph.n || 0), fmt2(orph.total))}
+      ${kpi("حركات في اللقطة القديمة", String(orph.n || 0), (oSpan ? "لقطة " + oSpan + " · " : "") + fmt2(orph.total))}
     </div>
 
     ${orphanBox}
