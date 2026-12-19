@@ -25,6 +25,11 @@
     .bank-table th,.bank-table td{white-space:nowrap}
     .bank-table .badge,.bank-table .chip{white-space:nowrap}
   }
+  /* على الموبايل: الجدول يتمرر أفقيًا بعرض كافٍ بدل أن تنضغط أعمدة الأرقام */
+  @media (max-width:560px){
+    .table-wrap .bank-table{min-width:640px}
+    .table-wrap .budget-table{min-width:760px}
+  }
 </style>
 </head>
 <body data-tab="budget">
