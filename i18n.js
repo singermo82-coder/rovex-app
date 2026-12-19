@@ -306,19 +306,42 @@
     }
     return String(n);
   }
-  /* السيرفر يرسل النوته مرتين: نصًا جاهزًا في notes، وكودًا وقيمًا في note_codes.
-     نستبدل النص بالمترجم من الكود، ونُبقي النص الأصلي عند أي كود لم نترجمه بعد. */
-  window.ROVEX_NOTES_FROM_CODES = function (data) {
+  /* السيرفر يرسل الجملة مرتين: نصًا جاهزًا، وكودًا وقيمًا.
+     نقرأ الكود أولًا ونترجمه، ونُبقي النص الأصلي عند أي كود لم يُترجم بعد.
+     ثلاثة أماكن: notes/note_codes، error/error_codes، وdetail_codes على صفوف كشف العميل. */
+  function pick(orig, entry) {
+    if (!entry) return orig;
+    var r = noteObject(entry);
+    return (r && String(r).length) ? r : orig;
+  }
+  function applyCodes(data) {
     try {
-      if (!data || !Array.isArray(data.note_codes) || !Array.isArray(data.notes)) return data;
-      if (data.note_codes.length !== data.notes.length) return data;
-      data.notes = data.notes.map(function (orig, i) {
-        var r = noteObject(data.note_codes[i]);
-        return (r && String(r).length) ? r : orig;
+      if (!data || typeof data !== "object") return data;
+      if (Array.isArray(data.note_codes) && Array.isArray(data.notes) &&
+          data.note_codes.length === data.notes.length) {
+        data.notes = data.notes.map(function (orig, i) { return pick(orig, data.note_codes[i]); });
+      }
+      if (Array.isArray(data.error_codes) && typeof data.error === "string") {
+        data.error = pick(data.error, data.error_codes[0]);
+      }
+      Object.keys(data).forEach(function (k) {
+        var arr = data[k];
+        if (!Array.isArray(arr)) return;
+        arr.forEach(function (row) {
+          if (!row || typeof row !== "object") return;
+          if (Array.isArray(row.detail_codes) && typeof row.detail === "string") {
+            row.detail = pick(row.detail, row.detail_codes[0]);
+          }
+          if (Array.isArray(row.note_codes) && typeof row.note === "string") {
+            row.note = pick(row.note, row.note_codes[0]);
+          }
+        });
       });
     } catch (e) {}
     return data;
-  };
+  }
+  window.ROVEX_NOTES_FROM_CODES = applyCodes;
+  window.ROVEX_APPLY_CODES = applyCodes;
 
   window.ROVEX_NOTE_OBJ = noteObject;
   window.ROVEX_NOTE_STATS = function () { return { plain: NOTE_PLAIN, coded: NOTE_CODE, unknown: Object.keys(NOTE_UNKNOWN) }; };
