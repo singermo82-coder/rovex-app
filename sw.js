@@ -2,12 +2,12 @@
    القاعدة: الصفحة والملفات تُخدَم من الكاش فورًا وتُحدَّث في الخلفية (stale-while-revalidate).
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا. */
-const BUILD = "101300";
+const BUILD = "101310";
 const SHELL_CACHE = "rovex-shell-" + BUILD;
 const META_CACHE = "rovex-meta-" + BUILD;
 const PRECACHE = [
   "styles.css", "banks.css",
-  "b-core.js", "b-full.js", "b-acct.js", "b-api.js", "b-dash.js", "backup.js"
+  "b-core.js", "b-full.js", "b-acct.js", "b-api.js", "b-dash.js", "backup.js", "i18n.js"
 ];
 
 self.addEventListener("install", (e) => {

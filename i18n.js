@@ -1,0 +1,153 @@
+/* ROVEX — اللغة: عربي (أصل) وإنجليزي.
+   القاعدة: أي نص غير موجود في القاموس يظهر كما هو بالعربية. لا يظهر مفتاح أبدًا.
+   لا يُترجم نص داخل [data-no-i18n] (بيانات العملاء وأسماء الحسابات). */
+(function () {
+  "use strict";
+  var LKEY = "rovex_lang";
+  var L;
+  try { L = localStorage.getItem(LKEY) || "ar"; } catch (e) { L = "ar"; }
+  if (L !== "en") L = "ar";
+
+  var root = document.documentElement;
+  root.setAttribute("lang", L === "en" ? "en" : "ar");
+  root.setAttribute("dir", L === "en" ? "ltr" : "rtl");
+
+  var DICT = {"لوحة الإدارة": "Dashboard","الموقف المالي": "Financial position","العملاء": "Customers","بيانات العملاء": "Customer data","كشف الحساب": "Account statement","ملف العميل": "Customer profile","الفواتير": "Invoices","استيراد فواتير": "Import invoices","التحصيل": "Collections","جدول الاستحقاقات": "Due schedule","الاستحقاقات القادمة": "Upcoming dues","التقرير الأسبوعي": "Weekly report","اعتماد الأسابيع": "Week approval","أسابيع التأخير": "Delay weeks","البنوك والخزينة": "Banks and cash","التسهيلات المصرفية": "Credit facilities","مضاربة جديدة": "New facility","صرف الشيكات": "Cheque payments","التدفقات النقدية": "Cash flow","السيولة": "Liquidity","مركز السيولة": "Liquidity centre","الحركة التفصيلية": "Detailed movements","الموردين والمستحقات": "Suppliers and payables","الرئيسية": "Home","الدليل": "Directory","مورد جديد": "New supplier","ملف المورد": "Supplier profile","المدفوعات والشيكات": "Payments and cheques","تسجيل سداد": "Record payment","الشيكات المستقبلية": "Future cheques","تحويل الشيكات": "Cheque transfer","توزيع الشيكات": "Cheque distribution","الاستحقاقات والتوريدات": "Dues and deliveries","التوريدات": "Deliveries","جدول السداد": "Payment schedule","الأرصدة والتقارير": "Balances and reports","اللوحة": "Board","الكشوف": "Statements","الأرصدة الافتتاحية": "Opening balances","استيراد الفواتير": "Invoice import","الموارد البشرية": "Human resources","الملفات": "Records","لوحة الموارد البشرية": "HR dashboard","الموظفون": "Employees","التشغيل": "Operations","الإجازات": "Leave","المرتبات": "Payroll","مسير الرواتب": "Payroll run","الحسابات العامة": "General accounts","الدفتر": "Ledger","الأستاذ العام": "General ledger","دليل الحسابات": "Chart of accounts","المصروفات": "Expenses","الإقفال": "Closing","فتح السنة": "Open the year","قبل الإقفال": "Before closing","الحسابات الختامية": "Final accounts","الأصول الثابتة": "Fixed assets","الإدارة": "Administration","البادجت": "Budget","صلاحيات المستخدمين": "User permissions","البادجت السنوي": "Annual budget","أسطول الشركة": "Company fleet","الأسطول": "Fleet","الحساب": "Account","الإعدادات": "Settings","المركز": "Centre","الإدخال اليومي": "Daily entry","التقرير اليومي": "Daily report","كشوف الحسابات": "Account statements","تسويات الشيكات": "Cheque settlements","الشيكات المستحقة": "Due cheques","تسويات الشبكات": "Cheque settlements","أسعار العملات": "Exchange rates","استيراد الكشوف": "Import statements","مركز المطابقة": "Reconciliation centre","الشبكات المستحقة": "Due cheques","خروج": "Sign out","مالك": "Owner","مدير مالي": "Finance manager","محاسب": "Accountant","مراجع": "Auditor","الحساب وكلمة المرور": "Account and password","القائمة": "Menu","إغلاق القائمة": "Close menu","الحالي": "Current","داكن": "Dark","دافئ": "Warm","عربي": "Arabic","English": "English","منصة إدارة الأعمال للشركات": "Business management platform for companies","تسجيل الدخول": "Sign in","ادخل ببريدك وكلمة المرور.": "Sign in with your email and password.","البريد الإلكتروني": "Email","كلمة المرور": "Password","دخول": "Sign in","شركة جديدة؟ إنشاء حساب": "New company? Create an account","بيانات كل شركة معزولة في قاعدة البيانات نفسها · واجهة عربية من اليمين لليسار": "Each company's data is isolated in the same database · Arabic interface, right to left","جارٍ التحميل…": "Loading…","أرصدة البنوك والخزائن": "Bank and cash balances","أعمار المتأخرات": "Ageing of overdue","1–30 يوم": "1–30 days","31–60 يوم": "31–60 days","61–90 يوم": "61–90 days","أكثر من 90 يوم": "Over 90 days","أكبر المتأخرات": "Largest overdue","أكبر العملاء رصيدًا": "Largest customer balances","المتأخرات على العملاء": "Customer overdue","الخارج هذا الشهر": "Out this month","الداخل هذا الشهر": "In this month","الصافي هذا الشهر": "Net this month","الوارد الأسبوعي": "Weekly inflow","مسدد هذا الشهر": "Paid this month","مسدد هذه السنة": "Paid this year","المستحق للموردين": "Due to suppliers","النقد بعد الالتزامات المرحّلة": "Cash after committed obligations","استخدام حد الائتمان": "Credit limit usage","الرصيد المفتوح": "Open balance","استحقاق قريب": "Due soon","المتأخرات": "Overdue","التحصيل والائتمان": "Collections and credit","العميل": "Customer","المبلغ": "Amount","المورد": "Supplier","المصنع": "Factory","المندوب": "Sales rep","تحصيل الفترة": "Collected in period","تحصيل من بداية السنة": "Collected since year start","من دليل العملاء، الرصيد المفتوح لكل عميل": "From the customer directory, open balance per customer","كل رقم هنا من استدعاء حي، ومعه الفترة التي يقيسها": "Every figure here comes from a live call, with the period it measures","هو نفسه الإقفال: لا حركة مجدولة بعد هذا اليوم": "This is the closing itself: nothing is scheduled after this day","لا يشمل مستحقات العملاء 5,485,107.00": "Excludes customer receivables 5,485,107.00","الإقفال المتوقع — 20/12/2026": "Expected closing — 20/12/2026","أدنى رصيد متوقع — 17/12/2026": "Lowest expected balance — 17/12/2026","بعد خصم الشيكات": "After deducting cheques","حركات اليوم": "Today's movements","افتتاحيات اليوم": "Today's openings","الافتتاحي الحالي": "Current opening","رصيد اليوم": "Day balance","حفظ الافتتاحيات": "Save openings","حركة يدوية": "Manual entry","تحويل داخلي": "Internal transfer","بيع عملة أجنبية": "Foreign currency sale","شيك جديد": "New cheque","تسجيل الشيك": "Record cheque","تسجيل": "Record","إلغاء": "Cancel","لا حركات في هذا اليوم.": "No movements on this day.","من حساب": "From account","إلى حساب": "To account","من حساب العملة": "From currency account","إلى حساب الجنيه": "To EGP account","المبلغ الأجنبي": "Foreign amount","تاريخ الإصدار": "Issue date","المصدر": "Source","الاتجاه": "Direction","داخل": "In","خارج": "Out","المرجع": "Reference","البيان": "Description","المستفيد": "Beneficiary","رقم الشيك": "Cheque no.","العملة": "Currency","السعر": "Rate","القيمة": "Value","النوع": "Type","شيكات معلقة": "Pending cheques","افتتاحي يدوي": "Manual opening","الترحيل": "Posting","قابل للترحيل": "Postable","رصيد مُرحّل": "Carried balance","بدون مورد": "No supplier","التقرير": "Report","آخر سعر محفوظ": "Last saved rate","اختياري": "Optional","قريب": "Soon","لاحق": "Later","تاريخ الموقف": "Position date","الاستحقاق": "Due date","الحالة": "Status","البنك": "Bank","بنك": "Bank","الاسم": "Name","الكود": "Code","الأب": "Parent","الحسابات": "Accounts","كل الأنواع": "All types","بحث": "Search","آخر حركة": "Last movement","سطور": "Lines","تجميعي": "Group","أصول": "Assets","التزامات": "Liabilities","الخصوم": "Liabilities","إيرادات": "Revenue","مصروفات": "Expenses","حقوق الملكية": "Equity","حقوق ملكية": "Equity","مرحل": "Posted","معكوس": "Reversed","متوازن": "Balanced","مجموع المدين": "Total debit","مجموع الدائن": "Total credit","يجب أن يساوي المدين": "Must equal debit","فرق الميزان": "Trial balance difference","ميزان المراجعة": "Trial balance","ميزان المراجعة والقيود": "Trial balance and entries","كل الحركات": "All movements","كل الحالات": "All statuses","القيود": "Entries","التاريخ": "Date","الطرف": "Counterparty","مدين": "Debit","دائن": "Credit","من": "From","إلى": "To","اليوم": "Today","المبلغ (ج.م)": "Amount (EGP)","حساب وسيط للحركات البنكية غير المصنفة": "Suspense account for unclassified bank movements","التقرير اليومي للبنوك": "Daily bank report","اليوم السابق": "Previous day","اليوم التالي": "Next day","طباعة التقرير": "Print report","تنقّل بين الأيام": "Move between days","الإجمالي": "Total","المجموع": "Sum","الرصيد بالعملة": "Balance in currency","الرصيد بالجنيه": "Balance in EGP","إجمالي الداخل (ج.م)": "Total in (EGP)","إجمالي الخارج (ج.م)": "Total out (EGP)","إجمالي الرصيد (ج.م)": "Total balance (EGP)","إجمالي الافتتاحي (ج.م)": "Total opening (EGP)","شيكات خلال 7 أيام (ج.م)": "Cheques within 7 days (EGP)","شيكات 7 أيام": "7-day cheques","شيكات 7 أيام (ج.م)": "7-day cheques (EGP)","شيكات 30": "30-day cheques","شيكات متأخرة أو مستحقة اليوم": "Overdue or due today cheques","شيكات مرحّلة": "Carried cheques","متاح بعد 7": "Available after 7","متاح بعد 7 أيام": "Available after 7 days","محجوزة من السيولة، لا تُخصم": "Reserved from liquidity, not deducted","مدفوع للموردين": "Paid to suppliers","لا سداد موردين في هذا اليوم.": "No supplier payments on this day.","حركة الحسابات": "Account movements","تفسير الخارج لكل حساب": "Explanation of outflows per account","أسعار الصرف المستخدمة": "Exchange rates used","تاريخ السعر": "Rate date","من اسم طريقة الدفع": "from the payment method name","من عمود البنك": "from the bank column","بسعر تاريخ التقرير": "at the report date rate","كل حركة بسعر تاريخها": "each movement at its own date rate","غير محدد": "Not specified","يدوي": "Manual","افتتاحي": "Opening","مصادر الافتتاحي:": "Opening sources:","لا حركة على هذا الحساب في هذا اليوم": "No movement on this account on this day.","مفسَّر": "Explained","مفسَّر بالكامل": "Fully explained","منه تحويلات وصرف وحركات يدوية": "including transfers, payments and manual entries","منه سداد موردين": "including supplier payments","منه شيكات مصروفة": "including paid cheques","خرج من البنك اليوم": "Out of the bank today","الإجمالي بالجنيه": "Total in EGP","لا يُجمع رصيد بعملة مع رصيد بعملة أخرى": "A balance in one currency is never added to a balance in another","الإدخال": "Entry","الإجمالي · 18 حساب": "Total · 18 accounts"};
+  var DYN = [["^(\\d+)\\s*حسابًا$", "$1 accounts"], ["^(\\d+)\\s*حسابات$", "$1 accounts"], ["^(\\d+)\\s*حساب$", "$1 accounts"], ["^(\\d+)\\s*حركة$", "$1 movements"], ["^(\\d+)\\s*حركات$", "$1 movements"], ["^(\\d+)\\s*قيدًا$", "$1 entries"], ["^(\\d+)\\s*قيد$", "$1 entries"], ["^(\\d+)\\s*سطرًا$", "$1 lines"], ["^(\\d+)\\s*مستخدمًا$", "$1 users"], ["^(\\d+)\\s*يوم$", "$1 days"], ["^(\\d+)\\s*يوم عمل$", "$1 working days"], ["^اليوم\\s+(\\d{2}/\\d{2}/\\d{4})$", "Today $1"], ["^الشهر\\s+(.+)$", "Month $1"], ["^الإقفال المتوقع — (.+)$", "Expected closing — $1"], ["^أدنى رصيد متوقع — (.+)$", "Lowest expected balance — $1"], ["^(\\d+)\\s*قيدًا في الفترة · (.+)$", "$1 entries in the period · $2"], ["^(\\d+)\\s*حسابًا · (.+)$", "$1 accounts · $2"], ["^(\\d+)\\s*حركة · (.+)$", "$1 movements · $2"], ["^الإجمالي · (\\d+) حساب$", "Total · $1 accounts"], ["^الإجمالي · (\\d+) حسابًا$", "Total · $1 accounts"], ["^السبت (.+)$", "Saturday $1"], ["^الأحد (.+)$", "Sunday $1"], ["^الاثنين (.+)$", "Monday $1"], ["^الثلاثاء (.+)$", "Tuesday $1"], ["^الأربعاء (.+)$", "Wednesday $1"], ["^الخميس (.+)$", "Thursday $1"], ["^الجمعة (.+)$", "Friday $1"], ["^(\\d+) حسابًا$", "$1 accounts"]];
+  var RE = DYN.map(function (d) { return [new RegExp(d[0]), d[1]]; });
+  /* بعد المطابقة: أعداد وكلمات داخل جملة، وعبارات ثابتة تلي التاريخ */
+  var POST = [
+    [/(\d+)\s*حسابًا/g, "$1 accounts"], [/(\d+)\s*حسابات/g, "$1 accounts"],
+    [/(\d+)\s*حركات/g, "$1 movements"], [/(\d+)\s*حركة/g, "$1 movements"],
+    [/(\d+)\s*قيدًا/g, "$1 entries"], [/(\d+)\s*يوم/g, "$1 days"],
+    [/كل حركة تُسجَّل مرة واحدة وتظهر في التقرير فورًا/g,
+     "every movement is recorded once and appears in the report immediately"]
+  ];
+
+  function translate(s) {
+    if (L !== "en") return s;
+    var k = s.trim();
+    if (!k) return s;
+    if (Object.prototype.hasOwnProperty.call(DICT, k)) return DICT[k];
+    var out = null;
+    for (var i = 0; i < RE.length; i++) if (RE[i][0].test(k)) { out = k.replace(RE[i][0], RE[i][1]); break; }
+    if (out === null) return s;
+    /* نطاق تاريخ داخل جملة: 01/12/2026 إلى 19/12/2026 */
+    out = out.replace(/(\d{2}\/\d{2}\/\d{4})\s+إلى\s+(\d{2}\/\d{2}\/\d{4})/g, "$1 to $2");
+    POST.forEach(function (r) { out = out.replace(r[0], r[1]); });
+    return out;
+  }
+
+  /* نصوص الواجهة تُترجم في مكانها بعد أن يرسمها التطبيق، فالترجمة لا تحتاج تعديل 84 صفحة. */
+  var SKIP = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEXTAREA: 1, CODE: 1, PRE: 1 };
+  var ATTRS = ["title", "placeholder", "aria-label", "alt"];
+  var seen = new WeakSet();
+
+  function skipped(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      if (n.hasAttribute && n.hasAttribute("data-no-i18n")) return true;
+    }
+    return false;
+  }
+
+  function textNode(node) {
+    if (seen.has(node)) return;
+    var raw = node.nodeValue;
+    if (!raw) return;
+    var core = raw.trim();
+    if (!core || !/[\u0600-\u06FF]/.test(core)) { seen.add(node); return; }
+    if (skipped(node.parentElement)) return;
+    var en = translate(core);
+    if (en !== core) {
+      var lead = raw.slice(0, raw.indexOf(core));
+      var tail = raw.slice(raw.indexOf(core) + core.length);
+      node.nodeValue = lead + en + tail;
+    }
+    seen.add(node);
+  }
+
+  function attrs(el) {
+    if (!el.getAttribute) return;
+    if (skipped(el)) return;
+    ATTRS.forEach(function (a) {
+      var v = el.getAttribute(a);
+      if (!v || !/[\u0600-\u06FF]/.test(v)) return;
+      var en = translate(v);
+      if (en !== v) el.setAttribute(a, en);
+    });
+    if (el.tagName === "INPUT" && (el.type === "submit" || el.type === "button") && el.value) {
+      var ev = translate(el.value);
+      if (ev !== el.value) el.value = ev;
+    }
+  }
+
+  function walk(node) {
+    if (node.nodeType === 3) return textNode(node);
+    if (node.nodeType !== 1) return;
+    if (SKIP[node.tagName]) return;
+    attrs(node);
+    for (var c = node.firstChild; c; c = c.nextSibling) walk(c);
+  }
+
+  if (L === "en") {
+    var obs = new MutationObserver(function (records) {
+      for (var i = 0; i < records.length; i++) {
+        var r = records[i];
+        if (r.type === "characterData") { seen.delete(r.target); textNode(r.target); }
+        else for (var j = 0; j < r.addedNodes.length; j++) walk(r.addedNodes[j]);
+      }
+    });
+    var start = function () {
+      walk(document.body);
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+
+    /* اتجاه الصفحة: الأنماط كُتبت للعربية، وهذه هي المواضع التي تحتاج عكسًا في الإنجليزية. */
+    var st = document.createElement("style");
+    st.textContent =
+      'html[dir="ltr"] .sidebar{border-left:0;border-right:1px solid var(--g-line)}' +
+      'html[dir="ltr"] .nav-module{text-align:left}' +
+      'html[dir="ltr"] .nav-caret{border-right:0;border-left:1.5px solid currentColor;' +
+        'transform:rotate(45deg)}' +
+      'html[dir="ltr"] .table th,html[dir="ltr"] .table td{text-align:left}' +
+      'html[dir="ltr"] .table .num,html[dir="ltr"] .num{text-align:right}' +
+      'html[dir="ltr"] .table tfoot th{text-align:left}' +
+      'html[dir="ltr"] .page-head,html[dir="ltr"] .card,html[dir="ltr"] .panel{text-align:left}' +
+      'html[dir="ltr"] .kpi{text-align:left}' +
+      '@media (max-width:820px){html[dir="ltr"] .nav-panel{right:auto;left:0}}';
+    document.head.appendChild(st);
+  }
+
+  /* مبدّل اللغة: يظهر تحت مبدّل الثيم في الشريط الجانبي. */
+  function mount() {
+    var foot = document.querySelector(".sidebar-foot");
+    if (!foot || foot.querySelector(".lang-pick")) return;
+    var box = document.createElement("div");
+    box.className = "lang-pick";
+    box.style.cssText = "display:flex;gap:4px;margin-top:4px;flex-wrap:wrap";
+    [["ar", "عربي"], ["en", "English"]].forEach(function (p) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-ghost" + (L === p[0] ? " btn-primary" : "");
+      b.style.cssText = "font-size:10.5px;padding:2px 6px";
+      b.textContent = p[1];
+      b.setAttribute("data-lang-btn", p[0]);
+      b.addEventListener("click", function () {
+        try { localStorage.setItem(LKEY, p[0]); } catch (e) {}
+        location.reload();
+      });
+      box.appendChild(b);
+    });
+    foot.appendChild(box);
+  }
+  var tries = 0;
+  var timer = setInterval(function () {
+    mount();
+    if (document.querySelector(".lang-pick") || ++tries > 25) clearInterval(timer);
+  }, 200);
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(mount, 300); });
+
+  window.T = translate;
+  window.ROVEX_I18N = { lang: L, t: translate, dict: DICT };
+})();
