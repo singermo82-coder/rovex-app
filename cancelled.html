@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإلغاءات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<style>
+  .ref{font-family:ui-monospace,monospace;font-size:11.5px;color:var(--g-text-dim)}
+  .canc{display:grid;gap:4px;font-size:12.5px;line-height:1.9}
+  .canc b{font-weight:700}
+  @media (max-width:560px){
+    .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+    .table-wrap table.bank-table{min-width:760px}
+    .bank-table th,.bank-table td{white-space:nowrap}
+  }
+</style>
+<script src="i18n.js?v=21d023d4"></script>
+</head>
+<body data-tab="cancelled">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="b-acct.js"></script>
+<script>
+const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
+const R = (fn, args) => DL(rpc(fn, args || {}));
+
+boot(async () => {
+  const rows = (await R("cancelled_list", { p_limit: 200 })) || [];
+  const TLABEL = { customer_invoice: "فاتورة عميل", daily_collection: "تحصيل",
+                   supplier_delivery: "توريد", supplier_payment: "سداد",
+                   bank_transaction: "حركة بنكية", bank_settlement: "تسوية شيكات",
+                   bank_settlement_allocation: "تخصيص تسوية", expense: "مصروف" };
+  const total = rows.reduce((s, r) => s + Number(r.amount || 0), 0);
+  const rev = rows.filter((r) => r.reversed).length;
+  const notRev = rows.length - rev;
+
+  const table = `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr>
+        <th>النوع</th><th>المرجع</th><th>المبلغ</th><th>السبب</th>
+        <th>تاريخ الإلغاء</th><th>ألغاه</th><th>مُعكوس</th><th>القيد</th><th>قيد العكس</th>
+      </tr></thead>
+      <tbody>${rows.map((r) => `<tr>
+          <td><span class="chip">${esc(TLABEL[r.source_type] || r.source_type || "")}</span></td>
+          <td class="ref">${esc(r.source_id || "")}</td>
+          <td class="num">${fmt2(r.amount)}</td>
+          <td data-no-i18n>${esc(r.reason || "")}</td>
+          <td>${r.cancelled_at ? dmy(String(r.cancelled_at).slice(0, 10)) : ""}</td>
+          <td data-no-i18n>${esc(r.cancelled_by || "")}</td>
+          <td>${r.reversed ? "نعم" : "لا"}</td>
+          <td class="ref">${esc(r.entry_id || "")}</td>
+          <td class="ref">${esc(r.reversal_id || "")}</td></tr>`).join("")
+        || `<tr><td colspan="9" class="empty">لا توجد إلغاءات مسجّلة.</td></tr>`}
+      </tbody></table></div>`;
+
+  document.getElementById("content").innerHTML = `
+    ${head("الإلغاءات", "سجل الإلغاءات",
+      `${rows.length} إلغاءً مسجّلًا · ${fmt2(total)}`,
+      `<button class="btn btn-ghost" onclick="window.print()">طباعة / PDF</button>`)}
+
+    <div class="kpi-grid">
+      ${kpi("عدد الإلغاءات", String(rows.length), "من الأحدث للأقدم")}
+      ${kpi("إجمالي المبالغ", fmt2(total), "مجموع ما أُلغي")}
+      ${kpi("مُعكوسة بقيد", String(rev), "كُتب لها قيد عكس مرتبط")}
+      ${kpi("غير مُعكوسة", String(notRev), "بلا قيد عكس")}
+    </div>
+
+    <div class="panel">
+      <div class="canc muted small">
+        <div><b>كل إلغاء يُسجَّل هنا بتاريخه وسببه ومَن ألغاه.</b>
+          العمود «مُعكوس» يقول هل كُتب للحركة قيد عكس مرتبط، و«قيد العكس» رقمه.
+          الإلغاء الذي لا قيد عكس له يظهر بـ«لا» حتى يُصلَح مساره.</div>
+      </div>
+    </div>
+
+    <div class="panel">${table}</div>`;
+});
+</script>
+</body>
+</html>

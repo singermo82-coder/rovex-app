@@ -26,7 +26,7 @@
     .bank-table .badge,.bank-table .chip{white-space:nowrap}
   }
 </style>
-<script src="i18n.js?v=3eeaee15"></script>
+<script src="i18n.js?v=21d023d4"></script>
 </head>
 <body data-tab="ledger">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -56,7 +56,7 @@ boot(async () => {
 
   const [tb, orph, jr] = await Promise.all([
     R("gl_trial_balance", { p_from: from, p_to: to }),
-    R("gl_orphans", {}),
+    R("gl_orphans_live", {}),
     R("gl_journal", { p_from: from, p_to: to, p_type: type || null, p_q: q || null, p_limit: 300,
                       p_account: account || null, p_status: status || null }),
   ]);
@@ -81,21 +81,19 @@ boot(async () => {
           <td class="num ${Math.abs(gap) < 0.005 ? "" : "neg"}">${fmt2(gap)}</td></tr>
       </tbody></table></div>`;
 
-  const oDates = (orph.rows || []).map(r => r.entry_date).filter(Boolean).sort();
-  const oSpan = oDates.length ? dmy(oDates[0]) + " — " + dmy(oDates[oDates.length - 1]) : "";
-  const orphanBox = Number(orph.n) ? `<div class="muted small" style="margin-bottom:12px;line-height:1.9">
+  const live = orph || {};
+  const oc = Number(live.orphan_count || 0);
+  const unread = live.unchecked_types || [];
+  const liveAt = String(live.checked_at || "").slice(11, 16);
+  const orphanBox = `<div class="muted small" style="margin-bottom:12px;line-height:1.9">
       <div class="orph">
-        <div><b>لقطة من النظام القديم${oSpan ? " — حركات بتاريخ " + oSpan : ""}.</b>
-          ليست فحصًا حيًا للدفتر الحالي: هذه صورة مجمّدة لحركات محذوفة في نظامه القديم، لا تتغيّر
-          عندما يظهر يتيم جديد ولا تفرغ عندما يُصلَح السبب.</div>
-        <div><b>${orph.n} حركة</b> حُذفت في النظام القديم بعد ترحيلها، ولم يُسجَّل لها عكس، فبقيت قيودها في دفتره:
-          تحصيلات ${fmt2(tAmt("daily_collection"))} (${tCnt("daily_collection")}) ·
-          توريدات ${fmt2(tAmt("supplier_delivery"))} (${tCnt("supplier_delivery")}) ·
-          مدفوعات ${fmt2(tAmt("supplier_payment"))} (${tCnt("supplier_payment")}) ·
-          الإجمالي ${fmt2(orph.total)}</div>
-        <div class="muted small">بإخراج هذه الحركات من دفتره يتفق الدفتران حسابًا بحساب. لا نُرحّل شيئًا لحركة محذوفة.</div>
-        <div class="muted small">${(orph.rows || []).map(r => `${TLABEL[r.source_type] || r.source_type} ${esc(r.legacy_id)} · ${dmy(r.entry_date)} · ${fmt2(r.amount)}`).join(" &nbsp;·&nbsp; ")}</div>
-      </div></div>` : "";
+        ${oc === 0
+          ? `<div><b>الدفتر نظيف.</b> كل قيد من ${live.entries || 0} قيدًا له مصدر حي في الدفتر الحالي. هذا فحص حي على الدفتر، لا صورة محفوظة.</div>`
+          : `<div><b>${oc} قيدًا بلا مصدر حي</b> بين ${live.entries || 0} قيدًا. قيود موجودة في الدفتر ولا يجد لها الفحص مصدرًا في جداول المصادر.</div>
+             <div class="muted small">${(live.orphans || []).map(r => `${TLABEL[r.source_type] || r.source_type || ""} ${esc(r.source_id || r.legacy_id || "")} · ${dmy(r.entry_date)} · ${fmt2(r.amount)}`).join(" &nbsp;·&nbsp; ")}</div>`}
+        ${unread.length ? `<div class="muted small">أنواع لا يستطيع هذا الفحص قراءتها: ${unread.map(esc).join(" · ")} — ليست ناجحة ولا فاشلة، هي خارج ما يقرأه الفحص.</div>` : ""}
+        <div class="muted small">آخر فحص حي: ${liveAt} · <a href="cancelled.html">الإلغاءات المسجّلة</a></div>
+      </div></div>`;
 
   const jTable = `<div class="table-wrap ledger-wrap"><table class="table bank-table">
       <thead><tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>البيان</th><th>الطرف</th><th class="num">المبلغ (ج.م)</th><th>العملة</th></tr></thead>
@@ -120,7 +118,7 @@ boot(async () => {
       ${kpi("مجموع المدين", fmt2(totDr), `${tbRows.length} حسابًا`)}
       ${kpi("مجموع الدائن", fmt2(totCr), "يجب أن يساوي المدين")}
       ${kpi("فرق الميزان", fmt2(gap), Math.abs(gap) < 0.005 ? "متوازن" : "غير متوازن")}
-      ${kpi("حركات في اللقطة القديمة", String(orph.n || 0), (oSpan ? "لقطة " + oSpan + " · " : "") + fmt2(orph.total))}
+      ${kpi("قيود يتيمة الآن", String(oc), `${live.entries || 0} قيدًا مفحوصًا · فحص حي ${liveAt}`)}
     </div>
 
     ${orphanBox}
