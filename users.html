@@ -41,6 +41,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
 <script src="b-acct.js"></script>
+<script src="backup.js"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -169,43 +170,9 @@ boot(async () => {
       catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر حفظ الصلاحية."); document.getElementById("err").style.display = "block"; }
     }));
     const bkBtn = document.getElementById("bkBtn");
-    if (bkBtn) bkBtn.addEventListener("click", async () => {
-      const st = document.getElementById("bkState");
-      bkBtn.disabled = true;                       // لا تُضغط مرتين: لا ملفين نصفين
-      bkBtn.textContent = "جارٍ إنشاء النسخة…";
-      st.textContent = "تُجمع قاعدة البيانات والملفات الآن. لا تغلق الصفحة حتى ينتهي.";
-      try {
-        const r = await R("backup_now", {});
-        const name = (r && (r.filename || r.file_name)) || ("rovex-backup-" + new Date().toISOString().slice(0, 10) + ".zip");
-        let bytes = r && (r.bytes || r.size || r.byte_size) || 0;
-        const b64 = r && (r.base64 || r.content_base64 || r.content);
-        if (b64) {
-          const bin = atob(b64);
-          const buf = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-          bytes = bytes || buf.length;
-          const blob = new Blob([buf], { type: "application/zip" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url; a.download = name; document.body.appendChild(a); a.click();
-          setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
-        } else if (r && r.url) {
-          window.location.href = r.url;
-        } else {
-          throw new Error("وصل رد بلا ملف: " + JSON.stringify(r).slice(0, 120));
-        }
-        const mb = bytes ? (bytes / 1048576).toFixed(1) : null;
-        st.textContent = "تم — نسخة بتاريخ " + fmtDate(new Date().toISOString().slice(0, 10)) + (mb ? "، حجم " + mb + " ميجا" : "") + " · " + name;
-        bkBtn.textContent = "نسخة احتياطية الآن";
-      } catch (e) {
-        const msg = String((e && e.message) || e);
-        st.textContent = /Could not find the function|does not exist/i.test(msg)
-          ? "لم تُنشأ النسخة: خدمة النسخ الاحتياطي في الخادم لم تُفعّل بعد. لم يحدث شيء، ولا يوجد ملف نصف مكتمل."
-          : "لم تُنشأ النسخة: " + msg;
-        bkBtn.textContent = "نسخة احتياطية الآن";
-      } finally {
-        bkBtn.disabled = false;
-      }
+    if (bkBtn) bkBtn.addEventListener("click", () => {
+      /* التجميع والضغط في backup.js: الخادم يبني الملفات، وهنا تُجمع في zip وتنزل. */
+      ROVEX_BACKUP.download(bkBtn, document.getElementById("bkState"));
     });
 
     const form = document.getElementById("attachForm");
