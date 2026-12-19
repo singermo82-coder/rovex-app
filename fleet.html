@@ -11,6 +11,8 @@
   .table-wrap{overflow-x:auto;max-width:100%}
   .bank-table td,.bank-table th{white-space:normal;word-break:break-word}
   .empty-note{background:transparent;border:0;padding:0;font-size:12.5px;line-height:1.9;color:var(--g-text-dim)}
+  .due{font-variant-numeric:tabular-nums;font-weight:700}
+  .due.soon{color:#b3261e}
   @media (max-width:760px){.hide-sm{display:none}.bank-table td,.bank-table th{font-size:11px;padding:4px}
     .bank-table td.num,.bank-table th.num{white-space:nowrap}}
 </style>
@@ -22,53 +24,77 @@
 <script>
 const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
 const R=(fn,args)=>DL(rpc(fn,args||{}));
-const IS_VEHICLE = /سيار|مركب|شاحن|نقل|فان|موتوسيكل|دراج|لوري|truck|car|vehicle|van/i;
+const pick=(o,keys)=>{ for (const k of keys) { if (o && o[k] !== null && o[k] !== undefined && o[k] !== "") return o[k]; } return null; };
 
 boot(async () => {
-  const d = await R("fixed_assets_list");
-  const all = d.rows || [];
-  const rows = all.filter(r => IS_VEHICLE.test(String(r.category || "")));
+  const year = new Date().getFullYear();
+  const [vehR, docR, costR] = await Promise.all([
+    R("fleet_vehicles_list", {}).catch(() => []),
+    R("fleet_expiring_documents", { p_days: 60 }).catch(() => []),
+    R("fleet_cost_summary", { p_year: year }).catch(() => null)
+  ]);
+  const vehicles = Array.isArray(vehR) ? vehR : (vehR.rows || []);
+  const docs = Array.isArray(docR) ? docR : (docR.rows || []);
+  const cost = costR || { vehicles: [], totals: {} };
+  const costs = cost.vehicles || [];
+  const totals = cost.totals || {};
 
-  const total = rows.reduce((s,r) => s + Number(r.cost || 0), 0);
-  const monthly = rows.reduce((s,r) => s + Number(r.monthly || 0), 0);
-  const nbv = rows.reduce((s,r) => s + Number(r.nbv || 0), 0);
-
-  const head = pageHead("أسطول الشركة", "أسطول الشركة",
-    `${rows.length} مركبة · من سجل الأصول الثابتة`,
+  const head1 = pageHead("أسطول الشركة", "أسطول الشركة",
+    `${vehicles.length} مركبة · سنة التكلفة ${year}`,
     `<a class="btn btn-ghost" href="assets.html">سجل الأصول</a>`);
 
   const kpis = `<div class="kpi-grid">
-    ${kpi("عدد المركبات", String(rows.length), "فئة سيارة أو مركبة في سجل الأصول")}
-    ${kpi("إجمالي التكلفة", fmt2(total), "تكلفة الاقتناء المسجلة")}
-    ${kpi("الإهلاك الشهري", fmt2(monthly), "قسط ثابت على العمر المسجل")}
-    ${kpi("صافي القيمة الدفترية", fmt2(nbv), "التكلفة ناقص الإهلاك المتراكم")}
+    ${kpi("المركبات", String(vehicles.length), "مسجّلة في الأسطول")}
+    ${kpi("مستندات تنتهي خلال 60 يومًا", String(docs.length), "رخصة أو تأمين أو تصريح")}
+    ${kpi("تكلفة السنة", fmt2(totals.total), `وقود ${fmt2(totals.fuel)} · صيانة ${fmt2(totals.maintenance)}`)}
+    ${kpi("الإهلاك من الأصول", fmt2(totals.depreciation), "من الأصل الثابت المرتبط، لا يُحسب هنا")}
   </div>`;
 
-  const table = `<div class="panel"><div class="panel-head"><h3>المركبات</h3></div>
+  const docsPanel = `<div class="panel"><div class="panel-head"><h3>مستندات تنتهي خلال 60 يومًا</h3></div>
     <div class="table-wrap"><table class="table bank-table">
-      <thead><tr><th>المركبة</th><th class="hide-sm">الفئة</th><th>التشغيل</th>
-        <th class="num">التكلفة</th><th class="num hide-sm">العمر (شهر)</th>
-        <th class="num">الإهلاك الشهري</th><th class="num">صافي القيمة</th><th class="hide-sm">ملاحظات</th></tr></thead>
-      <tbody>${rows.map(r => `<tr>
-        <td>${esc(r.name)}</td><td class="hide-sm">${esc(r.category || "—")}</td>
-        <td>${esc(r.in_service ? fmtDate(r.in_service) : "—")}</td>
-        <td class="num">${fmt2(r.cost)}</td><td class="num hide-sm">${esc(r.life_months || "—")}</td>
-        <td class="num">${fmt2(r.monthly)}</td><td class="num">${fmt2(r.nbv)}</td>
-        <td class="hide-sm muted small">${esc(r.notes || "")}</td></tr>`).join("")
-        || `<tr><td colspan="8" class="empty">لا مركبات مسجّلة بعد.</td></tr>`}</tbody>
-    </table></div></div>`;
+      <thead><tr><th>المستند</th><th>المركبة</th><th class="hide-sm">النوع</th><th>ينتهي في</th><th class="num">الأيام المتبقية</th></tr></thead>
+      <tbody>${docs.map(d => {
+        const left = Number(pick(d, ["days_left","days","remaining_days"]) || 0);
+        return `<tr><td>${esc(pick(d,["title","name","doc_type_ar","document_type"]) || "—")}</td>
+          <td>${esc(pick(d,["vehicle_name","plate","vehicle"]) || "—")}</td>
+          <td class="hide-sm">${esc(pick(d,["kind","doc_type","type"]) || "—")}</td>
+          <td>${esc(pick(d,["expires_on","expiry_date","ends_on"]) ? fmtDate(pick(d,["expires_on","expiry_date","ends_on"])) : "—")}</td>
+          <td class="num due ${left <= 14 ? "soon" : ""}">${left}</td></tr>`; }).join("")
+        || `<tr><td colspan="5" class="empty">لا مستندات مسجّلة بعد.</td></tr>`}</tbody></table></div></div>`;
 
-  const note = rows.length ? "" : `<div class="panel"><div class="empty-note">
-    لا مركبة في الأسطول بعد، ولا مركبة مخترعة هنا. الأسطول يقرأ من سجل الأصول الثابتة:
-    سجّل السيارة هناك بفئة «سيارات» — التكلفة وتاريخ التشغيل والعمر — وتظهر في هذه الشاشة بأرقامها.
-    <a href="assets.html">سجل الأصول الثابتة</a></div></div>`;
+  const vehTable = `<div class="panel"><div class="panel-head"><h3>المركبات</h3></div>
+    <div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>المركبة</th><th>اللوحة</th><th class="hide-sm">السائق</th><th class="num">العداد (كم)</th>
+        <th class="hide-sm">الأصل المرتبط</th><th class="num">تكلفة الأصل</th></tr></thead>
+      <tbody>${vehicles.map(v => `<tr>
+        <td>${esc(pick(v,["name","vehicle_name","model"]) || "—")}</td>
+        <td>${esc(pick(v,["plate","plate_no","plate_number"]) || "—")}</td>
+        <td class="hide-sm">${esc(pick(v,["driver","driver_name"]) || "—")}</td>
+        <td class="num">${pick(v,["odometer","odometer_km","km"]) !== null ? fmt2(pick(v,["odometer","odometer_km","km"])) : "—"}</td>
+        <td class="hide-sm">${esc(pick(v,["asset_name","fixed_asset_name"]) || "—")}</td>
+        <td class="num">${pick(v,["asset_cost","cost"]) !== null ? fmt2(pick(v,["asset_cost","cost"])) : "—"}</td></tr>`).join("")
+        || `<tr><td colspan="6" class="empty">لا مركبات مسجّلة بعد.</td></tr>`}</tbody></table></div></div>`;
 
-  const gap = `<div class="panel"><div class="empty-note">
-    ما لا تقرأه هذه الشاشة بعد، لأنه غير مسجّل في البرنامج: لوحة السيارة، السائق، قراءة العداد،
-    استهلاك الوقود، الصيانة، التأمين، وانتهاء الرخصة. تحتاج جدول أسطول في قاعدة البيانات، ولم يُبنَ بعد.
+  const costTable = `<div class="panel"><div class="panel-head"><h3>تكلفة كل مركبة في ${year}</h3></div>
+    <div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th>المركبة</th><th class="num">وقود</th><th class="num">صيانة</th><th class="num hide-sm">مستندات</th>
+        <th class="num">إهلاك (من الأصل)</th><th class="num">الإجمالي</th></tr></thead>
+      <tbody>${costs.map(c => `<tr>
+        <td>${esc(pick(c,["vehicle_name","name","plate"]) || "—")}</td>
+        <td class="num">${fmt2(pick(c,["fuel","fuel_cost"]) || 0)}</td>
+        <td class="num">${fmt2(pick(c,["maintenance","maintenance_cost"]) || 0)}</td>
+        <td class="num hide-sm">${fmt2(pick(c,["documents","documents_cost"]) || 0)}</td>
+        <td class="num">${fmt2(pick(c,["depreciation","depreciation_cost"]) || 0)}</td>
+        <td class="num"><b>${fmt2(pick(c,["total","total_cost"]) || 0)}</b></td></tr>`).join("")
+        || `<tr><td colspan="6" class="empty">لا تكاليف مسجّلة لهذه السنة.</td></tr>`}</tbody></table></div></div>`;
+
+  const empty = vehicles.length ? "" : `<div class="panel"><div class="empty-note">
+    لا مركبة مسجّلة بعد، ولا مركبة مخترعة هنا. أول خطوة: سجّل المركبة — الاسم واللوحة والسائق والعداد —
+    واربطها بأصلها في سجل الأصول الثابتة، فيأتي إهلاكها من الدفتر ولا يُحسب مرتين.
+    بعدها تظهر هنا مستنداتها (رخصة، تأمين، تصريح) بتواريخ انتهائها، ووقودها وصيانتها وتكلفتها الشهرية.
   </div></div>`;
 
-  document.getElementById("content").innerHTML = head + kpis + note + table + gap;
+  document.getElementById("content").innerHTML = head1 + kpis + empty + docsPanel + vehTable + costTable;
 });
 </script>
 </body></html>
