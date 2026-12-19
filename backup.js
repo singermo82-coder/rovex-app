@@ -245,24 +245,55 @@
     return attempt();
   }
 
-  /* ---------- الجلب: قائمة، ثم عضو عضو، مع تحقق md5 لكل عضو ---------- */
+  /* ---------- الجلب: قائمة، ثم عضو عضو، مع تحقق md5 لكل جزء ----------
+     الأعضاء الكبيرة تصل أجزاءً باسم member.partN. نجمعها بالترتيب الرقمي ونضعها في
+     الملف باسم العضو نفسه، ونتحقق من كل جزء بحجمه وبصمته قبل أن نضمّه. */
+  function groupParts(list) {
+    var order = [], byBase = {};
+    list.forEach(function (m) {
+      var mm = /^(.*)\.part(\d+)$/.exec(m.name);
+      var base = mm ? mm[1] : m.name;
+      var part = mm ? Number(mm[2]) : 1;
+      if (!byBase[base]) { byBase[base] = []; order.push(base); }
+      byBase[base].push({ m: m, part: part });
+    });
+    return order.map(function (base) {
+      var parts = byBase[base].sort(function (a, b) { return a.part - b.part; });
+      return { name: base, parts: parts };
+    });
+  }
+
+  function joinBytes(chunks) {
+    var total = 0, i;
+    for (i = 0; i < chunks.length; i++) total += chunks[i].length;
+    var out = new Uint8Array(total), at = 0;
+    for (i = 0; i < chunks.length; i++) { out.set(chunks[i], at); at += chunks[i].length; }
+    return out;
+  }
+
   function fetchMembers(onProgress) {
-    /* قائمة الأعضاء تحسب بصمات الملفات على الخادم، وقيست مرة ٥ ث ومرة ٨ ث فسقطت بمهلة الخادم.
-       إعادة المحاولة هنا تجعل الزرار يعمل بدل أن يفشل على أول خطوة. */
     return withRetry(function () { return call("backup_member_list", {}, 90000); }, 3).then(function (resp) {
-      var list = normaliseList(resp);
-      var out = [], i = 0, totalBytes = 0;
-      if (onProgress) onProgress(0, list.length, "");
+      var groups = groupParts(normaliseList(resp));
+      var out = [], gi = 0, pi = 0, totalBytes = 0;
+      if (onProgress) onProgress(0, groups.length, "");
       function step() {
-        if (i >= list.length) {
+        if (gi >= groups.length) {
           checkComplete(out);
           return { filename: fallbackName(), entries: out, bytes: totalBytes };
         }
-        var m = list[i];
-        if (onProgress) onProgress(i + 1, list.length, m.name);
+        var g = groups[gi];
+        if (pi >= g.parts.length) {
+          gi++; pi = 0;
+          return step();
+        }
+        var m = g.parts[pi].m;
+        var label = g.parts.length > 1
+          ? g.name + " (part " + (pi + 1) + " of " + g.parts.length + ")"
+          : g.name;
+        if (onProgress) onProgress(gi + 1, groups.length, label);
         return call("backup_member", { p_name: m.name }, 180000).then(function (r) {
           var text = (r && typeof r === "object" && typeof r.text === "string") ? r.text : r;
-          if (typeof text !== "string") throw new Error("ملف " + m.name + " رجع بشكL غير متوقع.");
+          if (typeof text !== "string") throw new Error("الملف " + m.name + " رجع بشكL غير متوقع.");
           var bytes = utf8(text);
           if (m.size != null && bytes.length !== m.size) {
             throw new Error("حجم " + m.name + " وصل " + bytes.length + " بايت بدل " + m.size + ". لم يُنزَّل شيء.");
@@ -273,9 +304,13 @@
               throw new Error("ملف " + m.name + " وصل تالفًا (md5 مختلف). لم يُنزَّل شيء.");
             }
           }
-          totalBytes += bytes.length;
-          out.push({ name: m.name, data: bytes, hash: m.hash || null });
-          i++;
+          (g.bytes = g.bytes || []).push(bytes);
+          pi++;
+          if (pi >= g.parts.length) {
+            var whole = joinBytes(g.bytes);
+            totalBytes += whole.length;
+            out.push({ name: g.name, data: whole, hash: null, parts: g.parts.length });
+          }
           return step();
         });
       }
@@ -333,6 +368,6 @@
 
   window.ROVEX_BACKUP = {
     makeZip: makeZip, fetchMembers: fetchMembers, download: download,
-    crc32: crc32, md5hex: md5hex, normaliseList: normaliseList
+    crc32: crc32, md5hex: md5hex, normaliseList: normaliseList, groupParts: groupParts, joinBytes: joinBytes
   };
 })();
