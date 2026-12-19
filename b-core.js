@@ -1,0 +1,905 @@
+/* Point these at your Supabase project. */
+window.NIZAM = {
+  url: "https://wqlqzyrqgqbjpwgwmono.supabase.co",
+  anonKey: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndxbHF6eXJxZ3FianB3Z3dtb25vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc0OTI1NzMsImV4cCI6MjExMzA2ODU3M30.7I9QeHnSmVN6o3qh5BEWFna7vYKFhKzjqMEX180gHkI"
+};
+/* Supabase REST calls, no SDK: auth, session, and RPC. */
+
+const N = window.NIZAM;
+
+function saveSession(payload) {
+  if (!payload || !payload.access_token) return;
+  localStorage.setItem("nizam_session", JSON.stringify({
+    token: payload.access_token,
+    refresh: payload.refresh_token || null,
+    user: payload.user || null,
+    expires_at: Date.now() + (payload.expires_in || 3600) * 1000
+  }));
+}
+
+function session() {
+  try { return JSON.parse(localStorage.getItem("nizam_session") || "null"); }
+  catch (e) { return null; }
+}
+
+function clearSession() { localStorage.removeItem("nizam_session"); }
+
+function headers(auth) {
+  const h = { "apikey": N.anonKey, "Content-Type": "application/json" };
+  if (auth !== false) {
+    const s = session();
+    if (s && s.token) h["Authorization"] = "Bearer " + s.token;
+  }
+  return h;
+}
+
+async function authRequest(path, body) {
+  const res = await fetch(N.url + path, { method: "POST", headers: headers(false), body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const msg = data.error_description || data.msg || data.error || data.message || "تعذّر إكمال الطلب.";
+    throw new Error(msg);
+  }
+  return data;
+}
+
+async function signUp(email, password) { return authRequest("/auth/v1/signup", { email, password }); }
+async function signIn(email, password) { return authRequest("/auth/v1/token?grant_type=password", { email, password }); }
+
+/* ---------- ذاكرة الجلسة ----------
+   الصفحات تُفتح كاملة عند كل تنقّل، فكل قراءة تُدفع من جديد. هنا تُحفظ قراءات
+   القراءة فقط (لا الكتابة) في sessionStorage، لكل جلسة على حدة، بمدة صلاحية
+   قصيرة. أي عملية كتابة ناجحة تُفرّغ الذاكرة كلها حتى لا يُقرأ رقم قديم بعد حفظ. */
+const RPC_CACHE_TTL = {
+  me: 900000,               // العضوية والدور: أي كتابة تُفرّغ الذاكرة كلها
+  me_permissions: 900000,
+  banks_reference: 900000,  // البنوك وأنواع الحركة: مرجع شبه ثابت
+  gl_accounts: 900000,      // دليل الحسابات
+  users_list: 300000,
+  audit_log: 300000,
+  budget_view: 300000,
+  expenses_list: 300000,
+  fixed_assets_list: 300000,
+  opening_get: 300000,
+  dashboard: 300000,
+  cashflow_bundle: 300000,
+  supplier_dashboard: 300000,
+  customers_list: 300000,
+  bank_daily_data: 300000,
+  bank_day_movements: 300000,
+  gl_trial_balance: 300000,
+  gl_journal: 300000,
+  gl_orphans: 300000
+};
+const RPC_CACHE_PREFIX = "nizam_rpc:";
+
+function cacheKey(fn, args) {
+  return RPC_CACHE_PREFIX + fn + ":" + JSON.stringify(args || {});
+}
+
+function cacheRead(fn, args) {
+  const ttl = RPC_CACHE_TTL[fn];
+  if (!ttl) return null;
+  try {
+    const raw = sessionStorage.getItem(cacheKey(fn, args));
+    if (!raw) return null;
+    const box = JSON.parse(raw);
+    if (!box || (Date.now() - box.at) > ttl) { sessionStorage.removeItem(cacheKey(fn, args)); return null; }
+    return { hit: true, data: box.data };
+  } catch (e) { return null; }
+}
+
+function cacheWrite(fn, args, data) {
+  if (!RPC_CACHE_TTL[fn]) return;
+  try { sessionStorage.setItem(cacheKey(fn, args), JSON.stringify({ at: Date.now(), data: data })); } catch (e) {}
+}
+
+function cacheClear() {
+  try {
+    const dead = [];
+    for (let i = 0; i < sessionStorage.length; i++) {
+      const k = sessionStorage.key(i);
+      if (k && k.indexOf(RPC_CACHE_PREFIX) === 0) dead.push(k);
+    }
+    dead.forEach((k) => sessionStorage.removeItem(k));
+  } catch (e) {}
+}
+
+async function rpc(fn, args) {
+  const cached = cacheRead(fn, args);
+  if (cached) return cached.data;
+  const data = await rpcFetch(fn, args);
+  cacheWrite(fn, args, data);
+  if (!RPC_CACHE_TTL[fn]) cacheClear();   // كتابة: كل ما بعده يُقرأ من جديد
+  return data;
+}
+
+async function rpcFetch(fn, args) {
+  // The business functions live in the api schema; PostgREST picks the schema
+  // from the profile header, so every rpc call names it.
+  const h = headers();
+  h["Accept-Profile"] = "api";
+  h["Content-Profile"] = "api";
+  const res = await fetch(N.url + "/rest/v1/rpc/" + fn, {
+    method: "POST", headers: h, body: JSON.stringify(args || {})
+  });
+  const text = await res.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch (e) { data = text; }
+  if (!res.ok) {
+    if (res.status === 401) { clearSession(); location.href = "login.html"; }
+    const msg = (data && (data.message || data.hint || data.error)) || "تعذّر تحميل البيانات.";
+    throw new Error(msg);
+  }
+  return data;
+}
+
+function authError(data) {
+  const raw = (data && (data.msg || data.error_description || data.message || data.error)) || "";
+  const m = String(raw).toLowerCase();
+  if (m.includes("invalid login credentials")) return "كلمة المرور الحالية غير صحيحة.";
+  if (m.includes("should be different")) return "كلمة المرور الجديدة لازم تكون مختلفة عن الحالية.";
+  if (m.includes("at least")) return "كلمة المرور الجديدة قصيرة: ٨ أحرف على الأقل.";
+  if (m.includes("weak")) return "كلمة المرور ضعيفة: استخدم حروف وأرقام.";
+  if (m.includes("rate limit") || m.includes("too many")) return "محاولات كثيرة. انتظر قليلًا ثم أعد المحاولة.";
+  return raw || "تعذّر إتمام الطلب.";
+}
+
+async function updatePassword(newPassword) {
+  const s = session();
+  if (!s || !s.token) throw new Error("انتهت الجلسة. ادخل من جديد.");
+  const res = await fetch(N.url + "/auth/v1/user", {
+    method: "PUT",
+    headers: { "apikey": N.anonKey, "Content-Type": "application/json", "Authorization": "Bearer " + s.token },
+    body: JSON.stringify({ password: newPassword })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 401) { clearSession(); location.href = "login.html"; }
+    throw new Error(authError(data));
+  }
+  return data;
+}
+
+async function signOut() {
+  try { await fetch(N.url + "/auth/v1/logout", { method: "POST", headers: headers() }); } catch (e) {}
+  clearSession();
+  location.href = "login.html";
+}
+
+function requireSession() {
+  const s = session();
+  if (!s || !s.token) { location.href = "login.html"; return null; }
+  return s;
+}
+/* Shared formatting and the page shell. */
+
+const moneyFmt = (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmtMoney = (v) => moneyFmt(0).format(Number(v || 0));
+const fmtMoney2 = (v) => moneyFmt(2).format(Number(v || 0));
+const fmtPct = (v, d = 1) => Number(v || 0).toFixed(d) + "%";
+/* the suppliers module calls its formatters by their own names; these are thin
+   aliases over the shell's, so each rule has exactly one implementation */
+const m2 = fmtMoney2, m0 = fmtMoney, pct = fmtPct;
+const cur = (v, c) => fmtMoney2(v) + " " + (c || "ج.م");
+const dt = (v) => fmtDate(v);
+function fmtDate(v) {
+  if (!v) return "—";
+  const d = new Date(v + (String(v).length === 10 ? "T00:00:00" : ""));
+  if (isNaN(d)) return "—";
+  return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear();
+}
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const NAV_MODULES = [
+  { type: "link", href: "dashboard.html", key: "dash", label: "لوحة الإدارة" },
+  { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
+  { type: "module", key: "customers", label: "العملاء", sections: [
+      { label: "بيانات العملاء", links: [
+          { href: "customers.html", key: "customers", label: "العملاء" },
+          { href: "statement.html", key: "statement", label: "كشف الحساب" },
+          { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
+      { label: "الفواتير", links: [
+          { href: "invoices.html", key: "invoices", label: "الفواتير" },
+          { href: "invoice-import.html", key: "import", label: "استيراد فواتير" } ] },
+      { label: "التحصيل", links: [
+          { href: "collections.html", key: "collections", label: "التحصيل" } ] },
+      { label: "المتأخرات", links: [
+          { href: "due-schedule.html", key: "due", label: "جدول الاستحقاقات" },
+          { href: "upcoming-dues.html", key: "upcoming", label: "الاستحقاقات القادمة" },
+          { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
+          { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
+          { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
+  { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
+  { type: "link", href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
+  { type: "link", href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
+  { type: "link", href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" },
+  { type: "module", key: "cashflow", label: "التدفقات النقدية", sections: [
+      { label: "السيولة", links: [
+          { href: "cash-flow.html", key: "cashflow", label: "مركز السيولة" },
+          { href: "cash-flow-details.html", key: "cashflow_details", label: "الحركة التفصيلية" } ] } ] },
+  { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
+      { label: "الموردين والمستحقات", links: [
+          { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },
+          { href: "suppliers-directory.html", key: "sup_dir", label: "الدليل" },
+          { href: "supplier-form.html", key: "sup_form", label: "مورد جديد" },
+          { href: "supplier-360.html", key: "sup_360", label: "ملف المورد" } ] },
+      { label: "المدفوعات والشيكات", links: [
+          { href: "supplier-payment-form.html", key: "sup_pay", label: "تسجيل سداد" },
+          { href: "supplier-future-checks.html", key: "sup_fut", label: "الشيكات المستقبلية" },
+          { href: "supplier-check-conversion.html", key: "sup_conv", label: "تحويل الشيكات" },
+          { href: "supplier-check-distribution.html", key: "sup_dist", label: "توزيع الشيكات" } ] },
+      { label: "الاستحقاقات والتوريدات", links: [
+          { href: "supplier-due-schedule.html", key: "sup_due", label: "جدول الاستحقاقات" },
+          { href: "supplier-deliveries.html", key: "sup_del", label: "التوريدات" },
+          { href: "supplier-delivery-installments.html", key: "sup_inst", label: "جدول السداد" } ] },
+      { label: "الأرصدة والتقارير", links: [
+          { href: "supplier-dashboard.html", key: "sup_dash", label: "اللوحة" },
+          { href: "supplier-statements.html", key: "sup_stmt", label: "الكشوف" },
+          { href: "supplier-opening-balances.html", key: "sup_open", label: "الأرصدة الافتتاحية" },
+          { href: "supplier-invoice-import.html", key: "sup_imp", label: "استيراد الفواتير" } ] } ] },
+  /* الموارد البشرية: الخمس شاشات الموجودة اليوم فقط. القسيمة تُفتح من سطر في المسير، لا من القائمة.
+     شاشات جاهزة وتنتظر: hr.html، hr-employees.html، hr-payroll.html، hr-payslip.html، hr-leaves.html.
+     لسه جاية: hr-employee.html، hr-contracts.html، hr-attendance.html،
+     hr-settlement.html، hr-org.html، hr-reports.html، hr-settings.html. */
+  { type: "module", key: "hr", label: "الموارد البشرية", sections: [
+      { label: "الملفات", links: [
+          { href: "hr.html", key: "hr_dash", label: "لوحة الموارد البشرية" },
+          { href: "hr-employees.html", key: "hr_emp", label: "الموظفون" } ] },
+      { label: "التشغيل", links: [
+          { href: "hr-leaves.html", key: "hr_leaves", label: "الإجازات" } ] },
+      { label: "المرتبات", links: [
+          { href: "hr-payroll.html", key: "hr_pay", label: "مسير الرواتب" } ] } ] },
+  { type: "module", key: "acct", label: "الحسابات العامة", sections: [
+      { label: "الدفتر", links: [
+          { href: "ledger.html", key: "ledger", label: "الأستاذ العام" },
+          { href: "accounts.html", key: "accounts", label: "دليل الحسابات" },
+          { href: "expenses.html", key: "expenses", label: "المصروفات" } ] },
+      { label: "الإقفال", links: [
+          { href: "opening.html", key: "opening", label: "فتح السنة" },
+          { href: "before-close.html", key: "before_close", label: "قبل الإقفال" },
+          { href: "closing.html", key: "closing", label: "الحسابات الختامية" },
+          { href: "assets.html", key: "assets", label: "الأصول الثابتة" } ] },
+      { label: "الإدارة", links: [
+          { href: "budget.html", key: "budget", label: "البادجت" },
+          { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
+  { type: "module", key: "budget", label: "البادجت", sections: [
+      { label: "البادجت", links: [
+          { href: "budget.html", key: "budget", label: "البادجت السنوي" } ] } ] },
+  { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
+      { label: "الأسطول", links: [
+          { href: "fleet.html", key: "fleet", label: "أسطول الشركة" } ] } ] },
+  { type: "link", href: "account.html", key: "account", label: "الحساب" }
+];
+
+function currentPage() {
+  const last = (location.pathname.split("/").pop() || "index.html");
+  return last === "" ? "index.html" : last;
+}
+
+function navMarkup(active) {
+  const here = currentPage();
+  const flat = [];
+  NAV_MODULES.forEach((m) => {
+    if (m.type === "link") flat.push(m);
+    else m.sections.forEach((s) => s.links.forEach((l) => flat.push(l)));
+  });
+  const byHref = flat.find((l) => l.href === here);
+  const byKey = flat.find((l) => l.key === active);
+  const activeHref = byHref ? byHref.href : (byKey ? byKey.href : null);
+
+  return NAV_MODULES.map((m) => {
+    if (m.type === "link") {
+      const on = m.href === activeHref;
+      return `<a class="nav-link ${on ? "active" : ""}" href="${m.href}">${m.label}</a>`;
+    }
+    const inside = m.sections.some((s) => s.links.some((l) => l.href === activeHref));
+    const open = inside ? " open" : "";
+    const sections = m.sections.map((s) => {
+      // Hide the section label when one of its own screens already carries that name,
+      // so the list never reads as a screen listed twice.
+      const showLabel = !s.links.some((l) => l.label === s.label);
+      return `
+          <div class="nav-section${showLabel ? "" : " bare"}">
+            ${showLabel ? `<div class="nav-section-label">${s.label}</div>` : ""}
+            ${s.links.map((l) => `<a class="nav-link ${l.href === activeHref ? "active" : ""}" href="${l.href}">${l.label}</a>`).join("")}
+          </div>`;
+    }).join("");
+    return `<div class="nav-group${open}">
+        <button class="nav-module" type="button" aria-expanded="${inside ? "true" : "false"}">
+          <span>${m.label}</span><span class="nav-caret" aria-hidden="true"></span>
+        </button>
+        <div class="nav-sections">${sections}</div>
+      </div>`;
+  }).join("");
+}
+
+function activeLabelFor(active) {
+  const here = currentPage();
+  for (const m of NAV_MODULES) {
+    if (m.type === "link") { if (m.href === here || m.key === active) return m.label; continue; }
+    for (const s of m.sections) for (const l of s.links) {
+      if (l.href === here || l.key === active) return l.label;
+    }
+  }
+  return "";
+}
+
+function shell(active, me, opts) {
+  const links = navMarkup(active);
+  const activeLabel = activeLabelFor(active);
+
+  document.body.insertAdjacentHTML("afterbegin", `
+    <div class="shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark"><img src="data:image/png;base64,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" alt=""></div>
+          <div class="brand-copy"><strong class="wordmark">ROVEX</strong><small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
+        </div>
+        <span class="nav-current">${esc(activeLabel)}</span>
+        <nav class="nav">${links}</nav>
+        <div class="sidebar-foot">
+          <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
+            <div class="user-name">${esc(me ? me.full_name : "")}</div>
+            <div class="user-role">${roleLabel(me && me.role)}</div>
+          </a>
+          <button class="btn btn-ghost btn-sm" onclick="signOut()">خروج</button>
+        </div>
+        <button class="nav-toggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav-panel">
+          <span></span><span></span><span></span>
+        </button>
+      </aside>
+      <div class="main"><main class="content" id="content"></main></div>
+    </div>
+    <div class="nav-backdrop" id="nav-backdrop" hidden></div>
+    <nav class="nav-panel" id="nav-panel" aria-hidden="true" aria-label="القائمة">
+      <div class="nav-panel-head">
+        <strong class="wordmark">ROVEX</strong>
+        <button class="nav-close" type="button" aria-label="إغلاق القائمة">×</button>
+      </div>
+      <div class="nav-panel-links">${links}</div>
+      <div class="nav-panel-foot">
+        <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
+          <div class="user-name">${esc(me ? me.full_name : "")}</div>
+          <div class="user-role">${roleLabel(me && me.role)}</div>
+        </a>
+        <button class="btn btn-ghost btn-sm" onclick="signOut()">خروج</button>
+      </div>
+    </nav>`);
+  document.querySelector(".shell").classList.add("ready");
+  window.__me = me || null;
+  wireNavModules();
+  wireNavPanel();
+  if (!opts || opts.print !== false) wirePrint();
+}
+
+function wireNavModules() {
+  document.querySelectorAll(".nav-module").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const group = btn.closest(".nav-group");
+      const open = group.classList.toggle("open");
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+  });
+}
+
+function wireNavPanel() {
+  const toggle = document.querySelector(".nav-toggle");
+  const panel = document.getElementById("nav-panel");
+  const backdrop = document.getElementById("nav-backdrop");
+  const close = document.querySelector(".nav-close");
+  if (!toggle || !panel || !backdrop) return;
+
+  const isOpen = () => document.body.classList.contains("nav-open");
+  function open() {
+    document.body.classList.add("nav-open");
+    panel.setAttribute("aria-hidden", "false");
+    toggle.setAttribute("aria-expanded", "true");
+    backdrop.hidden = false;
+    try { history.pushState({ navPanel: 1 }, ""); } catch (e) {}
+  }
+  function closePanel() {
+    document.body.classList.remove("nav-open");
+    panel.setAttribute("aria-hidden", "true");
+    toggle.setAttribute("aria-expanded", "false");
+    backdrop.hidden = true;
+  }
+  function dismiss() {
+    if (history.state && history.state.navPanel) history.back();
+    else closePanel();
+  }
+
+  toggle.addEventListener("click", () => (isOpen() ? dismiss() : open()));
+  if (close) close.addEventListener("click", dismiss);
+  backdrop.addEventListener("click", dismiss);
+  panel.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => closePanel()));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && isOpen()) dismiss();
+  });
+  window.addEventListener("popstate", () => {
+    if (isOpen()) closePanel();
+  });
+}
+
+function roleLabel(r) {
+  return { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[r] || "";
+}
+
+function pageHead(eyebrow, title, sub, actions) {
+  return `<div class="page-head">
+    <div>
+      <div class="eyebrow">${esc(eyebrow)}</div>
+      <h1>${esc(title)}</h1>
+      <p class="muted">${sub}</p>
+    </div>
+    <div class="page-head-side">${actions || ""}</div>
+  </div>`;
+}
+
+function kpi(label, value, foot, cls) {
+  return `<div class="kpi ${cls || ""}">
+    <span class="kpi-label">${esc(label)}</span>
+    <span class="kpi-value">${value}</span>
+    <span class="kpi-foot">${foot || ""}</span>
+  </div>`;
+}
+
+function errorBox(msg) {
+  return `<div class="alert">${esc(msg)}</div>`;
+}
+
+function canWrite(me) { return me && (me.role === "owner" || me.role === "accountant"); }
+
+/* ---------- print / PDF ----------
+   One paginator for every module. A report prints as a document of real pages:
+   each page carries the company, the report title and the period, the column
+   header repeats, and the footer says صفحة X من Y. The page box and the @page
+   margins are derived from the same numbers, so they cannot drift apart. */
+const PRINT_PAGE = { w: 210, h: 297, top: 12, right: 10, bottom: 16, left: 10 };
+const PRINT_W = Math.round((PRINT_PAGE.w - PRINT_PAGE.left - PRINT_PAGE.right) / 25.4 * 96);
+const PRINT_H = Math.round((PRINT_PAGE.h - PRINT_PAGE.top - PRINT_PAGE.bottom) / 25.4 * 96);
+const PRINT_FOOT = 30;
+
+const PRINT_CSS = `
+@page { size: A4; margin: ${PRINT_PAGE.top}mm ${PRINT_PAGE.right}mm ${PRINT_PAGE.bottom}mm ${PRINT_PAGE.left}mm; }
+.print-doc { background:#fff; color:#16202b; width:${PRINT_W}px; margin:0 auto; }
+.print-page { padding: 0 0 ${PRINT_FOOT}px; page-break-after: always; break-after: page; position: relative; }
+.print-page:last-child { page-break-after: auto; break-after: auto; }
+.print-brand { display:flex; align-items:center; gap:8px; }
+.print-logo { width:40px; height:40px; display:block; border-radius:5px; flex:0 0 auto; }
+.print-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px;
+  border-bottom:1px solid #333; padding-bottom:8px; margin-bottom:10px; }
+.print-company { font-weight:700; font-size:17px; }
+.print-title { color:#0b6f61; font-size:12px; font-weight:600; letter-spacing:1px; margin-top:2px; }
+.print-period { font-size:12.5px; color:#55616f; text-align:left; line-height:1.8; }
+.print-closing .sign { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:18px; font-size:12px; color:#55616f; }
+.print-closing .sign div { border-top:1px solid #d8d8d8; padding-top:8px; text-align:center; }
+.print-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:8px 0 12px; }
+.print-kpis div { border:1px solid #dfe5ec; border-radius:8px; padding:6px 9px; }
+.print-kpis span { display:block; font-size:10.5px; color:#77828f; }
+.print-kpis b { display:block; font-size:15px; direction:ltr; unicode-bidi:embed; text-align:right; }
+.print-doc h3 { font-size:13px; margin:12px 0 5px; }
+.print-doc table { width:100%; border-collapse:collapse; font-size:11px; }
+.print-doc thead { display:table-header-group; }
+.print-doc th { background:#eef1f5; color:#55616f; font-weight:600; text-align:right; padding:5px 7px; border-bottom:1px solid #d8d8d8; }
+.print-doc td { padding:4px 7px; border-bottom:1px solid #eceff3; }
+.print-doc tfoot th { background:#f7f9fb; border-top:1px solid #333; }
+.print-doc .num, .print-doc td.n { text-align:right; direction:ltr; unicode-bidi:embed; }
+.print-foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between;
+  border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#77828f; }
+@media print {
+  .sidebar, .nav-panel, .nav-backdrop, .nav-toggle, .nav-current, .page-head, .filters,
+  .btn, .notes, .scroll-hint, .noprint { display:none !important; }
+  .shell { display:block !important; } .main, .content { padding:0 !important; max-width:none !important; }
+  body { background:#fff !important; }
+  .print-doc { width:auto !important; margin:0 !important; }
+}`;
+
+function printHeadHtml(cfg, first) {
+  const period = cfg.period
+    ? '<div><b>الفترة</b> من ' + fmtDate(cfg.period.from) + ' إلى ' + fmtDate(cfg.period.to) + '</div>'
+    : (cfg.periodText ? '<div>' + esc(cfg.periodText) + '</div>' : '');
+  let h = '<div class="print-head"><div class="print-brand"><img class="print-logo" src="data:image/png;base64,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" alt=""><div><div class="print-company">' + esc(cfg.company || "") +
+    '</div><div class="print-title">' + esc(cfg.title || "") + '</div></div></div><div class="print-period">' +
+    period + (cfg.meta || []).map((m) => '<div>' + esc(m[0]) + ': <b>' + esc(m[1]) + '</b></div>').join("") +
+    '<div>تاريخ الطباعة: ' + fmtDate(new Date().toISOString().slice(0, 10)) + '</div></div></div>';
+  if (first && cfg.kpis && cfg.kpis.length) {
+    h += '<div class="print-kpis">' + cfg.kpis.map((k) =>
+      '<div><span>' + esc(k[0]) + '</span><b>' + k[1] + '</b></div>').join("") + '</div>';
+  }
+  return h;
+}
+
+function printDoc(cfg) {
+  /* Pages are filled by measuring the real page element at the print width, one
+     row at a time, instead of adding up estimated block heights. Screen and
+     print therefore lay out the same, and the page count is the true count. */
+  if (!cfg.company) cfg.company = companyName();
+  const holder = document.createElement("div");
+  holder.style.cssText = "position:absolute;left:-9999px;top:0;width:" + PRINT_W + "px";
+  holder.innerHTML = "<style>" + PRINT_CSS + "</style>";
+  const doc = document.createElement("div");
+  doc.className = "print-doc";
+  holder.appendChild(doc);
+  document.body.appendChild(holder);
+
+  /* a flowed document (the banks print pages) mixes cards and tables, and Chrome
+     breaks a card or a table row onto the next sheet a little before the measured
+     box runs out; the margin keeps the measured page and the printed page agreeing */
+  const budget = PRINT_H - 2 - (cfg.flow ? 45 : 0);
+  const pages = [];
+  let page = null;
+  let tbody = null;
+  let cards = null;
+  let curSec = -1;
+
+  const height = () => page.getBoundingClientRect().height;
+
+  const newPage = () => {
+    page = document.createElement("section");
+    page.className = "print-page";
+    page.innerHTML = printHeadHtml(cfg, pages.length === 0);
+    doc.appendChild(page);
+    pages.push(page);
+    tbody = null;
+    cards = null;
+    curSec = -1;
+  };
+
+  const openSection = (si) => {
+    const sec = cfg.sections[si];
+    const h = document.createElement("h3");
+    h.textContent = sec.heading + (pages.length > 1 ? " (تكملة)" : "");
+    const tbl = document.createElement("table");
+    tbl.innerHTML = "<thead><tr>" + sec.cols.map((c) => "<th>" + c + "</th>").join("") +
+      "</tr></thead><tbody></tbody>";
+    page.appendChild(h);
+    page.appendChild(tbl);
+    if (sec.note) {
+      const n = document.createElement("p");
+      n.className = "print-note";
+      n.innerHTML = sec.note;
+      page.appendChild(n);
+    }
+    tbody = tbl.querySelector("tbody");
+    curSec = si;
+  };
+
+  /* a card section (one box per account, two across) paginates the same way:
+     append a card, measure the page, and open a new page when it no longer fits.
+     A card is never split across a page. */
+  const openCards = (si) => {
+    const sec = cfg.sections[si];
+    const h = document.createElement("h3");
+    h.textContent = (sec.heading || "") + (pages.length > 1 ? " (تكملة)" : "");
+    if (sec.heading) page.appendChild(h);
+    const box = document.createElement("div");
+    box.className = "print-cards";
+    box.style.cssText = "display:grid;grid-template-columns:repeat(" + (sec.cardCols || 2) + ",1fr);gap:8px;align-items:start";
+    page.appendChild(box);
+    cards = box;
+    curSec = si;
+  };
+
+  newPage();
+  (cfg.sections || []).forEach((sec, si) => {
+    if (curSec >= 0 && !cfg.flow) newPage();
+    if (sec.blocks) {
+      const openBlocks = () => { curSec = si; };
+      openBlocks();
+      (sec.blocks || []).forEach((html) => {
+        page.insertAdjacentHTML("beforeend", html);
+        const last = page.lastElementChild;
+        if (height() > budget && page.children.length > 1) {
+          last.remove();
+          newPage();
+          page.insertAdjacentHTML("beforeend", html);
+        }
+      });
+      return;
+    }
+    if (sec.cards) {
+      openCards(si);
+      (sec.cards || []).forEach((html) => {
+        cards.insertAdjacentHTML("beforeend", html);
+        if (height() > budget) {
+          cards.lastElementChild.remove();
+          if (!cards.children.length) {
+            /* the box and its heading did not fit in the room left: move the
+               section to a fresh page rather than leave an empty heading */
+            const box = cards;
+            const h = box.previousElementSibling;
+            box.remove();
+            if (h && h.tagName === "H3") h.remove();
+          }
+          newPage();
+          openCards(si);
+          cards.insertAdjacentHTML("beforeend", html);
+        }
+      });
+      return;
+    }
+    openSection(si);
+    if (height() > budget) {
+      /* the heading and the header row alone did not fit in the room left, so the
+         table would print as a header on one page and its rows on the next */
+      const tbl = tbody.closest("table");
+      const h = tbl.previousElementSibling;
+      tbl.remove();
+      if (h && h.tagName === "H3") h.remove();
+      newPage();
+      openSection(si);
+    }
+    const rows = (sec.rows && sec.rows.length)
+      ? sec.rows
+      : ['<tr><td colspan="' + sec.cols.length + '">لا توجد بيانات</td></tr>'];
+    rows.forEach((html) => {
+      tbody.insertAdjacentHTML("beforeend", html);
+      const last = tbody.lastElementChild;
+      if (height() > budget && tbody.children.length > 1) {
+        last.remove();
+        newPage();
+        openSection(si);
+        tbody.insertAdjacentHTML("beforeend", html);
+      }
+    });
+    if (sec.foot) {
+      const tf = document.createElement("tfoot");
+      tf.innerHTML = "<tr>" + sec.foot + "</tr>";
+      tbody.parentNode.appendChild(tf);
+      if (height() > budget && tbody.children.length > 1) {
+        tbody.parentNode.removeChild(tf);
+        const carry = tbody.lastElementChild;
+        carry.remove();
+        newPage();
+        openSection(si);
+        tbody.insertAdjacentHTML("beforeend", carry.outerHTML);
+        const tf2 = document.createElement("tfoot");
+        tf2.innerHTML = "<tr>" + sec.foot + "</tr>";
+        tbody.parentNode.appendChild(tf2);
+      }
+    }
+  });
+
+  if (cfg.closing) {
+    const box = document.createElement("div");
+    box.className = "print-closing";
+    box.innerHTML = cfg.closing;
+    page.appendChild(box);
+    if (height() > budget) {
+      box.remove();
+      newPage();
+      page.appendChild(box);
+    }
+  }
+
+  const total = pages.length;
+  const heights = pages.map((pg) => Math.round(pg.getBoundingClientRect().height));
+  pages.forEach((pg, i) => {
+    pg.setAttribute("data-page", String(i + 1));
+    const foot = document.createElement("div");
+    foot.className = "print-foot";
+    foot.innerHTML = "<span>" + esc(cfg.company || "") + " · " + esc(cfg.title || "") + "</span>" +
+      '<span class="page-no">صفحة ' + (i + 1) + " من " + total + "</span>";
+    pg.appendChild(foot);
+  });
+
+  const html = '<style>' + PRINT_CSS + '</style><div class="print-doc" id="printdoc">' +
+    pages.map((pg) => pg.outerHTML).join("") + '</div>' +
+    '<div class="noprint" style="text-align:center;margin:14px 0">' +
+    '<button class="btn btn-primary" onclick="window.print()">طباعة</button> ' +
+    '<button class="btn" type="button" id="print-back">رجوع</button></div>';
+  holder.remove();
+  if (cfg.back) window.__printBack = cfg.back;
+  window.__printDiag = { pageBox: PRINT_H, width: PRINT_W, pages: total, heights: heights };
+  return html;
+}
+
+/* after render: if any page is taller than its box the page count is a lie, so
+   every footer drops the total and keeps the page number alone. */
+/* the banks print pages build their own document (head, tables, card boxes, a
+   signature block). This turns that document into a printDoc cfg, so they print
+   through the same paginator as the rest of the app instead of the browser's own
+   page breaks. */
+function printCfgFromBanks(root, opts) {
+  const o = opts || {};
+  const cfg = {
+    company: o.company || companyName(),
+    title: o.title || "",
+    sub: o.sub || "",
+    flow: true,
+    sections: [],
+  };
+  let heading = "";
+  let pending = [];
+  const flush = () => {
+    if (pending.length) {
+      cfg.sections.push({ blocks: pending });
+      pending = [];
+    }
+  };
+  Array.from(root.children).forEach((n) => {
+    if (n.classList.contains("no-print") || n.classList.contains("print-head")) return;
+    if (/^H[1-3]$/.test(n.tagName)) { flush(); heading = n.textContent.trim(); return; }
+    if (n.classList.contains("bank-cards") || n.classList.contains("acct-cards")) {
+      flush();
+      cfg.sections.push({
+        heading: heading,
+        cards: Array.from(n.children).map((c) => c.outerHTML),
+        cardCols: o.cardCols || 2,
+      });
+      heading = "";
+      return;
+    }
+    if (n.classList.contains("sign") || n.classList.contains("print-sign")) {
+      flush();
+      cfg.closing = n.outerHTML;
+      return;
+    }
+    const tbl = n.tagName === "TABLE" ? n : n.querySelector("table");
+    if (tbl) {
+      flush();
+      const cols = Array.from(tbl.querySelectorAll("thead th")).map((th) => th.innerHTML);
+      const rows = Array.from(tbl.querySelectorAll("tbody tr")).map((tr) => tr.outerHTML);
+      const tf = tbl.querySelector("tfoot tr");
+      cfg.sections.push({ heading: heading, cols: cols, rows: rows, foot: tf ? tf.innerHTML : "" });
+      heading = "";
+      return;
+    }
+    pending.push(n.outerHTML);
+  });
+  flush();
+  return cfg;
+}
+
+/* the module print pages build a cfg and hand it to printDoc; this is the wrapper
+   that puts the document on the screen, wires رجوع, and checks the page count */
+async function printPage(fn) {
+  /* the print pages do not run the shell, so fetch the company name here: every
+     page of the document carries it */
+  if (!window.__me) { try { window.__me = await rpc("me", {}); } catch (e) {} }
+  else if (typeof window.__me.then === "function") {
+    /* the page started the company-name call itself, in parallel with its own data */
+    try { window.__me = await window.__me; } catch (e) { window.__me = null; }
+  }
+  let html;
+  try {
+    html = await fn();
+  } catch (e) {
+    /* a print page that cannot build its document says so instead of showing nothing */
+    const root = document.getElementById("content") || document.body;
+    const boot = document.getElementById("boot");
+    if (boot) boot.remove();
+    root.innerHTML = '<div class="alert">تعذّر تحميل النموذج: ' + esc(String((e && e.message) || e)) + "</div>";
+    return null;
+  }
+  const root = document.getElementById("content") || document.body;
+  const boot = document.getElementById("boot");
+  if (boot) boot.remove();
+  root.innerHTML = html;
+  const back = document.getElementById("print-back");
+  if (back) back.addEventListener("click", () => {
+    if (window.__printBack) location.href = window.__printBack;
+    else history.back();
+  });
+  document.body.classList.add("print-ready");
+  verifyPrintPages();
+  return window.__printDiag;
+}
+
+/* render a banks print page through the paginator, in place */
+function printBanksView(rootId, opts) {
+  const root = document.getElementById(rootId || "root");
+  if (!root) return null;
+  const o = Object.assign({}, opts || {});
+  const head = root.querySelector(".print-head h1");
+  if (!o.title && head) o.title = head.textContent.trim();
+  const meta = root.querySelector(".print-meta");
+  if (!o.sub && meta) o.sub = meta.textContent.trim();
+  const cfg = printCfgFromBanks(root, o);
+  const html = printDoc(cfg);
+  root.innerHTML = html;
+  const back = document.getElementById("print-back");
+  if (back) back.addEventListener("click", () => { if (o.back) location.href = o.back; else history.back(); });
+  document.body.classList.add("print-ready");
+  verifyPrintPages();
+  return window.__printDiag;
+}
+
+function verifyPrintPages() {
+  let bad = 0;
+  document.querySelectorAll(".print-page").forEach((pg) => {
+    const foot = pg.querySelector(".print-foot");
+    const footH = foot ? foot.offsetHeight : 0;
+    if (pg.scrollHeight - footH > PRINT_H + 4) bad++;
+  });
+  if (bad) {
+    document.querySelectorAll(".print-foot .page-no").forEach((el, i) => {
+      el.textContent = "صفحة " + (i + 1);
+    });
+  }
+  return { pages: document.querySelectorAll(".print-page").length, overflowed: bad, pageBox: PRINT_H, width: PRINT_W };
+}
+
+function companyName() {
+  return (window.__me && (window.__me.tenant_name || window.__me.company_name)) || "";
+}
+
+/* Build the print document from what the screen already shows, so a report page
+   needs no print code of its own: head from .page-head, KPIs, and the data table. */
+function reportConfig() {
+  const content = document.getElementById("content");
+  if (!content) return null;
+  const table = content.querySelector("table.table");
+  if (!table) return null;
+  const h1 = content.querySelector(".page-head h1");
+  const sub = content.querySelector(".page-head p");
+  const cols = Array.prototype.map.call(table.querySelectorAll("thead th"), (th) => th.innerHTML.trim());
+  const rows = Array.prototype.map.call(table.querySelectorAll("tbody tr"), (tr) => {
+    Array.prototype.forEach.call(tr.children, (td) => {
+      if (td.classList.contains("num") && !td.classList.contains("n")) td.classList.add("n");
+    });
+    return tr.outerHTML;
+  });
+  const footTr = table.querySelector("tfoot tr");
+  const kpis = Array.prototype.map.call(content.querySelectorAll(".kpi"), (k) => {
+    const label = k.querySelector(".kpi-label");
+    const value = k.querySelector(".kpi-value");
+    return [label ? label.textContent.trim() : "", value ? value.innerHTML.trim() : ""];
+  });
+  const eyebrow = content.querySelector(".page-head .eyebrow");
+  return {
+    company: companyName(),
+    title: h1 ? h1.textContent.trim() : document.title,
+    periodText: sub ? sub.textContent.trim() : "",
+    kpis: kpis,
+    sections: [{
+      heading: eyebrow ? eyebrow.textContent.trim() : (h1 ? h1.textContent.trim() : ""),
+      cols: cols,
+      rows: rows,
+      foot: footTr ? footTr.innerHTML : null
+    }]
+  };
+}
+
+function openPrintView() {
+  const content = document.getElementById("content");
+  const cfg = reportConfig();
+  if (!content || !cfg) return null;
+  const restore = content.innerHTML;
+  content.innerHTML = printDoc(cfg);
+  const back = document.getElementById("print-back");
+  if (back) back.addEventListener("click", () => {
+    content.innerHTML = restore;
+    wirePrint();
+  });
+  window.__printCheck = verifyPrintPages();
+  return window.__printCheck;
+}
+
+function wirePrint() {
+  const content = document.getElementById("content");
+  if (!content) return;
+  let scheduled = false;
+  const refresh = () => {
+    scheduled = false;
+    if (!content.querySelector("table.table")) return;
+    const side = content.querySelector(".page-head-side");
+    if (side && !side.querySelector(".print-btn")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn btn-ghost print-btn";
+      btn.textContent = "طباعة / PDF";
+      btn.addEventListener("click", () => { openPrintView(); });
+      side.appendChild(btn);
+    }
+  };
+  const observer = new MutationObserver(() => {
+    if (scheduled) return;
+    scheduled = true;
+    setTimeout(refresh, 30);
+  });
+  observer.observe(content, { childList: true, subtree: true });
+  refresh();
+}
