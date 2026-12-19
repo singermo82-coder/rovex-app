@@ -905,11 +905,9 @@ function wirePrint() {
 }
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
-window.ROVEX_BUILD = "10124522";
+window.ROVEX_BUILD = "101246b";
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () {
-    navigator.serviceWorker.register("sw.js").catch(function () {});
-  });
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 }
 document.addEventListener("DOMContentLoaded", function () {
   setTimeout(function () {
@@ -960,6 +958,23 @@ document.addEventListener("DOMContentLoaded", function () {
       b.classList.toggle("btn-primary", b.getAttribute("data-theme-btn") === name);
     });
   }
+
+  /* بعض الألوان في الأنماط مكتوبة صريحة (أبيض، أخضر، أحمر). هنا تُعاد إلى متغيّرات الثيم
+     حتى يبقى النص مقروءًا والمؤشرات (أعلى/أقل من البادجت) مميّزة في الثيمات الثلاثة. */
+  var fix = document.createElement("style");
+  fix.textContent =
+    'html[data-theme="dark"] .user-chip{background:#1b232e;border-color:#2c3846;color:#e8eef5}' +
+    'html[data-theme="dark"] .user-chip:hover{background:#212b37;border-color:#3a4a5c}' +
+    'html[data-theme="dark"] .pos,html[data-theme="dark"] .amount.pos{color:#2ec4ac}' +
+    'html[data-theme="dark"] .neg,html[data-theme="dark"] .amount.neg{color:#ff7d95}' +
+    'html[data-theme="dark"] th{background:#212b37;color:#c8d4e0}' +
+    'html[data-theme="dark"] .card .basis,html[data-theme="dark"] .empty-note{background:#1f2833;border-color:#2c3846;color:#a9b6c4}' +
+    'html[data-theme="dark"] .pill-on{background:rgba(46,196,172,.18);color:#7ff0dd}' +
+    'html[data-theme="dark"] .pill-off{background:rgba(255,125,149,.16);color:#ffb3c1}' +
+    'html[data-theme="warm"] .pos{color:#0b6b52}' +
+    'html[data-theme="warm"] .neg{color:#a41f38}' +
+    'html[data-theme="warm"] th{background:#f4ede1}';
+  document.head.appendChild(fix);
 
   /* الطباعة: ورق أبيض بحبر أسود في كل الثيمات */
   var st = document.createElement("style");
