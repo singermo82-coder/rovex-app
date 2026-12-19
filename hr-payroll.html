@@ -64,11 +64,13 @@ hrBoot("hr_pay", async () => {
         ${kpi("ضريبة كسب العمل", hr0(t.tax), "محسوبة سنويًا على 12 شهرًا")}
       </div>`;
 
+    /* a month with no run yet is a normal state, not an error: every read of
+       the run below is guarded, and the empty panel takes over */
     const badges = [];
-    if (run.calc_hash) badges.push(`<span class="hr-tag">بصمة الحساب ${esc(String(run.calc_hash).slice(0, 10))}</span>`);
-    if (run.journal_entry_id) badges.push(`<span class="hr-tag">قيد اليومية مرتبط</span>`);
+    if (run && run.calc_hash) badges.push(`<span class="hr-tag">بصمة الحساب ${esc(String(run.calc_hash).slice(0, 10))}</span>`);
+    if (run && run.journal_entry_id) badges.push(`<span class="hr-tag">قيد اليومية مرتبط</span>`);
 
-    const bar = `<div class="panel">
+    const bar = !run ? "" : `<div class="panel">
         <div class="hr-run-head">
           <div><b>حالة المسير:</b> ${hrPill(run.status)} ${badges.join(" ")}</div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -119,7 +121,7 @@ hrBoot("hr_pay", async () => {
 
     const empty = `<div class="panel">
         <div class="panel-head"><h2>لا مسير لهذا الشهر</h2></div>
-        <p class="muted">لم يُفتح مسير لشهر ${hrMonth(Y, M)} بعد. نسخة القواعد السارية: <b>${esc(rule.code || "—")}</b>.</p>
+        <p class="muted">لم يُفتح مسير لشهر ${hrMonth(Y, M)} بعد. نسخة القواعد السارية: <b style="direction:ltr;unicode-bidi:isolate">${esc(rule.code || "—")}</b>.</p>
         <button class="btn btn-primary" id="btnOpen">فتح المسير</button>
       </div>`;
 
