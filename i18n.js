@@ -120,7 +120,14 @@
       'html[dir="ltr"] .table tfoot th{text-align:left}' +
       'html[dir="ltr"] .page-head,html[dir="ltr"] .card,html[dir="ltr"] .panel{text-align:left}' +
       'html[dir="ltr"] .kpi{text-align:left}' +
-      '@media (max-width:820px){html[dir="ltr"] .nav-panel{right:auto;left:0}}';
+      /* درج القائمة في الإنجليزية: مثبّت على اليسار، وإخفاؤه بإزاحته يسارًا.
+         القاعدة الأصلية تُثبّته يمينًا وتخفيه بإزاحة يمينًا، فتغيير المرساة وحدها
+         يدفعه إلى داخل الشاشة — وهذا سبب تراكب القائمة على المحتوى في الإنجليزية. */
+      '@media (max-width:900px){' +
+        'html[dir="ltr"] .nav-panel{right:auto;left:0;transform:translateX(-104%);' +
+          'box-shadow:18px 0 40px rgba(15,23,32,.18)}' +
+        'html[dir="ltr"] body.nav-open .nav-panel{transform:none}' +
+      '}';
     document.head.appendChild(st);
   }
 
