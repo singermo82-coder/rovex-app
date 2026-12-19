@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قائمة الدخل — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=7dcb3700"></script>
+<script>
+
+/* الترجمة هنا محصورة في هذه الصفحة: القاموس العام لا يُعدّل من هنا. */
+const OWN_EN = {"المركز المالي": "Balance sheet", "قائمة الدخل": "Income statement", "التدفقات النقدية": "Cash flow", "ميزان المراجعة": "Trial balance", "الأصول": "Assets", "الخصوم": "Liabilities", "حقوق الملكية": "Equity", "الإيرادات": "Revenue", "تكلفة المبيعات": "Cost of sales", "إجمالي الربح": "Gross profit", "المصروفات": "Expenses", "صافي الربح": "Net profit", "الحساب": "Account", "البيان": "Description", "مدين": "Debit", "دائن": "Credit", "الرصيد": "Balance", "الإجمالي": "Total", "ملاحظات": "Notes", "الفرق": "Difference", "التصنيف": "Category", "وارد": "In", "منصرف": "Out", "صافي": "Net", "الملخص": "Summary", "كما في": "as at", "حتى": "up to", "السنة المالية": "Financial year", "الأساس": "Basis", "النشاط": "Activity", "المبلغ": "Amount", "النشاط التشغيلي": "Operating activities", "النشاط الاستثماري": "Investing activities", "النشاط التمويلي": "Financing activities", "النقد أول الفترة": "Cash at start of period", "النقد آخر الفترة": "Cash at end of period", "صافي الحركة": "Net movement", "حركات غير مسجلة في الدفتر": "Not recorded in the ledger", "عدد الحركات": "Movements", "تحويلات بين البنوك": "Transfers between banks", "عدد الحسابات": "Accounts", "المحاسب": "Accountant", "المدير المالي": "Financial manager", "المدير العام": "General manager", "الميزان متوازن": "Trial balance is balanced", "الميزان متوازن: المدين يساوي الدائن": "Trial balance is balanced: debit equals credit", "الحسابات الختامية": "Final accounts"};
+function ownLang() { try { return localStorage.getItem("rovex_lang") === "en" ? "en" : "ar"; } catch (e) { return "ar"; } }
+function applyOwn() {
+  if (ownLang() !== "en") return;
+  const fix = (t) => {
+    if (!t) return t;
+    const k = t.trim();
+    if (OWN_EN[k]) return t.replace(k, OWN_EN[k]);
+    if (k.endsWith(":")) { const kk = k.slice(0, -1); if (OWN_EN[kk]) return t.replace(kk, OWN_EN[kk]); }
+    if (k.endsWith(" (تكملة)")) {
+      const kk = k.slice(0, -8).trim();
+      if (OWN_EN[kk]) return t.replace(k, OWN_EN[kk] + " (continued)");
+    }
+    const pg = k.match(/^صفحة (\d+) من (\d+)$/);
+    if (pg) return t.replace(k, "Page " + pg[1] + " of " + pg[2]);
+    if (k.indexOf(" · ") > 0) {
+      const bits = k.split(" · ");
+      const tail = bits[bits.length - 1].trim();
+      if (OWN_EN[tail]) { bits[bits.length - 1] = OWN_EN[tail]; return t.replace(k, bits.join(" · ")); }
+    }
+    return t;
+  };
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  let n;
+  while ((n = w.nextNode())) nodes.push(n);
+  nodes.forEach((node) => { node.nodeValue = fix(node.nodeValue); });
+  const head = document.title.split(" — ")[0];
+  if (OWN_EN[head]) document.title = OWN_EN[head] + " — ROVEX";
+}
+(async () => {
+  if (!requireSession()) return;
+  const P = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const fy = P.get("fy") || today.slice(0, 4);
+  const from = P.get("from") || fy + "-01-01";
+  const to = P.get("to") || fy + "-12-31";
+  const asOf = P.get("as_of") || to;
+  const money = (v) => fmtMoney2(Number(v || 0));
+  const SIGN = `<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>`;
+  await printPage(async () => {
+    const s = await rpc("income_statement", { p_from: from, p_to: to });
+    const line = (r) => `<tr><td>${esc(r.code)}</td><td>${esc(r.name_ar)}</td><td class="n">${money(r.amount)}</td></tr>`;
+    const accs = s.accounts || [];
+    const rev = accs.filter((a) => a.type === "revenue").map(line);
+    const exp = accs.filter((a) => a.type !== "revenue").map(line);
+    const COLS = ["الحساب", "البيان", "المبلغ"];
+    return printDoc({
+      title: "قائمة الدخل",
+      period: { from: from, to: to },
+      meta: [["السنة المالية", fy]],
+      kpis: [
+        ["الإيرادات", money(s.revenue)],
+        ["تكلفة المبيعات", money(s.cogs)],
+        ["إجمالي الربح", money(s.gross)],
+        ["المصروفات", money(s.expenses)],
+        ["صافي الربح", money(s.net)]
+      ],
+      sections: [
+        { heading: "الملخص", cols: ["البيان", "المبلغ"], rows: [
+            `<tr><td>الإيرادات</td><td class="n">${money(s.revenue)}</td></tr>`,
+            `<tr><td>تكلفة المبيعات</td><td class="n">${money(s.cogs)}</td></tr>`,
+            `<tr><td>إجمالي الربح</td><td class="n">${money(s.gross)}</td></tr>`,
+            `<tr><td>المصروفات</td><td class="n">${money(s.expenses)}</td></tr>`,
+            `<tr><td>صافي الربح</td><td class="n">${money(s.net)}</td></tr>`] },
+        { heading: "الإيرادات", cols: COLS, rows: rev, foot: `<td>الإجمالي</td><td></td><td class="n">${money(s.revenue)}</td>` },
+        { heading: "المصروفات", cols: COLS, rows: exp, foot: `<td>الإجمالي</td><td></td><td class="n">${money(s.expenses)}</td>` },
+        { heading: "ملاحظات", cols: ["الأساس"], rows: [s.basis_note].filter(Boolean).map((n) => `<tr><td>${esc(n)}</td></tr>`) }
+      ],
+      closing: SIGN,
+      back: `closing.html?fy=${fy}`
+    });
+  });
+  applyOwn();
+})();
+</script>
+</body>
+</html>
