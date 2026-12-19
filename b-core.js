@@ -905,7 +905,7 @@ function wirePrint() {
 }
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
-window.ROVEX_BUILD = "100638";
+window.ROVEX_BUILD = "10124522";
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {
     navigator.serviceWorker.register("sw.js").catch(function () {});
@@ -923,3 +923,71 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }, 900);
 });
+
+/* ---- الثيمات: ثلاثة مجموعات متغيّرات على :root، والاختيار محفوظ لكل جهاز ----
+   لا يتغيّر أي شيء في الصفحات: كل الألوان تُقرأ من هذه المتغيّرات أصلاً.
+   الطباعة تبقى أسود على أبيض في كل الثيمات. */
+(function () {
+  var THEMES = {
+    default: null,   /* الثيم الحالي كما هو في styles.css */
+    dark: {
+      "--g-bg": "#11161d", "--g-bg-soft": "#161d26", "--g-panel": "#1b232e", "--g-panel-2": "#212b37",
+      "--g-line": "#2c3846", "--g-line-soft": "#242f3b",
+      "--g-text": "#e8eef5", "--g-text-dim": "#a9b6c4", "--g-text-mute": "#8391a1",
+      "--g-teal": "#2ec4ac", "--g-rose": "#ff7d95", "--g-amber": "#e0a83c", "--g-violet": "#9aa0ff"
+    },
+    warm: {
+      "--g-bg": "#fbf7f0", "--g-bg-soft": "#f4ede1", "--g-panel": "#ffffff", "--g-panel-2": "#faf4ea",
+      "--g-line": "#e2d6c3", "--g-line-soft": "#efe6d8",
+      "--g-text": "#1a1410", "--g-text-dim": "#5b4c3d", "--g-text-mute": "#7d6b58",
+      "--g-teal": "#0b6b52", "--g-rose": "#a41f38", "--g-amber": "#8a5a00", "--g-violet": "#4a3fa8"
+    }
+  };
+  var LABELS = { default: "الحالي", dark: "داكن", warm: "دافئ" };
+
+  function stored() {
+    try { return localStorage.getItem("rovex_theme") || "default"; } catch (e) { return "default"; }
+  }
+  function apply(name) {
+    var root = document.documentElement;
+    var set = THEMES[name] || null;
+    /* امسح أي متغيّر وضعه ثيم سابق */
+    Object.keys(THEMES.dark).forEach(function (k) { root.style.removeProperty(k); });
+    if (set) Object.keys(set).forEach(function (k) { root.style.setProperty(k, set[k]); });
+    root.setAttribute("data-theme", name);
+    try { localStorage.setItem("rovex_theme", name); } catch (e) {}
+    document.querySelectorAll("[data-theme-btn]").forEach(function (b) {
+      b.classList.toggle("btn-primary", b.getAttribute("data-theme-btn") === name);
+    });
+  }
+
+  /* الطباعة: ورق أبيض بحبر أسود في كل الثيمات */
+  var st = document.createElement("style");
+  st.textContent = "@media print{html,body{background:#fff!important;color:#000!important}" +
+    "body *{background-image:none!important;box-shadow:none!important}" +
+    ".sidebar,.nav,.no-print{display:none!important}}";
+  document.head.appendChild(st);
+
+  function mount() {
+    var foot = document.querySelector(".sidebar-foot");
+    if (!foot || foot.querySelector(".theme-pick")) return;
+    var box = document.createElement("div");
+    box.className = "theme-pick";
+    box.style.cssText = "display:flex;gap:4px;margin-top:8px;flex-wrap:wrap";
+    Object.keys(THEMES).forEach(function (k) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn btn-ghost";
+      b.style.cssText = "font-size:10.5px;padding:2px 6px";
+      b.textContent = LABELS[k];
+      b.setAttribute("data-theme-btn", k);
+      b.addEventListener("click", function () { apply(k); });
+      box.appendChild(b);
+    });
+    foot.appendChild(box);
+    apply(stored());
+  }
+
+  apply(stored());
+  document.addEventListener("DOMContentLoaded", function () { setTimeout(mount, 1000); });
+})();
