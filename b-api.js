@@ -172,3 +172,23 @@ function requireSession() {
   if (!s || !s.token) { location.href = "login.html"; return null; }
   return s;
 }
+
+/* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
+window.ROVEX_BUILD = "20261219.1004";
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  });
+}
+document.addEventListener("DOMContentLoaded", function () {
+  setTimeout(function () {
+    var f = document.querySelector(".sidebar-foot");
+    if (f && !f.querySelector(".build-tag")) {
+      var d = document.createElement("div");
+      d.className = "build-tag";
+      d.style.cssText = "font-size:10px;color:#9aa4b2;margin-top:6px;direction:ltr;text-align:right";
+      d.textContent = "build " + window.ROVEX_BUILD;
+      f.appendChild(d);
+    }
+  }, 900);
+});
