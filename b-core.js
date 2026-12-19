@@ -115,8 +115,9 @@ function cacheClear() {
 
 async function rpc(fn, args) {
   const cached = cacheRead(fn, args);
-  if (cached) return cached.data;
+  if (cached) { if (window.ROVEX_NOTES_FROM_CODES) window.ROVEX_NOTES_FROM_CODES(cached.data); return cached.data; }
   const data = await rpcFetch(fn, args);
+  if (window.ROVEX_NOTES_FROM_CODES) window.ROVEX_NOTES_FROM_CODES(data);
   markAt(fn, Date.now());
   cacheWrite(fn, args, data);
   if (!RPC_CACHE_TTL[fn]) cacheClear();   // كتابة: كل ما بعده يُقرأ من جديد
