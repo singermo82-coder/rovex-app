@@ -20,18 +20,38 @@
   var LOG = false;
   try { LOG = /[?&]i18nlog=1/.test(location.search) || localStorage.getItem("rovex_i18n_log") === "1"; } catch (e) {}
   var MISS = {};
+  var CTX = null;
+  /* تصنيف النص: بيانات أم واجهة. البيانات تُعدّ ولا تُعرض، فاللوجر يعطي قائمة قصيرة قابلة للقراءة. */
+  function dataLike(el) {
+    for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
+      var tag = n.tagName;
+      if (n.hasAttribute && n.hasAttribute("data-no-i18n")) return true;
+      if (tag === "OPTION" || tag === "SELECT") return true;
+      if (tag === "TD") return true;
+      if (tag === "TH") return false;
+      if (tag === "BODY") break;
+    }
+    return false;
+  }
   function logMiss(s, partial) {
     if (!LOG || L !== "en") return;
     var k = String(s).trim();
     if (k.length < 2 || !/[\u0600-\u06FF]/.test(k)) return;
-    var key = (location.pathname.split("/").pop() || "page") + "\u0000" + (partial ? "[partial] " : "") + k.replace(/\s+/g, " ");
+    var page = location.pathname.split("/").pop() || "page";
+    var kind = partial ? "P" : (dataLike(CTX) ? "D" : "S");
+    var key = page + "\u0000" + kind + "\u0000" + k.replace(/\s+/g, " ");
     MISS[key] = (MISS[key] || 0) + 1;
   }
   window.I18N_MISSES = function () {
-    var out = [], k, p;
-    for (k in MISS) { p = k.split("\u0000"); out.push({ page: p[0], text: p[1], n: MISS[k] }); }
-    out.sort(function (a, b) { return b.n - a.n; });
-    return out;
+    var stat = [], part = [], data = 0, k, p;
+    for (k in MISS) {
+      p = k.split("\u0000");
+      if (p[1] === "D") { data += MISS[k]; continue; }
+      (p[1] === "P" ? part : stat).push({ page: p[0], text: p[2], n: MISS[k] });
+    }
+    stat.sort(function (a, b) { return b.n - a.n; });
+    part.sort(function (a, b) { return b.n - a.n; });
+    return { static: stat, partial: part, dataCount: data };
   };
   window.I18N_MISS_CLEAR = function () { MISS = {}; };
   window.I18N_LOG_ON = function (on) {
@@ -91,7 +111,9 @@
     var core = raw.trim();
     if (!core || !/[\u0600-\u06FF]/.test(core)) { seen.add(node); return; }
     if (skipped(node.parentElement)) return;
+    CTX = node.parentElement;
     var en = translate(core);
+    CTX = null;
     if (en !== core) {
       var lead = raw.slice(0, raw.indexOf(core));
       var tail = raw.slice(raw.indexOf(core) + core.length);
