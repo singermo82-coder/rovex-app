@@ -80,7 +80,7 @@ function historyPanel(rows) {
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "اعتماد أرصدة الأسابيع",
       `الفترة ${fmtDate(res.period_start)} إلى ${fmtDate(res.period_end)} · ${manual} عميل بأرقام يدوية`,
-      `<a class="btn btn-ghost" href="weekly-overdue.html?d=${res.period_end}">التقرير الأسبوعي</a>`)}
+      `<a class="btn btn-ghost" href="weekly-overdue.html?d=${res.period_end}">التقرير الأسبوعي</a><a class="btn btn-ghost" href="weekly-control-print.html">طباعة</a>`)}
     <section class="panel">
       <form class="filters" id="f">
         <input type="date" name="p" value="${periodStart}" aria-label="بداية الفترة">

@@ -18,7 +18,7 @@
     c.innerHTML = `
       ${pageHead("الموردين والمستحقات", "جدول الاستحقاقات",
         "من 30 يومًا سابقًا إلى 120 يومًا قادمة · " + m0(open.length) + " مستند مفتوح",
-        '<a class="btn" href="supplier-deliveries.html">كل التوريدات</a>')}
+        '<a class="btn" href="supplier-deliveries.html">كل التوريدات</a><a class="btn btn-ghost" href="supplier-due-schedule-print.html">طباعة</a>')}
       ${moduleNav("due")}
       <section class="kpi-grid">
         ${kpi("متأخر", m2(sum(buckets["متأخر"])), m0(buckets["متأخر"].length) + " مستند", "kpi-rose")}
