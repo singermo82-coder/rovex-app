@@ -1846,7 +1846,7 @@
     [/·\s*تحصيل\s/g, "· collection "], [/·\s*توريد\s/g, "· delivery "],
     [/·\s*سداد\s/g, "· payment "], [/·\s*تحويل\s/g, "· transfer "],
     [/·\s*صرف\s/g, "· disbursement "],
-    [/(:)\s*تحصيل\s/g, "$1 collection "], [/(:)\s*توريد\s/g, "$1 delivery "],[/تحصيل عميل — /g, "customer collection — "],[/سداد مورد — /g, "supplier payment — "],[/تحويل بين حسابات بنكية — /g, "transfer between bank accounts — "],[/قيد عكسي — /g, "reversal — "],[/· قراءة البيانات /g, "· data read "],[/· مقروءة من قاعدة البيانات الساعة /g, "· read from the database at "],[/·\s*الإجمالي\s/g, "· Total "],[/ج\.م/g, "EGP"],[/يناير/g, "January"],[/فبراير/g, "February"],[/مارس/g, "March"],[/أبريل/g, "April"],[/مايو/g, "May"],[/يونيو/g, "June"],[/يوليو/g, "July"],[/أغسطس/g, "August"],[/سبتمبر/g, "September"],[/أكتوبر/g, "October"],[/نوفمبر/g, "November"],[/ديسمبر/g, "December"]
+    [/(:)\s*تحصيل\s/g, "$1 collection "], [/(:)\s*توريد\s/g, "$1 delivery "],[/تحصيل عميل — /g, "customer collection — "],[/سداد مورد — /g, "supplier payment — "],[/تحويل بين حسابات بنكية — /g, "transfer between bank accounts — "],[/قيد عكسي — /g, "reversal — "],[/· قراءة البيانات /g, "· data read "],[/· مقروءة من قاعدة البيانات الساعة /g, "· read from the database at "],[/·\s*الإجمالي\s/g, "· Total "],[/ج\.م/g, "EGP"],[/\sمن\s/g, " of "],[/يناير/g, "January"],[/فبراير/g, "February"],[/مارس/g, "March"],[/أبريل/g, "April"],[/مايو/g, "May"],[/يونيو/g, "June"],[/يوليو/g, "July"],[/أغسطس/g, "August"],[/سبتمبر/g, "September"],[/أكتوبر/g, "October"],[/نوفمبر/g, "November"],[/ديسمبر/g, "December"]
   ];
 
   function translate(s) {
