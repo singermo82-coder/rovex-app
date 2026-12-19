@@ -20,6 +20,7 @@
     [/(\d+)\s*حسابًا/g, "$1 accounts"], [/(\d+)\s*حسابات/g, "$1 accounts"],
     [/(\d+)\s*حركات/g, "$1 movements"], [/(\d+)\s*حركة/g, "$1 movements"],
     [/(\d+)\s*قيدًا/g, "$1 entries"], [/(\d+)\s*يوم/g, "$1 days"],
+    [/نفس عدد الأيام/g, "same number of days"],
     [/كل حركة تُسجَّل مرة واحدة وتظهر في التقرير فورًا/g,
      "every movement is recorded once and appears in the report immediately"]
   ];
