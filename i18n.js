@@ -250,7 +250,7 @@
 
   /* ملاحظات الخادم: عندما تصل كودًا وقيمًا تُترجم من القاموس وتُركَّب،
      وعندما تصل نصًا جاهزًا تُعرض كما هي وتُعدّ، حتى نرى تقدم التحويل بالأرقام. */
-  var NOTE_PLAIN = 0, NOTE_CODE = 0;
+  var NOTE_PLAIN = 0, NOTE_CODE = 0, NOTE_UNKNOWN = {};
   function noteObject(n) {
     if (n == null) return "";
     if (typeof n === "string") { NOTE_PLAIN++; return translate(n); }
@@ -265,6 +265,9 @@
             return (vals[k] != null) ? vals[k] : m;
           });
         }
+        /* كود لم يُترجم بعد: نعرض نصه إن جاء، ولا نعرض [object Object] أبدًا */
+        NOTE_UNKNOWN[code] = (NOTE_UNKNOWN[code] || 0) + 1;
+        return n.text || n.message || "";
       }
       var raw = n.text || n.message || "";
       if (raw) { NOTE_PLAIN++; return translate(raw); }
@@ -272,7 +275,7 @@
     return String(n);
   }
   window.ROVEX_NOTE_OBJ = noteObject;
-  window.ROVEX_NOTE_STATS = function () { return { plain: NOTE_PLAIN, coded: NOTE_CODE }; };
+  window.ROVEX_NOTE_STATS = function () { return { plain: NOTE_PLAIN, coded: NOTE_CODE, unknown: Object.keys(NOTE_UNKNOWN) }; };
 
   window.T = translate;
   window.ROVEX_NOTE = note;
