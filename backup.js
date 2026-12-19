@@ -232,9 +232,24 @@
     return "rovex-backup-" + d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate()) + ".zip";
   }
 
+  function withRetry(fn, tries) {
+    var left = tries || 2;
+    function attempt() {
+      return fn().catch(function (e) {
+        var msg = String((e && e.message) || e);
+        left--;
+        if (left <= 0 || !/timeout|مهلة|57014|HTTP 5/i.test(msg)) throw e;
+        return new Promise(function (r) { setTimeout(r, 1200); }).then(attempt);
+      });
+    }
+    return attempt();
+  }
+
   /* ---------- الجلب: قائمة، ثم عضو عضو، مع تحقق md5 لكل عضو ---------- */
   function fetchMembers(onProgress) {
-    return call("backup_member_list", {}, 90000).then(function (resp) {
+    /* قائمة الأعضاء تحسب بصمات الملفات على الخادم، وقيست مرة ٥ ث ومرة ٨ ث فسقطت بمهلة الخادم.
+       إعادة المحاولة هنا تجعل الزرار يعمل بدل أن يفشل على أول خطوة. */
+    return withRetry(function () { return call("backup_member_list", {}, 90000); }, 3).then(function (resp) {
       var list = normaliseList(resp);
       var out = [], i = 0, totalBytes = 0;
       if (onProgress) onProgress(0, list.length, "");
