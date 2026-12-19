@@ -37,13 +37,22 @@ const R = (fn, args) => DL(rpc(fn, args || {}));
 const MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 
 boot(async () => {
-  const year = Number(BQ.get("year") || 0) || null;
-  const d = await R("budget_view", { p_year: year });
+  const wantYear = Number(BQ.get("year") || 0) || null;
+  let d = await R("budget_view", { p_year: wantYear });
+  /* لو مفيش اختيار سنة: افتح على أحدث سنة فيها أرقام بدل سنة فاضية */
+  if (!wantYear && Number(d.total) === 0 && Number(d.actual_total) === 0) {
+    const others = (d.years || []).map(y => Number(y.year)).filter(y => y && y !== Number(d.year)).sort((a, b) => b - a);
+    for (const y of others) {
+      const t = await R("budget_view", { p_year: y });
+      if (Number(t.total) > 0 || Number(t.actual_total) > 0) { d = t; break; }
+    }
+  }
   const lines = d.lines || [];
   const groups = {};
   for (const l of lines) (groups[l.group_name || "غير مصنّف"] = groups[l.group_name || "غير مصنّف"] || []).push(l);
   const months = (l) => Array.from({ length: 12 }, (_, i) => Number((l.months || {})[String(i + 1)] || (l.months || {})[i + 1] || 0));
   const grpTotal = (arr) => arr.reduce((s, l) => s + Number(l.total || 0), 0);
+  const hasNum = (v) => v !== null && v !== undefined && !isNaN(Number(v));
 
   const body = Object.entries(groups).map(([g, arr]) => {
     const rows = arr.map(l => `<tr>
@@ -54,28 +63,73 @@ boot(async () => {
         <td colspan="12"></td><td class="num">${fmt2(grpTotal(arr))}</td></tr>${rows}`;
   }).join("");
 
+  /* ---- البادجت مقابل الفعلي: البنود المربوطة بحساب ---- */
+  const bound = lines.filter(l => Number(l.total) > 0 || hasNum(l.actual_egp));
+  const vCell = (l) => {
+    if (!hasNum(l.variance)) return `<span class="muted">—</span>`;
+    const v = Number(l.variance);
+    const over = v < 0;
+    return `<span class="${over ? "neg" : "pos"}">${over ? "▲ أكثر من البادجت بـ " : "▼ أقل من البادجت بـ "}${fmt2(Math.abs(v))} ألف</span>`;
+  };
+  const cmpRows = bound.map(l => `<tr>
+      <td class="lbl">${esc(l.label || l.code)}<div class="note">${esc(l.actual_source || "بلا مصدر فعلي")}</div></td>
+      <td class="num">${hasNum(l.total) ? fmt2(l.total) : "—"}</td>
+      <td class="num">${hasNum(l.actual) ? fmt2(l.actual) : "—"}</td>
+      <td class="num">${hasNum(l.actual_egp) ? fmt2(l.actual_egp) : "—"}</td>
+      <td class="num">${vCell(l)}</td></tr>`).join("");
+
+  /* ---- ما ليس له بادجت: أرصدة شرائح عملاء ومصروف موردين بلا كود ---- */
+  const segs = d.unbudgeted_segments || [];
+  const sup = d.unmapped_supplier_spend || {};
+  const segRows = segs.map(s => `<tr><td class="lbl">${esc(s.segment === "factory" ? "شريحة factory" : s.segment)}</td>
+      <td class="num">${fmt2(s.actual_egp)}</td></tr>`).join("");
+  const unbudgeted = (segs.length || Number(sup.deliveries_egp) || Number(sup.payments_egp)) ? `
+    ${panel("ما ليس له بادجت", `
+      <div class="muted small" style="margin-bottom:10px;line-height:1.9">هذه أرقام حقيقية في الدفتر لا يقابلها بند في البادجت. ليست نقصًا في البيانات: هي ما لم يُخطَّط له.</div>
+      ${segs.length ? `<div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th class="lbl">شريحة عملاء بلا بند بادجت</th><th class="num">الفعلي (ج.م)</th></tr></thead>
+        <tbody>${segRows}
+          <tr class="tot"><td class="lbl">إجمالي الشرائح</td><td class="num">${fmt2(segs.reduce((s, x) => s + Number(x.actual_egp || 0), 0))}</td></tr>
+        </tbody></table></div>` : ""}
+      ${(Number(sup.deliveries_egp) || Number(sup.payments_egp)) ? `
+        <div class="table-wrap" style="margin-top:12px"><table class="table bank-table">
+          <thead><tr><th class="lbl">موردون بلا كود بادجت</th><th class="num">ج.م</th></tr></thead>
+          <tbody><tr><td class="lbl">توريدات السنة</td><td class="num">${fmt2(sup.deliveries_egp)}</td></tr>
+            <tr><td class="lbl">مدفوعات السنة</td><td class="num">${fmt2(sup.payments_egp)}</td></tr></tbody></table></div>
+        <div class="muted small" style="margin-top:8px;line-height:1.9">${(Number(sup.deliveries_egp) && Number(d.total)) ? Math.round(Number(sup.deliveries_egp) / (Number(d.total) * Number(d.divisor || 1000)) * 100) + "% من إجمالي البادجت" : ""} — توريدات لم تُربط ببند، فلا تظهر في أي مقارنة أعلاه.</div>` : ""}
+    `)}` : "";
+
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", "البادجت",
-      `سنة ${d.year} · ${lines.length} بندًا · الإجمالي ${fmt2(d.total)}` +
-        (Number(d.total) === 0 ? " · البادجت بلا أرقام بعد: بنوده مربوطة بمفاتيح مالهاش حساب في الدفتر" : ""),
-      (d.years || []).map(y => `<a class="btn btn-ghost ${y.year === d.year ? "" : "btn-primary"}" href="budget.html?year=${y.year}">${y.year}</a>`).join(" "))}
+      `سنة ${d.year} · ${lines.length} بندًا · إجمالي البادجت ${fmt2(d.total)} ألف ج.م · الفعلي ${fmt2(d.actual_total)} ألف ج.م` +
+        (Number(d.total) === 0 ? " · البادجت بلا أرقام بعد" : "") +
+        (d.divisor_note ? `<br><span class="muted small">${esc(d.divisor_note)}</span>` : ""),
+      (d.years || []).map(y => `<a class="btn btn-ghost ${Number(y.year) === Number(d.year) ? "" : "btn-primary"}" href="budget.html?year=${y.year}">${y.year}</a>`).join(" "))}
 
     <div class="kpi-grid">
-      ${kpi("السنة", String(d.year), ((d.years || []).find(y => y.year === d.year) || {}).status || "")}
-      ${kpi("البنود", String(lines.length), `${Object.keys(groups).length} مجموعة`)}
-      ${kpi("إجمالي البادجت", fmt2(d.total), "مجموع كل البنود")}
+      ${kpi("السنة", String(d.year), ((d.years || []).find(y => Number(y.year) === Number(d.year)) || {}).status || "")}
+      ${kpi("إجمالي البادجت", fmt2(d.total) + " ألف", "مجموع كل البنود")}
+      ${kpi("الفعلي من الدفتر", fmt2(d.actual_total) + " ألف", "بعد القسمة على " + (d.divisor || 1000))}
+      ${kpi("الفرق", fmt2(Number(d.total) - Number(d.actual_total)) + " ألف", "بادجت ناقص فعلي")}
     </div>
 
-    <div class="panel"><div class="muted small" style="margin-bottom:12px;line-height:1.9">
-      البادجت معروض كما هو في نظامه: البنود وقيمها الشهرية. المقارنة بالفعلي غير معروضة بعد، لأن كل بند يشير إلى مفتاح فعلي من مفاتيحه (sales:local، expense:ga، collections:total…) وربط هذه المفاتيح بالحسابات قاعدة له لا أخترعها.
+    <div class="panel"><div class="muted small" style="line-height:1.9">
+      ${esc(d.divisor_note || "البادجت بالألف جنيه والدفتر بالجنيه.")}
+      البادجت كما هو في نظامه؛ الفعلي مقروء من الدفتر على الحساب المرتبط بكل بند، ولا يُقسم شيء في الصفحة.
     </div></div>
+
+    ${panel("البادجت مقابل الفعلي", `<div class="table-wrap"><table class="table bank-table">
+      <thead><tr><th class="lbl">البند</th><th class="num">البادجت (ألف)</th><th class="num">الفعلي (ألف)</th>
+        <th class="num">الفعلي (ج.م)</th><th class="num">الفرق</th></tr></thead>
+      <tbody>${cmpRows || `<tr><td colspan="5" class="empty">لا بنود مربوطة بحساب في هذه السنة.</td></tr>`}</tbody></table></div>`)}
+
+    ${unbudgeted}
 
     ${panel("البنود الشهرية", `<div class="table-wrap"><table class="table bank-table budget-table">
       <thead><tr><th class="lbl">البند</th>${MONTHS.map(m => `<th class="num">${m}</th>`).join("")}<th class="num">الإجمالي</th></tr></thead>
       <tbody>${body || `<tr><td colspan="14" class="empty">لا بنود لهذه السنة.</td></tr>`}
         <tr class="tot"><td class="lbl">الإجمالي</td><td colspan="12"></td><td class="num">${fmt2(d.total)}</td></tr>
       </tbody></table></div>`)}`;
-});
-</script>
+});</script>
 </body>
 </html>
