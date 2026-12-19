@@ -16,7 +16,7 @@
     .bank-table th,.bank-table td{white-space:nowrap}
   }
 </style>
-<script src="i18n.js?v=ce0082fb"></script>
+<script src="i18n.js?v=ce34c0e9"></script>
 </head>
 <body data-tab="cancelled">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -74,7 +74,8 @@ boot(async () => {
       </div>
     </div>
 
-    <div class="panel">${table}</div>`;
+    <div class="panel">${table}
+      <div class="muted small" style="margin-top:8px">اسحب الجدول أفقيًا لرؤية بقية الأعمدة</div></div>`;
 });
 </script>
 </body>
