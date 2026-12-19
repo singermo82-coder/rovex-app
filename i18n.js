@@ -21,6 +21,22 @@
   try { LOG = /[?&]i18nlog=1/.test(location.search) || localStorage.getItem("rovex_i18n_log") === "1"; } catch (e) {}
   var MISS = {};
   var CTX = null;
+  /* مصدر الصفحة نفسه: النص الموجود في الملف هو واجهة، والنص الذي يأتي من الداتابيز ليس فيه.
+     هذا يفصل الاثنين بدقة بدل تخمين من مكان العنصر. */
+  var SRC = null;
+  try {
+    fetch(location.pathname, { cache: "force-cache" }).then(function (r) { return r.text(); })
+      .then(function (t) { SRC = t || ""; }, function () { SRC = null; });
+  } catch (e) { SRC = null; }
+  function inSource(k) {
+    if (SRC === null) return null;
+    if (SRC.indexOf(k) >= 0) return true;
+    var words = k.split(/\s+/).filter(function (w) { return w.length > 2 && /[\u0600-\u06FF]/.test(w); });
+    if (!words.length) return null;
+    var hit = 0;
+    words.forEach(function (w) { if (SRC.indexOf(w) >= 0) hit++; });
+    return (hit / words.length) >= 0.6;
+  }
   /* تصنيف النص: بيانات أم واجهة. البيانات تُعدّ ولا تُعرض، فاللوجر يعطي قائمة قصيرة قابلة للقراءة. */
   function dataLike(el) {
     for (var n = el; n && n.nodeType === 1; n = n.parentElement) {
@@ -47,6 +63,7 @@
     for (k in MISS) {
       p = k.split("\u0000");
       if (p[1] === "D") { data += MISS[k]; continue; }
+      if (p[1] === "S" && inSource(p[2]) === false) { data += MISS[k]; continue; }
       (p[1] === "P" ? part : stat).push({ page: p[0], text: p[2], n: MISS[k] });
     }
     stat.sort(function (a, b) { return b.n - a.n; });
