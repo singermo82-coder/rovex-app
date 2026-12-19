@@ -223,6 +223,7 @@ const MOD_TABS = [
   ["bank-import.html", "import", "استيراد الكشوف"],
   ["bank-connectivity.html", "conn", "مركز المطابقة"],
   ["ledger.html", "ledger", "الأستاذ العام"],
+  ["cancelled.html", "cancelled", "الإلغاءات"],
   ["accounts.html", "accounts", "دليل الحسابات"],
   ["expenses.html", "expenses", "المصروفات"],
   ["budget.html", "budget", "البادجت"],
@@ -296,7 +297,7 @@ function banksShell(active, me) {
   const here = (location.pathname.split("/").pop() || "index.html");
   const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || "البنوك والخزينة";
   /* صفحات المحاسبة ليست «البنوك»: القسم المضيء لها هو الحسابات العامة */
-  const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html", "closing.html", "assets.html"];
+  const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html", "closing.html", "assets.html", "cancelled.html"];
   const inAcct = ACCT_TABS.indexOf(here) >= 0;
   /* صلاحيات المستخدمين صفحة إعدادات لا صفحة بنوك: القسم المضيء لها هو الإعدادات */
   const activeKey = active === "users" ? "settings" : active;
