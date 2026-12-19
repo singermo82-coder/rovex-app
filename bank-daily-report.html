@@ -156,10 +156,10 @@ boot(async () => {
         <thead><tr><th>الحساب</th><th class="num">المبلغ</th><th>حركة الخزينة</th>
           <th>سداد المورد</th><th>طريقة الدفع</th><th class="num">رصيد الحساب الآن</th><th>الحالة</th></tr></thead>
         <tbody>${dcPairs.map(p => `<tr>
-          <td>${esc(p.bank_name)}</td>
+          <td data-no-i18n>${esc(p.bank_name)}</td>
           <td class="num strong">${fmt2(p.amount)}</td>
-          <td class="dim small">${esc(p.manual_description)}</td>
-          <td>${esc(p.supplier_name)}</td>
+          <td class="dim small" data-no-i18n>${esc(p.manual_description)}</td>
+          <td data-no-i18n>${esc(p.supplier_name)}</td>
           <td class="dim small">${esc(p.payment_method)}</td>
           <td class="num">${fmt2(p.balance_shown_now)}</td>
           <td>${p.counted_now ? '<span class="chip u-overdue">محسوبة — تحتاج قرارًا</span>' : '<span class="chip u-ok">مستبعدة بقراره</span>'}</td>
@@ -178,7 +178,7 @@ boot(async () => {
         <thead><tr><th>الحساب</th><th class="num">إجمالي الخارج</th><th class="num">منه سداد موردين</th>
           <th class="num">منه شيكات مصروفة</th><th class="num">منه تحويلات وصرف وحركات يدوية</th><th>المجموع</th></tr></thead>
         <tbody>${fbRows.map(r => `<tr>
-          <td>${esc(r.name)}</td>
+          <td data-no-i18n>${esc(r.name)}</td>
           <td class="num strong">${fmt2(r.out_total)}</td>
           <td class="num">${r.out_supplier ? fmt2(r.out_supplier) : "—"}</td>
           <td class="num">${r.out_check ? fmt2(r.out_check) : "—"}</td>
@@ -195,7 +195,7 @@ boot(async () => {
         <thead><tr><th>الحساب</th><th class="num">مدفوع للموردين</th><th class="num">من عمود البنك</th>
           <th class="num">من اسم طريقة الدفع</th><th class="num">خرج من البنك اليوم</th><th class="num">شيكات مرحّلة</th></tr></thead>
         <tbody>${fbRows.filter(r => Number(r.supplier_total) > 0).map(r => `<tr>
-          <td>${esc(r.name)}</td>
+          <td data-no-i18n>${esc(r.name)}</td>
           <td class="num strong">${fmt2(r.supplier_total)}</td>
           <td class="num">${fmt2(r.supplier_by_column)}</td>
           <td class="num">${r.supplier_by_label ? fmt2(r.supplier_by_label) : "—"}</td>
@@ -214,7 +214,7 @@ boot(async () => {
         <div class="table-wrap"><table class="table bank-table">
           <thead><tr><th>المستفيد</th><th>البنك</th><th>رقم الشيك</th><th class="num">القيمة</th><th>الاستحقاق</th></tr></thead>
           <tbody>${pending.map(r => `<tr>
-            <td>${esc(r.payee)}</td><td class="dim">${esc(r.bank_name)}</td>
+            <td data-no-i18n>${esc(r.payee)}</td><td class="dim" data-no-i18n>${esc(r.bank_name)}</td>
             <td class="num dim">${esc(r.check_no || "—")}</td><td class="num">${fmt2(r.amount)}</td>
             <td><span class="chip ${urgency(r.urgency)[0]}">${urgency(r.urgency)[1]}</span>
               <div class="muted small">${dmy(r.due_date)}</div></td></tr>`).join("")}</tbody>

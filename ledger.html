@@ -72,7 +72,7 @@ boot(async () => {
 
   const tbTable = `<div class="table-wrap ledger-wrap"><table class="table bank-table">
       <thead><tr><th>الحساب</th><th>الاسم</th><th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr></thead>
-      <tbody>${tbRows.map(r => `<tr><td class="ref">${esc(r.code)}</td><td>${esc(r.name_ar)}</td>
+      <tbody>${tbRows.map(r => `<tr><td class="ref">${esc(r.code)}</td><td data-no-i18n>${esc(r.name_ar)}</td>
           <td class="num">${fmt2(r.debit)}</td><td class="num">${fmt2(r.credit)}</td>
           <td class="num strong">${fmt2(r.balance)}</td></tr>`).join("")
         || `<tr><td colspan="5" class="empty">لا حركة في هذه الفترة.</td></tr>`}
@@ -103,9 +103,9 @@ boot(async () => {
           <td>${dmy(r.entry_date)}</td>
           <td><span class="chip">${esc(TLABEL[r.source_type] || r.source_type)}</span>
             ${r.legacy_entry_id ? `<span class="muted small"> · قيده القديم ${esc(r.legacy_entry_id)}</span>` : ""}</td>
-          <td class="ref">${esc(r.source_label || "")}</td>
-          <td>${esc(r.description || "")}</td>
-          <td>${esc(r.party || "")}</td>
+          <td class="ref" data-no-i18n>${esc(r.source_label || "")}</td>
+          <td data-no-i18n>${esc(r.description || "")}</td>
+          <td data-no-i18n>${esc(r.party || "")}</td>
           <td class="num">${fmt2(r.amount)}</td>
           <td class="muted small">${esc(r.currency || "EGP")}${r.currency && r.currency !== "EGP" ? ` · ${Number(r.exchange_rate)}` : ""}</td></tr>`).join("")
         || `<tr><td colspan="7" class="empty">لا قيود في هذه الفترة.</td></tr>`}
@@ -173,7 +173,7 @@ boot(async () => {
         </div>
         <div class="table-wrap" style="margin-top:10px"><table class="table bank-table">
           <thead><tr><th>#</th><th>الحساب</th><th>الاسم</th><th class="num">مدين</th><th class="num">دائن</th><th>العملة</th><th class="num">المبلغ الأجنبي</th><th class="num">السعر</th><th>مصدر السعر</th></tr></thead>
-          <tbody>${lines.map(l => `<tr><td>${l.line_no}</td><td class="ref">${esc(l.code)}</td><td>${esc(l.name_ar)}</td>
+          <tbody>${lines.map(l => `<tr><td>${l.line_no}</td><td class="ref">${esc(l.code)}</td><td data-no-i18n>${esc(l.name_ar)}</td>
             <td class="num">${fmt2(l.debit)}</td><td class="num">${fmt2(l.credit)}</td>
             <td class="muted small">${esc(l.currency || "EGP")}</td>
             <td class="num">${l.currency && l.currency !== "EGP" ? fmt2(l.foreign_amount) : "—"}</td>

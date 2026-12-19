@@ -69,7 +69,7 @@ boot(async () => {
 
   const tr = (a) => `<tr>
       <td class="ref">${esc(a.code)}</td>
-      <td><span class="indent"></span>${esc(a.name_ar)}</td>
+      <td data-no-i18n><span class="indent"></span>${esc(a.name_ar)}</td>
       <td><span class="t-chip t-${esc(a.account_type)}">${esc(TYPE_AR[a.account_type] || a.account_type)}</span></td>
       <td class="muted small hide-sm">${esc(a.parent_code || "—")}</td>
       <td class="muted small hide-sm">${a.is_postable ? "قابل للترحيل" : "تجميعي"}</td>

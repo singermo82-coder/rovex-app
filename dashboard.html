@@ -187,7 +187,7 @@
         <h2>أكبر المتأخرات</h2>
         <div class="cap">رصيد مُرحّل لكل عميل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
         <table class="dt"><thead><tr><th>العميل</th><th>المندوب</th><th class="num">المتأخرات</th></tr></thead>
-        <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">—</td></tr>`}</tbody></table>
+        <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td data-no-i18n>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">—</td></tr>`}</tbody></table>
       </section>
       <section class="dpanel">
         <h2>أكبر العملاء رصيدًا</h2>
