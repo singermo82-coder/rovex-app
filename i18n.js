@@ -242,6 +242,38 @@
         "The rest are similar numbers on different cheques and are shown as they are."; }
     }
   };
+  NOTES.cf_gap_head = {
+    ar: function () { return "الأرقام أدناه محسوبة من بيانات ROVEX وحدها:"; },
+    en: function () { return "The figures below are computed from ROVEX data alone:"; }
+  };
+  NOTES.cf_gap_head_known = {
+    ar: function () { return "الأرقام أدناه محسوبة من بيانات ROVEX وحدها، وفيها نقص معروف:"; },
+    en: function () { return "The figures below are computed from ROVEX data alone, and a known gap remains:"; }
+  };
+  NOTES.cf_manual_old = {
+    ar: function (p) { return "التزامات يدوية من نظامك القديم — مرتبات وإيجارات وخطابات ضمان — بمبلغ <b>" + p.amount + "</b> لم تُنقل إلى ROVEX بعد."; },
+    en: function (p) { return "Manual commitments from your old system — salaries, rent and letters of guarantee — of <b>" + p.amount + "</b> have not been carried into ROVEX yet."; }
+  };
+  NOTES.cf_supplier_forecast_old = {
+    ar: function (p) { return "توقعات سداد موردين بمبلغ <b>" + p.amount + "</b> من نظامك القديم لم تُنقل بعد."; },
+    en: function (p) { return "Supplier payment forecasts of <b>" + p.amount + "</b> from your old system have not been carried over yet."; }
+  };
+  NOTES.cf_cheques_gap = {
+    ar: function (p) { return "الشيكات في الجداول الحية تتجاوز لقطة " + p.asOf + " بمبلغ <b>" + p.diff + "</b> (" + p.live + " الآن مقابل " + p.snap + " في اللقطة)."; },
+    en: function (p) { return "Cheques in the live tables exceed the " + p.asOf + " snapshot by <b>" + p.diff + "</b> (" + p.live + " now against " + p.snap + " in the snapshot)."; }
+  };
+  NOTES.cf_dues_gap = {
+    ar: function (p) { return "مستحقات الموردين في الجداول الحية تتجاوز لقطة " + p.asOf + " بمبلغ <b>" + p.diff + "</b> (" + p.live + " الآن مقابل " + p.snap + " في اللقطة)."; },
+    en: function (p) { return "Supplier dues in the live tables exceed the " + p.asOf + " snapshot by <b>" + p.diff + "</b> (" + p.live + " now against " + p.snap + " in the snapshot)."; }
+  };
+  NOTES.cf_decided_lines = {
+    ar: function (p) { return "مقارنةً بشاشتك القديمة: سطران لا يُحتسبان هنا بقرارك في " + p.asOf + " — مرتبات نوفمبر 2026 " + p.salaries + " ج.م، وتوقع Snetor " + p.usd + " دولارًا بما يعادله وقت القرار " + p.egp + " ج.م — لأنهما مدفوعان؛ مجموعهما " + p.total + " ج.م."; },
+    en: function (p) { return "Against your old screen: two lines are not counted here by your own decision on " + p.asOf + " — November 2026 salaries " + p.salaries + " EGP, and the Snetor forecast " + p.usd + " dollars, worth " + p.egp + " EGP at the rate on the decision date — because they are paid; together " + p.total + " EGP."; }
+  };
+  NOTES.cf_missing_carried = {
+    ar: function (p) { return "الرصيد المتوقع نهاية الفترة يستثني " + p.amount + " من الالتزامات غير المنقولة، فهو أعلى من الحقيقة بهذا المبلغ."; },
+    en: function (p) { return "The expected balance at the end of the period excludes " + p.amount + " of commitments not yet carried over, so it is higher than the truth by that amount."; }
+  };
   function note(k, p) {
     var t = NOTES[k];
     if (!t) return "";

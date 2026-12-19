@@ -86,20 +86,23 @@ function dataAtText() {
   const liveCheques = sumSrc("actual-check");
   const liveDues = sumSrc("suppliers");
   const gapLines = [];
-  if (!hasObligation) gapLines.push(`التزامات يدوية من نظامك القديم — مرتبات وإيجارات وخطابات ضمان — بمبلغ <b>${money(OLD.obligation)}</b> لم تُنقل إلى ROVEX بعد.`);
-  if (!hasSupplierForecast) gapLines.push(`توقعات سداد موردين بمبلغ <b>${money(OLD.supplierForecast)}</b> من نظامك القديم لم تُنقل بعد.`);
-  if (liveCheques > OLD.cheque + 0.005) gapLines.push(`الشيكات في الجداول الحية تتجاوز لقطة ${OLD.asOf} بمبلغ <b>${money(liveCheques - OLD.cheque)}</b> (${money(liveCheques)} الآن مقابل ${money(OLD.cheque)} في اللقطة).`);
-  if (liveDues > OLD.dues + 0.005) gapLines.push(`مستحقات الموردين في الجداول الحية تتجاوز لقطة ${OLD.asOf} بمبلغ <b>${money(liveDues - OLD.dues)}</b> (${money(liveDues)} الآن مقابل ${money(OLD.dues)} في اللقطة).`);
+  const N = window.ROVEX_NOTE || function () { return ""; };
+  if (!hasObligation) gapLines.push(N("cf_manual_old", { amount: money(OLD.obligation) }));
+  if (!hasSupplierForecast) gapLines.push(N("cf_supplier_forecast_old", { amount: money(OLD.supplierForecast) }));
+  if (liveCheques > OLD.cheque + 0.005) gapLines.push(N("cf_cheques_gap", { asOf: OLD.asOf, diff: money(liveCheques - OLD.cheque), live: money(liveCheques), snap: money(OLD.cheque) }));
+  if (liveDues > OLD.dues + 0.005) gapLines.push(N("cf_dues_gap", { asOf: OLD.asOf, diff: money(liveDues - OLD.dues), live: money(liveDues), snap: money(OLD.dues) }));
   /* بعد النقل: الشاشتان تختلفان أيضًا بالسطرين اللذين قرر أنهما مدفوعان، فيُقال ذلك صراحة */
   const DECIDED = { salaries: 1700000, snetorUsd: 49455, snetorEgp: 2655006.51 };
   const decidedLine = (hasObligation && hasSupplierForecast)
-    ? `مقارنةً بشاشتك القديمة: سطران لا يُحتسبان هنا بقرارك في ${OLD.asOf} — مرتبات نوفمبر 2026 ${money(DECIDED.salaries)} ج.م، وتوقع Snetor ${DECIDED.snetorUsd.toLocaleString("en-US")} دولارًا بما يعادله وقت القرار ${money(DECIDED.snetorEgp)} ج.م — لأنهما مدفوعان؛ مجموعهما ${money(DECIDED.salaries + DECIDED.snetorEgp)} ج.م.`
+    ? N("cf_decided_lines", { asOf: OLD.asOf, salaries: money(DECIDED.salaries),
+        usd: DECIDED.snetorUsd.toLocaleString("en-US"), egp: money(DECIDED.snetorEgp),
+        total: money(DECIDED.salaries + DECIDED.snetorEgp) })
     : ``;
   const bandLines = gapLines.concat(decidedLine ? [decidedLine] : []);
   const gapBand = bandLines.length ? `<p class="muted small">
-      ${gapLines.length ? "الأرقام أدناه محسوبة من بيانات ROVEX وحدها، وفيها نقص معروف:" : "الأرقام أدناه محسوبة من بيانات ROVEX وحدها:"}
+      ${N(gapLines.length ? "cf_gap_head_known" : "cf_gap_head")}
       ${bandLines.join(" · ")}
-      ${missing > 0 ? `الرصيد المتوقع نهاية الفترة يستثني ${money(missing)} من الالتزامات غير المنقولة، فهو أعلى من الحقيقة بهذا المبلغ.` : ``}</p>` : ``;
+      ${missing > 0 ? N("cf_missing_carried", { amount: money(missing) }) : ``}</p>` : ``;
 
   const forecastCards = (b.forecast_cards || []).map(f =>
     kpi(`الرصيد المتوقع بعد ${f.label}`, money(f.balance),
