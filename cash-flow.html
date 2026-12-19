@@ -36,6 +36,16 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script>
+/* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
+function dataAtText() {
+  const at = window.RPC_DATA_AT || {};
+  const ts = Object.keys(at).map(function (k) { return at[k]; }).filter(function (v) { return v > 0; });
+  if (!ts.length) return "—";
+  const d = new Date(Math.min.apply(null, ts));
+  const p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
 (async () => {
   if (!requireSession()) return;
   const me = await rpc("me", {});
@@ -124,7 +134,7 @@
 
   document.getElementById("content").innerHTML = `
     ${pageHead("التدفقات النقدية", "مركز السيولة",
-      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · ${b.event_count} حركة · تُحسب من المستندات في كل مرة تُفتح فيها الشاشة`,
+      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · ${b.event_count} حركة · مقروءة من قاعدة البيانات الساعة ${dataAtText()}`,
       `<form class="inline-form" id="pick">
          <input type="date" name="d" value="${b.start_date}" dir="ltr">
          <input type="number" name="n" value="${b.days}" min="0" max="366" style="width:80px" dir="ltr" title="عدد الأيام">

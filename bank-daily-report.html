@@ -13,6 +13,16 @@
 <div id="err" style="display:none"></div>
 <script src="b-full.js"></script>
 <script>
+/* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
+function dataAtText() {
+  const at = window.RPC_DATA_AT || {};
+  const ts = Object.keys(at).map(function (k) { return at[k]; }).filter(function (v) { return v > 0; });
+  if (!ts.length) return "—";
+  const d = new Date(Math.min.apply(null, ts));
+  const p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
 boot(async () => {
   const date = qDate();
   const [d, ref, mv, res2] = await Promise.all([
@@ -90,7 +100,7 @@ boot(async () => {
 
   document.getElementById("content").innerHTML = `
     ${head("البنوك والخزينة", "التقرير اليومي للبنوك",
-      `${dayName(date)} ${dmy(date)} · ${rows.length} حسابات`,
+      `${dayName(date)} ${dmy(date)} · ${rows.length} حسابات · قراءة البيانات ${dataAtText()}`,
       `<a class="btn btn-ghost" href="print-bank-daily-report.html?date=${date}">طباعة التقرير</a>
        <a class="btn btn-primary" href="bank-daily-entry.html?date=${date}">الإدخال</a>`)}
 

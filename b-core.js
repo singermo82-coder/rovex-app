@@ -73,6 +73,13 @@ const RPC_CACHE_TTL = {
 };
 const RPC_CACHE_PREFIX = "nizam_rpc:";
 
+/* وقت البيانات: متى قُرئت من قاعدة البيانات، لا متى رُسمت الشاشة.
+   الكاش يخزّن وقت الجلب، فالتاريخ المعروض على الشاشة هو تاريخ الرقم نفسه. */
+const DATA_AT = {};
+window.RPC_DATA_AT = DATA_AT;
+function markAt(fn, ts) { if (!fn || !ts) return; DATA_AT[fn] = DATA_AT[fn] ? Math.min(DATA_AT[fn], ts) : ts; }
+
+
 function cacheKey(fn, args) {
   return RPC_CACHE_PREFIX + fn + ":" + JSON.stringify(args || {});
 }
@@ -85,6 +92,7 @@ function cacheRead(fn, args) {
     if (!raw) return null;
     const box = JSON.parse(raw);
     if (!box || (Date.now() - box.at) > ttl) { sessionStorage.removeItem(cacheKey(fn, args)); return null; }
+    markAt(fn, box.at);
     return { hit: true, data: box.data };
   } catch (e) { return null; }
 }
@@ -109,6 +117,7 @@ async function rpc(fn, args) {
   const cached = cacheRead(fn, args);
   if (cached) return cached.data;
   const data = await rpcFetch(fn, args);
+  markAt(fn, Date.now());
   cacheWrite(fn, args, data);
   if (!RPC_CACHE_TTL[fn]) cacheClear();   // كتابة: كل ما بعده يُقرأ من جديد
   return data;

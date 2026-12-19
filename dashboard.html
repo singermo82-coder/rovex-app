@@ -88,7 +88,17 @@
 
   const custOf = (r) => r.ok ? (Array.isArray(r.v) ? r.v : (r.v.rows || [])) : null;
 
-  function draw(D, CF, CFP, SUP, CUST, pend) {
+  /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
+function dataAtText() {
+  const at = window.RPC_DATA_AT || {};
+  const ts = Object.keys(at).map(function (k) { return at[k]; }).filter(function (v) { return v > 0; });
+  if (!ts.length) return "—";
+  const d = new Date(Math.min.apply(null, ts));
+  const p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+function draw(D, CF, CFP, SUP, CUST, pend) {
   const num = (v) => Number(v || 0);
   const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
   const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
@@ -146,12 +156,13 @@
       <div>
         <div class="sub">مصانع نصار للمواسير والبلاستيك</div>
         <h1>لوحة الإدارة</h1>
-        <div class="sub">كل رقم هنا من استدعاء حي، ومعه الفترة التي يقيسها</div>
+        <div class="sub">كل رقم هنا مقروء من قاعدة البيانات عند تحميل الصفحة، ومعه الفترة التي يقيسها ووقت القراءة</div>
       </div>
       <div class="stamp">
         <div>اليوم ${fmtDate(today)}</div>
         <div>الشهر ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
         <div>مقارنةً بـ ${fmtDate(prevStart)} — ${fmtDate(prevLastIso)} (نفس عدد الأيام)</div>
+        <div>قراءة البيانات ${dataAtText()}</div>
       </div>
     </div>
 
