@@ -148,10 +148,10 @@ html,body{overflow-x:hidden;max-width:100%}
   const ico = (k) => `<span class="cdx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg></span>`;
 
   const gates = [
-    ["customers.html", "كل العملاء", `${customers.length} عميل`, "users", "info"],
+    ["customers.html", "كل العملاء", L(`${customers.length} عميل`, `${customers.length} customers`), "users", "info"],
     ["statement.html", "كشف حساب", "حركة عميل واحد", "doc", "info"],
     ["customer-360.html", "ملف العميل", "كل بياناته في شاشة", "id", "info"],
-    ["collections.html", "التحصيلات", `تحصيل الشهر ${fmtMoney(coll ? coll.month_total : 0)}`, "cash", "ok"],
+    ["collections.html", "التحصيلات", L(`تحصيل الشهر ${fmtMoney(coll ? coll.month_total : 0)}`, `Collections this month ${fmtMoney(coll ? coll.month_total : 0)}`), "cash", "ok"],
     ["upcoming-dues.html", "الاستحقاقات", "الفواتير الجاية", "calendar", "warn"],
     ["weekly-entry.html", "إدخال الأرقام", "أرقام الأسبوع", "keypad", "info"],
     ["delay-weeks.html", "أسابيع التأخير", L(`${weeksOverdue} من ${weeksTotal}`, `${weeksOverdue} of ${weeksTotal}`), "clock", "warn"],
@@ -170,7 +170,7 @@ html,body{overflow-x:hidden;max-width:100%}
         <div>
           <span class="cdx-eyebrow">قسم العملاء</span>
           <h1>لوحة العملاء</h1>
-          <p class="cdx-hero-sub">حتى ${fmtDate(today)} · آخر تحديث ${new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</p>
+          <p class="cdx-hero-sub">${L("حتى", "As of")} ${fmtDate(today)} · ${L("آخر تحديث", "updated")} ${new Date().toLocaleTimeString(EN() ? "en-GB" : "ar-EG", { hour: "2-digit", minute: "2-digit" })}</p>
         </div>
         <div class="cdx-hero-actions">
           <a class="btn is-solid" href="weekly-entry.html">إدخال أرقام الأسبوع</a>
@@ -178,7 +178,7 @@ html,body{overflow-x:hidden;max-width:100%}
         </div>
       </div>
       <div class="cdx-stats">
-        <div class="cdx-stat"><span>متأخرات آخر الفترة</span><b>${fmtMoney(t.remaining)}</b><small>مستحق ${fmtMoney(t.gross_due)}</small></div>
+        <div class="cdx-stat"><span>متأخرات آخر الفترة</span><b>${fmtMoney(t.remaining)}</b><small>${L("مستحق", "gross due")} ${fmtMoney(t.gross_due)}</small></div>
         <div class="cdx-stat"><span>تحصيل الشهر</span><b>${fmtMoney(coll ? coll.month_total : 0)}</b><small>${L("تحصيل الأسبوع", "Collections this week")} ${fmtMoney(coll ? coll.day_total.total : 0)}</small></div>
         <div class="cdx-stat"><span>أسابيع التأخير</span><b>${weeksOverdue} / ${weeksTotal}</b><small>${fmtPct(weekPct)} ${L("من أسابيع النشاط", "of activity weeks")}</small></div>
       </div>
@@ -188,10 +188,10 @@ html,body{overflow-x:hidden;max-width:100%}
       <div class="cdx-kpi"><span>عدد العملاء</span><b>${customers.length}</b><i>${lateRows.length} ${L("عليهم متأخرات", "with overdue")}</i></div>
       <div class="cdx-kpi"><span>مستحق جديد</span><b>${fmtMoney(t.due)}</b><i>خلال الفترة</i></div>
       <div class="cdx-kpi"><span>التحصيل خلال الفترة</span><b>${fmtMoney(t.cash)}</b><i>${L("من", "of")} ${fmtMoney(t.opening)} ${L("أول الفترة", "opening")}</i></div>
-      <div class="cdx-kpi"><span>كوبونات معلقة</span><b>${fmtMoney(t.net_pending)}</b><i>${fmtMoney(t.pending_open)} مفتوح</i></div>
+      <div class="cdx-kpi"><span>كوبونات معلقة</span><b>${fmtMoney(t.net_pending)}</b><i>${fmtMoney(t.pending_open)} ${L("مفتوح", "open")}</i></div>
     </div>
 
-    <div class="cdx-sec"><h2>شاشات القسم</h2><span class="muted small">${gates.length} شاشة</span></div>
+    <div class="cdx-sec"><h2>شاشات القسم</h2><span class="muted small">${L(`${gates.length} شاشة`, `${gates.length} screens`)}</span></div>
     <div class="cdx-gate">
       ${gates.map(([href, name, sub, icon, tone]) =>
         `<a class="cdx-tile" data-tone="${tone}" href="${href}">${ico(icon)}<b>${esc(name)}</b><i>${esc(sub)}</i></a>`).join("")}
