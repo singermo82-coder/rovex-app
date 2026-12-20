@@ -48,6 +48,31 @@
     .bank-table tbody tr[data-code] input{width:100%;scroll-margin-bottom:120px;scroll-margin-top:120px}
     .bank-table tbody tr[data-code] input{background:#fff;border:1px solid #8a8a8a;border-radius:6px;padding:7px 8px;font-size:14px}
   }
+  /* تابات فتح السنة */
+  .ob-tabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  .ob-tab{padding:8px 14px;border-radius:999px;border:1px solid var(--g-line);background:#fff;color:var(--g-text-dim);
+    font-size:13px;font-weight:600}
+  .ob-tab.on{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
+  .ob-tab:hover{text-decoration:none;border-color:#bcd7d1}
+  .ob-list{display:flex;flex-direction:column;gap:6px}
+  .ob-row{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr;gap:10px;align-items:center;
+    padding:9px 12px;border:1px solid var(--g-line);border-radius:10px;background:#fff}
+  .ob-row.head{background:#eef5f8;font-weight:700;font-size:12.5px;color:#33424f}
+  .ob-row .nm{font-weight:600}
+  .ob-row .num{text-align:right;direction:ltr;unicode-bidi:embed;font-variant-numeric:tabular-nums}
+  .ob-row .st{font-size:11.5px;color:#8a5a10}
+  .ob-row .st.ok{color:#0a6b3a}
+  .ob-warn{display:inline-block;margin-top:3px;font-size:11px;line-height:1.7;padding:0 7px;border-radius:999px;
+    border:1px solid #e0b4ae;background:#fdf2f1;color:#8a1010;white-space:nowrap}
+  .ob-warn.warn{background:#fdf7ea;border-color:#e5cfa4;color:#8a5a10}
+  .ob-warn.info{background:#eef4fb;border-color:#bcd2e8;color:#1d4e79}
+  @media (max-width:560px){
+    .ob-row{grid-template-columns:1fr 1fr;gap:4px 10px}
+    .ob-row.head{display:none}
+    .ob-row .nm{grid-column:1 / -1}
+    .ob-row .num::before{content:attr(data-l);display:block;font-size:10.5px;color:var(--g-text-mute);direction:rtl}
+    .ob-row .st{grid-column:1 / -1}
+  }
 </style>
 </head>
 <body data-tab="opening">
@@ -60,6 +85,17 @@ const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("
 const R=(fn,args)=>DL(rpc(fn,args||{}));
 let YEAR = Number(BQ.get("year") || 2027);
 const TYPES = { asset:"أصول", liability:"التزامات", equity:"حقوق ملكية", revenue:"إيرادات", expense:"مصروفات" };
+
+function obWarn(r) {
+  const code = String(r.code || "");
+  const d = Number(r.debit || 0), c = Number(r.credit || 0);
+  if ((code.startsWith("1111") || code.startsWith("1112")) && c > d)
+    return ["رصيد نقدي بالسالب — راجع الحركة", ""];
+  if (code === "3990") return ["سطر توازن — مش رصيد حقيقي", "warn"];
+  if (code === "1190") return ["سطر تجميعي — محتاج تفكيك", "warn"];
+  if (code === "2190") return ["حركات غير مصنفة", "info"];
+  return null;
+}
 
 function totals() {
   let d = 0, c = 0;
@@ -76,13 +112,72 @@ function totals() {
   document.getElementById("save").disabled = diff !== 0;
 }
 
+const TAB = BQ.get("tab") || "acc";
+function tabBar(active) {
+  const t = (k, href, label) => `<a class="ob-tab${active === k ? " on" : ""}" href="${href}">${label}</a>`;
+  return `<div class="ob-tabs">${t("acc", `opening.html?year=${YEAR}`, "أرصدة الحسابات")}` +
+    `${t("cust", `opening.html?year=${YEAR}&tab=cust`, "أرصدة العملاء")}` +
+    `${t("sup", `opening.html?year=${YEAR}&tab=sup`, "أرصدة الموردين")}</div>`;
+}
+
+async function loadCust() {
+  const rows = (await R("customers_list", { p_q: "" })) || [];
+  const total = rows.reduce((a, r) => a + Number(r.open || 0), 0);
+  const missing = rows.filter((r) => !Number(r.open || 0)).length;
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", `فتح سنة ${YEAR}`, `أرصدة العملاء الافتتاحية · ${rows.length} عميل · ${missing} بلا رصيد`, "")}
+    ${tabBar("cust")}
+    <div class="panel"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:baseline">
+      <div><div class="muted small">إجمالي الأرصدة المقترحة</div><div class="big">${fmt2(total)}</div></div>
+      <div><div class="muted small">عملاء برصيد</div><div class="big">${rows.length - missing}</div></div>
+      <div><div class="muted small">محتاج إدخال</div><div class="big bad">${missing}</div></div>
+    </div></div>
+    <div class="panel"><div class="ob-list">
+      <div class="ob-row head"><div>العميل</div><div>المندوب</div><div>الرصيد المقترح</div><div>الحالة</div></div>
+      ${rows.map((r) => {
+        const v = Number(r.open || 0);
+        return `<div class="ob-row"><div class="nm">${esc(r.name)}</div>
+          <div class="muted small">${esc(r.representative || "بدون مندوب")}</div>
+          <div class="num" data-l="الرصيد">${v ? fmt2(v) : "—"}</div>
+          <div class="st ${v ? "ok" : ""}">${v ? "مقترح من رصيده الحالي" : "محتاج إدخال"}</div></div>`;
+      }).join("")}
+    </div></div>`;
+}
+
+async function loadSup() {
+  const rows = (await R("supplier_opening_balances", {})) || [];
+  const total = rows.reduce((a, r) => a + Number(r.amount || 0), 0);
+  const missing = rows.filter((r) => !Number(r.amount || 0)).length;
+  document.getElementById("content").innerHTML = `
+    ${head("الحسابات العامة", `فتح سنة ${YEAR}`, `أرصدة الموردين الافتتاحية · ${rows.length} مورد · ${missing} محتاج إدخال`, "")}
+    ${tabBar("sup")}
+    <div class="panel"><div style="display:flex;gap:24px;flex-wrap:wrap;align-items:baseline">
+      <div><div class="muted small">إجمالي الأرصدة المسجّلة</div><div class="big">${fmt2(total)}</div></div>
+      <div><div class="muted small">موردون برصيد</div><div class="big">${rows.length - missing}</div></div>
+      <div><div class="muted small">محتاج إدخال</div><div class="big bad">${missing}</div></div>
+    </div></div>
+    <div class="panel"><div class="ob-list">
+      <div class="ob-row head"><div>المورد</div><div>أول حركة</div><div>الرصيد</div><div>الحالة</div></div>
+      ${rows.map((r) => {
+        const v = Number(r.amount || 0);
+        return `<div class="ob-row"><div class="nm">${esc(r.name)}</div>
+          <div class="muted small">${r.first_movement ? dmy(String(r.first_movement).slice(0,10)) : "—"}</div>
+          <div class="num" data-l="الرصيد">${v ? fmt2(v) : "—"}</div>
+          <div class="st ${v ? "ok" : ""}">${v ? "مسجّل" : "محتاج إدخال"}</div></div>`;
+      }).join("")}
+    </div></div>`;
+}
+
 async function load() {
+  if (TAB === "cust") return loadCust();
+  if (TAB === "sup") return loadSup();
   const d = await R("opening_get", { p_year: YEAR });
   const locked = d.status === "approved";
   const rows = d.rows || [];
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", `فتح سنة ${YEAR}`,
       `${d.filled} حسابًا بأرصدة · ${locked ? "معتمدة ومقفلة" : "مسودة"}`, "")}
+    ${tabBar("acc")}
 
     <div class="panel"><form class="form stmt-bar" method="get">
       <div class="form-row"><label>السنة</label><input name="year" type="number" value="${YEAR}"></div>
@@ -104,7 +199,7 @@ async function load() {
       <thead><tr><th>الكود</th><th>الحساب</th><th class="hide-sm">النوع</th>
         <th class="num">مدين</th><th class="num">دائن</th><th class="hide-sm">ملاحظة</th></tr></thead>
       <tbody id="ob">${rows.map(r=>`<tr data-code="${esc(r.code)}">
-        <td class="ref">${esc(r.code)}</td><td>${esc(r.name_ar)}</td>
+        <td class="ref">${esc(r.code)}</td><td>${esc(r.name_ar)}${(w=>w?`<div class="ob-warn ${w[1]}">${w[0]}</div>`:"")(obWarn(r))}</td>
         <td class="hide-sm muted small">${esc(TYPES[r.type]||r.type)}</td>
         <td class="num"><input name="d" inputmode="decimal" value="${Number(r.debit)?fmt2(r.debit):""}" ${locked?"disabled":""}></td>
         <td class="num"><input name="c" inputmode="decimal" value="${Number(r.credit)?fmt2(r.credit):""}" ${locked?"disabled":""}></td>
