@@ -32,6 +32,14 @@
   const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });
   document.getElementById("boot").remove();
   const rows = res.rows || [], t = res.totals || {};
+  /* المعادلة في الدالة بتقف عند صفر: كوبونات أكبر من المتأخرات بتخفي نفسها.
+     الرقم هنا مش محسوب في الواجهة، هو net_pending زي ما الدالة رجّعته. */
+  const EN = (() => { try { return localStorage.getItem("rovex_lang") === "en"; } catch (e) { return false; } })();
+  const L = (ar, en) => (EN ? en : ar);
+  const unused = (r) => Number(r.remaining) === 0 && Number(r.net_pending) > 0;
+  const remCell = (r) => unused(r)
+    ? `${fmtMoney(r.remaining)} <span class="muted small">(${L("كوبونات غير مستخدمة", "unused coupons")} ${fmtMoney(r.net_pending)})</span>`
+    : fmtMoney(r.remaining);
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
       `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}${res.date_to !== res.report_date ? ` · الأرقام حتى ${fmtDate(res.report_date)}` : ""}`,
@@ -60,7 +68,7 @@
           </div>
           <div class="cust-card-nums">
             <div><span class="lbl">كوبونات</span><span class="val">${fmtMoney(r.net_pending)}</span></div>
-            <div><span class="lbl">آخر الفترة</span><span class="val neg">${fmtMoney(r.remaining)}</span></div>
+            <div><span class="lbl">آخر الفترة</span><span class="val neg">${remCell(r)}</span></div>
           </div>
         </div>`).join("") || `<div class="empty">لا توجد حركة في هذه الفترة.</div>`}
       </div>
@@ -77,7 +85,7 @@
             <td class="num">${fmtMoney(r.cash)}</td>
             <td class="num">${fmtMoney(r.net_pending)}</td>
             <td class="num">${fmtMoney(r.offer_discount)}</td>
-            <td class="num neg">${fmtMoney(r.remaining)}</td>
+            <td class="num neg">${remCell(r)}</td>
             <td class="muted">${esc(r.opening_source)}</td>
           </tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
           <tfoot><tr><th colspan="2">الإجمالي</th>

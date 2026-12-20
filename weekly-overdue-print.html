@@ -25,7 +25,9 @@
       '<td class="num">' + fmtMoney(r.overdue) + '</td><td class="num">' + fmtMoney(r.due) + '</td>' +
       '<td class="num">' + fmtMoney(r.cash) + '</td><td class="num">' + fmtMoney(r.net_pending) + '</td>' +
       '<td class="num">' + money(r.offer_discount) + '</td>' +
-      '<td class="num neg">' + fmtMoney(r.remaining) + '</td><td class="muted small">' + esc(r.opening_source) + '</td></tr>');
+      '<td class="num neg">' + ((Number(r.remaining) === 0 && Number(r.net_pending) > 0)
+        ? fmtMoney(r.remaining) + ' (كوبونات غير مستخدمة ' + fmtMoney(r.net_pending) + ')'
+        : fmtMoney(r.remaining)) + '</td><td class="muted small">' + esc(r.opening_source) + '</td></tr>');
     return printDoc({
       title: 'التقرير الأسبوعي للمتأخرات',
       back: 'weekly-overdue.html?d=' + d,
