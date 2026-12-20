@@ -70,7 +70,11 @@ function historyPanel(rows) {
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
   const p = new URLSearchParams(location.search);
-  const periodStart = p.get("p") || new Date().toISOString().slice(0, 10);
+  const asked = p.get("p") || new Date().toISOString().slice(0, 10);
+  /* بداية الأسبوع تُقرأ من نفس الدالة التي يقرأها التقرير، ولا تُحسب هنا:
+     الحساب المحلي كان يعطي أسبوعًا يبدأ من يوم الفتح لا من السبت. */
+  let periodStart = asked;
+  try { periodStart = (await R("week_anchor", { p_date: asked })) || asked; } catch (e) { periodStart = asked; }
   const [res, hist] = await Promise.all([
     R("weekly_control", { p_period_start: periodStart }),
     R("weekly_value_history", { p_period_start: periodStart })

@@ -28,6 +28,28 @@
 <script>
 (async () => {
   if (!requireSession()) return;
+
+  /* عضوية الجلسة تُحفظ دقيقتين في نفس التاب. أي كتابة في التطبيق تفرّغ ذاكرة
+     القراءة كلها، فـ me كان يتدفّع من جديد بعد كل حفظ. تُحفظ حقول التعريف فقط
+     (المستأجر والدور والاسم) ولا تُحفظ أي صلاحيات، والصلاحيات تُقرأ من مكانها. */
+  const ME_KEY = "nizam_me_v1", ME_TTL = 120000;
+  const meCached = () => {
+    try {
+      const b = JSON.parse(sessionStorage.getItem(ME_KEY) || "null");
+      return b && b.at && (Date.now() - b.at) < ME_TTL ? b.v : null;
+    } catch (e) { return null; }
+  };
+  const meStore = (v) => {
+    try {
+      sessionStorage.setItem(ME_KEY, JSON.stringify({ at: Date.now(), v: {
+        authenticated: v.authenticated, member: v.member, tenant_id: v.tenant_id,
+        tenant_name: v.tenant_name, slug: v.slug, role: v.role,
+        full_name: v.full_name, email: v.email
+      } }));
+    } catch (e) {}
+  };
+  const cachedMe = meCached();
+
   const params = new URLSearchParams(location.search);
   const today = new Date().toISOString().slice(0, 10);
   const start = params.get("d") || today;
@@ -35,16 +57,18 @@
 
   /* الأربع قراءات تبدأ معًا: العضوية والبنك والأرشيف لا تنتظر حزمة الحركة،
      والحزمة لا تنتظر العضوية. نفس الترتيب ونفس النتيجة، والفرق في الوقت فقط. */
-  const pMe = rpc("me", {});
+  const pMe = rpc("me", {}).then((v) => { meStore(v); return v; }).catch(() => null);
   const pBanks = rpc("bank_accounts", {});
   const pArchive = rpc("cashflow_archive", { p_from: addDays(start, -90), p_to: start });
   const pBundle = rpc("cashflow_bundle", { p_start: start, p_days: days });
   pBanks.catch(() => {});
   pArchive.catch(() => {});
   pBundle.catch(() => {});
-  const me = await pMe;
+  if (cachedMe) shell("cashflow_details", cachedMe, { print: false });
+  const me = cachedMe || await pMe;
+  if (!me) return;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("cashflow_details", me, { print: false });
+  if (!cachedMe) shell("cashflow_details", me, { print: false });
 
   let b;
   try {
