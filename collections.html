@@ -44,7 +44,7 @@
   const day = params.get("d") || new Date().toISOString().slice(0, 10);
   const [data, customers, bankList] = await Promise.all([
     rpc("collections_day", { p_date: day }),
-    rpc("customers_list", { p_q: "" }),
+    rpcFast("customers_list_fast", "customers_list", { p_q: "" }),
     rpc("bank_accounts", {})
   ]);
   document.getElementById("boot").remove();

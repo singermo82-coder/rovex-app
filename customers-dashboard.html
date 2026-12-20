@@ -113,11 +113,11 @@ html,body{overflow-x:hidden;max-width:100%}
   const L = (a, b) => (EN() ? b : a);
   const today = new Date().toISOString().slice(0, 10);
   const [customers, wo, coll, wk, grades] = await Promise.all([
-    rpc("customers_list", { p_q: "" }).catch(() => []),
+    rpcFast("customers_list_fast", "customers_list", { p_q: "" }).catch(() => []),
     rpc("weekly_overdue", { p_report_date: today, p_from: null }).catch(() => null),
     rpc("collections_day", { p_date: today }).catch(() => null),
     rpc("overdue_weeks_summary", { p_as_of: null }).catch(() => null),
-    rpc("customer_grades", { p_as_of: today }).catch(() => null)
+    rpcFast("customer_grades_fast", "customer_grades", { p_as_of: today }).catch(() => null)
   ]);
   const boot = document.getElementById("boot");
   if (boot) boot.remove();

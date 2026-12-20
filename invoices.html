@@ -38,7 +38,7 @@
   const creditBy = new Map();
   {
     /* نداء جماعي واحد api.customer_credit_proposals بدل نداء لكل عميل */
-    const bulk = await rpc("customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
+    const bulk = await rpcFast("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
     const arr = Array.isArray(bulk) ? bulk : ((bulk && bulk.rows) || []);
     arr.forEach((x) => { if (x && x.customer_id) creditBy.set(String(x.customer_id), x); });
   }

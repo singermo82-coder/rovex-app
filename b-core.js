@@ -124,6 +124,16 @@ async function rpc(fn, args) {
   return data;
 }
 
+/* القراءة السريعة: اللقطة الجاهزة أولًا، والحيّة احتياطي لو فشلت أو رجعت فاضية */
+async function rpcFast(fastFn, liveFn, args) {
+  try {
+    const v = await rpc(fastFn, args);
+    const full = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+    if (full) return v;
+  } catch (e) {}
+  return rpc(liveFn, args);
+}
+
 async function rpcFetch(fn, args) {
   // The business functions live in the api schema; PostgREST picks the schema
   // from the profile header, so every rpc call names it.
@@ -1204,7 +1214,7 @@ document.addEventListener("DOMContentLoaded", function () {
 (function () {
   try {
     Object.assign(RPC_CACHE_TTL, {
-      dashboard_bundle: 300000, dashboard_bundle_fast: 120000, customer_grade: 300000, customer_grades: 300000,
+      dashboard_bundle: 300000, dashboard_bundle_fast: 120000, customer_grade: 300000, customer_grades: 300000, customer_grades_fast: 60000, customer_credit_proposals_fast: 60000, customers_list_fast: 30000,
       customer_credit_proposals: 300000, weekly_overdue: 300000,
       overdue_weeks_summary: 300000, collections_day: 300000, invoices_list: 300000,
       invoice_years: 900000, rep_grades: 300000, balance_sheet: 300000,
@@ -1250,31 +1260,32 @@ document.addEventListener("DOMContentLoaded", function () {
     if (page === "dashboard.html") {
       go("dashboard_bundle_fast", { p_date: today });
       /* التقييمات وحواف الائتمان مستقلّة عن الـbundle: تبدأ مع أول الصفحة مش بعده */
-      go("customer_grades", { p_as_of: today });
-      go("customer_credit_proposals", { p_as_of: today });
+      go("customer_grades_fast", { p_as_of: today });
+      go("customer_credit_proposals_fast", { p_as_of: today });
     } else if (page === "customers.html") {
-      go("customers_list", { p_q: qs.get("q") || "" });
-      go("customer_grades", { p_as_of: today });
-      go("customer_credit_proposals", { p_as_of: today });
+      var _pq = qs.get("q") || "";
+      go(_pq ? "customers_list" : "customers_list_fast", { p_q: _pq });
+      go("customer_grades_fast", { p_as_of: today });
+      go("customer_credit_proposals_fast", { p_as_of: today });
     } else if (page === "customers-dashboard.html") {
-      go("customers_list", { p_q: "" });
+      go("customers_list_fast", { p_q: "" });
       go("weekly_overdue", { p_report_date: today, p_from: null });
       go("collections_day", { p_date: today });
       go("overdue_weeks_summary", { p_as_of: null });
     } else if (page === "weekly-overdue.html") {
       var rd = qs.get("d") || today;
       go("weekly_overdue", { p_report_date: rd, p_from: null });
-      go("customer_grades", { p_as_of: rd });
+      go("customer_grades_fast", { p_as_of: rd });
     } else if (page === "invoices.html") {
       go("invoice_years", {});
       go("invoices_list", { p_year: Number(qs.get("y") || new Date().getFullYear()), p_q: qs.get("q") || "", p_status: qs.get("s") || "" });
-      go("customer_credit_proposals", { p_as_of: today });
+      go("customer_credit_proposals_fast", { p_as_of: today });
     } else if (page === "customer-grades.html") {
-      go("customers_list", { p_q: "" });
-      go("customer_grades", { p_as_of: qs.get("d") || today });
+      go("customers_list_fast", { p_q: "" });
+      go("customer_grades_fast", { p_as_of: qs.get("d") || today });
     } else if (page === "rep-grades.html") {
       go("rep_grades", { p_as_of: today });
-      go("customers_list", { p_q: null });
+      go("customers_list_fast", { p_q: null });
     }
   } catch (e) {}
 

@@ -64,8 +64,8 @@ html,body{overflow-x:hidden;max-width:100%}
 
   const asOf = new URLSearchParams(location.search).get("d") || new Date().toISOString().slice(0, 10);
   const [list, gr] = await Promise.all([
-    rpc("customers_list", { p_q: "" }),
-    rpc("customer_grades", { p_as_of: asOf }).catch(() => null)
+    rpcFast("customers_list_fast", "customers_list", { p_q: "" }),
+    rpcFast("customer_grades_fast", "customer_grades", { p_as_of: asOf }).catch(() => null)
   ]);
   document.getElementById("boot").remove();
 

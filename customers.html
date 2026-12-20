@@ -70,7 +70,7 @@
   applyMe(me);
 
   const q = new URLSearchParams(location.search).get("q") || "";
-  const rows = await rpc("customers_list", { p_q: q });
+  const rows = q ? await rpc("customers_list", { p_q: q }) : await rpcFast("customers_list_fast", "customers_list", { p_q: "" });
   document.getElementById("boot").remove();
 
   /* التقييم من الموديل الجديد api.customer_grade — مفيش حساب هنا */
@@ -79,7 +79,7 @@
   const gradeBy = new Map(), creditBy = new Map();
   {
     /* نداء جماعي واحد api.customer_grades بدل 66 نداء */
-    const gl = await rpc("customer_grades", { p_as_of: TODAY }).catch(() => null);
+    const gl = await rpcFast("customer_grades_fast", "customer_grades", { p_as_of: TODAY }).catch(() => null);
     const arr = Array.isArray(gl) ? gl : ((gl && gl.rows) || []);
     arr.forEach((g) => { if (g && g.customer_id) gradeBy.set(String(g.customer_id), g); });
   }
@@ -170,7 +170,7 @@
   /* علامة «عدّى الحد المقترح» من نداء جماعي واحد api.customer_credit_proposals */
   (async () => {
     try {
-      const bulk = await rpc("customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
+      const bulk = await rpcFast("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
       const arr = Array.isArray(bulk) ? bulk : ((bulk && bulk.rows) || []);
       const map = new Map(arr.map((x) => [String(x.customer_id), x]));
       rows.forEach((r) => {
