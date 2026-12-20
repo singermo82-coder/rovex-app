@@ -58,8 +58,20 @@
   const GRADE_COLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
   const gradeBy = new Map();
   {
-    const gs = await Promise.all(rows.map((r) =>
-      rpc("customer_grade", { p_customer: r.customer_id, p_as_of: reportDate }).catch(() => null)));
+    const pool = async (items, worker, n) => {
+      const out = new Array(items.length);
+      let idx = 0;
+      const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
+      await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
+      return out;
+    };
+    const gcall = async (id) => {
+      for (let a = 0; a < 2; a++) {
+        try { const v = await rpc("customer_grade", { p_customer: id, p_as_of: reportDate }); if (v) return v; } catch (e) {}
+      }
+      return null;
+    };
+    const gs = await pool(rows, (r) => gcall(r.customer_id), 8);
     rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.customer_id), gs[i]); });
   }
   const gradeChip = (id) => {
