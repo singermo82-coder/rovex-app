@@ -215,7 +215,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       el("cu_limit").value = orig.credit_limit; el("cu_address").value = orig.address; el("cu_cr").value = orig.commercial_register;
       el("cu_tax").value = orig.tax_card; el("cu_notes").value = orig.notes; err.textContent = ""; };
     const op = document.getElementById("cuOpen");
-    if (op) op.addEventListener("click", async () => { if (!full) { try { const d = await rpc("customer_detail", { p_id: id }); full = (d && d.customer) || null; } catch (_) {} } fill(); bg.classList.add("on"); });
+    if (op) op.addEventListener("click", async () => { fill(); bg.classList.add("on"); if (!full) { try { const d = await rpc("customer_detail", { p_id: id }); full = (d && d.customer) || null; } catch (_) {} if (full) fill(); } });
     document.getElementById("cuCancel").addEventListener("click", () => bg.classList.remove("on"));
     bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("on"); });
     document.getElementById("cuSave").addEventListener("click", async () => {
