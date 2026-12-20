@@ -18,6 +18,23 @@
 @media (max-width:1100px){ .kpi-compact .kpi-value{font-size:15px} }
 @media (max-width:700px){ .kpi-compact .kpi-value{font-size:16px} }
 @media (max-width:430px){ .kpi-compact .kpi-value{font-size:13px} }
+.mud-pay{padding:2px 9px;font-size:11.5px;white-space:nowrap}
+.mud-pay[disabled]{opacity:.45;cursor:not-allowed}
+.mp-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:24px 14px;overflow:auto}
+.mp-bg.on{display:flex}
+.mp-box{background:var(--g-panel,#fff);border-radius:16px;width:100%;max-width:560px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.25)}
+.mp-box h3{margin:0 0 4px;font-size:17px}
+.mp-sub{margin:0 0 12px;font-size:12.5px;color:var(--g-text-dim)}
+.mp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mp-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#475569;font-weight:600}
+.mp-grid label.wide{grid-column:1/-1}
+.mp-grid input,.mp-grid select{font:inherit;padding:8px 10px;border:1px solid var(--g-line,#d9dee6);border-radius:10px;background:#fff;color:#0f172a;width:100%;box-sizing:border-box}
+.mp-live{margin-top:11px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mp-live div{background:#f1f5f9;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#334155}
+.mp-live b{display:block;font-size:15px;color:#0f172a;margin-top:2px}
+.mp-err{margin-top:9px;font-size:12.5px;color:#b91c1c;min-height:16px}
+.mp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:560px){.mp-grid,.mp-live{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -67,7 +84,7 @@
       <div class="kpi-grid kpi-grid-3 kpi-compact">
         ${kpi("الحد المعتمد", money0(a.limit), `الحد الأصلي ${money0(a.parentLimit)}`)}
         ${kpi("المستخدم", money0(a.used), `${fmtPct(a.util)} من الحد`)}
-        ${kpi(a.available < 0 ? "التجاوز" : "المتاح", money0(Math.abs(a.available)), a.available < 0 ? "الاستخدام فوق الحد" : "قابل للسحب الآن", a.available < 0 ? "kpi-rose" : "")}
+        ${kpi(a.available < 0 ? "التجاوز" : "المتاح", money2(Math.abs(a.available)), a.available < 0 ? "الاستخدام فوق الحد" : "قابل للسحب الآن", a.available < 0 ? "kpi-rose" : "")}
       </div>
       ${bar(a.util)}
       <div class="table-wrap" style="margin-top:14px">
@@ -130,21 +147,24 @@
         <td>${m.draw_date ? fmtDate(m.draw_date) : '<span class="muted small">تاريخ الاستيراد ' + fmtDate(m.created_at) + "</span>"}</td>
         <td>${m.due_date ? fmtDate(m.due_date) : "—"}</td>
         <td>${stateChip(m.status)}</td>
+        <td>${Number(m.outstanding_amount) > 0
+          ? `<button class="btn btn-ghost mud-pay" type="button" data-id="${esc(m.id)}" data-no="${esc(m.mudaraba_no)}" data-open="${Number(m.outstanding_amount).toFixed(2)}">سداد</button>`
+          : `<span class="muted small">—</span>`}</td>
       </tr>`).join("");
     return `
       <div class="table-wrap">
         <table class="table">
           <thead><tr>
             <th>النوع</th><th>رقم المضاربة</th><th>الأصل</th><th>المسدد</th><th>المتبقي</th>
-            <th>تاريخ السحب</th><th>الاستحقاق</th><th>الحالة</th>
+            <th>تاريخ السحب</th><th>الاستحقاق</th><th>الحالة</th><th>سداد</th>
           </tr></thead>
-          <tbody>${body || '<tr><td class="empty" colspan="8">لا توجد صفوف مطابقة</td></tr>'}</tbody>
+          <tbody>${body || '<tr><td class="empty" colspan="9">لا توجد صفوف مطابقة</td></tr>'}</tbody>
           <tfoot><tr>
             <th colspan="2">${rows.length} مضاربة · ${open.length} قائمة</th>
             <th class="num">${money2(rows.reduce((x, m) => x + Number(m.original_amount), 0))}</th>
             <th class="num">${money2(rows.reduce((x, m) => x + Number(m.paid_amount), 0))}</th>
             <th class="num">${money2(rows.reduce((x, m) => x + Number(m.outstanding_amount), 0))}</th>
-            <th colspan="3"></th>
+            <th colspan="4"></th>
           </tr></tfoot>
         </table>
       </div>`;
@@ -286,6 +306,7 @@
         <select id="type" class="ctl-input" style="flex:0 0 190px"><option value="">كل الأنواع</option>${types.map((x) => `<option>${esc(x)}</option>`).join("")}</select>
         <select id="st" class="ctl-input" style="flex:0 0 150px"><option value="">الكل</option><option value="قائم">قائم</option><option value="مسدد">مسدد</option></select>
       </div>
+      <div id="mudMsg"></div>
       <div id="mud-host"></div>
     </section>
 
@@ -307,6 +328,108 @@
   }
   [q, typeSel, stSel].forEach((el) => el.addEventListener("input", render));
   render();
+
+  /* ---- سداد المضاربة من القايمة: نفس حقول بانل صفحة المضاربة + عرض لايف للروم ---- */
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="mp-bg" id="mpBg" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
+      <div class="mp-box">
+        <h3 id="mpTitle">سداد مضاربة</h3>
+        <p class="mp-sub" id="mpSub"></p>
+        <div class="mp-grid">
+          <label>المبلغ<input id="mpAmt" inputmode="decimal" autocomplete="off"></label>
+          <label>التاريخ<input type="date" id="mpDate"></label>
+          <label class="wide">البنك<select id="mpBank">${d.adibAccounts.map((b) => `<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")}</select></label>
+          <label class="wide">تكلفة التمويل (اختياري)<input id="mpCost" inputmode="decimal" autocomplete="off" value="0"></label>
+        </div>
+        <div class="mp-live">
+          <div>هيتحرر من الروم<b id="mpRel">—</b></div>
+          <div>المتاح بعد السداد<b id="mpAvail">—</b></div>
+        </div>
+        <div class="mp-err" id="mpErr"></div>
+        <div class="mp-acts">
+          <button class="btn btn-ghost" type="button" id="mpAll">سداد كلي</button>
+          <button class="btn btn-ghost" type="button" id="mpCancel">إلغاء</button>
+          <button class="btn btn-primary" type="button" id="mpGo">تسجيل السداد</button>
+        </div>
+      </div>
+    </div>`);
+
+  let mpRow = null;
+  const mpBg = document.getElementById("mpBg");
+  const mpAmt = document.getElementById("mpAmt");
+  const mpErr = document.getElementById("mpErr");
+  const mpNum = (v) => Number(String(v == null ? "" : v).replace(/[,\s]/g, "")) || 0;
+  function mpPreview() {
+    const open = mpRow ? mpRow.open : 0;
+    const amt = mpNum(mpAmt.value);
+    const rel = Math.max(0, Math.min(amt, open));
+    document.getElementById("mpRel").textContent = money2(rel);
+    document.getElementById("mpAvail").textContent = money2(d.adib.available + rel);
+  }
+  function mpOpen(id, no, open) {
+    mpRow = { id: String(id), no: String(no), open: Number(open) };
+    document.getElementById("mpSub").textContent = `المضاربة ${mpRow.no} · المتبقي ${money2(mpRow.open)}`;
+    mpAmt.value = mpRow.open.toFixed(2);
+    document.getElementById("mpDate").value = today;
+    /* حقل التاريخ في b-core بيتحوّل لصندوق نصي مرئي (#id__txt): لازم نكتب فيه كمان */
+    const dtTxt = document.getElementById("mpDate__txt");
+    if (dtTxt) dtTxt.value = today.slice(8, 10) + "/" + today.slice(5, 7) + "/" + today.slice(0, 4);
+    document.getElementById("mpCost").value = "0";
+    mpErr.textContent = "";
+    mpPreview();
+    mpBg.classList.add("on");
+  }
+  mpAmt.addEventListener("input", mpPreview);
+  document.getElementById("mpAll").addEventListener("click", () => { mpAmt.value = (mpRow ? mpRow.open : 0).toFixed(2); mpPreview(); });
+  document.getElementById("mpCancel").addEventListener("click", () => mpBg.classList.remove("on"));
+  mpBg.addEventListener("click", (e) => { if (e.target === mpBg) mpBg.classList.remove("on"); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") mpBg.classList.remove("on"); });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest ? e.target.closest(".mud-pay") : null;
+    if (b) mpOpen(b.dataset.id, b.dataset.no, b.dataset.open);
+  });
+  document.getElementById("mpGo").addEventListener("click", async () => {
+    mpErr.textContent = "";
+    const amt = mpNum(mpAmt.value);
+    if (!(amt > 0)) { mpErr.textContent = "أدخل قيمة سداد أكبر من صفر."; return; }
+    if (amt > mpRow.open + 0.005) { mpErr.textContent = `المبلغ أكبر من المتبقي. المتاح بالضبط: ${money2(mpRow.open)}`; return; }
+    const go = document.getElementById("mpGo");
+    go.disabled = true;
+    go.textContent = "جارٍ التسجيل…";
+    try {
+      const r = await rpc("facility_mudaraba_pay", {
+        p_mudaraba: mpRow.id,
+        p_bank: document.getElementById("mpBank").value,
+        p_date: document.getElementById("mpDate").value,
+        p_amount: amt,
+        p_finance_cost: mpNum(document.getElementById("mpCost").value)
+      });
+      const rel = Number(r && r.released != null ? r.released : amt);
+      const row = d.mudarabas.find((m) => String(m.id) === String(mpRow.id));
+      if (row) {
+        row.paid_amount = Number(row.paid_amount) + amt;
+        row.outstanding_amount = Number(r && r.outstanding_amount != null ? r.outstanding_amount : (Number(row.outstanding_amount) - amt));
+        row.status = (r && r.status) || (Number(row.outstanding_amount) <= 0.005 ? "مسدد" : "قائم");
+      }
+      d.adib.available = Number(r && r.facility_available != null ? r.facility_available : d.adib.available + rel);
+      const left = row ? Number(row.outstanding_amount) : null;
+      mpBg.classList.remove("on");
+      render();
+      const av = [...document.querySelectorAll("#content .kpi")].filter((x) => ((x.querySelector(".kpi-label") || {}).textContent || "").trim() === "المتاح");
+      if (av[0]) { const v = av[0].querySelector(".kpi-value"); if (v) v.textContent = money0(d.adib.available + (sb.available || 0)); }
+      if (av[1]) { const v = av[1].querySelector(".kpi-value"); if (v) v.textContent = money2(Math.abs(d.adib.available)); }
+      const msg = document.getElementById("mudMsg");
+      if (msg) msg.innerHTML = `<div class="alert alert-ok">تم تسجيل سداد ${money2(amt)} على المضاربة ${esc(mpRow.no)}.
+        تحرر من الروم ${money2(rel)} · المتاح الآن ${money2(d.adib.available)}
+        ${left == null ? "" : `· المتبقي على المضاربة ${money2(left)}`}
+        ${r && (r.entry_id || r.journal_entry_id) ? `· القيد ${esc(r.entry_id || r.journal_entry_id)}` : ""}</div>`;
+    } catch (e) {
+      mpErr.textContent = (e && e.message) || "تعذّر تسجيل السداد.";
+    } finally {
+      go.disabled = false;
+      go.textContent = "تسجيل السداد";
+    }
+  });
 
   /* SAIB opening: his rule, six months, reference = settlement date */
   const addMonths = (iso, n) => {
