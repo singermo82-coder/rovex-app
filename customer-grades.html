@@ -23,6 +23,7 @@
 .cd-grade-b{background:#e3f1fb;color:#14618f}.cd-grade-c{background:#fdf0dc;color:#9a5b06}
 .cd-grade-d{background:#fde4e4;color:#a01b1b}.cd-grade-a{background:#e2f5ec;color:#0b6f61}
 .cd-grade-none{background:#eef0f2;color:#6d7680}
+.gprov{display:inline-block;margin-inline-start:4px;font-size:10.5px;line-height:1.4;padding:1px 5px;border-radius:6px;background:#fef3c7;color:#92400e;vertical-align:middle;white-space:nowrap}
 .gr-cards{display:none}
 @media (max-width:720px){
   .gr-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -61,51 +62,56 @@ html,body{overflow-x:hidden;max-width:100%}
   const asOf = new URLSearchParams(location.search).get("d") || new Date().toISOString().slice(0, 10);
   const [list, gr] = await Promise.all([
     rpc("customers_list", { p_q: "" }),
-    rpc("customer_grade_ytd", { p_as_of: asOf }).catch(() => null)
+    rpc("customer_grades", { p_as_of: asOf }).catch(() => null)
   ]);
   document.getElementById("boot").remove();
 
-  const gRows = (gr && gr.rows) || gr || [];
+  /* التقييم من الموديل الجديد api.customer_grades — مفيش أي حساب في الصفحة */
+  const LBL = { A: "ممتاز", B: "جيد", C: "محتاج متابعة", D: "محتاج مراجعة", "": "بيانات غير كافية" };
+  const LBL_EN = { A: "Excellent", B: "Good", C: "Needs follow-up", D: "Needs review" };
+  const gRows = Array.isArray(gr) ? gr : ((gr && gr.rows) || []);
   const byId = new Map(gRows.map((g) => [String(g.customer_id), g]));
   const rows = (list || []).map((c) => {
     const g = byId.get(String(c.id)) || null;
+    const code = g && g.code ? String(g.code) : "";
+    const notScored = code === "grade.no_invoice_activity";
+    const grade = g && g.grade && !notScored ? String(g.grade) : "";
     return {
       id: c.id,
       name: c.name || "",
       rep: c.representative || "",
-      grade: g && g.grade ? String(g.grade) : "",
-      label: g && g.label ? String(g.label) : "بيانات غير كافية",
-      score: g && g.score != null ? Number(g.score) : null,
-      basis: g && g.basis ? String(g.basis).replace(/·\s*(\d+)\s*شهر\s*$/, "· محسوب على $1 شهور") : "",
-      as_of: g && g.as_of ? String(g.as_of) : ""
+      grade,
+      notScored,
+      provisional: !!(g && g.provisional),
+      score: g && g.score != null && !notScored ? Number(g.score) : null,
+      label: notScored ? "مش محسوبة" : (grade ? (LBL[grade] || grade) : "بيانات غير كافية")
     };
   });
 
-  const LBL_EN = { A: "Excellent", B: "Good", C: "Needs follow-up", D: "Needs review" };
   const CNT = { A: 0, B: 0, C: 0, D: 0, "": 0 };
   rows.forEach((r) => { CNT[r.grade || ""] = (CNT[r.grade || ""] || 0) + 1; });
-  const LBL = { A: "ممتاز", B: "جيد", C: "محتاج متابعة", D: "محتاج مراجعة", "": "بيانات غير كافية" };
+  const PROV_N = rows.filter((r) => r.provisional).length;
 
   const counter = (k) => `<div class="gr-c${k ? " gr-c-" + k : ""}" data-g="${k}">
       <b class="num">${CNT[k] || 0}</b><span>${k ? L("فئة " + k + " — " + LBL[k], "Grade " + k + " — " + (LBL_EN[k] || LBL[k])) : L("بيانات غير كافية", "Insufficient data")}</span></div>`;
 
+  const PROV = (r) => (r.provisional ? ` <span class="gprov" title="تقييم مبدئي — بيانات غير مكتملة">مبدئي</span>` : "");
   const trs = rows.map((r) => `<tr data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
       <td class="strong"><a href="customer-360.html?id=${encodeURIComponent(r.id)}">${esc(r.name)}</a></td>
       <td class="muted">${esc(r.rep || "—")}</td>
-      <td class="num strong">${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? ` <span class="cd-grade cd-grade-${r.grade.toLowerCase()}">${esc(r.grade)}</span>` : ""}</td>
+      <td class="num strong">${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? ` <span class="cd-grade cd-grade-${r.grade.toLowerCase()}">${esc(r.grade)}</span>` : ""}${PROV(r)}</td>
       <td><span class="cd-grade cd-grade-${(r.grade || "none").toLowerCase()}">${esc(r.label)}</span></td>
-      <td class="muted small" title="${esc(r.basis)}">${esc(r.basis || "—")}</td>
     </tr>`).join("");
 
   const cards = rows.map((r) => `<div class="gr-card" data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
       <div class="h"><a class="strong" href="customer-360.html?id=${encodeURIComponent(r.id)}">${esc(r.name)}</a>
         <span class="cd-grade cd-grade-${(r.grade || "none").toLowerCase()}">${esc(r.label)}</span></div>
-      <div class="m">${esc(r.rep || L("بلا مندوب", "No sales rep"))} · ${L("الدرجة", "Grade")} ${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? " " + esc(r.grade) : ""}</div>
+      <div class="m">${esc(r.rep || L("بلا مندوب", "No sales rep"))} · ${L("الدرجة", "Grade")} ${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? " " + esc(r.grade) : ""}${PROV(r)}</div>
     </div>`).join("");
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "تقييم العملاء",
-      L(`${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة · ${CNT[""]} بيانات غير كافية · حتى ${fmtDate(asOf)}`, `${rows.length} customers · ${rows.length - CNT[""]} graded · ${CNT[""]} insufficient data · as of ${fmtDate(asOf)}`),
+      L(`${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة · ${CNT[""]} بدون درجة · ${PROV_N} مبدئي · حتى ${fmtDate(asOf)}`, `${rows.length} customers · ${rows.length - CNT[""]} graded · ${CNT[""]} ungraded · ${PROV_N} provisional · as of ${fmtDate(asOf)}`),
       `<a class="btn btn-ghost noprint" href="customers-dashboard.html">داش بورد العملاء</a>`)}
     <section class="panel">
       <div class="gr-counts noprint">
@@ -130,7 +136,7 @@ html,body{overflow-x:hidden;max-width:100%}
         <span class="muted small" id="shown"></span>
       </div>
       <div class="table-wrap gr-table"><table class="table">
-        <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th>التقييم</th><th>أساس الحساب</th></tr></thead>
+        <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th>التقييم</th></tr></thead>
         <tbody id="tb">${trs}</tbody>
       </table></div>
       <div class="gr-cards" id="cards">${cards}</div>
