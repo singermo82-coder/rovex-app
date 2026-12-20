@@ -527,12 +527,24 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   } catch (e) {}
 
+  /* الحاجات القابلة للتغيير: كاش قصير 30 ثانية — عشان تعديل عميل أو فاتورة يبان فورًا */
+  try {
+    Object.assign(RPC_CACHE_TTL, {
+      customers_list: 30000, invoices_list: 30000, customer_detail: 30000,
+      weekly_overdue: 30000, expenses_list: 30000, customer_grades: 30000,
+      customer_grade: 30000, collections_day: 30000
+    });
+  } catch (e) {}
+
   /* نفس النداء مرتين في نفس اللحظة = طلب شبكة واحد */
   var _orig = rpc, _inflight = {};
   window.rpc = function (fn, args) {
     if (!RPC_CACHE_TTL[fn]) return _orig(fn, args);
     var k = fn + ":" + JSON.stringify(args || {});
-    if (_inflight[k]) return _inflight[k];
+    if (_inflight[k]) {
+      /* لو الطلب الجاري فشل، اللي مستنيه يعيد المحاولة لوحده مرة واحدة بدل ما يعلّق */
+      return _inflight[k].catch(function () { return _orig(fn, args); });
+    }
     var pr = _orig(fn, args);
     _inflight[k] = pr;
     var done = function () { setTimeout(function () { delete _inflight[k]; }, 30); };
@@ -576,4 +588,13 @@ document.addEventListener("DOMContentLoaded", function () {
       go("customers_list", { p_q: null });
     }
   } catch (e) {}
+
+  /* لو الشاشة فضلت على «جارٍ التحميل» أكتر من 20 ثانية: بلّغ بدل ما تفضل معلّقة */
+  setTimeout(function () {
+    var b = document.getElementById("boot");
+    if (!b || !b.parentNode) return;
+    b.classList.remove("skeleton");
+    b.innerHTML = '<div style="padding:18px;text-align:center;font-size:14px;color:#b42318">تعذّر جلب الرقم — ' +
+      '<a href="#" onclick="location.reload();return false" style="color:#0f8b7a;font-weight:700;text-decoration:underline">إعادة المحاولة</a></div>';
+  }, 20000);
 })();
