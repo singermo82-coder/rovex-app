@@ -185,27 +185,9 @@ boot(async () => {
         data = await R("users_list", {}); render();
       } catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر ربط المستخدم."); document.getElementById("err").style.display = "block"; }
     });
-    loadAudit();
   }
 
-  async function loadAudit() {
-    const box = document.getElementById("audit");
-    if (!box) return;
-    box.innerHTML = panel("سجل الأثر", `<div class="skeleton">جارٍ التحميل…</div>`);
-    try {
-      const a = await R("audit_log", { p_limit: 40 });
-      const rows = (a.rows || []).map(r => `<tr>
-        <td>${new Date(r.at).toLocaleString("en-GB")}</td>
-        <td>${esc(r.full_name || r.email || r.user_id || "—")}</td>
-        <td>${esc(r.action || "")}</td>
-        <td>${esc(r.entity_type || "")}</td>
-        <td class="ref">${esc((r.entity_id || "").slice(0, 12))}</td></tr>`).join("");
-      box.innerHTML = panel("سجل الأثر", `<div class="table-wrap"><table class="table bank-table">
-        <thead><tr><th>الوقت</th><th>المستخدم</th><th>الإجراء</th><th>الجدول</th><th>المعرّف</th></tr></thead>
-        <tbody>${rows || `<tr><td colspan="5" class="empty">لا أثر بعد.</td></tr>`}</tbody></table></div>`);
-    } catch (e) { box.innerHTML = panel("سجل الأثر", alertBox(e.message || "تعذّر تحميل السجل.")); }
-  }
-
+  async function loadAudit() { return; }
   render();
 });
 </script>
