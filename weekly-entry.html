@@ -75,30 +75,29 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
     border-bottom:1px solid var(--g-line-soft);padding-bottom:7px;margin-bottom:2px;white-space:normal;position:static}
   .we-wrap td:nth-child(2)::before{content:none}
   .we-wrap td:nth-child(3){grid-column:1 / -1;order:1}
-  .we-wrap td:nth-child(4){grid-column:1 / -1;order:2}
+  .we-wrap td:nth-child(4){order:2}
   .we-wrap td:nth-child(5){order:3}
   .we-wrap td:nth-child(6){order:4}
   .we-wrap td:nth-child(7){order:5}
   .we-wrap td:nth-child(8){order:6}
-  .we-wrap td:nth-child(9){order:7}
-  .we-wrap td:nth-child(10){grid-column:1 / -1;order:8;border-top:1px dashed var(--g-line-soft);
+  .we-wrap td:nth-child(9){grid-column:1 / -1;order:7;border-top:1px dashed var(--g-line-soft);
     margin-top:3px;padding-top:8px;font-size:14px}
+  .we-wrap td:nth-child(10){grid-column:1 / -1;order:8}
   .we-wrap td:nth-child(11){grid-column:1 / -1;order:9}
-  .we-wrap td:nth-child(12){grid-column:1 / -1;order:10}
-  .we-wrap td:nth-child(13){order:11}
-  .we-wrap td:nth-child(14){order:12;justify-content:flex-end}
-  .we-wrap td:nth-child(5)::before{content:"المتأخر من الأسبوع اللي فات"}
-  .we-wrap td:nth-child(6)::before{content:"المستحق"}
-  .we-wrap td:nth-child(7)::before{content:"الكوبونات"}
-  .we-wrap td:nth-child(8)::before{content:"خصم عروض"}
-  .we-wrap td:nth-child(9)::before{content:"السداد"}
-  .we-wrap td:nth-child(10)::before{content:"الإقفال"}
-  .we-wrap td:nth-child(11)::before{content:"ملاحظات"}
-  .we-wrap td:nth-child(12)::before{content:"التوصية"}
-  .we-wrap td:nth-child(13)::before{content:"فواتير متأخرة"}
-  .we-wrap td:nth-child(5)::before,.we-wrap td:nth-child(6)::before,.we-wrap td:nth-child(7)::before,
-  .we-wrap td:nth-child(8)::before,.we-wrap td:nth-child(9)::before{min-width:96px;font-size:10px}
-  .we-wrap td:nth-child(10)::before{min-width:0}
+  .we-wrap td:nth-child(12){order:10}
+  .we-wrap td:nth-child(13){order:11;justify-content:flex-end}
+  .we-wrap td:nth-child(4)::before{content:"المتأخر من الأسبوع اللي فات"}
+  .we-wrap td:nth-child(5)::before{content:"المستحق"}
+  .we-wrap td:nth-child(6)::before{content:"الكوبونات"}
+  .we-wrap td:nth-child(7)::before{content:"خصم عروض"}
+  .we-wrap td:nth-child(8)::before{content:"السداد"}
+  .we-wrap td:nth-child(9)::before{content:"الإقفال"}
+  .we-wrap td:nth-child(10)::before{content:"ملاحظات"}
+  .we-wrap td:nth-child(11)::before{content:"التوصية"}
+  .we-wrap td:nth-child(12)::before{content:"فواتير متأخرة"}
+  .we-wrap td:nth-child(4)::before,.we-wrap td:nth-child(5)::before,.we-wrap td:nth-child(6)::before,
+  .we-wrap td:nth-child(7)::before,.we-wrap td:nth-child(8)::before{min-width:96px;font-size:10px}
+  .we-wrap td:nth-child(9)::before{min-width:0}
   .we-wrap .we-in{font-size:12.5px;padding:5px 7px}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
@@ -150,15 +149,6 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td class="num" style="width:28px">${i + 1}</td>
       <td class="strong" data-no-i18n>${esc(r.customer_name)}</td>
       <td class="muted" style="width:74px;font-size:11px">${esc(r.representative || "—")}</td>
-      <td class="we-src-col" style="width:84px">${(() => {
-        const src = r.opening_source || "غير معتمد";
-        const bad = src === "غير معتمد";
-        /* القيمة من الدالة بتيجي «مرحّل» بالشدّة، فأي قيمة بتبدأ بمرحل تختصر */
-        const short = (src.startsWith("مرحّل") || src.startsWith("مرحل")) ? "مرحّل" : src;
-        /* «يدوي» مش بتتعرض — الخانة تفضل فاضية. الباقي زي ما هو. */
-        if (src === "يدوي") return "";
-        return `<span class="we-src-chip${bad ? " bad" : ""}" title="${esc(src)}">${esc(short)}</span>`;
-      })()}</td>
       <td style="width:118px"><input class="we-in" data-f="opening_overdue" inputmode="decimal" value="${v(r.opening_overdue)}" placeholder="${fmtMoney(r.opening_carried)}" data-carry="${r.opening_carried}"></td>
       <td style="width:118px"><input class="we-in" data-f="manual_due" inputmode="decimal" value="${v(r.manual_due)}" placeholder="${fmtMoney(r.due_computed)}" data-carry="${r.due_computed}"></td>
       <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}" placeholder="${fmtMoney(r.pending_computed)}" data-carry="${r.pending_computed}"></td>
@@ -188,7 +178,7 @@ window.addEventListener("unhandledrejection", (ev) => {
     <div class="we-wrap">
       <table class="table">
         <thead><tr>
-          <th class="num" style="width:28px">#</th><th style="width:172px">العميل</th><th style="width:68px">المندوب</th><th style="width:80px">مصدر الافتتاح</th>
+          <th class="num" style="width:28px">#</th><th style="width:172px">العميل</th><th style="width:68px">المندوب</th>
           <th class="num" style="width:134px">المتأخر من الأسبوع اللي فات</th>
           <th class="num" style="width:128px">المستحق</th>
           <th class="num" style="width:128px">الكوبونات</th>
@@ -272,7 +262,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       tr.querySelectorAll("[data-f]").forEach(el => { if (el.value !== (o[el.dataset.f] == null ? "" : o[el.dataset.f])) dirty = true; });
       tr.classList.toggle("dirty", dirty);
       const m = tr.querySelector(".we-mark");
-      if (dirty) { n++; m.textContent = "معدّل"; m.className = "we-mark"; m.title = "الرقم اتغيّر ولسه ما اتحفظش"; }
+      if (dirty) { n++; m.textContent = "لسه ما اتحفظش"; m.className = "we-mark"; m.title = "الرقم اتغيّر ولسه ما اتحفظش"; }
       else { m.textContent = "مرحّل"; m.className = "we-mark ok"; m.title = "مرحّل زي ما هو"; }
     });
     document.getElementById("dirty-count").textContent = n ? n + " صف اتغيّر" : "مفيش تغيير";
