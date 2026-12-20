@@ -30,6 +30,10 @@
   .table-wrap table tbody tr:hover td:first-child{background:#f1f6f5}
 }
 </style>
+<style>
+  .gprov{display:inline-block;margin-inline-start:4px;font-size:10.5px;line-height:1.4;padding:1px 5px;
+         border-radius:6px;background:#fef3c7;color:#92400e;vertical-align:middle;white-space:nowrap}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -47,21 +51,28 @@
   shell("weekly", me);
   const p = new URLSearchParams(location.search);
   const reportDate = p.get("d") || new Date().toISOString().slice(0, 10);
-  const [res, gr] = await Promise.all([
-    rpc("weekly_overdue", { p_report_date: reportDate, p_from: null }),
-    rpc("customer_grade_ytd", { p_as_of: reportDate }).catch(() => null)
-  ]);
+  const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });
   document.getElementById("boot").remove();
   const rows = res.rows || [], t = res.totals || {};
-  const GRADE_COLOR = { "ممتاز": "#0f7b5f", "جيد": "#0e7490", "محتاج متابعة": "#b45309",
-                        "محتاج مراجعة": "#b42318", "بيانات غير كافية": "#94a3b8" };
-  const gradeBy = new Map(((gr && gr.rows) || gr || []).map((g) => [g.customer_id, g]));
+  /* التقييم من الموديل الجديد api.customer_grade(p_customer, p_as_of) — مفيش أي حساب هنا */
+  const GRADE_COLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
+  const gradeBy = new Map();
+  {
+    const gs = await Promise.all(rows.map((r) =>
+      rpc("customer_grade", { p_customer: r.customer_id, p_as_of: reportDate }).catch(() => null)));
+    rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.customer_id), gs[i]); });
+  }
   const gradeChip = (id) => {
-    const g = gradeBy.get(id);
-    const label = (g && g.label) || "بيانات غير كافية";
-    const c = GRADE_COLOR[label] || "#94a3b8";
-    const basis = g && g.basis ? ` title="${esc(g.basis)}"` : "";
-    return `<span class="gchip" style="--c:${c}"${basis}>${esc(label)}</span>`;
+    const g = gradeBy.get(String(id));
+    if (!g) return `<span class="gchip" style="--c:#94a3b8">—</span>`;
+    if (g.code === "grade.no_invoice_activity") return `<span class="gchip" style="--c:#94a3b8">مش محسوبة</span>`;
+    if (g.grade == null) return `<span class="gchip" style="--c:#94a3b8">بيانات غير كافية</span>`;
+    const c = GRADE_COLOR[g.grade] || "#94a3b8";
+    const score = g.score == null ? "" : ` ${Number(g.score).toFixed(0)}`;
+    const basis = g.window_label ? ` title="${esc(g.window_label)}"` : "";
+    const prov = g.provisional
+      ? ` <span class="gprov" title="${esc(g.provisional_label || "تقييم مبدئي — بيانات غير مكتملة")}">مبدئي</span>` : "";
+    return `<span class="gchip" style="--c:${c}"${basis}>${esc(g.grade)}${score}</span>${prov}`;
   };
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
