@@ -2004,6 +2004,9 @@
     return false;
   }
 
+  /* كلمات تصلح واجهة وتصلح اسمًا في الداتابيز (اسم مندوب، اسم خزينة).
+     داخل خلية جدول أو قائمة اختيار هي بيانات: لا تُترجم. */
+  var GUARD = { "المصنع": 1, "مصنع": 1, "الخزينة النقدية": 1 };
   function textNode(node) {
     if (seen.has(node)) return;
     var raw = node.nodeValue;
@@ -2011,6 +2014,7 @@
     var core = raw.trim();
     if (!core || !/[\u0600-\u06FF]/.test(core)) { seen.add(node); return; }
     if (skipped(node.parentElement)) return;
+    if (GUARD[core] && node.parentElement && node.parentElement.closest && node.parentElement.closest("td,option")) { seen.add(node); return; }
     CTX = node.parentElement;
     var en = translate(core);
     CTX = null;
