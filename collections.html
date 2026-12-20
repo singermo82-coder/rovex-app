@@ -41,9 +41,21 @@
   shell("collections", me);
 
   const params = new URLSearchParams(location.search);
-  const day = params.get("d") || new Date().toISOString().slice(0, 10);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  /* مدخلين للشاشة الواحدة: يوم (?d=) أو شهر (?m=YYYY-MM). نفس الدالة، نفس الشكل. */
+  const monthParam = params.get("m");
+  const isMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam || "");
+  const monthEndOf = (ym) => {
+    const y = Number(ym.slice(0, 4)), mn = Number(ym.slice(5, 7));
+    return new Date(Date.UTC(y, mn, 0)).toISOString().slice(0, 10);
+  };
+  const day = isMonth ? monthEndOf(monthParam) : (params.get("d") || todayIso);
+  const monthLabel = isMonth
+    ? new Date(Date.UTC(Number(monthParam.slice(0, 4)), Number(monthParam.slice(5, 7)) - 1, 1))
+        .toLocaleDateString("ar-EG", { month: "long", year: "numeric", timeZone: "UTC" })
+    : "";
   const [data, customers, bankList] = await Promise.all([
-    rpc("collections_day", { p_date: day }),
+    rpc("collections_day", isMonth ? { p_date: day, p_month: monthParam } : { p_date: day }),
     rpcFast("customers_list_fast", "customers_list", { p_q: "" }),
     rpc("bank_accounts", {})
   ]);
@@ -53,16 +65,24 @@
   const banks = data.by_method || [];
 
   document.getElementById("content").innerHTML = `
-    ${pageHead("التحصيل", `تحصيلات ${fmtDate(day)}`,
-      `الشهر من ${fmtDate(day.slice(0, 8) + "01")} إلى ${fmtDate(day)} · ${fmtMoney(data.month_total)}`,
+    ${pageHead("التحصيل", isMonth ? `تحصيلات ${monthLabel}` : `تحصيلات ${fmtDate(day)}`,
+      isMonth
+        ? `${(data.rows || []).length} حركة في الشهر · إجمالي ${fmtMoney(data.month_total)} · الكشف حتى ${fmtDate(day)}`
+        : `الشهر من ${fmtDate(day.slice(0, 8) + "01")} إلى ${fmtDate(day)} · ${fmtMoney(data.month_total)}`,
       `<form class="inline-form" id="pick">
-         <input type="date" name="d" value="${day}" dir="ltr">
-         <button class="btn" type="submit">عرض</button>
+         <input type="date" name="d" value="${isMonth ? todayIso : day}" dir="ltr">
+         <button class="btn" type="submit">يوم</button>
+       </form>
+       <form class="inline-form" id="pickm">
+         <input type="month" name="m" value="${isMonth ? monthParam : day.slice(0, 7)}" dir="ltr">
+         <button class="btn" type="submit">شهر</button>
        </form>`)}
     <div id="msg"></div>
     <section class="kpi-grid kpi-grid-3">
-      ${kpi("تحصيل اليوم", fmtMoney(data.day_total.total), `${data.day_total.n} عملية`)}
-      ${kpi("تحصيل الشهر", fmtMoney(data.month_total), "من بداية الشهر")}
+      ${isMonth
+        ? kpi("عدد الحركات", (data.rows || []).length, `في ${monthLabel}`)
+        : kpi("تحصيل اليوم", fmtMoney(data.day_total.total), `${data.day_total.n} عملية`)}
+      ${kpi("تحصيل الشهر", fmtMoney(data.month_total), isMonth ? `كل حركة في الشهر · الكشف حتى ${fmtDate(day)}` : "من بداية الشهر")}
       ${kpi("متأخرات الفترة", fmtMoney(rep.totals.remaining), `حتى ${fmtDate(rep.period_end)}`, "kpi-rose")}
     </section>
 
@@ -72,7 +92,7 @@
         ${canWrite(me) ? `
         <form class="form" id="add">
           <div class="form-row">
-            <label>التاريخ<input type="date" name="d" value="${day}" dir="ltr" required></label>
+            <label>التاريخ<input type="date" name="d" value="${isMonth ? todayIso : day}" dir="ltr" required></label>
             <label>العميل
               <select name="customer" required>
                 <option value="">اختر العميل</option>
@@ -111,7 +131,7 @@
     </div>
 
     <section class="panel">
-      <div class="panel-head"><h2>تحصيلات اليوم</h2><span class="muted small">${data.rows.length} سجل</span></div>
+      <div class="panel-head"><h2>${isMonth ? "حركة الشهر" : "تحصيلات اليوم"}</h2><span class="muted small">${data.rows.length} سجل</span></div>
       <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>العميل</th><th class="num">المبلغ</th><th>العملة</th><th>الخزينة/البنك</th>
@@ -164,6 +184,10 @@
         المعتمد هو التحصيل اليومي.</div>` : ""}
     </section>`;
 
+  document.getElementById("pickm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = "collections.html?m=" + e.target.m.value;
+  });
   document.getElementById("pick").addEventListener("submit", (e) => {
     e.preventDefault();
     location.href = "collections.html?d=" + e.target.d.value;

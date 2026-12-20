@@ -162,7 +162,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
       ? `<ul>${arr.map((m) => `<li><span>${esc(lineLabel(m))}</span><span class="amt">${amt(m.amount)}</span></li>`).join("")}</ul>`
       : `<div class="none">لا حركة</div>`;
     return `<div class="bcard">
-      <div class="bhead tinted" style="--bch:${bankTint(r.name)}">
+      <div class="bhead tinted">
         <div class="logo${logo && FILL[logo] ? " fill" : ""}">${logo ? `<img src="logos/${logo}" alt="">` : ""}</div>
         <div><div class="nm">${esc(r.name)}</div><div class="ccy">${esc(r.currency)}</div></div>
       </div>

@@ -207,7 +207,9 @@ const NAV_MODULES = [
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
   { type: "module", key: "customers", label: "العملاء", href: "customers-dashboard.html", sections: [
       { label: "بيانات العملاء", links: [
+          { href: "customers-dashboard.html", key: "custdash", label: "داش بورد العملاء" },
           { href: "customers.html", key: "customers", label: "كل العملاء" },
+          { href: "period-compare.html", key: "periodcmp", label: "المقارنات الزمنية" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
       { label: "الفواتير", links: [
@@ -1014,33 +1016,6 @@ const TALL_LOGOS = { "nbk.svg": 1, "saib.png": 1 };
    44x44 square edge to edge, no white behind it and no border. Every other mark sits
    on a white tile with a hairline border. */
 const ICON_LOGOS = { "alexbank-icon.png": 1 };
-/* Per-bank header tint: one fixed colour per bank, so the same bank looks the
-   same on screen and on paper, every day. Brand colours where the bank has a
-   known one; the rest fall back to a muted palette chosen by the name itself
-   (stable across reloads and across the two pages that draw the report). */
-window.BANK_TINTS = window.BANK_TINTS || [
-  ["التجاري الدولي", "#B3122B"],
-  ["قطر الوطني", "#4E2A6B"],
-  ["أبو ظبي الإسلامي", "#12564B"],
-  ["أبو ظبي الأول", "#1F3A5F"],
-  ["البنك الأهلي", "#6B4A1F"],
-  ["بنك مصر", "#8A1C24"],
-  ["الكويت الوطني", "#16456B"],
-  ["ساييب", "#0E5C63"],
-  ["الإسكندرية", "#9E4A12"]
-];
-window.BANK_TINT_FALLBACK = window.BANK_TINT_FALLBACK || ["#3F4A5A", "#4A3B6B", "#2F5D50", "#6B3A3A", "#3A4E6B", "#5A4636"];
-if (typeof window.bankTint !== "function") {
-  window.bankTint = function (name) {
-    var n = String(name || "");
-    var hit = window.BANK_TINTS.find(function (p) { return n.indexOf(p[0]) >= 0; });
-    if (hit) return hit[1];
-    var h = 0;
-    for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) % 100000;
-    return window.BANK_TINT_FALLBACK[h % window.BANK_TINT_FALLBACK.length];
-  };
-}
-
 /* some banks pages load this file without ui.js, others with it: define esc and kpi
    only when the shell has not already provided them, and never as a second top-level
    const (that is a redeclaration error and kills the whole file) */

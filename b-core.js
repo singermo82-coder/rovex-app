@@ -218,9 +218,10 @@ const NAV_MODULES = [
   { type: "link", href: "dashboard.html", key: "dash", label: "لوحة الإدارة" },
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
   { type: "module", key: "customers", label: "العملاء", href: "customers-dashboard.html", sections: [
-      { label: "بيانات العملاء", links: [
+          { label: "بيانات العملاء", links: [
           { href: "customers-dashboard.html", key: "custdash", label: "داش بورد العملاء" },
           { href: "customers.html", key: "customers", label: "كل العملاء" },
+          { href: "period-compare.html", key: "periodcmp", label: "المقارنات الزمنية" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" },
           { href: "grade-criteria.html", key: "gradecrit", label: "معايير التقييم" },

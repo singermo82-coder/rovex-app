@@ -184,19 +184,20 @@ td.num,th.num{text-align:left;direction:ltr;unicode-bidi:embed}
   .bc-logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
 }
 
-/* per-bank header band — screen (.bc-head) and printed report (.bhead).
-   The colour itself comes from bankTint() in b-full.js / b-acct.js, so a bank
-   keeps one colour everywhere; here we only paint it and keep the mark legible. */
-.bc-head.tinted{background:var(--bch);border-bottom:0;border-radius:10px;
+/* header band — screen (.bc-head) and printed report (.bhead).
+   One light header for every bank: pale mint ground, dark teal text, and a
+   3px teal rule under it so it still reads as a header. White text on a dark
+   band hurt the eye at 12 cards a page; this prints with almost no ink. */
+.bc-head.tinted{background:#e8f3f1;border-bottom:3px solid #0c7567;border-radius:10px;
   padding:7px 10px;align-items:center;margin-bottom:2px;justify-content:flex-start;gap:10px}
-.bc-head.tinted strong{color:#fff}
-.bc-head.tinted .bc-ccy{color:#fff;border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.14);margin-inline-start:auto}
-.bc-head.tinted .bc-logo.icon{background:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px}
-.bhead.tinted{background:var(--bch);border-bottom:0;border-radius:7px;
+.bc-head.tinted strong{color:#0b4f46}
+.bc-head.tinted .bc-ccy{color:#0b4f46;border-color:rgba(11,79,70,.35);background:#fff;margin-inline-start:auto}
+.bc-head.tinted .bc-logo.icon{background:#fff;border:1px solid rgba(11,79,70,.25);border-radius:8px}
+.bhead.tinted{background:#e8f3f1;border-bottom:3px solid #0c7567;border-radius:7px;
   padding:5px 8px;margin-bottom:6px}
-.bhead.tinted .nm{color:#fff}
-.bhead.tinted .ccy{color:rgba(255,255,255,.9)}
-.bhead.tinted .logo.fill{background:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:2px}
+.bhead.tinted .nm{color:#0b4f46}
+.bhead.tinted .ccy{color:#0b4f46}
+.bhead.tinted .logo.fill{background:#fff;border:1px solid rgba(11,79,70,.25);border-radius:6px;padding:2px}
 @media print{
   .bc-head.tinted,.bhead.tinted{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
   .bhead.tinted{padding:4px 6px;margin-bottom:5px;border-radius:5px}

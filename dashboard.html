@@ -93,6 +93,17 @@
     return v2;
   })());
 
+  /* اللقطة السريعة أولًا ثم الحيّ — نفس منطق dashboard_bundle_fast فوق،
+     عشان التقييمات والحدود المقترحة ما تدفعش ٦٦ نداء حيّ كل فتحة */
+  const fastFirst = async (fastFn, liveFn, args) => {
+    try {
+      const v = await rpc(fastFn, args);
+      const full = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+      if (full) return v;
+    } catch (e) {}
+    return rpc(liveFn, args).catch(() => null);
+  };
+
   const meP = rpc("me", {});
   shell("dashboard", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
   const me = await meP;
@@ -319,7 +330,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       return out;
     };
       /* نداء جماعي واحد بدل نداء لكل عميل، مع احتياطي للمشتركين الغائبين عن النداء الجماعي */
-      const bulkG = await rpc("customer_grades", { p_as_of: today }).catch(() => null);
+      const bulkG = await fastFirst("customer_grades_fast", "customer_grades", { p_as_of: today });
       const gArr = Array.isArray(bulkG) ? bulkG : ((bulkG && bulkG.rows) || []);
       const gMap = new Map(gArr.filter((x) => x && x.customer_id).map((x) => [String(x.customer_id), x]));
       const missing = cs.filter((c) => !gMap.has(String(c.id)));
@@ -328,7 +339,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         missing.forEach((c, i) => { if (extra[i]) gMap.set(String(c.id), extra[i]); });
       }
       const gs = cs.map((c) => gMap.get(String(c.id)) || null);
-      const cpBulk = await rpc("customer_credit_proposals", { p_as_of: today }).catch(() => null);
+      const cpBulk = await fastFirst("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: today });
       const cpArr = Array.isArray(cpBulk) ? cpBulk : ((cpBulk && cpBulk.rows) || []);
       const cpMap = new Map(cpArr.map((x) => [String(x.customer_id), x]));
       const cps = cs.map((c) => cpMap.get(String(c.id)) || null);

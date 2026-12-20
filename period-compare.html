@@ -14,6 +14,10 @@
 <meta name="apple-mobile-web-app-title" content="ROVEX">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
+  .pc-link{color:inherit;text-decoration:none;border-bottom:1px dashed currentColor;font-weight:600;cursor:pointer}
+  .pc-link:hover{border-bottom-style:solid}
+  .pc-series td{padding-top:4px;padding-bottom:4px}
+
   .pc-chip{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:8px;white-space:nowrap}
   .pc-up{background:#e2f5ec;color:#0b6f61}
   .pc-flat{background:#eef0f2;color:#4b5563}.pc-down{background:#fde4e4;color:#a01b1b}
@@ -56,6 +60,8 @@
   }
 
   const d = await rpc("period_compare", { p_as_of: asOf }).catch(() => null);
+  /* السلسلة كلها في نداء واحد — الشهور والسنين. مفيش أي حساب في الصفحة. */
+  const serRaw = await rpc("period_compare_series", { p_as_of: asOf, p_months: 12 }).catch(() => null);
   document.getElementById("boot").remove();
   const data = Array.isArray(d) ? d[0] : d;
 
@@ -128,11 +134,47 @@
     </div>`;
   }).join("");
 
+  const SER = (Array.isArray(serRaw) ? serRaw[0] : serRaw) || {};
+  const sMonths = (SER.months || []).slice();
+  const sYears = (SER.years || []).slice();
+  const sMax = Math.max(1, ...sMonths.map((m) => Math.max(Number(m.collections || 0), Number(m.overdue || 0))));
+  const wOf = (v) => Math.max(2, Math.round(Number(v || 0) / sMax * 100));
+  const monthRows = sMonths.slice().reverse().map((m) => `<tr>
+      <td class="strong">${esc(m.label)}</td>
+      <td class="num"><a class="pc-link" href="collections.html?m=${esc(m.month)}">${money(m.collections)}</a></td>
+      <td class="num"><a class="pc-link" href="weekly-overdue.html?d=${esc(m.end)}">${money(m.overdue)}</a></td>
+      <td class="num">${money(m.due)}</td>
+      <td class="num">${money(m.remaining)}</td>
+      <td style="min-width:110px"><span class="pc-bar" style="display:block"><i style="width:${wOf(m.collections)}%"></i></span></td>
+    </tr>`).join("");
+  const yearRows = sYears.slice().reverse().map((y) => `<tr>
+      <td class="strong">${esc(y.label)}</td>
+      <td class="num"><a class="pc-link" href="period-compare.html?d=${esc(y.end)}">${money(y.collections)}</a></td>
+      <td class="num"><a class="pc-link" href="weekly-overdue.html?d=${esc(y.end)}">${money(y.overdue)}</a></td>
+      <td class="num">${money(y.due)}</td>
+      <td class="num">${money(y.remaining)}</td>
+    </tr>`).join("");
+  const seriesPanel = sMonths.length ? `<section class="panel">
+      <h2 style="margin:0 0 8px;font-size:15px">التحصيل والمتأخرات — شهر بشهر (آخر ${sMonths.length} شهر)</h2>
+      <div class="table-wrap"><table class="table pc-series">
+        <thead><tr><th>الشهر</th><th class="num">التحصيل</th><th class="num">المتأخرات</th><th class="num">المستحق</th><th class="num">آخر الفترة</th><th>التحصيل نسبةً لأكبر شهر</th></tr></thead>
+        <tbody>${monthRows}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:8px 0 0">كل الأرقام من <code>api.period_compare_series(p_as_of, 12)</code> — نداء واحد، مفيش حساب في الصفحة. اضغط على <b>التحصيل</b> تروح لحركة الشهر، وعلى <b>المتأخرات</b> تروح لتقرير المتأخرات.</p>
+    </section>
+    <section class="panel">
+      <h2 style="margin:0 0 8px;font-size:15px">سنة بسنة</h2>
+      <div class="table-wrap"><table class="table pc-series">
+        <thead><tr><th>السنة</th><th class="num">التحصيل</th><th class="num">المتأخرات</th><th class="num">المستحق</th><th class="num">آخر الفترة</th></tr></thead>
+        <tbody>${yearRows || `<tr><td colspan="5" class="empty">مفيش سنوات مسجّلة.</td></tr>`}</tbody>
+      </table></div>
+    </section>` : "";
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "المقارنات الزمنية",
       `${esc(data.month && data.month.label || "")} · مقارنة بالشهر السابق ونفس الشهر من السنة الماضية والسنة`,
       `<a class="btn btn-ghost" href="rep-grades.html">تقييم المناديب</a>
        <a class="btn btn-ghost" href="collections.html">التحصيلات</a>`)}
+    ${seriesPanel}
     <section class="panel">
       <form class="filters" id="pcForm">
         <select name="d" aria-label="اختيار الشهر">
