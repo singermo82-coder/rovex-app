@@ -1182,6 +1182,9 @@ function boot(fn) {
     try {
       const me = await rpc("me", {});
       banksShell(document.body.dataset.tab || "", me);
+      /* الزرار بيربط على العنصر، وإعادة رسم الشريط بتضيّع الربط؛ الربط المفوَّض
+         على المستند (capture) بيتسجّل مرة واحدة وبيفضل شغال مهما اتعاد الرسم. */
+      wireNavModules();
       if (b) b.remove();
       await fn(me);
     } catch (e) {
