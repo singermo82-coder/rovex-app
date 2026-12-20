@@ -80,7 +80,17 @@
 
   const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e: e }));
   /* نداء واحد لكل أرقام الصفحة: api.dashboard_bundle(p_date) — بدل ستة نداءات متزامنة */
-  const pBundle = safe(rpc("dashboard_bundle", { p_date: today }));
+  /* اللقطة السريعة أولًا (تتحدّث كل دقيقة على السيرفر)، والحيّ المباشر احتياطي لو فشلت أو رجعت فاضية */
+  const pBundle = safe((async () => {
+    try {
+      const v = await rpc("dashboard_bundle_fast", { p_date: today });
+      const full = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+      if (full) { if (v.snapshot_at) window.__SNAP_AT = v.snapshot_at; return v; }
+    } catch (e) {}
+    const v2 = await rpc("dashboard_bundle", { p_date: today });
+    if (v2 && v2.snapshot_at) window.__SNAP_AT = v2.snapshot_at;
+    return v2;
+  })());
 
   const meP = rpc("me", {});
   shell("dashboard", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
@@ -92,6 +102,14 @@
 
   /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
+  /* اللقطة: الرقم مقروء الساعة كذا، مش لحظي — لازم يبان على الشاشة */
+  if (window.__SNAP_AT) {
+    const sd = new Date(window.__SNAP_AT);
+    if (!isNaN(sd.getTime())) {
+      const pp = function (n) { return (n < 10 ? "0" : "") + n; };
+      return "من لقطة " + pp(sd.getHours()) + ":" + pp(sd.getMinutes());
+    }
+  }
   const at = window.RPC_DATA_AT || {};
   const ts = Object.keys(at).map(function (k) { return at[k]; }).filter(function (v) { return v > 0; });
   if (!ts.length) return "—";
