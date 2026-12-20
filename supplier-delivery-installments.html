@@ -49,7 +49,7 @@
         ${table(["التاريخ", "المبلغ", "الطريقة", "المرجع", "المصدر"],
           (d.payments || []).map(p => '<tr><td>' + dt(p.payment_date) + '</td><td>' + money(p.amount) + '</td>' +
             '<td>' + esc(p.payment_method) + '</td><td>' + esc(p.reference_no || "—") + '</td>' +
-            '<td>' + esc(p.source_type || "يدوي") + '</td></tr>'))}
+            '<td>' + esc(p.source_type === "يدوي" ? "" : (p.source_type || "")) + '</td></tr>'))}
       </section>`;
   });
 })();
