@@ -41,13 +41,29 @@ boot(async () => {
   const fy = (BQ.get("fy") || date.slice(0,4));
   const from = BQ.get("from") || fy + "-01-01";
   const to = BQ.get("to") || fy + "-12-31";
-  const [bs, is, cf, fa, tb] = await Promise.all([
-    R("balance_sheet", { p_as_of: to }),
-    R("income_statement", { p_from: from, p_to: to }),
-    R("cash_flow_direct", { p_from: from, p_to: to }),
-    R("fixed_assets_list"),
-    R("gl_trial_balance", { p_from: from, p_to: to })
+  /* كل نداء لوحده: فشل واحد مايفضّيش الصفحة كلها */
+  const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e }));
+  const [bsR, isR, cfR, faR, tbR] = await Promise.all([
+    safe(R("balance_sheet", { p_as_of: to })),
+    safe(R("income_statement", { p_from: from, p_to: to })),
+    safe(R("cash_flow_direct", { p_from: from, p_to: to })),
+    safe(R("fixed_assets_list")),
+    safe(R("gl_trial_balance", { p_from: from, p_to: to }))
   ]);
+  const bs = bsR.ok ? bsR.v : {}, is = isR.ok ? isR.v : {}, cf = cfR.ok ? cfR.v : null,
+        fa = faR.ok ? faR.v : {}, tb = tbR.ok ? tbR.v : [];
+  const failed = [];
+  if (!bsR.ok) failed.push(["الميزانية", bsR.e]);
+  if (!isR.ok) failed.push(["قائمة الدخل", isR.e]);
+  if (!cfR.ok) failed.push(["التدفق النقدي", cfR.e]);
+  if (!faR.ok) failed.push(["الأصول الثابتة", faR.e]);
+  if (!tbR.ok) failed.push(["ميزان المراجعة", tbR.e]);
+  const errText = (e) => String((e && (e.message || e.hint || e.details)) || e || "خطأ غير معروف");
+  const warnBar = failed.length
+    ? `<div class="panel" style="border-color:#f3c9c9;background:#fdf4f4">
+         <b style="color:#a01b1b">أقسام ما اتجابتش من الخادم:</b>
+         ${failed.map(([n, e]) => `<div class="muted small">• ${esc(n)}: ${esc(errText(e))}</div>`).join("")}
+       </div>` : "";
   const qs = `from=${from}&to=${to}&as_of=${to}`;
   const period = `من ${dmy(from)} إلى ${dmy(to)}`;
   const tbDiff = (tb||[]).reduce((s,r)=>s+Number(r.debit||0)-Number(r.credit||0),0);
@@ -56,6 +72,7 @@ boot(async () => {
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", "الحسابات الختامية",
       `السنة المالية ${fy} · ${period}`, `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`)}
+    ${warnBar}
 
     <div class="panel"><form class="form stmt-bar" method="get">
       <input type="hidden" name="date" value="${esc(date)}">
@@ -82,11 +99,14 @@ boot(async () => {
 
       <div class="card"><h3>التدفق النقدي</h3>
         <div class="period">الفترة ${period}</div>
-        <div class="big">${fmt2(cf.closing_entered)}</div>
+        ${cf ? `<div class="big">${fmt2(cf.closing_entered)}</div>
         <div class="sub">النقد آخر الفترة · من الحركات ${fmt2(cf.net_from_movements)}<br>
           سطر «${esc(cf.unrecorded_label)}» ${fmt2(cf.unrecorded)}</div>
         <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>
-        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${qs}">طباعة</a></div></div>
+        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${qs}">طباعة</a></div>`
+        : `<div class="big">—</div>
+        <div class="sub" style="color:#a01b1b">تعذّر جلب التدفق النقدي: ${esc(errText(cfR.e))}</div>
+        <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>`}</div>
 
       <div class="card"><h3>الإهلاكات</h3>
         <div class="period">حتى ${dmy(to)}</div>
