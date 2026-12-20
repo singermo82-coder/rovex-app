@@ -1210,3 +1210,67 @@ document.addEventListener("DOMContentLoaded", function () {
   apply(stored());
   document.addEventListener("DOMContentLoaded", function () { setTimeout(mount, 1000); });
 })();
+
+/* ===== ROVEX perf: كاش القراءات الثقيلة + بدء قراءات الشاشة قبل طلبها (2026-12-20) ===== */
+(function () {
+  try {
+    Object.assign(RPC_CACHE_TTL, {
+      dashboard_bundle: 300000, customer_grade: 300000, customer_grades: 300000,
+      customer_grade_ytd: 300000, customer_credit_proposals: 300000, weekly_overdue: 300000,
+      overdue_weeks_summary: 300000, collections_day: 300000, invoices_list: 300000,
+      invoice_years: 900000, rep_grades: 300000, balance_sheet: 300000,
+      income_statement: 300000, cash_flow_direct: 300000, bank_accounts: 900000,
+      customer_detail: 300000
+    });
+  } catch (e) {}
+
+  /* نفس النداء مرتين في نفس اللحظة = طلب شبكة واحد */
+  var _orig = rpc, _inflight = {};
+  window.rpc = function (fn, args) {
+    if (!RPC_CACHE_TTL[fn]) return _orig(fn, args);
+    var k = fn + ":" + JSON.stringify(args || {});
+    if (_inflight[k]) return _inflight[k];
+    var pr = _orig(fn, args);
+    _inflight[k] = pr;
+    var done = function () { setTimeout(function () { delete _inflight[k]; }, 30); };
+    pr.then(done, done);
+    return pr;
+  };
+
+  var today = new Date().toISOString().slice(0, 10);
+  var qs = new URLSearchParams(location.search);
+  var page = (location.pathname.split("/").pop() || "index.html");
+  var go = function (fn, args) {
+    try { var x = window.rpc(fn, args || {}); if (x && x.catch) x.catch(function () {}); } catch (e) {}
+  };
+  try {
+    go("me", {});
+    if (page === "dashboard.html") {
+      go("dashboard_bundle", { p_date: today });
+    } else if (page === "customers.html") {
+      go("customers_list", { p_q: qs.get("q") || "" });
+      go("customer_grades", { p_as_of: today });
+      go("customer_credit_proposals", { p_as_of: today });
+    } else if (page === "customers-dashboard.html") {
+      go("customers_list", { p_q: "" });
+      go("weekly_overdue", { p_report_date: today, p_from: null });
+      go("collections_day", { p_date: today });
+      go("overdue_weeks_summary", { p_as_of: null });
+      go("customer_grade_ytd", { p_as_of: today });
+    } else if (page === "weekly-overdue.html") {
+      var rd = qs.get("d") || today;
+      go("weekly_overdue", { p_report_date: rd, p_from: null });
+      go("customer_grades", { p_as_of: rd });
+    } else if (page === "invoices.html") {
+      go("invoice_years", {});
+      go("invoices_list", { p_year: Number(qs.get("y") || new Date().getFullYear()), p_q: qs.get("q") || "", p_status: qs.get("s") || "" });
+      go("customer_credit_proposals", { p_as_of: today });
+    } else if (page === "customer-grades.html") {
+      go("customers_list", { p_q: "" });
+      go("customer_grades", { p_as_of: qs.get("d") || today });
+    } else if (page === "rep-grades.html") {
+      go("rep_grades", { p_as_of: today });
+      go("customers_list", { p_q: null });
+    }
+  } catch (e) {}
+})();

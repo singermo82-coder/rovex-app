@@ -296,7 +296,16 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
       return out;
     };
-      const gs = await pool(cs, (c) => call("customer_grade", c.id), 4);
+      /* نداء جماعي واحد بدل نداء لكل عميل، مع احتياطي للمشتركين الغائبين عن النداء الجماعي */
+      const bulkG = await rpc("customer_grades", { p_as_of: today }).catch(() => null);
+      const gArr = Array.isArray(bulkG) ? bulkG : ((bulkG && bulkG.rows) || []);
+      const gMap = new Map(gArr.filter((x) => x && x.customer_id).map((x) => [String(x.customer_id), x]));
+      const missing = cs.filter((c) => !gMap.has(String(c.id)));
+      if (missing.length) {
+        const extra = await pool(missing, (c) => call("customer_grade", c.id), 4);
+        missing.forEach((c, i) => { if (extra[i]) gMap.set(String(c.id), extra[i]); });
+      }
+      const gs = cs.map((c) => gMap.get(String(c.id)) || null);
       const cpBulk = await rpc("customer_credit_proposals", { p_as_of: today }).catch(() => null);
       const cpArr = Array.isArray(cpBulk) ? cpBulk : ((cpBulk && cpBulk.rows) || []);
       const cpMap = new Map(cpArr.map((x) => [String(x.customer_id), x]));
