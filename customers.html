@@ -31,6 +31,9 @@
 <style>
   .gprov{display:inline-block;margin-inline-start:4px;font-size:10.5px;line-height:1.4;padding:1px 5px;border-radius:6px;background:#fef3c7;color:#92400e;vertical-align:middle;white-space:nowrap}
 </style>
+<style>
+  .gover{color:#b42318;font-size:11px;vertical-align:middle;margin-inline-start:2px}
+</style>
 </head>
 <body>
 <div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
@@ -70,12 +73,25 @@
   /* التقييم من الموديل الجديد api.customer_grade — مفيش حساب هنا */
   const TODAY = new Date().toISOString().slice(0, 10);
   const GCOLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
-  const gradeBy = new Map();
+  const gradeBy = new Map(), creditBy = new Map();
   {
-    const gs = await Promise.all(rows.map((r) =>
-      rpc("customer_grade", { p_customer: r.id, p_as_of: TODAY }).catch(() => null)));
-    rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.id), gs[i]); });
+    /* نداء واحد لكل عميل مع إعادة محاولة واحدة — الفشل مايتحسبش «مش محسوبة» */
+    const call = async (fn, id) => {
+      for (let a = 0; a < 2; a++) {
+        try { const v = await rpc(fn, { p_customer: id, p_as_of: TODAY }); if (v) return v; } catch (e) {}
+      }
+      return null;
+    };
+    const [gs, cps] = await Promise.all([
+      Promise.all(rows.map((r) => call("customer_grade", r.id))),
+      Promise.all(rows.map((r) => call("customer_credit_proposal", r.id)))
+    ]);
+    rows.forEach((r, i) => {
+      if (gs[i]) gradeBy.set(String(r.id), gs[i]);
+      if (cps[i]) creditBy.set(String(r.id), cps[i]);
+    });
   }
+  const overBy = (id) => { const cp = creditBy.get(String(id)); return cp && Number(cp.over_by) > 0 ? Number(cp.over_by) : 0; };
   const gradeCell = (id) => {
     const g = gradeBy.get(String(id));
     if (!g) return `<span class="gchip" style="--c:#94a3b8">—</span>`;
@@ -84,7 +100,9 @@
     const c = GCOLOR[g.grade] || "#94a3b8";
     const score = g.score == null ? "" : ` ${Number(g.score).toFixed(0)}`;
     const prov = g.provisional ? ` <span class="gprov" title="${esc(g.provisional_label || "تقييم مبدئي")}">مبدئي</span>` : "";
-    return `<span class="gchip" style="--c:${c}">${esc(g.grade)}${score}</span>${prov}`;
+    const ob = overBy(id);
+    const warn = ob ? ` <span class="gover" title="عدّى الحد المقترح بـ ${fmtMoney(ob)}">●</span>` : "";
+    return `<span class="gchip" style="--c:${c}">${esc(g.grade)}${score}</span>${prov}${warn}`;
   };
 
   const totals = rows.reduce((a, r) => ({
