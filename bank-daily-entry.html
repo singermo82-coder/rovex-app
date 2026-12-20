@@ -63,6 +63,8 @@ boot(async () => {
       <td style="width:170px">
         <input class="num" style="text-align:left;direction:ltr" type="text" inputmode="decimal" autocomplete="off"
                name="opening_${r.bank_account_id}"
+               data-cur="${recordedToday(r) ? Number(r.opening) : ""}"
+               data-name="${esc(r.name)}"
                value="${recordedToday(r) ? Number(r.opening) : ""}"
                placeholder="${fmt2(r.opening).replace(/,/g, "")}">
       </td>
@@ -120,7 +122,7 @@ boot(async () => {
       <form class="form" id="openForm">
         <div class="form-actions" style="margin:0 0 8px;position:sticky;top:0;z-index:6;background:#fff;padding:6px 0;border-bottom:1px solid #e6ebf0">
           <button class="btn btn-primary" type="submit">حفظ الافتتاحيات</button>
-          <span class="muted small">${L("اكتب الرقم في عمود «افتتاحي يدوي» ثم احفظ. الخانة الفاضية معناها: رحّل رصيد اليوم السابق كما هو.","Type the number in the \"Manual opening\" column, then save. An empty cell means: carry the previous day's balance as it is.")}</span>
+          <span class="muted small">${L("اكتب الرقم في عمود «افتتاحي يدوي» ثم احفظ — بيتحفظ اللي اتغيّر بس. الخانة الفاضية معناها: رحّل رصيد اليوم السابق كما هو.","Type the number in the \"Manual opening\" column, then save — only what changed is saved. An empty cell means: carry the previous day's balance as it is.")}</span>
         </div>
         <div class="table-wrap"><table class="table bank-table">
           <thead><tr><th>${L("الحساب","Account")}</th><th class="num">${L("الافتتاحية السارية","Effective opening")}</th><th class="num">${L("تاريخها","Its date")}</th><th>${L("افتتاحي يدوي","Manual opening")}</th><th class="num">${L("رصيد اليوم","Day balance")}</th></tr></thead>
@@ -269,16 +271,45 @@ boot(async () => {
     .replace(/[\u06F0-\u06F9]/g, c => String.fromCharCode(c.charCodeAt(0) - 1728))
     .replace(/\u066B/g, ".").replace(/[\u066C,\s]/g, "");
 
+  /* نافذة تأكيد من عندنا (مش confirm بتاع المتصفح): بتعرض اسم كل حساب والرقم اللي هيتخزن. */
+  function askOpenings(list) {
+    return new Promise((resolve) => {
+      const money = (n) => Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const rowsHtml = list.map(c => `<div style="display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #eef2f6">
+          <span>${esc(c.name)}</span><b dir="ltr">${money(c.n)}</b></div>`).join("");
+      const ov = document.createElement("div");
+      ov.setAttribute("dir", "rtl");
+      ov.style.cssText = "position:fixed;inset:0;background:rgba(15,23,32,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px";
+      ov.innerHTML = `<div style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:18px 18px 14px;box-shadow:0 18px 50px rgba(15,23,32,.28);font-family:inherit">
+          <div style="font-weight:700;margin-bottom:2px">${L("هيتحفظ في " + list.length + " حساب", "Saving " + list.length + " accounts")}</div>
+          <div class="muted small" style="margin-bottom:10px">${L("راجع الأرقام قبل الحفظ — أي رقم مكتوب هيتخزن زي ما هو.", "Check the numbers before saving — whatever is typed is stored as it is.")}</div>
+          ${rowsHtml}
+          <div style="display:flex;gap:8px;justify-content:flex-start;margin-top:14px">
+            <button type="button" class="btn btn-primary" data-ok="1">${L("تأكيد الحفظ", "Confirm")}</button>
+            <button type="button" class="btn btn-ghost" data-no="1">${L("إلغاء", "Cancel")}</button>
+          </div></div>`;
+      const done = (v) => { ov.remove(); resolve(v); };
+      ov.querySelector("[data-ok]").addEventListener("click", () => done(true));
+      ov.querySelector("[data-no]").addEventListener("click", () => done(false));
+      ov.addEventListener("click", (ev) => { if (ev.target === ov) done(false); });
+      document.body.appendChild(ov);
+    });
+  }
+
   document.getElementById("openForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, payload = {};
     let bad = 0;
+    const changed = [];
     f.querySelectorAll("input[name^='opening_']").forEach(i => {
       const raw = normNum(i.value);
       if (raw === "") return;
       const n = Number(raw);
       if (!isFinite(n)) { bad++; i.style.borderColor = "#c0392b"; return; }
       i.style.borderColor = "";
+      const cur = i.dataset.cur === "" ? null : Number(i.dataset.cur);
+      if (cur !== null && n === cur) return;   /* نفس الرقم المسجل: مش تغيير */
+      changed.push({ id: i.name.replace("opening_", ""), n: n, name: i.dataset.name || "" });
       payload[i.name.replace("opening_", "")] = n;
     });
     if (bad) {
@@ -293,13 +324,15 @@ boot(async () => {
     if (!Object.keys(payload).length) {
       const box = document.getElementById("err");
       if (box) {
-        box.innerHTML = alertBox(L("مفيش أي رقم مكتوب. اكتب الرقم في عمود «افتتاحي يدوي» الأول.",
-                                   "No number is entered yet. Type it in the \"Manual opening\" column first."));
+        box.innerHTML = alertBox(L("مفيش أي رقم جديد. اكتب الرقم في عمود «افتتاحي يدوي» الأول.",
+                                   "Nothing new to save. Type the number in the \"Manual opening\" column first."));
         box.style.display = "block";
       }
       return;
     }
-    if (anyRecordedToday && !confirm(L(`الافتتاحية مسجلة لهذا اليوم بالفعل (${dmy(openDate)}). تحفظ التعديل؟`, `The opening for ${dmy(openDate)} is already recorded. Save the change?`))) return;
+    /* الحفظ للصفوف اللي اتغيّرت بس. لو أكتر من صف اتغيّر في نفس الضغطة، نعرض الأرقام
+       نفسها قبل ما تتخزن — رقم واحد غلط وسط حفظ صحيح بيمشي من غير ما حد ياخد باله. */
+    if (Object.keys(payload).length > 1 && !(await askOpenings(changed))) return;
     try {
       await call("bank_opening_save", { p_date: openDate, p_openings: payload });
     } catch (e) {
