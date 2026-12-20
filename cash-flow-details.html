@@ -40,7 +40,7 @@
 
   let b;
   try {
-    b = await rpc("cashflow_bundle", { p_start: start, p_days: days });
+    b = await rpcFast("cashflow_bundle_fast", "cashflow_bundle", { p_start: start, p_days: days });
   } catch (e) {
     document.getElementById("boot").remove();
     document.getElementById("content").innerHTML = errorBox(String(e.message || e));
@@ -155,7 +155,7 @@
 
   document.getElementById("content").innerHTML = `
     ${pageHead("التدفقات النقدية", "الحركة التفصيلية",
-      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · الرصيد الافتتاحي ${money(b.opening_egp)} · الإقفال ${money(b.closing)}`,
+      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · الرصيد الافتتاحي ${money(b.opening_egp)} · الإقفال ${money(b.closing)}${b.stale ? " · بيانات آخر تحديث ناجح" : ""}`,
       `<a class="btn btn-ghost" href="cash-flow.html?d=${b.start_date}&n=${b.days}">المركز</a>
        <a class="btn btn-ghost" href="cash-flow-print.html?d=${b.start_date}&n=${b.days}" target="_blank">طباعة / PDF</a>`)}
     <div id="msg"></div>

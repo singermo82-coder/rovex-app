@@ -61,7 +61,7 @@ function dataAtText() {
 
   let b;
   try {
-    b = await rpc("cashflow_bundle", { p_start: start, p_days: days });
+    b = await rpcFast("cashflow_bundle_fast", "cashflow_bundle", { p_start: start, p_days: days });
   } catch (e) {
     document.getElementById("boot").remove();
     document.getElementById("content").innerHTML = errorBox(String(e.message || e));
@@ -139,7 +139,7 @@ function dataAtText() {
 
   document.getElementById("content").innerHTML = `
     ${pageHead("التدفقات النقدية", "مركز السيولة",
-      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · ${b.event_count} حركة · مقروءة من قاعدة البيانات الساعة ${dataAtText()}`,
+      `${fmtDate(b.start_date)} — ${fmtDate(b.end_date)} · ${b.event_count} حركة · مقروءة من قاعدة البيانات الساعة ${dataAtText()}${b.stale ? " · بيانات آخر تحديث ناجح" : ""}`,
       `<form class="inline-form" id="pick">
          <input type="date" name="d" value="${b.start_date}" dir="ltr">
          <input type="number" name="n" value="${b.days}" min="0" max="366" style="width:80px" dir="ltr" title="عدد الأيام">

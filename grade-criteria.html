@@ -39,7 +39,7 @@
   try { const g = await rpc("grade_preview", {}); w = (g && g.weights) || null; } catch (e) { w = null; }
   try { ex = await rpc("grade_criteria_explain", {}); } catch (e) { ex = null; }
   try {
-    const rg = await rpc("rep_grades", { p_as_of: TODAY });
+    const rg = await rpcFast("rep_grades_fast", "rep_grades", { p_as_of: TODAY });
     const first = (Array.isArray(rg) ? rg : ((rg && rg.rows) || []))[0];
     if (first && first.representative) {
       const rm = await rpc("rep_grade_month", { p_as_of: TODAY, p_month: M, p_rep: first.representative, p_year: Y });

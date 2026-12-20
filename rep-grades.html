@@ -51,7 +51,7 @@
   applyMe(me);
   const TODAY = new Date().toISOString().slice(0, 10);
   const [rg, custs] = await Promise.all([
-    rpc("rep_grades", { p_as_of: TODAY }).catch(() => null),
+    rpcFast("rep_grades_fast", "rep_grades", { p_as_of: TODAY }).catch(() => null),
     rpcFast("customers_list_fast", "customers_list", { p_q: null }).catch(() => null)
   ]);
   document.getElementById("boot").remove();
