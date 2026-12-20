@@ -155,13 +155,15 @@ window.addEventListener("unhandledrejection", (ev) => {
         const bad = src === "غير معتمد";
         /* القيمة من الدالة بتيجي «مرحّل» بالشدّة، فأي قيمة بتبدأ بمرحل تختصر */
         const short = (src.startsWith("مرحّل") || src.startsWith("مرحل")) ? "مرحّل" : src;
+        /* «يدوي» مش بتتعرض — الخانة تفضل فاضية. الباقي زي ما هو. */
+        if (src === "يدوي") return "";
         return `<span class="we-src-chip${bad ? " bad" : ""}" title="${esc(src)}">${esc(short)}</span>`;
       })()}</td>
       <td style="width:118px"><input class="we-in" data-f="opening_overdue" inputmode="decimal" value="${v(r.opening_overdue)}" placeholder="${fmtMoney(r.opening_carried)}" data-carry="${r.opening_carried}"></td>
       <td style="width:118px"><input class="we-in" data-f="manual_due" inputmode="decimal" value="${v(r.manual_due)}" placeholder="${fmtMoney(r.due_computed)}" data-carry="${r.due_computed}"></td>
       <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}" placeholder="${fmtMoney(r.pending_computed)}" data-carry="${r.pending_computed}"></td>
       <td style="width:110px"><input class="we-in" data-f="offer_discount" inputmode="decimal" value="${v(r.offer_discount)}"></td>
-      <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none" title="فيه تحصيل مسجّل ${fmtMoney(r.cash_posted)} في نفس الأسبوع. الرقم اليدوي هو اللي بيتحسب، والمسجّل مش محسوب.">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
+      <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none" title="فيه تحصيل مسجّل ${fmtMoney(r.cash_posted)} في نفس الأسبوع. الرقم المكتوب في الخانة هو اللي بيتحسب، والمسجّل مش محسوب.">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
       <td class="num strong" data-close style="width:140px">—</td>
       <td><input class="we-in txt" data-f="notes" value="${esc(v(r.notes))}"></td>
       <td><input class="we-in txt" data-f="recommendation" list="recOpts" value="${esc(v(r.recommendation))}" placeholder="التوصية"></td>
