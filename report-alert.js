@@ -70,9 +70,31 @@
       };
     }
 
-    function close() { wrap.hidden = true; }
-    el("ra-close").onclick = close;
-    el("ra-cancel").onclick = close;
+    function clearFields() {
+      el("ra-note").value = "";
+      el("ra-when").value = "none";
+      el("ra-custom").hidden = true;
+      el("ra-custom").value = "";
+      el("ra-msg").textContent = "";
+      el("ra-msg").className = "ra-msg";
+    }
+    function close() { wrap.hidden = true; clearFields(); }
+    function toast(text) {
+      var t = document.createElement("div");
+      t.className = "ra-toast";
+      t.textContent = text;
+      t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:2147483000;background:#0f8b7a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;text-align:center;line-height:1.5";
+      document.body.appendChild(t);
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 3500);
+    }
+    function bindClose(b) {
+      if (!b) return;
+      var h = function (ev) { if (ev) { ev.preventDefault(); ev.stopPropagation(); } close(); };
+      b.onclick = h;
+      b.addEventListener("pointerup", h);
+    }
+    bindClose(el("ra-close"));
+    bindClose(el("ra-cancel"));
     wrap.addEventListener("click", function (e) { if (e.target === wrap) close(); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !wrap.hidden) close(); });
 
@@ -109,7 +131,8 @@
         msg.textContent = (r && r.will_notify)
           ? "اتحفظ. هيوصلك إشعار في الموعد على الأجهزة المفعّلة."
           : "اتحفظ في «تنبيهاتي» بدون إشعار (مفيش موعد).";
-        setTimeout(close, 1600);
+        close();
+        toast("تم الحفظ في تنبيهاتي");
       } catch (e) {
         msg.className = "ra-msg";
         msg.textContent = "تعذّر الحفظ: " + (e && e.message ? e.message : String(e));
