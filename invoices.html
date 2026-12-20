@@ -40,13 +40,13 @@
       rpc("customer_credit_proposal", { p_customer: cid, p_as_of: TODAY }).catch(() => null)));
     ids.forEach((cid, i) => { if (cps[i]) creditBy.set(cid, cps[i]); });
   }
-  const overRows = rows.filter((r) => {
-    const cp = creditBy.get(String(r.customer_id));
-    return cp && Number(cp.over_by) > 0;
-  });
+  /* التحذير مرة واحدة لكل عميل (أول فاتورة له في القائمة) — مش بانر ومش على كل صف */
+  const seenCust = new Set();
   const creditWarn = (r) => {
-    const cp = creditBy.get(String(r.customer_id));
-    if (!cp || !(Number(cp.over_by) > 0)) return "";
+    const key = String(r.customer_id);
+    const cp = creditBy.get(key);
+    if (!cp || !(Number(cp.over_by) > 0) || seenCust.has(key)) return "";
+    seenCust.add(key);
     return ` <span class="chip chip-warn" title="الحد المقترح ${fmtMoney(cp.proposed_limit)} · المحتجز ${fmtMoney(cp.held)}">عدّى الحد المقترح بـ ${fmtMoney(cp.over_by)}</span>`;
   };
   document.getElementById("boot").remove();
@@ -86,9 +86,6 @@
       </div>
 
       <p class="scroll-hint cards">اسحب أفقيًا لبقية الأعمدة</p>
-      ${overRows.length ? `<div class="alert" style="margin:0 0 10px">
-        <b>تحذير حد الائتمان:</b> ${overRows.length} فاتورة لعميل عدّى الحد المقترح — تحذير فقط، الحفظ شغال عادي.
-      </div>` : ""}
       <div class="table-wrap cards">
         <table class="table">
           <thead><tr>
