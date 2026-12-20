@@ -11,7 +11,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e4193617"></script>
+<script src="i18n.js?v=66375306"></script>
 <script>
 /* تقرير إدخال أرقام الأسبوع — نفس الـRPC (week_entry) ونفس معادلة الشاشة بالحرف:
    القيمة المكتوبة بيد محمد لو موجودة، وإلا القيمة المحسوبة (data-carry في الشاشة)،
@@ -55,6 +55,7 @@
       meta: [['العملاء', String(rows.length)]],
       kpiCols: 5,
       css: '.print-doc table{font-size:8.5pt !important}' +
+           '.print-doc table th:nth-child(2),.print-doc table td:nth-child(2),.print-doc table th:nth-child(3),.print-doc table td:nth-child(3){white-space:nowrap}' +
            '.print-doc th,.print-doc td{padding:1px 3px !important;line-height:1.05 !important}' +
            '.print-doc h3{font-size:9.5pt !important;margin:3px 0 1px !important}' +
            '.print-doc .print-kpis{margin:3px 0 4px !important}' +
