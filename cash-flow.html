@@ -35,7 +35,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=6a4f245d"></script>
+<script src="i18n.js?v=e4193617"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -124,7 +124,7 @@ function dataAtText() {
         <td class="num">${m2(x.native)}</td>
         <td class="num muted">${Number(x.rate || 0).toFixed(4)}</td>
         <td class="num strong">${m2(x.egp)}</td>
-        <td class="muted small">${x.opening_source === "يدوي" ? "افتتاحي" : "مرحّل"}</td>
+        <td class="muted small">${x.opening_source === "يدوي" ? "افتتاحي يدوي" : "مرحّل"}</td>
       </tr>`).join("");
 
   const eventRows = shown.map(e => `

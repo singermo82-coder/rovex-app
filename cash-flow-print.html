@@ -14,7 +14,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=6a4f245d"></script>
+<script src="i18n.js?v=e4193617"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -39,7 +39,7 @@
     const liveCheques = sumSrc("actual-check");
     const liveDues = sumSrc("suppliers");
     const gapMeta = [];
-    if (!hasObligation) gapMeta.push(["غير منقول", `التزامات من النظام القديم ${money(OLD.obligation)}`]);
+    if (!hasObligation) gapMeta.push(["غير منقول", `التزامات يدوية من النظام القديم ${money(OLD.obligation)}`]);
     if (!hasSupplierForecast) gapMeta.push(["غير منقول", `توقعات سداد موردين ${money(OLD.supplierForecast)}`]);
     if (liveCheques > OLD.cheque + 0.005) gapMeta.push(["تجاوز اللقطة", `الشيكات +${money(liveCheques - OLD.cheque)}`]);
     if (liveDues > OLD.dues + 0.005) gapMeta.push(["تجاوز اللقطة", `مستحقات الموردين +${money(liveDues - OLD.dues)}`]);
