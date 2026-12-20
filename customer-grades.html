@@ -73,7 +73,7 @@ html,body{overflow-x:hidden;max-width:100%}
       grade: g && g.grade ? String(g.grade) : "",
       label: g && g.label ? String(g.label) : "بيانات غير كافية",
       score: g && g.score != null ? Number(g.score) : null,
-      basis: g && g.basis ? String(g.basis) : "",
+      basis: g && g.basis ? String(g.basis).replace(/·\s*(\d+)\s*شهر\s*$/, "· محسوب على $1 شهور") : "",
       as_of: g && g.as_of ? String(g.as_of) : ""
     };
   });
