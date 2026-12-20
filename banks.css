@@ -183,3 +183,21 @@ td.num,th.num{text-align:left;direction:ltr;unicode-bidi:embed}
 @media print{
   .bc-logo{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
 }
+
+/* per-bank header band — screen (.bc-head) and printed report (.bhead).
+   The colour itself comes from bankTint() in b-full.js / b-acct.js, so a bank
+   keeps one colour everywhere; here we only paint it and keep the mark legible. */
+.bc-head.tinted{background:var(--bch);border-bottom:0;border-radius:10px;
+  padding:7px 10px;align-items:center;margin-bottom:2px;justify-content:flex-start;gap:10px}
+.bc-head.tinted strong{color:#fff}
+.bc-head.tinted .bc-ccy{color:#fff;border-color:rgba(255,255,255,.6);background:rgba(255,255,255,.14);margin-inline-start:auto}
+.bc-head.tinted .bc-logo.icon{background:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px}
+.bhead.tinted{background:var(--bch);border-bottom:0;border-radius:7px;
+  padding:5px 8px;margin-bottom:6px}
+.bhead.tinted .nm{color:#fff}
+.bhead.tinted .ccy{color:rgba(255,255,255,.9)}
+.bhead.tinted .logo.fill{background:#fff;border:1px solid rgba(255,255,255,.5);border-radius:6px;padding:2px}
+@media print{
+  .bc-head.tinted,.bhead.tinted{-webkit-print-color-adjust:exact;print-color-adjust:exact;break-inside:avoid}
+  .bhead.tinted{padding:4px 6px;margin-bottom:5px;border-radius:5px}
+}
