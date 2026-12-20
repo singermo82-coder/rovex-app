@@ -1057,7 +1057,8 @@ function wirePrint() {
           const before = document.title;
           openPrintView();
           const day = (cfg.period && (cfg.period.to || cfg.period.from)) || new Date().toISOString().slice(0, 10);
-          document.title = (cfg.title || "تقرير") + " " + day;
+          const name = cfg.title || "تقرير";
+          document.title = (name.indexOf(day) >= 0 || name.indexOf(fmtDate(day)) >= 0) ? name : name + " " + day;
           const restore = () => { document.title = before; };
           window.addEventListener("afterprint", restore, { once: true });
           setTimeout(restore, 120000);
