@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسابيع التأخير (من التقرير الأسبوعي) — طباعة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* أسابيع التأخير — من overdue_weeks_summary(p_as_of)، ونفس نافذة الشاشة.
+   التنبيه الإلزامي: محسوبة من الفواتير المستحقة، مش من رصيد الافتتاح الأسبوعي. */
+(async () => {
+  const p = new URLSearchParams(location.search);
+  const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
+  await printPage(async () => {
+    const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
+    const res = await rpc("overdue_weeks_summary", { p_as_of: asOf });
+    const rows = res.rows || [];
+    const bar = (pct) => {
+      const w = Math.max(0, Math.min(100, Number(pct) || 0));
+      return '<span style="display:inline-block;width:52px;height:6px;background:#e6eef2;border-radius:3px;' +
+        'vertical-align:middle;margin-inline-start:6px;overflow:hidden"><span style="display:block;height:6px;width:' + w +
+        '%;background:' + (w >= 60 ? '#b42318' : w >= 30 ? '#b45309' : '#0f7b5f') + '"></span></span>';
+    };
+    const trs = rows.map((r, i) => '<tr><td class="num">' + (i + 1) + '</td>' +
+      '<td>' + esc(r.customer_name || "") + '</td>' +
+      '<td>' + esc(r.representative || "—") + '</td>' +
+      '<td>' + ((r.first_week || r.first_activity_date) ? fmtDate((r.first_week || r.first_activity_date)) : "—") + '</td>' +
+      '<td class="num">' + (r.weeks_overdue || 0) + '</td>' +
+      '<td class="num">' + (r.weeks_total || 0) + '</td>' +
+      '<td class="num">' + Number(r.ratio || 0).toFixed(2) + '% ' + bar(r.ratio) + '</td></tr>');
+    const totWeeks = rows.reduce((s, r) => s + Number(r.weeks_overdue || 0), 0);
+    const totAll = rows.reduce((s, r) => s + Number(r.weeks_total || 0), 0);
+    const foot = '<th colspan="4">الإجمالي — ' + rows.length + ' عميل</th>' +
+      '<th class="num">' + totWeeks + '</th><th class="num">' + totAll + '</th>' +
+      '<th class="num">' + (totAll ? (totWeeks / totAll * 100).toFixed(2) : "0.00") + '%</th>';
+    return printDoc({
+      title: 'أسابيع التأخير (من التقرير الأسبوعي)',
+      back: 'delay-weeks.html?d=' + asOf,
+      periodText: 'حتى ' + fmtDate(asOf) + ' · ' + (res.window_label || ""),
+      kpiCols: 4,
+      css: '.print-doc table{font-size:8.5pt !important}' +
+           '.print-doc th,.print-doc td{padding:0 3px !important;line-height:1.0 !important}' +
+           '.print-doc h3{font-size:9pt !important;margin:2px 0 0 !important}' +
+           '.print-doc .print-kpis{margin:3px 0 4px !important}' +
+           '.print-doc .print-kpis b{font-size:11pt !important}' +
+           '.print-doc .print-kpis div{padding:3px 7px !important}' +
+           '.print-doc .print-note{font-size:8pt !important;margin:2px 0 0 !important;line-height:1.25 !important}' +
+           '.print-doc .print-head{margin-bottom:4px !important;padding-bottom:4px !important}' +
+           '.print-doc .sign{margin-top:8px !important;padding-top:4px !important;font-size:9pt !important}',
+      kpis: [['عدد العملاء', String(rows.length)],
+             ['إجمالي أسابيع التأخير', String(totWeeks)],
+             ['إجمالي أسابيع النشاط', String(totAll)],
+             ['النسبة العامة', (totAll ? (totWeeks / totAll * 100).toFixed(2) : "0.00") + '%']],
+      sections: [{
+        heading: 'أسابيع التأخير لكل عميل',
+        cols: ['#', 'العميل', 'المندوب', 'أول نشاط', 'أسابيع متأخرة', 'إجمالي الأسابيع', 'النسبة'],
+        rows: trs.length ? trs : ['<tr><td colspan="7">لا يوجد عملاء في هذه النافذة.</td></tr>'],
+        foot: foot
+      }],
+      closing: '<p class="print-note" style="margin:6px 0 0"><b>محسوبة من التقرير الأسبوعي (الافتتاحي + المستحق − التحصيل − الكوبونات − خصم العروض)، مش من أرصدة الفواتير.</b> ' +
+        'الأسبوع بيتحسب متأخر لو كان عليه رصيد مستحق في آخر الأسبوع (الافتتاحي + المستحق − التحصيل − الكوبونات − خصم العروض أكبر من صفر). النسبة = أسابيع التأخير ÷ أسابيع النشاط من أول نشاط العميل.</p>' +
+        '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
+    });
+  });
+})();
+</script>
+</body>
+</html>

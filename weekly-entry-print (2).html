@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدخال أرقام الأسبوع — طباعة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* تقرير إدخال أرقام الأسبوع — نفس الـRPC (week_entry) ونفس معادلة الشاشة بالحرف:
+   القيمة المكتوبة بيد محمد لو موجودة، وإلا القيمة المحسوبة (data-carry في الشاشة)،
+   والصافي = max(المتأخر + المستحق − الكوبونات − خصم العروض، 0) لكل عميل. */
+(async () => {
+  const p = new URLSearchParams(location.search);
+  const week = p.get("w") || new Date().toISOString().slice(0, 10);
+  await printPage(async () => {
+    const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
+      { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
+    const res = await rpc("week_entry", { p_week: week });
+    const rows = res.rows || [];
+    const eff = (manual, computed) => (manual === null || manual === undefined || manual === "") ? Number(computed || 0) : Number(manual);
+    let ov = 0, due = 0, cp = 0, od = 0, net = 0;
+    const trs = rows.map((r, i) => {
+      const a = eff(r.opening_overdue, r.opening_carried);
+      const d = eff(r.manual_due, r.due_computed);
+      const c = eff(r.pending_coupons, r.pending_computed);
+      const o = Number(r.offer_discount || 0);
+      const n = Math.max(a + d - c - o, 0);
+      ov += a; due += d; cp += c; od += o; net += n;
+      return '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(r.customer_name || "") + '</td>' +
+        '<td>' + esc(r.representative || "—") + '</td>' +
+        '<td class="num">' + money2(a) + '</td><td class="num">' + money2(d) + '</td>' +
+        '<td class="num">' + money2(c) + '</td><td class="num">' + money2(o) + '</td>' +
+        '<td class="num">' + money2(n) + '</td></tr>';
+    });
+    const foot = '<th colspan="3">الإجمالي — ' + rows.length + ' عميل</th>' +
+      '<th class="num">' + money2(ov) + '</th><th class="num">' + money2(due) + '</th>' +
+      '<th class="num">' + money2(cp) + '</th><th class="num">' + money2(od) + '</th>' +
+      '<th class="num">' + money2(net) + '</th>';
+    const withRec = rows.filter((r) => (r.recommendation || "").trim() !== "").length;
+    const withNotes = rows.filter((r) => (r.notes || "").trim() !== "").length;
+    return printDoc({
+      title: 'إدخال أرقام الأسبوع',
+      back: 'weekly-entry.html?w=' + week,
+      period: { from: res.week_start, to: res.week_end },
+      meta: [['العملاء', String(rows.length)]],
+      kpiCols: 4,
+      css: '.print-doc table{font-size:8.5pt !important}' +
+           '.print-doc th,.print-doc td{padding:1px 3px !important;line-height:1.05 !important}' +
+           '.print-doc h3{font-size:9.5pt !important;margin:3px 0 1px !important}' +
+           '.print-doc .print-kpis{margin:3px 0 4px !important}' +
+           '.print-doc .print-kpis b{font-size:11pt !important}' +
+           '.print-doc .print-kpis div{padding:3px 7px !important}' +
+           '.print-doc .print-note{font-size:8pt !important;margin:2px 0 0 !important;line-height:1.25 !important}' +
+           '.print-doc .print-head{margin-bottom:6px !important;padding-bottom:6px !important}' +
+           '.print-doc .sign{margin-top:8px !important;padding-top:4px !important;font-size:9pt !important}',
+      kpis: [['المتأخر', money2(ov)], ['المستحق', money2(due)],
+             ['الكوبونات', money2(cp)], ['الصافي', money2(net)]],
+      sections: [{
+        heading: 'أرقام الأسبوع لكل عميل',
+        cols: ['#', 'العميل', 'المندوب', 'المتأخر', 'المستحق', 'الكوبونات', 'خصم عروض', 'الصافي'],
+        rows: trs.length ? trs : ['<tr><td colspan="8">لا يوجد عملاء في هذا الأسبوع.</td></tr>'],
+        foot: foot,
+        note: 'الصافي = المتأخر + المستحق − الكوبونات − خصم عروض، بحد أدنى صفر لكل عميل.'
+      }],
+      closing: '<p class="print-note" style="margin:8px 0 0">' +
+        'الأرقام دي هي اللي كتبها محمد بإيده؛ والخانة اللي سابها فاضية بتاخد القيمة المحسوبة للنظام. ' +
+        'المعادلة: الصافي = المتأخر + المستحق − الكوبونات − خصم عروض (بالنقد = 0).' +
+        (withRec ? ' · ' + withRec + ' عميل عليهم توصية مسجّلة.' : '') +
+        (withNotes ? ' · ' + withNotes + ' عميل عليهم ملاحظات.' : '') +
+        ' · التوصيات والملاحظات كاملة في الشاشة.</p>' +
+        '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
+    });
+  });
+})();
+</script>
+</body>
+</html>

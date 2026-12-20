@@ -28,15 +28,30 @@
   const id = params.get("id");
   if (!id) { location.href = "customers.html"; return; }
   const today = new Date().toISOString().slice(0, 10);
-  const from = params.get("from") || today.slice(0, 8) + "01";
+  const from = params.get("from") || today.slice(0, 4) + "-01-01";
   const to = params.get("to") || today;
 
-  const st = await rpc("customer_statement", { p_customer: id, p_from: from, p_to: to });
+  const [st, c360, clist] = await Promise.all([
+    rpc("customer_statement", { p_customer: id, p_from: from, p_to: to }),
+    rpc("customer_360", { p_customer: id, p_as_of: to }).catch(() => null),
+    rpc("customers_list", { p_q: "" }).catch(() => [])
+  ]);
   document.getElementById("boot").remove();
   if (!st) { document.getElementById("content").innerHTML = errorBox("العميل غير موجود."); return; }
 
   const rows = st.rows || [];
   const money = (v) => Number(v) ? fmtMoney(v) : "—";
+  /* ملخص العميل تحت الجدول: أربع خانات من نفس مصادر الصفحة، بلا أي حساب جديد */
+  const facts = (c360 && c360.facts) || {};
+  const mine = (clist || []).find((c) => c.id === id) || {};
+  const invoiceRows = rows.filter((r) => /فاتور/.test(String(r.kind || "")) && Number(r.debit));
+  const oldestInvoice = invoiceRows.length ? invoiceRows.map((r) => r.d).sort()[0] : null;
+  const summary = [
+    ["عدد الفواتير", facts.invoices == null ? "—" : String(facts.invoices)],
+    ["أقدم فاتورة في الفترة", oldestInvoice ? fmtDate(oldestInvoice) : "—"],
+    ["أقدم تأخير مفتوح", facts.oldest_open_due ? fmtDate(facts.oldest_open_due) : "—"],
+    ["آخر تحصيل", mine.last_collection ? fmtDate(mine.last_collection) : "—"]
+  ];
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "كشف حساب", esc(st.customer.name),
@@ -95,8 +110,14 @@
 
       <div class="stmt-foot">
         <span>${Number(st.closing) < 0 ? "رصيد دائن (دفعة مقدمة)" : "الرصيد المستحق"} في ${fmtDate(st.to)}:
-          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.customer.account_currency || "EGP")}</strong></span>
+          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.customer.account_currency || "EGP")}</strong>
+          <span class="chip-review" title="الرصيد الختامي تحت المراجعة">قيد المراجعة</span></span>
         <span class="muted small">طُبع في ${st.printed_at}</span>
+      </div>
+      <div class="stmt-sum" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 0">
+        ${summary.map(([k, v]) => `<div style="border:1px solid #d8e3e8;border-radius:8px;padding:7px 10px;background:#fbfdfe">
+          <span style="display:block;font-size:10.5px;color:#64748b;margin-bottom:3px">${k}</span>
+          <b style="font-size:13px;font-variant-numeric:tabular-nums">${v}</b></div>`).join("")}
       </div>
       <div class="notes stmt-note">الفواتير مسجلة بتاريخ استحقاقها. التحصيلات والكوبونات المعتمدة دائنة.
         الرصيد المُدوَّر = الرصيد الافتتاحي + فواتير ما قبل الفترة − تحصيلات ما قبل الفترة.

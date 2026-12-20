@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقرير المتأخرات الأسبوعي — طباعة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico">
+<style>
+/* كثافة الجدول: الصفوف تتنفّس والأرقام تكبر، والتقرير كله في صفحة A4 واحدة */
+.print-doc table td, .print-doc table th { padding: 1px 7px !important; font-size: 11px !important; line-height: 1.5 !important; }
+.print-doc table th { font-size: 10.5px !important; }
+.print-doc .print-kpis, .print-doc .print-meta { margin-bottom: 5px !important; }
+.print-doc .print-meta { display:flex !important; flex-wrap:wrap; gap:4px 18px !important; }
+.print-doc h3 { margin: 4px 0 2px !important; font-size: 12px !important; }
+.rec { font-weight: 700; white-space: nowrap; }
+.rec-dot { font-size: 13px; vertical-align: -1px; }
+
+.demo-warn { background:#fff4e5; border:1px solid #d97706; color:#8a4b00; padding:5px 9px;
+  border-radius:6px; font-size:11.5px; font-weight:700; margin:0 0 8px; }
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* تقرير المتأخرات الأسبوعي — نسخة الطباعة.
+   الأسبوع من السبت إلى الجمعة. أي عمود كل قيمه فاضية بيتشال تلقائيًا من الطباعة،
+   والتوصية بتظهر بلون + رمز + نص (تقرأ بالأبيض والأسود كمان).
+   ?preview=1 بيحطّ قيم توصية تجريبية للشكل فقط، ومكتوب في الترويسة إنها تجريبية. */
+(async () => {
+  const p = new URLSearchParams(location.search);
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const d = p.get("d") || todayIso;
+  const PREVIEW = p.get("preview") === "1";
+  const weekOf = (iso) => {
+    const [y, m, dd] = iso.split("-").map(Number);
+    const back = (new Date(Date.UTC(y, m - 1, dd)).getUTCDay() + 1) % 7;
+    const f = (x) => x.toISOString().slice(0, 10);
+    return { from: f(new Date(Date.UTC(y, m - 1, dd - back))),
+             to: f(new Date(Date.UTC(y, m - 1, dd - back + 6))) };
+  };
+  const wk = weekOf(d);
+
+  /* القايمة الواحدة للتوصيات — نفس القايمة في الشاشة وفي التقييم الشهري/السنوي */
+  const RECS = [
+    { v: "متابعة عادية", c: "#0f766e" },
+    { v: "وعد سداد",     c: "#2563eb" },
+    { v: "إنذار",        c: "#d97706" },
+    { v: "إيقاف توريد",  c: "#b91c1c" },
+    { v: "تحويل قانوني", c: "#6b21a8" }
+  ];
+  const recOf = (v) => RECS.find((r) => r.v === v) || null;
+  const has = (v) => v !== null && v !== undefined && v !== "" && Number(v) !== 0;
+
+  /* نفس as_of بتاع الشاشة: LEAST(النهاردة, نهاية الأسبوع) — مش بداية الأسبوع */
+  const asOf = String(todayIso) < String(wk.to) ? todayIso : wk.to;
+
+  await printPage(async () => {
+    const [res, entry] = await Promise.all([
+      rpc("weekly_overdue", { p_report_date: asOf, p_from: null }),
+      rpc("week_entry", { p_week: wk.from }).catch(() => null)
+    ]);
+    const weekEnd = res.week_end || wk.to;
+    const weekOpen = String(asOf) < String(weekEnd);
+    const closingLabel = weekOpen ? "متأخرات حتى " + fmtDate(asOf) : "متأخرات آخر الأسبوع";
+    const rows = res.rows || [], t = res.totals || {};
+
+    /* بيانات الشكل التجريبية — للعرض فقط، ومكتوب في الترويسة إنها تجريبية */
+    const DEMO_REC = ["إنذار", "وعد سداد", "متابعة عادية", "إيقاف توريد", "تحويل قانوني"];
+    const DEMO_NOTE = ["وعد بسداد 300 ألف قبل نهاية الشهر", "اتصلنا مرتين — مفيش رد",
+                       "", "شيك مرتجع — محتاج متابعة قانونية", ""];
+    if (PREVIEW) {
+      rows.forEach((r, i) => {
+        r.recommendation = DEMO_REC[i % DEMO_REC.length];
+        r.notes = DEMO_NOTE[i % DEMO_NOTE.length];
+      });
+    }
+
+    const money = (v) => has(v) ? fmtMoney(v) : "—";
+    const rawOf = (r) => Number(r.overdue || 0) + Number(r.due || 0) - Number(r.cash || 0)
+      - Number(r.net_pending || 0) - Number(r.offer_discount || 0);
+    const clip = rows.reduce((a, r) => a + (rawOf(r) < 0 ? -rawOf(r) : 0), 0);
+    const covered = (r) => Number(r.remaining) === 0 && Number(r.net_pending) > 0;
+    const fullyPaid = (r) => Number(r.remaining) === 0 && Number(r.overdue) > 0 && Number(r.cash) >= Number(r.overdue);
+    const maxRem = Math.max(...rows.map((r) => Number(r.remaining) || 0), 1);
+    /* مفيش تظليل ملوّن للصفوف — الألوان في التقرير للمعنى بس */
+    const band = () => "";
+
+    /* الأعمدة: كل عمود له قيمة من الصف، والفاضي كله بيتشال */
+    const allCols = [
+      { k: "overdue",        label: "أول الفترة",     get: (r) => r.overdue },
+      { k: "due",            label: "مستحق",          get: (r) => r.due },
+      { k: "cash",           label: "تحصيل",          get: (r) => r.cash },
+      { k: "net_pending",    label: "كوبونات",        get: (r) => r.net_pending },
+      { k: "offer_discount", label: "خصم عروض (ج.م)", get: (r) => r.offer_discount },
+      { k: "remaining",      label: "متأخرات الأسبوع", get: (r) => r.remaining, keep: true },
+      { k: "recommendation", label: "التوصية",        get: (r) => r.recommendation, keep: true },
+      { k: "notes",          label: "ملاحظات",        get: (r) => r.notes, keep: true }
+    ];
+    /* نسخة الإدارة (?v=admin) بتضيف عمود «المصدر» — نسخة المجلس تفضل زي ما هي */
+    const ADMIN = new URLSearchParams(location.search).get("v") === "admin";
+    if (ADMIN) allCols.splice(0, 0, { k: "opening_source", label: "المصدر", get: (r) => r.opening_source || "غير معتمد", keep: true });
+    const cols = allCols.filter((c) => c.keep || rows.some((r) => has(c.get(r))));
+    const hiddenCount = allCols.length - cols.length;
+    const hiddenNote = hiddenCount
+      ? '<p class="muted small" style="margin:6px 0 0">أعمدة مخفية: ' + hiddenCount + ' (كل قيمها صفر في هذا الأسبوع: ' +
+        allCols.filter((c) => !cols.includes(c)).map((c) => c.label).join(" · ") + ')</p>'
+      : "";
+
+    const cell = (c, r) => {
+      const v = c.get(r);
+      if (c.k === "opening_source") {
+        const bad = String(v) === "غير معتمد";
+        const short = String(v) === "مرحل من أسبوع سابق" ? "مرحّل" : String(v);
+        return '<td class="small" style="font-size:8.5pt;white-space:nowrap;' + (bad ? 'color:#b45309;font-weight:700' : 'color:#64748b') + '">' + esc(short) + '</td>';
+      }
+      if (c.k === "recommendation") {
+        const rc = recOf(v);
+        if (!rc) return '<td class="muted small">—</td>';
+        return '<td><span class="rec" style="color:' + rc.c + '"><span class="rec-dot">●</span> ' + esc(rc.v) + '</span></td>';
+      }
+      if (c.k === "notes") return '<td class="small">' + (has(v) ? esc(v) : '<span class="muted">—</span>') + '</td>';
+      if (c.k === "remaining") {
+        if (covered(r)) return '<td class="num strong ' + band(v) + '">0 <span class="muted small">(مغطى بكوبونات ' + fmtMoney(r.net_pending) + ')</span></td>';
+        if (fullyPaid(r)) return '<td class="num strong ' + band(v) + '">0 <span class="muted small">(محصّل بالكامل)</span></td>';
+        return '<td class="num strong ' + band(v) + '">' + money(v) + '</td>';
+      }
+      return '<td class="num">' + money(v) + '</td>';
+    };
+
+    const trs = rows.map((r, i) => '<tr>' +
+      '<td class="muted small">' + (i + 1) + '</td>' +
+      '<td class="strong">' + esc(r.customer_name) + '</td>' +
+      cols.map((c) => cell(c, r)).join("") + '</tr>');
+
+    /* صف الإجمالي: يجمع الأعمدة الرقمية الظاهرة فقط، واللي مش رقم يفضل فاضي */
+    const totalCell = (c) => {
+      if (c.k === "recommendation" || c.k === "notes") return "<td></td>";
+      const sum = rows.reduce((a, r) => a + (Number(c.get(r)) || 0), 0);
+      return '<td class="num">' + (sum ? fmtMoney(sum) : "—") + "</td>";
+    };
+    const totalRow = '<tr style="font-weight:800;background:#eef2f6">' +
+      '<td></td><td>الإجمالي</td>' + cols.map(totalCell).join("") + "</tr>";
+
+    return printDoc({
+      title: "تقرير المتأخرات الأسبوعي",
+      back: "weekly-overdue.html?d=" + d,
+      period: { from: wk.from, to: wk.to },
+      meta: [
+        ["الأسبوع", "من السبت " + fmtDate(wk.from) + " إلى الجمعة " + fmtDate(wk.to)],
+        ["تاريخ الإصدار", fmtDate(asOf)],
+        ["العملاء", String(rows.length) + " عميل عليهم حركة" + (entry && entry.count ? " (من " + entry.count + ")" : "")],
+        ["العملة", "جنيه مصري (EGP)"]
+      ],
+      kpis: [
+        ["متأخرات أول الأسبوع", fmtMoney(t.overdue)],
+        ["التحصيل", fmtMoney(t.cash)],
+        [closingLabel, fmtMoney(t.remaining)]
+      ],
+      sections: [{
+        heading: PREVIEW ? "حركة العملاء (نموذج ببيانات تجريبية للشكل فقط)" : "حركة العملاء",
+        cols: ["#", "العميل"].concat(cols.map((c) => c.label)),
+        rows: trs.concat([totalRow])
+      }],
+      closing: '<p class="small" style="margin:8px 0 0;font-size:10.5px">الإجمالي = متأخرات أول الأسبوع ' + fmtMoney(t.overdue) +
+        ' − التحصيل ' + fmtMoney(t.cash) + ' − كوبونات ' + fmtMoney(t.net_pending) + ' + قصّ الصفوف اللي كانت هتطلع بالسالب عند الصفر: ' + fmtMoney(clip) +
+        ' = ' + fmtMoney(t.remaining) + '</p>' + hiddenNote +
+        '<p class="muted small" style="margin:4px 0 8px;font-size:10.5px">التوصية والملاحظات محفوظة مع الأسبوع ومربوطة بتغييراتها (مين غيّر وإمتى). الأرقام من نظام ROVEX بتاريخ الإصدار أعلاه.</p>' +
+        '<div class="sign" style="display:flex;justify-content:space-between;gap:24px;margin-top:10px;font-size:11px">' +
+        '<div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
+    });
+  });
+})();
+</script>
+</body>
+</html>

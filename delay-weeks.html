@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أسابيع التأخير — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .dw-bar{display:inline-block;width:70px;height:7px;background:#e6eef2;border-radius:4px;vertical-align:middle;margin-inline-start:7px;overflow:hidden}
+  .dw-bar i{display:block;height:7px}
+  .dw-open{cursor:pointer}
+  .dw-detail td{background:#fbfdfe;padding:0}
+  .dw-detail table{margin:0;font-size:12px}
+  .dw-note{border:1px solid #d8e3e8;background:#fbfdfe;border-radius:8px;padding:8px 12px;color:#64748b;font-size:11.5px;margin:8px 0 0}
+</style>
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* أسابيع التأخير (من الفواتير) — بتقرأ من overdue_weeks_summary و overdue_weeks.
+   نفس الأرقام اللي في الورقة المطبوعة بالحرف (نفس الدالة ونفس تاريخ اللقطة). */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("delayweeks", me);
+  const p = new URLSearchParams(location.search);
+  const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
+  const res = await rpc("overdue_weeks_summary", { p_as_of: asOf });
+  document.getElementById("boot").remove();
+  const rows = res.rows || [];
+  const totWeeks = rows.reduce((s, r) => s + Number(r.weeks_overdue || 0), 0);
+  const totAll = rows.reduce((s, r) => s + Number(r.weeks_total || 0), 0);
+  const bar = (pct) => {
+    const w = Math.max(0, Math.min(100, Number(pct) || 0));
+    const c = w >= 60 ? "#b42318" : w >= 30 ? "#b45309" : "#0f7b5f";
+    return `<span class="dw-bar"><i style="width:${w}%;background:${c}"></i></span>`;
+  };
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "أسابيع التأخير",
+      `حتى ${fmtDate(asOf)} · ${res.window_label || ""} · ${rows.length} عميل`,
+      `<a class="btn btn-ghost print-btn" href="delay-weeks-print.html?d=${asOf}">طباعة / PDF</a>`)}
+    <section class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+      ${kpi("عدد العملاء", String(rows.length), "عليهم نشاط في النافذة")}
+      ${kpi("إجمالي أسابيع التأخير", String(totWeeks), "مجموع كل العملاء")}
+      ${kpi("إجمالي أسابيع النشاط", String(totAll), "من أول نشاط لكل عميل")}
+      ${kpi("النسبة العامة", (totAll ? (totWeeks / totAll * 100).toFixed(2) : "0.00") + "%", "أسابيع التأخير ÷ النشاط")}
+    </section>
+    <div class="dw-note"><b>محسوبة من التقرير الأسبوعي (الافتتاحي + المستحق − التحصيل − الكوبونات − خصم العروض)، مش من أرصدة الفواتير.</b>
+      اضغط على أي عميل يفتح تفصيل أسبوع بأسبوع.</div>
+    <section class="panel" style="margin-top:10px">
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th class="num">#</th><th>العميل</th><th>المندوب</th><th>أول نشاط</th>
+          <th class="num">أسابيع متأخرة</th><th class="num">إجمالي الأسابيع</th><th class="num">النسبة</th></tr></thead>
+        <tbody>${rows.map((r, i) => `
+          <tr class="dw-open" data-cid="${r.customer_id}" data-name="${esc(r.customer_name || "")}">
+            <td class="num">${i + 1}</td>
+            <td class="strong">${esc(r.customer_name || "")}</td>
+            <td class="muted">${esc(r.representative || "—")}</td>
+            <td>${(r.first_week || r.first_activity_date) ? fmtDate((r.first_week || r.first_activity_date)) : "—"}</td>
+            <td class="num strong">${r.weeks_overdue || 0}</td>
+            <td class="num">${r.weeks_total || 0}</td>
+            <td class="num">${Number(r.ratio || 0).toFixed(2)}% ${bar(r.ratio)}</td>
+          </tr>`).join("") || `<tr><td colspan="7" class="empty">لا يوجد عملاء في هذه النافذة.</td></tr>`}
+        </tbody>
+        <tfoot><tr><th colspan="4">الإجمالي</th><th class="num">${totWeeks}</th><th class="num">${totAll}</th>
+          <th class="num">${totAll ? (totWeeks / totAll * 100).toFixed(2) : "0.00"}%</th></tr></tfoot>
+      </table></div>
+    </section>`;
+
+  document.getElementById("content").addEventListener("click", async (e) => {
+    const tr = e.target.closest("tr.dw-open");
+    if (!tr) return;
+    const next = tr.nextElementSibling;
+    if (next && next.classList.contains("dw-detail")) { next.remove(); return; }
+    const cid = tr.dataset.cid;
+    const holder = document.createElement("tr");
+    holder.className = "dw-detail";
+    holder.innerHTML = `<td colspan="7"><div class="muted small" style="padding:10px 14px">جارٍ التحميل…</div></td>`;
+    tr.after(holder);
+    try {
+      const d = await rpc("overdue_weeks", { p_customer: cid, p_as_of: asOf });
+      const ws = d.weeks || [];
+      holder.innerHTML = `<td colspan="7"><div style="padding:8px 14px">
+        <div class="muted small" style="margin-bottom:6px">${esc(tr.dataset.name)} — ${d.weeks_overdue || 0} أسبوع متأخر من ${d.weeks_total || 0} · ${esc(d.window_label || "")}</div>
+        <table class="table"><thead><tr><th>الأسبوع</th><th>من</th><th>إلى</th><th class="num">متأخر</th><th class="num">تحصيل</th><th>كان متأخر؟</th></tr></thead>
+        <tbody>${ws.map((w) => `<tr><td>${fmtDate(w.week_start)}</td><td>${fmtDate(w.week_start)}</td><td>${fmtDate(w.week_end)}</td>
+          <td class="num">${fmtMoney(w.overdue)}</td><td class="num">${fmtMoney(w.cash)}</td>
+          <td>${w.was_overdue ? '<span class="chip chip-warn">متأخر</span>' : '<span class="chip">مظبوط</span>'}</td></tr>`).join("")}</tbody></table>
+      </div></td>`;
+    } catch (err) {
+      holder.innerHTML = `<td colspan="7"><div class="muted small" style="padding:10px 14px">${esc(String(err && err.message || err))}</div></td>`;
+    }
+  });
+})();
+</script>
+</body>
+</html>

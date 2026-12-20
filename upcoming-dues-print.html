@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الاستحقاقات القادمة — طباعة — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* تقرير الاستحقاقات القادمة — نفس نافذة الشاشة بالحرف:
+   من = النهاردة، إلى = النهاردة + 30 يوم (نفس الافتراضي في upcoming-dues.html)،
+   ونفس الـRPC بنفس البارامترات، فالأرقام لازم تطابق الشاشة رقم برقم. */
+(async () => {
+  const p = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const from = p.get("from") || today;
+  const to = p.get("to") || new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10);
+  const cust = p.get("c") || "";
+  await printPage(async () => {
+    const res = await rpc("upcoming_dues", { p_from: from, p_to: to, p_customer: cust || null, p_show_excluded: false });
+    const rows = (res.rows || []).filter((r) => !r.excluded);
+    const tot = res.totals || {};
+    const excl = Number(res.excluded_count || 0);
+    const trs = rows.map((r) =>
+      '<tr><td>' + fmtDate(r.due_date) + '</td><td>' + esc(r.due_weekday || "") + '</td>' +
+      '<td>' + esc(r.customer_name || "") + '</td><td>' + esc(r.invoice_no || "") + '</td>' +
+      '<td class="muted small">' + esc(r.representative || "—") + '</td>' +
+      '<td class="num">' + fmtMoney(r.amount) + '</td></tr>');
+    return printDoc({
+      title: 'الاستحقاقات القادمة',
+      back: 'upcoming-dues.html?from=' + from + '&to=' + to + (cust ? '&c=' + encodeURIComponent(cust) : ''),
+      period: { from: from, to: to },
+      meta: [['العملاء', cust ? 'عميل واحد' : 'كل العملاء'],
+             ['عدد الفواتير', String(rows.length)]],
+             
+      kpis: [['عدد الفواتير', String(rows.length)],
+             ['إجمالي المتبقي', fmtMoney(tot.amount)],
+             ['مستبعدة من التقرير', String(excl)]],
+      sections: [{
+        heading: 'الفواتير المستحقة داخل الفترة',
+        cols: ['الاستحقاق', 'اليوم', 'العميل', 'الفاتورة', 'المندوب', 'المتبقي'],
+        rows: trs.length ? trs : ['<tr><td colspan="6" style="text-align:center">لا توجد استحقاقات في هذه الفترة.</td></tr>'],
+        foot: '<th colspan="5">الإجمالي (بدون المستبعدة)</th><th class="num">' + fmtMoney(tot.amount) + '</th>'
+      }],
+      closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>' +
+        '<p class="muted small" style="margin:10px 0 0">' +
+        'المتبقي محسوب بتاريخ ' + fmtDate(today) + ' · الاستحقاق داخل الفترة من ' + fmtDate(from) + ' إلى ' + fmtDate(to) +
+        (excl ? ' · ' + excl + ' فاتورة مستبعدة يدويًا ومش داخلة في الإجمالي' : '') +
+        ' · التقرير ده بيقرأ من الفواتير مباشرة، مش من الافتتاحي الأسبوعي.</p>'
+    });
+  });
+})();
+</script>
+</body>
+</html>

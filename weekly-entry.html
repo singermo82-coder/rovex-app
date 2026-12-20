@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدخال أرقام الأسبوع — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  .we-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .we-bar .grow{flex:1}
+  .we-wrap{max-height:calc(100vh - 330px);overflow:auto;overscroll-behavior:contain;
+    border:1px solid var(--g-line-soft);border-radius:12px;background:var(--g-panel)}
+  .we-wrap table{margin:0;border:0;border-radius:0;table-layout:fixed;width:100%}
+  .we-wrap thead th{position:sticky;top:0;z-index:3;background:var(--g-panel-2);font-size:11px;white-space:normal;line-height:1.25}
+  .we-wrap td{padding:4px 6px}
+  .we-wrap th:nth-child(1),.we-wrap td:nth-child(1){position:sticky;right:0;z-index:2;background:var(--g-panel)}
+  .we-wrap th:nth-child(2),.we-wrap td:nth-child(2){position:sticky;right:42px;z-index:2;background:var(--g-panel);box-shadow:1px 0 0 var(--g-line-soft)}
+  .we-wrap thead th:nth-child(1),.we-wrap thead th:nth-child(2){z-index:4;background:var(--g-panel-2)}
+  .we-wrap tr.dirty td:nth-child(1),.we-wrap tr.dirty td:nth-child(2){background:#fff9e8}
+  .we-in{width:100%;min-width:0;border:1px solid var(--g-line);border-radius:7px;
+    padding:6px 8px;font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums;
+    text-align:left;direction:ltr;background:#fff}
+  .we-in[inputmode="decimal"]{font-size:11.5px;text-align:left;direction:ltr;font-variant-numeric:tabular-nums;padding:6px 5px}
+  .we-in::placeholder{color:#b3bcc6;font-size:9.5px}
+  .we-in:focus{outline:2px solid #bcd9ee;border-color:#8ab6d6}
+  .we-in.txt{text-align:right;direction:rtl}
+  select.we-in{cursor:pointer}
+  tr.dirty td{background:#fff9e8 !important}
+  .we-mark{font-size:11px;color:#7a8b99;white-space:nowrap}
+  .we-mark.ok{color:#0b6b45}
+  .we-cnt{display:block;font-size:9.5px;color:#8a95a1;line-height:1.2}
+  .we-ref{font-size:11.5px;font-variant-numeric:tabular-nums}
+  .we-th-sub{display:block;font-size:10px;font-weight:600;color:#94a3b8;margin-top:2px}
+  .we-src-col{font-size:10.5px;line-height:1.35}
+  .we-src-chip{display:inline-block;padding:1px 6px;border-radius:6px;background:#f1f5f9;color:#64748b;
+    border:1px solid #d8e3e8;font-weight:600;white-space:nowrap;font-size:10px}
+  .we-src-chip.bad{background:#fff8ec;border-color:#b45309;color:#b45309}
+  .we-src{margin:8px 0 0;padding:8px 12px;border:1px solid #d8e3e8;background:#fbfdfe;border-radius:8px;color:#64748b;font-size:11px;max-width:900px;line-height:1.85;white-space:normal}
+  .we-tot{display:flex;align-items:center;gap:24px;flex-wrap:wrap;
+    border-top:2px solid var(--g-line);background:var(--g-panel-2);padding:11px 16px;font-size:13px}
+  .we-tot b{font-weight:800;font-variant-numeric:tabular-nums;font-size:15px}
+  .we-tot .lbl{color:var(--g-text-dim);font-weight:700}
+  .we-tot .net{margin-inline-start:auto;padding-inline-start:18px;border-inline-start:2px solid var(--g-line)}
+  .we-note{font-size:11.5px;color:var(--g-text-mute);margin-top:6px;max-width:900px;line-height:1.9;white-space:normal}
+  .we-warn{background:#fdf3e3;border:1px solid #efd6a8;color:#7a5410;padding:9px 13px;border-radius:10px;font-size:12.5px;margin-bottom:10px}
+  .cf-date{display:flex;flex-direction:column;gap:2px}
+  .cf-date-hint{font-size:10px;color:var(--g-text-mute);text-align:center}
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
+   كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
+   القراءة: api.week_entry(p_week). الكتابة: weekly_manual_control + weekly_overdue_manual_due.
+   السجل في weekly_value_history بيتكتب تلقائي من الداتابيز. */
+window.addEventListener("unhandledrejection", (ev) => {
+  const c = document.getElementById("content");
+  if (c) c.innerHTML = '<div class="alert">خطأ: ' + String((ev.reason && (ev.reason.stack || ev.reason.message)) || ev.reason) + '</div>';
+  const bo = document.getElementById("boot"); if (bo) bo.remove();
+});
+
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("weekly", me);
+
+  const p = new URLSearchParams(location.search);
+  const saturdayOf = (d) => {
+    const x = new Date(d.getTime());
+    const back = (x.getDay() + 1) % 7;
+    x.setDate(x.getDate() - back);
+    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+  };
+  const week = p.get("w") || saturdayOf(new Date());
+
+  const res = await rpc("week_entry", { p_week: week });
+  document.getElementById("boot").remove();
+
+  const period = res.week_start || week;
+  const weekEnd = res.week_end || null;
+  const closed = !!res.week_closed;
+  const rows = res.rows || [];
+
+  const v = (x) => (x === null || x === undefined) ? "" : x;
+  const numOf = (raw) => { const n = Number(String(raw == null ? "" : raw).replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : 0; };
+
+  const body = rows.map((r, i) => `
+    <tr data-cid="${r.customer_id}">
+      <td class="num" style="width:28px">${i + 1}</td>
+      <td class="strong" data-no-i18n>${esc(r.customer_name)}</td>
+      <td class="muted" style="width:74px;font-size:11px">${esc(r.representative || "—")}</td>
+      <td class="we-src-col" style="width:64px">${(() => {
+        const src = r.opening_source || "غير معتمد";
+        const bad = src === "غير معتمد";
+        const short = src === "مرحل من أسبوع سابق" ? "مرحّل" : src;
+        return `<span class="we-src-chip${bad ? " bad" : ""}" title="${esc(src)}">${esc(short)}</span>`;
+      })()}</td>
+      <td style="width:118px"><input class="we-in" data-f="opening_overdue" inputmode="decimal" value="${v(r.opening_overdue)}" placeholder="${fmtMoney(r.opening_carried)}" data-carry="${r.opening_carried}"></td>
+      <td style="width:118px"><input class="we-in" data-f="manual_due" inputmode="decimal" value="${v(r.manual_due)}" placeholder="${fmtMoney(r.due_computed)}" data-carry="${r.due_computed}"></td>
+      <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}" placeholder="${fmtMoney(r.pending_computed)}" data-carry="${r.pending_computed}"></td>
+      <td style="width:110px"><input class="we-in" data-f="offer_discount" inputmode="decimal" value="${v(r.offer_discount)}"></td>
+      <td><input class="we-in txt" data-f="notes" value="${esc(v(r.notes))}"></td>
+      <td><input class="we-in txt" data-f="recommendation" list="recOpts" value="${esc(v(r.recommendation))}" placeholder="التوصية"></td>
+      <td class="we-ref" style="width:80px" data-ref><span class="we-cnt">${r.invoices_overdue_count || 0} فاتورة متأخرة</span></td>
+      <td class="we-mark" style="width:56px"></td>
+    </tr>`).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "إدخال أرقام الأسبوع",
+      `${fmtDate(period)}${weekEnd ? " — " + fmtDate(weekEnd) : ""} · ${rows.length} عميل`,
+      `<a class="btn btn-ghost" href="weekly-overdue.html?d=${period}">تقرير المتأخرات</a>`)}
+    ${closed ? `<div class="we-warn">⚠ الأسبوع ده مقفول (${fmtDate(period)}). أي حفظ هيكتب فوق أرقام مقفولة — هيظهرلك تحذير قبل الحفظ.</div>` : ""}
+    <div class="we-bar">
+      <label class="cf-date"><input type="date" id="wk" value="${period}" dir="ltr" lang="en-GB"><span class="cf-date-hint">يوم/شهر/سنة</span></label>
+      <span class="muted small" style="font-variant-numeric:tabular-nums">${fmtDate(period)}</span>
+      <datalist id="recOpts"><option value="متابعة عادية"></option><option value="إنذار"></option><option value="وعد سداد"></option><option value="إيقاف توريد"></option><option value="تحويل قانوني"></option></datalist>
+      <span class="grow"></span>
+      <span id="src-count" class="muted small"></span>
+      <span id="dirty-count" class="muted small"></span>
+      <button class="btn" id="save" type="button">حفظ الكل</button>
+    </div>
+    <div class="we-wrap">
+      <table class="table">
+        <thead><tr>
+          <th class="num" style="width:28px">#</th><th>العميل</th><th style="width:68px">المندوب</th><th style="width:56px">مصدر الافتتاح</th>
+          <th class="num" style="width:134px">المتأخر من الأسبوع اللي فات</th>
+          <th class="num" style="width:128px">المستحق</th>
+          <th class="num" style="width:128px">الكوبونات</th>
+          <th class="num" style="width:104px">خصم عروض (ج.م)</th>
+          <th>ملاحظات</th><th>التوصية</th>
+          <th class="num" data-ref style="width:84px">رصيد فواتير غير مخصص<span class="we-th-sub">مش مقياس مديونية</span></th>
+          <th style="width:56px"></th>
+        </tr></thead>
+        <tbody>${body}</tbody>
+      </table>
+    </div>
+    <div class="we-tot">
+      <span class="lbl">المتأخر:</span><b id="t-ov">—</b>
+      <span class="lbl">المستحق:</span><b id="t-due">—</b>
+      <span class="lbl">الكوبونات:</span><b id="t-cp">—</b>
+      <span class="lbl">خصم عروض:</span><b id="t-od">—</b>
+      <span class="net"><span class="lbl">الصافي:</span> <b id="t-net">—</b></span>
+    </div>
+    <div class="we-src">الأرقام اللي بتكتبها هي المصدر، لحد ما نراجع الترحيل. عمود «رصيد فواتير غير مخصص» مش مقياس مديونية — التحصيل بيتسجل على العميل (فيه تحصيلات مسجّلة كقيود ومش مترحّلة على الفواتير)، فمتقارنش رقمك بيه.</div>
+    <div class="we-note">الصافي = المتأخر + المستحق − الكوبونات − خصم عروض، بحد أدنى صفر لكل عميل (نفس معادلة التقرير، بالنقد = 0).
+      مسح أي خانة يرجّعها للحساب تلقائي (null) — ما عدا خصم عروض بيرجع صفر وملاحظات بترجع فاضية.</div>`;
+
+  /* عدّاد الأصل: كام عميل رصيده الافتتاحي ليه مصدر معروف، وكام «غير معتمد» */
+  (() => {
+    const el = document.getElementById("src-count");
+    if (!el) return;
+    const bad = rows.filter((r) => (r.opening_source || "غير معتمد") === "غير معتمد").length;
+    const ok = rows.length - bad;
+    el.innerHTML = `<b style="color:#0f7b5f">${ok} من ${rows.length}</b> رصيدهم ليه أصل` +
+      (bad ? ` · <b style="color:#b45309">${bad} غير معتمد</b>` : "");
+  })();
+
+  const h = headers();
+  h["Accept-Profile"] = "public"; h["Content-Profile"] = "public";
+
+  const trs = () => Array.from(document.querySelectorAll(".we-wrap tbody tr"));
+  const inputOf = (tr, f) => tr.querySelector('[data-f="' + f + '"]');
+  const orig = new Map();
+  trs().forEach(tr => {
+    const o = {};
+    tr.querySelectorAll("[data-f]").forEach(el => { o[el.dataset.f] = el.value; });
+    orig.set(tr.dataset.cid, o);
+  });
+
+  function totals() {
+    let ov = 0, due = 0, cp = 0, od = 0, net = 0;
+    trs().forEach(tr => {
+      const eff = (f) => { const el = inputOf(tr, f); return el.value.trim() === "" ? numOf(el.dataset.carry || 0) : numOf(el.value); };
+      const a = eff("opening_overdue"), d = eff("manual_due"), c = eff("pending_coupons"),
+            o = numOf(inputOf(tr, "offer_discount").value);
+      ov += a; due += d; cp += c; od += o;
+      net += Math.max(a + d - c - o, 0);
+    });
+    document.getElementById("t-ov").textContent = fmtMoney(ov);
+    document.getElementById("t-due").textContent = fmtMoney(due);
+    document.getElementById("t-cp").textContent = fmtMoney(cp);
+    document.getElementById("t-od").textContent = fmtMoney(od);
+    document.getElementById("t-net").textContent = fmtMoney(net);
+  }
+  function markDirty() {
+    let n = 0;
+    trs().forEach(tr => {
+      const o = orig.get(tr.dataset.cid) || {};
+      let dirty = false;
+      tr.querySelectorAll("[data-f]").forEach(el => { if (el.value !== (o[el.dataset.f] == null ? "" : o[el.dataset.f])) dirty = true; });
+      tr.classList.toggle("dirty", dirty);
+      const m = tr.querySelector(".we-mark");
+      if (dirty) { n++; m.textContent = "معدّل"; m.className = "we-mark"; }
+      else { m.textContent = "مرحّل زي ما هو"; m.className = "we-mark ok"; }
+    });
+    document.getElementById("dirty-count").textContent = n ? n + " صف اتغيّر" : "مفيش تغيير";
+  }
+  document.getElementById("content").addEventListener("input", (e) => {
+    if (!e.target.matches("[data-f]")) return;
+    totals(); markDirty();
+  });
+  document.getElementById("wk").addEventListener("change", (e) => {
+    if (e.target.value) location.href = "weekly-entry.html?w=" + e.target.value;
+  });
+
+  const msg = (txt, bad) => {
+    let box = document.getElementById("save-msg");
+    if (!box) {
+      box = document.createElement("div"); box.id = "save-msg";
+      box.style.cssText = "position:fixed;inset-inline-start:16px;bottom:16px;z-index:50;padding:9px 15px;border-radius:9px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.12)";
+      document.body.appendChild(box);
+    }
+    box.style.background = bad ? "#fdecec" : "#eefaf3";
+    box.style.color = bad ? "#8f1d1d" : "#0b6b45";
+    box.style.border = "1px solid " + (bad ? "#f3c2c2" : "#bfe7d2");
+    box.textContent = txt;
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.remove(), bad ? 12000 : 4000);
+  };
+
+  const NUMF = { opening_overdue: 1, pending_coupons: 1, offer_discount: 1, manual_due: 1 };
+  const WMC = ["opening_overdue", "pending_coupons", "offer_discount", "notes", "recommendation"];
+  const DUE = ["manual_due"];
+  /* قاعدة المسح: فاضي ⇒ null يرجع للحساب — ما عدا offer_discount (NOT NULL ⇒ 0)
+     و notes (NOT NULL ⇒ سلسلة فاضية). */
+  const clean = (f, raw) => {
+    const t = String(raw == null ? "" : raw).trim();
+    if (t === "") return f === "offer_discount" ? 0 : (f === "notes" ? "" : null);
+    if (NUMF[f]) { const n = Number(t.replace(/[^\d.\-]/g, "")); return isFinite(n) ? n : null; }
+    return t;
+  };
+  async function writeRow(table, cid, patch) {
+    const base = N.url + "/rest/v1/" + table;
+    const key = "period_start=eq." + encodeURIComponent(period) + "&customer_id=eq." + encodeURIComponent(cid);
+    const probe = await fetch(base + "?" + key + "&select=period_start", { headers: h });
+    const found = probe.ok ? await probe.json() : [];
+    return found.length
+      ? fetch(base + "?" + key, { method: "PATCH", headers: h, body: JSON.stringify(patch) })
+      : fetch(base, { method: "POST", headers: h, body: JSON.stringify([Object.assign({ period_start: period, customer_id: cid }, patch)]) });
+  }
+  async function errText(r) { const t = await r.text(); try { return JSON.parse(t).message || t; } catch (x) { return t; } }
+
+  document.getElementById("save").addEventListener("click", async (e) => {
+    if (closed && !confirm("الأسبوع " + period + " مقفول. تكتب فوق أرقامه؟")) return;
+    const btn = e.target; btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
+    let doneRows = 0, failed = 0, firstErr = "";
+    try {
+      for (const tr of trs()) {
+        const cid = tr.dataset.cid;
+        const o = orig.get(cid) || {};
+        const pWmc = {}, pDue = {};
+        WMC.concat(DUE).forEach(f => {
+          const el = inputOf(tr, f);
+          if (!el) return;
+          if (el.value === (o[f] == null ? "" : o[f])) return;
+          const val = clean(f, el.value);
+          if (DUE.indexOf(f) >= 0) pDue[f] = val; else pWmc[f] = val;
+        });
+        let ok = true;
+        if (Object.keys(pWmc).length) {
+          const r = await writeRow("weekly_manual_control", cid, pWmc);
+          if (!r.ok) { ok = false; if (!firstErr) firstErr = await errText(r); }
+        }
+        if (ok && Object.keys(pDue).length) {
+          const r = await writeRow("weekly_overdue_manual_due", cid, pDue);
+          if (!r.ok) { ok = false; if (!firstErr) firstErr = await errText(r); }
+        }
+        if (ok) doneRows++; else failed++;
+      }
+      if (failed) msg("اتحفظ " + doneRows + " صف · فشل " + failed + " — " + firstErr, true);
+      else { msg("اتحفظ " + doneRows + " صف في حفظة واحدة", false); setTimeout(() => location.reload(), 900); }
+    } catch (err) {
+      msg("ماحفظش: " + ((err && err.message) ? err.message : String(err)), true);
+    } finally { btn.disabled = false; btn.textContent = "حفظ الكل"; }
+  });
+
+  totals(); markDirty();
+})();
+</script>
+</body>
+</html>

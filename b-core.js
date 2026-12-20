@@ -209,7 +209,8 @@ const NAV_MODULES = [
       { label: "بيانات العملاء", links: [
           { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
-          { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
+          { href: "customer-360.html", key: "c360", label: "ملف العميل" },
+          { href: "grade-criteria.html", key: "gradecrit", label: "معايير التقييم" } ] },
       { label: "الفواتير", links: [
           { href: "invoices.html", key: "invoices", label: "الفواتير" },
           { href: "invoice-import.html", key: "import", label: "استيراد فواتير" } ] },
@@ -218,9 +219,11 @@ const NAV_MODULES = [
       { label: "المتأخرات", links: [
           { href: "due-schedule.html", key: "due", label: "جدول الاستحقاقات" },
           { href: "upcoming-dues.html", key: "upcoming", label: "الاستحقاقات القادمة" },
+          { href: "weekly-entry.html", key: "wentry", label: "إدخال أرقام الأسبوع" },
           { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
-          { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
+          { href: "delay-weeks.html", key: "delayweeks", label: "أسابيع التأخير" },
+          { href: "delay-manual.html", key: "delay", label: "اعتماد أسابيع التأخير (يدوي)" } ] } ] },
   { type: "module", key: "banks", label: "البنوك والخزينة", sections: [
       { label: "اليومي", links: [
           { href: "banks.html", key: "banks", label: "الحسابات والأرصدة" },
@@ -449,6 +452,45 @@ function roleLabel(r) {
   return { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[r] || "";
 }
 
+/* معايير التقييم — شرح تحت الطلب بس: علامة «؟» صغيرة جنب أي درجة،
+   تدوس عليها يطلع جدول مضغوط بالخمس معايير وحدود الدرجات. مفيش شرح دائم على الشاشة. */
+const GRADE_CRITERIA = [
+  ["التحصيل", "w_collection"],
+  ["التأخير", "w_delay"],
+  ["الالتزام بالمواعيد", "w_on_time"],
+  ["متوسط أيام السداد", "w_avg_days"],
+  ["أسابيع التأخير", "w_weeks_overdue"]
+];
+const GRADE_W = { w_collection: 35, w_delay: 25, w_on_time: 15, w_avg_days: 15,
+                  w_weeks_overdue: 10, grade_a_min: 85, grade_b_min: 70, grade_c_min: 55, max_delay_days: 60 };
+function setGradeWeights(w) { if (w) Object.keys(GRADE_W).forEach(k => { if (w[k] != null) GRADE_W[k] = Number(w[k]); }); }
+function gradeHelp(extra) {
+  const a = GRADE_W.grade_a_min, b = GRADE_W.grade_b_min, c = GRADE_W.grade_c_min, md = GRADE_W.max_delay_days;
+  return `<span class="grade-help"><button type="button" class="grade-q" aria-label="معايير التقييم">؟</button>
+    <span class="grade-pop" role="dialog" hidden>
+      <b class="gp-t">معايير التقييم</b>
+      <table class="gp-tbl"><thead><tr><th>المعيار</th><th class="num">الوزن</th></tr></thead>
+        <tbody>${GRADE_CRITERIA.map(([label, k]) => `<tr><td>${label}</td><td class="num">${GRADE_W[k]}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><td>المجموع</td><td class="num">100</td></tr></tfoot></table>
+      <div class="gp-line">A ≥ ${a} · B ≥ ${b} · C ≥ ${c} · D أقل من ${c}</div>
+      <div class="gp-line">حد التأخير الأقصى ${md} يوم.</div>
+      <div class="gp-line">المندوب: نفس الخمسة مجمّعة على كل عملائه.</div>
+      ${extra ? `<div class="gp-line muted">${esc(extra)}</div>` : ""}
+      <a class="gp-link" href="grade-criteria.html">التفاصيل</a>
+    </span></span>`;
+}
+document.addEventListener("click", (ev) => {
+  const btn = ev.target && ev.target.closest ? ev.target.closest(".grade-q") : null;
+  document.querySelectorAll(".grade-pop").forEach(p => { if (!btn || p !== btn.parentElement.querySelector(".grade-pop")) p.hidden = true; });
+  if (!btn) return;
+  const pop = btn.parentElement.querySelector(".grade-pop");
+  if (!pop) return;
+  pop.hidden = !pop.hidden;
+  if (pop.hidden) return;
+  const r = btn.getBoundingClientRect();
+  pop.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8)) + "px";
+  pop.style.left = Math.max(8, Math.min(r.left + r.width - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + "px";
+});
 function pageHead(eyebrow, title, sub, actions) {
   return `<div class="page-head">
     <div>
@@ -503,11 +545,13 @@ const PRINT_CSS = `
 .print-kpis span { display:block; font-size:10.5px; color:#77828f; }
 .print-kpis b { display:block; font-size:15px; direction:ltr; unicode-bidi:embed; text-align:right; }
 .print-doc h3 { font-size:13px; margin:12px 0 5px; }
-.print-doc table { width:100%; border-collapse:collapse; font-size:11px; }
+.print-doc table { width:100%; border-collapse:collapse; font-size:10px; font-variant-numeric:tabular-nums; }
 .print-doc thead { display:table-header-group; }
-.print-doc th { background:#eef1f5; color:#55616f; font-weight:600; text-align:right; padding:5px 7px; border-bottom:1px solid #d8d8d8; }
-.print-doc td { padding:4px 7px; border-bottom:1px solid #eceff3; }
-.print-doc tfoot th { background:#f7f9fb; border-top:1px solid #333; }
+.print-doc th { background:#eef5f8; color:#33424f; font-weight:700; font-size:12px; height:40px;
+  text-align:right; padding:4px 7px; border:1px solid #d8e3e8; border-bottom:2px solid #b9cbd5; }
+.print-doc td { padding:3px 7px; line-height:1.35; border:1px solid #d8e3e8; }
+.print-doc tbody tr:nth-child(even) td { background:#fbfdfe; }
+.print-doc tfoot th, .print-doc tfoot td { background:#f2f7f9; border-top:2px solid #b9cbd5; font-weight:700; }
 .print-doc .num, .print-doc td.n { text-align:right; direction:ltr; unicode-bidi:embed; }
 .print-foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between;
   border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#77828f; }
@@ -526,9 +570,9 @@ function printHeadHtml(cfg, first) {
   let h = '<div class="print-head"><div class="print-brand"><img class="print-logo" src="data:image/png;base64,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" alt=""><div><div class="print-company">' + esc(cfg.company || "") +
     '</div><div class="print-title">' + esc(cfg.title || "") + '</div></div></div><div class="print-period">' +
     period + (cfg.meta || []).map((m) => '<div>' + esc(m[0]) + ': <b>' + esc(m[1]) + '</b></div>').join("") +
-    '<div>تاريخ الطباعة: ' + fmtDate(new Date().toISOString().slice(0, 10)) + '</div></div></div>';
+    '<div>تاريخ الطباعة: ' + fmtDate(new Date().toISOString().slice(0, 10)) + ' — ' + new Date().toTimeString().slice(0,5) + '</div>' + (function(){ try { const s = session(); const u = s && s.user; return u && (u.email || u.name) ? '<div>المستخدم: <b>' + esc(u.email || u.name) + '</b></div>' : ''; } catch (e) { return ''; } })() + '</div></div>';
   if (first && cfg.kpis && cfg.kpis.length) {
-    h += '<div class="print-kpis">' + cfg.kpis.map((k) =>
+    h += '<div class="print-kpis"' + (cfg.kpiCols ? ' style="grid-template-columns:repeat(' + Number(cfg.kpiCols) + ',1fr)"' : '') + '>' + cfg.kpis.map((k) =>
       '<div><span>' + esc(k[0]) + '</span><b>' + k[1] + '</b></div>').join("") + '</div>';
   }
   return h;
@@ -541,7 +585,8 @@ function printDoc(cfg) {
   if (!cfg.company) cfg.company = companyName();
   const holder = document.createElement("div");
   holder.style.cssText = "position:absolute;left:-9999px;top:0;width:" + PRINT_W + "px";
-  holder.innerHTML = "<style>" + PRINT_CSS + "</style>";
+  /* cfg.css: ستايل إضافي للورقة دي بس (ضغط صفوف تقرير طويل مثلًا) */
+  holder.innerHTML = "<style>" + PRINT_CSS + (cfg.css ? cfg.css : "") + "</style>";
   const doc = document.createElement("div");
   doc.className = "print-doc";
   holder.appendChild(doc);
@@ -570,10 +615,11 @@ function printDoc(cfg) {
     curSec = -1;
   };
 
-  const openSection = (si) => {
+  const openSection = (si, cont) => {
     const sec = cfg.sections[si];
     const h = document.createElement("h3");
-    h.textContent = sec.heading + (pages.length > 1 ? " (تكملة)" : "");
+    /* «(تكملة)» بس لما الجدول يكون بدأ فعلاً في صفحة قبلها — مش لمجرد إن الورقة التانية موجودة */
+    h.textContent = sec.heading + (cont ? " (تكملة)" : "");
     const tbl = document.createElement("table");
     tbl.innerHTML = "<thead><tr>" + sec.cols.map((c) => "<th>" + c + "</th>").join("") +
       "</tr></thead><tbody></tbody>";
@@ -663,7 +709,7 @@ function printDoc(cfg) {
       if (height() > budget && tbody.children.length > 1) {
         last.remove();
         newPage();
-        openSection(si);
+        openSection(si, true);
         tbody.insertAdjacentHTML("beforeend", html);
       }
     });
@@ -676,7 +722,7 @@ function printDoc(cfg) {
         const carry = tbody.lastElementChild;
         carry.remove();
         newPage();
-        openSection(si);
+        openSection(si, true);
         tbody.insertAdjacentHTML("beforeend", carry.outerHTML);
         const tf2 = document.createElement("tfoot");
         tf2.innerHTML = "<tr>" + sec.foot + "</tr>";
@@ -708,7 +754,7 @@ function printDoc(cfg) {
     pg.appendChild(foot);
   });
 
-  const html = '<style>' + PRINT_CSS + '</style><div class="print-doc" id="printdoc">' +
+  const html = '<style>' + PRINT_CSS + (cfg.css ? cfg.css : '') + '</style><div class="print-doc" id="printdoc">' +
     pages.map((pg) => pg.outerHTML).join("") + '</div>' +
     '<div class="noprint" style="text-align:center;margin:14px 0">' +
     '<button class="btn btn-primary" onclick="window.print()">طباعة</button> ' +
@@ -900,6 +946,63 @@ function openPrintView() {
   window.__printCheck = verifyPrintPages();
   return window.__printCheck;
 }
+
+/* حقول التاريخ: المتصفح بيعرض type=date بتنسيق لغة الجهاز (12/19/2026 على إعداد أمريكي).
+   الحل: الحقل الأصلي يفضل مخفي وهو اللي بيشيل القيمة ISO، وفوقه حقل نصي بيعرض dd/mm/yyyy
+   وبيكتب ISO في الأصلي ويطلق change — فكل الشاشات اللي بتقرأ .value تفضل شغالة زي ما هي. */
+function isoToDMY(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ""));
+  return m ? m[3] + "/" + m[2] + "/" + m[1] : "";
+}
+function dmyToIso(txt) {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(String(txt || "").trim());
+  if (!m) return "";
+  const d = m[1].padStart(2, "0"), mo = m[2].padStart(2, "0");
+  const iso = m[3] + "-" + mo + "-" + d;
+  const dt = new Date(iso + "T00:00:00");
+  return (isNaN(dt) || dt.getDate() !== Number(d)) ? "" : iso;
+}
+function wireDates(root) {
+  const scope = root || document;
+  scope.querySelectorAll('input[type="date"]:not([data-dtw])').forEach((el) => {
+    el.dataset.dtw = "1";
+    const shown = document.createElement("input");
+    shown.type = "text";
+    shown.inputMode = "numeric";
+    shown.maxLength = 10;
+    shown.dir = "ltr";
+    shown.autocomplete = "off";
+    shown.className = el.className;
+    shown.style.cssText = el.style.cssText;
+    shown.value = isoToDMY(el.value);
+    shown.setAttribute("aria-label", (el.getAttribute("aria-label") || "تاريخ") + " (يوم/شهر/سنة)");
+    shown.title = "يوم/شهر/سنة";
+    if (el.id) shown.id = el.id + "__txt";
+    el.style.display = "none";
+    el.parentNode.insertBefore(shown, el.nextSibling);
+    const push = () => {
+      const iso = dmyToIso(shown.value);
+      if (iso && iso !== el.value) {
+        el.value = iso;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      shown.style.borderColor = (!shown.value || iso) ? "" : "#b42318";
+    };
+    shown.addEventListener("input", push);
+    shown.addEventListener("blur", () => { if (shown.value && !dmyToIso(shown.value)) shown.value = isoToDMY(el.value); push(); });
+  });
+}
+document.addEventListener("DOMContentLoaded", () => {
+  try { wireDates(document); } catch (e) {}
+  /* الشاشات بتبني HTML بعد رد الـRPC، فنراقب الإضافة ونحوّل أي حقل تاريخ جديد */
+  let t = null;
+  const obs = new MutationObserver(() => {
+    if (t) return;
+    t = setTimeout(() => { t = null; try { wireDates(document); } catch (e) {} }, 60);
+  });
+  obs.observe(document.body, { childList: true, subtree: true });
+});
 
 function wirePrint() {
   const content = document.getElementById("content");

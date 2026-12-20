@@ -85,12 +85,36 @@ h2{font-size:16px}
 /* tables */
 .table-wrap{overflow-x:auto;border-radius:12px}
 .table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-.table thead th{background:var(--g-bg-soft);color:var(--g-text-dim);font-weight:600;font-size:11.5px;
-  padding:9px 12px;text-align:right;white-space:nowrap}
-.table tbody td{padding:10px 12px;border-top:1px solid var(--g-line-soft);vertical-align:middle}
-.table tbody tr:hover td{background:#eef4f9}
+.table thead th{background:#eef5f8;color:#33424f;font-weight:700;font-size:12px;height:40px;
+  padding:6px 12px;text-align:right;white-space:nowrap;border-bottom:2px solid #b9cbd5}
+.table tbody td{padding:7px 12px;border-top:1px solid #d8e3e8;vertical-align:middle}
+.table tbody tr:hover td{background:#f0f7fa}
 .table tfoot th{padding:10px 12px;border-top:1px solid var(--g-line);background:var(--g-panel-2);font-size:12.5px;text-align:right}
 .table .empty{color:var(--g-text-mute);text-align:center;padding:22px}
+
+/* ---- حدود كل خلية + رأس ملوّن + تبادل صفوف — قاعدة على كل جدول في البرنامج ---- */
+.table{border:1px solid #d8e3e8;border-radius:10px;overflow:hidden}
+.table thead th{border-bottom:2px solid #b9cbd5;border-inline-end:1px solid #d8e3e8}
+.table tbody td{border-top:1px solid #d8e3e8;border-inline-end:1px solid #d8e3e8}
+.table thead th:last-child,.table tbody td:last-child{border-inline-end:0}
+.table tbody tr:nth-child(even) td{background:#fbfdfe}
+.table tbody tr:hover td{background:#eef4f9}
+.table tfoot th{border-top:2px solid #b9cbd5;border-inline-end:1px solid #d8e3e8}
+.table tfoot th:last-child{border-inline-end:0}
+.table tfoot th{position:sticky;bottom:0;z-index:2;background:var(--g-panel-2);box-shadow:0 -2px 6px -4px rgba(15,23,32,.25)}
+.table td.num,.table th.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.table tbody td:not(.num){font-weight:400}
+
+/* ---- نفس حدود الخلايا على باقي أنواع الجداول (لوحة الموردين، الداشبورد، الكشوف، الشيكات، البنوك) ---- */
+:is(.bank-table,.dt,.chk,.bc,.stmt-table){border-collapse:separate;border-spacing:0;border:1px solid var(--g-line-soft);border-radius:10px;overflow:hidden}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) th{border-bottom:1px solid var(--g-line);border-inline-end:1px solid var(--g-line-soft);background:var(--g-bg-soft)}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) td{border-top:1px solid var(--g-line-soft);border-inline-end:1px solid var(--g-line-soft)}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) th:last-child,:is(.bank-table,.dt,.chk,.bc,.stmt-table) td:last-child{border-inline-end:0}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) tbody tr:nth-child(even) td{background:#f8fbfc}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) tbody tr:hover td{background:#eef4f9}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) tfoot th,:is(.bank-table,.dt,.chk,.bc,.stmt-table) tfoot td{border-top:2px solid var(--g-line)}
+:is(.bank-table,.dt,.chk,.bc,.stmt-table) td.num{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+
 .scroll-hint{display:none;color:var(--g-text-mute);font-size:11px;margin:0 0 8px}
 
 /* chips, alerts, notes */
@@ -114,6 +138,8 @@ h2{font-size:16px}
 .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .filters input{flex:1 1 240px;min-width:0;font-family:inherit;font-size:13.5px;border:1px solid var(--g-line);
   border-radius:10px;padding:9px 11px;background:#fff}
+/* حقل التاريخ جوه .cf-date (flex column): لو ورث flex-basis 240px يطول رأسياً ويسحب الصف كله */
+.filters .cf-date input{flex:0 0 auto;width:auto}
 .inline-form{display:flex;gap:8px;align-items:center}
 .inline-form input{font-family:inherit;font-size:13px;border:1px solid var(--g-line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--g-text)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:13px;
@@ -122,7 +148,7 @@ h2{font-size:16px}
 .btn:hover{background:var(--g-bg-soft);text-decoration:none}
 .btn-primary{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
 .btn-primary:hover{background:#0c7a6b;border-color:#0c7a6b}
-.btn-ghost{background:transparent;border-color:transparent;color:var(--g-text-dim)}
+.btn-ghost{background:#fff;border-color:var(--g-line);color:var(--g-text-dim)}
 .btn-ghost:hover{background:var(--g-bg-soft);color:var(--g-text)}
 .btn-sm{padding:5px 10px;font-size:12px;border-radius:9px}
 .btn-block{width:100%}
@@ -305,3 +331,25 @@ h2{font-size:16px}
   .sidebar>.nav{flex:1 1 auto;min-height:0;overflow-y:auto;padding-inline-end:2px}
   .sidebar>.sidebar-foot{flex:0 0 auto}
 }
+
+.table .btn{padding:5px 10px;font-size:12px;border-radius:8px;line-height:1.2}
+
+/* معايير التقييم — علامة «؟» وبوب-أب مضغوط (شرح تحت الطلب) */
+.grade-help{position:relative;display:inline-block;line-height:1}
+.grade-q{font:inherit;font-size:.82em;line-height:1;color:#64748b;background:#fff;border:1px solid #cbd5e1;
+  border-radius:50%;width:1.5em;height:1.5em;padding:0;cursor:pointer;vertical-align:middle;margin-inline-start:5px;font-weight:600}
+.grade-q:hover{color:#0e7490;border-color:#0e7490}
+.grade-pop{position:fixed;z-index:999;width:288px;background:#fff;border:1px solid #cbd5e1;border-radius:10px;
+  box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px 12px;font-size:12px;line-height:1.7;text-align:right}
+.grade-pop[hidden]{display:none}
+.gp-t{display:block;font-size:12.5px;color:#0e7490;margin-bottom:5px}
+.gp-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-bottom:6px}
+.gp-tbl th,.gp-tbl td{border:1px solid #d8e3e8;padding:3px 6px;text-align:right}
+.gp-tbl thead th{background:#eef5f8;font-weight:700}
+.gp-tbl tfoot td{background:#f2f7f9;font-weight:700}
+.gp-tbl .num{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.gp-line{font-size:11.5px;color:#334155}
+.gp-line.muted{color:#64748b}
+.gp-link{display:inline-block;margin-top:4px;font-size:11.5px;color:#0e7490;text-decoration:none;border-bottom:1px solid #a5d0dd}
+.chip-review{display:inline-block;margin-inline-start:6px;font-size:10.5px;font-weight:600;color:#b45309;
+  background:#fff8ec;border:1px solid #e0b070;border-radius:999px;padding:1px 7px;vertical-align:middle}
