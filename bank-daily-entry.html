@@ -56,7 +56,7 @@ boot(async () => {
   const anyRecordedToday = srcRows.some(recordedToday);
 
   const openRows = srcRows.map(r => `<tr>
-      <td>${esc(r.name)}<div class="muted small">${esc(r.account_type || "")} · ${esc(r.currency)}</div>
+      <td>${esc(r.name)}${r.account_type === "نقدي" ? ' <span class="chip">' + L("خزنة", "Cash") + "</span>" : ""}<div class="muted small">${esc(r.account_type || "")} · ${esc(r.currency)}</div>
         <div class="muted small">${L(`الرقم المطلوب: رصيد أول ${dmy(openDate)} قبل أي حركة فيه`, `Required: the balance at the start of ${dmy(openDate)}, before any movement that day`)}</div></td>
       <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
       <td class="num dim">${r.effective_date ? dmy(r.effective_date) : "—"}</td>
@@ -132,6 +132,14 @@ boot(async () => {
         </table></div>
       </details>`)}
 
+    ${panel("مطابقة البنوك مع الدفتر", `
+      <div class="muted small" style="margin-bottom:8px">
+        ${L("رصيد البنك مقابل رصيد الدفتر. الفرق ممكن يكون افتتاحية مختلفة أو حركة لسه ما اترحّلتش — كل صف بيقول أي واحد فيهم. البنوك الأجنبية تُعلَّم كغير قابلة للمقارنة ولا تدخل في الإجمالي.",
+            "Bank balance against ledger balance. A difference can be a different opening or a movement not yet posted — each row says which. Foreign-currency banks are marked not comparable and left out of the total.")}
+      </div>
+      <button class="btn btn-ghost" type="button" id="recBtn">${L("إظهار المطابقة", "Show the reconciliation")}</button>
+      <div id="recBox"></div>`)}
+
     <div class="split-wide">
       <div>
         ${panel("حركات اليوم", `
@@ -205,6 +213,50 @@ boot(async () => {
 
   const val = (f, n) => f.querySelector(`[name="${n}"]`).value;
   const reload = () => location.reload();
+
+  const recBtn = document.getElementById("recBtn");
+  if (recBtn) recBtn.addEventListener("click", async () => {
+    const box = document.getElementById("recBox");
+    box.innerHTML = `<div class="muted small" style="margin-top:10px">${L("جارٍ حساب المطابقة…","Calculating the reconciliation…")}</div>`;
+    let list;
+    try { list = await rpc("bank_reconciliation", { p_date: date }); }
+    catch (e) {
+      box.innerHTML = `<div class="alert" style="margin-top:10px">${L("تعذّر حساب المطابقة الآن.","The reconciliation could not be calculated.")}</div>`;
+      return;
+    }
+    const cmp = (list || []).filter(r => r.comparable !== false);
+    const tot = (k) => cmp.reduce((s, r) => s + Number(r[k] || 0), 0);
+    const reasonOf = (r) => {
+      if (r.comparable === false) return L("غير قابل للمقارنة — حساب بعملة أجنبية", "Not comparable — foreign-currency account");
+      const og = Number(r.opening_gap || 0), mg = Number(r.movement_gap || 0);
+      const eps = 0.005;
+      if (Math.abs(og) <= eps && Math.abs(mg) <= eps) return L("مطابق: مفيش فرق", "Matches: no difference");
+      if (Math.abs(mg) <= eps) return L("الفرق كله من الافتتاحية: رصيد البنك الافتتاحي مختلف عن رصيد الدفتر، ومش حركة ناقصة",
+                                        "The whole difference is the opening: the bank's opening differs from the ledger's, not a missing movement");
+      if (Math.abs(og) <= eps) return L(`الفرق من ${r.unposted_count} حركة مسجلة في البنك ولم تُرحَّل في الدفتر`,
+                                        `The difference is ${r.unposted_count} movements recorded at the bank and not yet posted to the ledger`);
+      return L(`منه ${fmt2(og)} افتتاحية، و${fmt2(mg)} حركة غير مرحّلة (${r.unposted_count} بندًا)`,
+               `${fmt2(og)} of it is the opening, and ${fmt2(mg)} is unposted movements (${r.unposted_count} items)`);
+    };
+    const rowsHtml = (list || []).slice().sort((a, b) => Math.abs(Number(b.difference || 0)) - Math.abs(Number(a.difference || 0))).map(r => {
+      const ok = r.comparable !== false;
+      return `<tr${ok ? "" : ' class="dim"'}>
+        <td>${esc(r.name)}<div class="muted small">${esc(r.gl_code || "")}</div></td>
+        <td class="small">${esc(reasonOf(r))}</td>
+        <td class="num">${fmt2(r.bank_balance)}</td>
+        <td class="num">${fmt2(r.gl_balance)}</td>
+        <td class="num ${Math.abs(Number(r.difference || 0)) < 0.005 ? "" : "neg"}">${ok ? fmt2(r.difference) : "—"}</td>
+        <td class="num dim">${ok ? fmt2(r.opening_gap) : "—"}</td>
+        <td class="num dim">${ok ? fmt2(r.movement_gap) : "—"}</td>
+        <td class="num dim">${r.unposted_count == null ? "—" : r.unposted_count}</td>
+      </tr>`;
+    }).join("");
+    box.innerHTML = `<div class="table-wrap" style="margin-top:10px"><table class="table bank-table">
+      <thead><tr><th>${L("البنك","Bank")}</th><th>${L("السبب","Why")}</th><th class="num">${L("رصيد البنك","Bank balance")}</th><th class="num">${L("رصيد الدفتر","Ledger balance")}</th><th class="num">${L("الفرق","Difference")}</th><th class="num">${L("منه افتتاحية","Of which opening")}</th><th class="num">${L("منه حركة غير مرحّلة","Of which unposted")}</th><th class="num">${L("بنود غير مرحّلة","Unposted items")}</th></tr></thead>
+      <tbody>${rowsHtml}
+        <tr class="strong"><td>${L("الإجمالي (القابل للمقارنة فقط)","Total (comparable banks only)")}</td><td></td><td class="num">${fmt2(tot("bank_balance"))}</td><td class="num">${fmt2(tot("gl_balance"))}</td><td class="num">${fmt2(tot("difference"))}</td><td class="num">${fmt2(tot("opening_gap"))}</td><td class="num">${fmt2(tot("movement_gap"))}</td><td class="num">${cmp.reduce((s, r) => s + Number(r.unposted_count || 0), 0)}</td></tr>
+      </tbody></table></div>`;
+  });
 
   document.getElementById("openForm").addEventListener("submit", async (e) => {
     e.preventDefault();
