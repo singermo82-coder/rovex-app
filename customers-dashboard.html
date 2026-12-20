@@ -115,7 +115,9 @@
   const weekPct = weeksTotal ? weeksOverdue / weeksTotal * 100 : 0;
   const gradeBy = new Map(((grades && grades.customers) || []).map((g) => [g.customer_id, g]));
   const dist = { A: 0, B: 0, C: 0, D: 0, none: 0 };
-  ((grades && grades.customers) || []).forEach((g) => { dist[g.grade || "none"] = (dist[g.grade || "none"] || 0) + 1; });
+  ((grades && grades.customers) || []).forEach((g) => { if (g.grade) dist[g.grade] = (dist[g.grade] || 0) + 1; });
+  const gradedCount = dist.A + dist.B + dist.C + dist.D;
+  dist.none = Math.max(0, (customers || []).length - gradedCount);
   const distTotal = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
   const weeksBy = new Map(wkRows.map((r) => [r.customer_id, r]));
   const lateRows = rows.filter((r) => Number(r.remaining || 0) > 0);
@@ -141,7 +143,7 @@
     ["upcoming-dues.html", "الاستحقاقات", "الفواتير الجاية", "calendar", "warn"],
     ["weekly-entry.html", "إدخال الأرقام", "أرقام الأسبوع", "keypad", "info"],
     ["delay-weeks.html", "أسابيع التأخير", `${weeksOverdue} من ${weeksTotal}`, "clock", "warn"],
-    ["grade-criteria.html", "معايير التقييم", `${distTotal} عميل بدرجة`, "star", "muted"]
+    ["grade-criteria.html", "معايير التقييم", `${gradedCount} عميل بدرجة`, "star", "muted"]
   ];
 
   const segs = [["A", "ok"], ["B", "info"], ["C", "warn"], ["D", "danger"], ["none", "muted"]];

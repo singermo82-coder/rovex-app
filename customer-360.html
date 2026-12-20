@@ -112,7 +112,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       <div class="table-wrap"><table class="table">
         <thead><tr><th class="num">الدرجة</th><th>التقييم</th><th>أساس الحساب</th><th class="num">آخر تحديث</th></tr></thead>
         <tbody><tr>
-          <td class="num strong">${gradeRow.score == null ? "—" : Number(gradeRow.score).toFixed(2)}</td>
+          <td class="num strong">${gradeRow.score == null ? "—" : Number(gradeRow.score).toFixed(2)}${gradeRow.grade ? ` <span class="cd-grade cd-grade-${(gradeRow.grade||"").toLowerCase()}">${esc(gradeRow.grade)}</span>` : ""}</td>
           <td><span class="cd-grade cd-grade-${(gradeRow.grade || "").toLowerCase()}">${esc(gradeRow.label || gradeRow.grade || "—")}</span></td>
           <td class="muted small" title="${esc(gradeRow.basis || "")}">${esc(gradeRow.basis || "—")}</td>
           <td class="num muted small">${esc(gradeRow.as_of || asOf)}</td>
