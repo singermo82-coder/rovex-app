@@ -1994,6 +1994,36 @@
     document.head.appendChild(st);
   }
 
+  /* عنوان التاب: النص داخل <title> في الرأس، خارج body، فـwalk لا يمرّ عليه — ولهذا بقي
+     عربيًا في كل الشاشات. يُترجم هنا عند التحميل، ويُتابَع إن غيّرته الصفحة بعد الرسم.
+     العنوان يُقسَّم على الفواصل (— · -) ويُترجم كل جزء وحده، فتبقى «ROVEX» كما هي،
+     ويُترجم «طباعة» و«ملف العميل» في عنوان مركّب بدل تركه عربيًا. */
+  function titleEn(s) {
+    if (L !== "en") return s;
+    if (!s || !/[\u0600-\u06FF]/.test(s)) return s;
+    var segs = s.split(/\s+([\u2014\u2013\u00b7-])\s+/);
+    for (var i = 0; i < segs.length; i += 2) segs[i] = translate(segs[i]);
+    return segs.join(" ");
+  }
+  function setTitle() {
+    var el = document.querySelector("title");
+    if (!el) return;
+    var cur = el.textContent || "";
+    var en = titleEn(cur);
+    if (en !== cur) el.textContent = en;
+  }
+  function watchTitle() {
+    var el = document.querySelector("title");
+    if (!el || !window.MutationObserver) return;
+    try {
+      new MutationObserver(function () { setTitle(); })
+        .observe(el, { childList: true, characterData: true, subtree: true });
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTitle(); watchTitle(); });
+  } else { setTitle(); watchTitle(); }
+
   /* مبدّل اللغة: يظهر تحت مبدّل الثيم في الشريط الجانبي. */
   function mount() {
     var foot = document.querySelector(".sidebar-foot");
