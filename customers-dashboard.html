@@ -12,16 +12,85 @@
 <meta name="theme-color" content="#0f8b7a">
 <meta name="apple-mobile-web-app-title" content="ROVEX">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+/* لوحة العملاء — البوابة الأولى للقسم */
+.cdx-hero{position:relative;overflow:hidden;border-radius:22px;padding:20px 22px;margin-bottom:16px;
+  background:linear-gradient(135deg,#0b6f61 0%,#0f8b7a 46%,#14a08c 100%);color:#fff;
+  box-shadow:0 12px 28px -18px rgba(11,111,97,.9)}
+.cdx-hero:after{content:"";position:absolute;inset-inline-start:-60px;top:-70px;width:220px;height:220px;
+  border-radius:50%;background:rgba(255,255,255,.09)}
+.cdx-hero:before{content:"";position:absolute;inset-inline-end:-30px;bottom:-90px;width:180px;height:180px;
+  border-radius:50%;background:rgba(255,255,255,.07)}
+.cdx-hero-top{position:relative;display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px}
+.cdx-eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.5px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 10px}
+.cdx-hero h1{font-size:26px;margin:8px 0 2px;color:#fff}
+.cdx-hero-sub{font-size:13px;color:rgba(255,255,255,.85);margin:0}
+.cdx-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cdx-hero-actions .btn{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;
+  box-shadow:none;backdrop-filter:blur(2px)}
+.cdx-hero-actions .btn:hover{background:rgba(255,255,255,.26)}
+.cdx-hero-actions .btn.is-solid{background:#fff;color:#0b6f61;border-color:#fff;font-weight:700}
+.cdx-stats{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.cdx-stat{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:9px 12px;min-width:0}
+.cdx-stat span{display:block;font-size:11.5px;color:rgba(255,255,255,.82)}
+.cdx-stat b{display:block;font-size:20px;line-height:1.35;direction:ltr;unicode-bidi:embed;text-align:right;white-space:nowrap}
+.cdx-stat small{display:block;font-size:11px;color:rgba(255,255,255,.72)}
+
+.cdx-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.cdx-kpi{background:var(--g-panel);border:1px solid var(--g-line);border-radius:16px;padding:12px 14px;min-width:0;
+  display:flex;flex-direction:column;gap:2px;transition:transform .12s ease,box-shadow .12s ease}
+.cdx-kpi:hover{transform:translateY(-1px);box-shadow:0 10px 22px -18px rgba(15,23,32,.5)}
+.cdx-kpi span{font-size:12px;color:var(--g-text-mute)}
+.cdx-kpi b{font-size:21px;direction:ltr;unicode-bidi:embed;text-align:right}
+.cdx-kpi i{font-size:11.5px;color:var(--g-text-mute);font-style:normal}
+
+.cdx-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}
+.cdx-sec h2{font-size:15.5px}
+.cdx-gate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.cdx-tile{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;
+  background:var(--g-panel);border:1px solid var(--g-line);color:var(--g-text);min-width:0;
+  transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease}
+.cdx-tile:hover{text-decoration:none;transform:translateY(-2px);border-color:#bcd7d1;box-shadow:0 14px 26px -20px rgba(11,111,97,.65)}
+.cdx-ico{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:#eaf5f3;color:#0b6f61}
+.cdx-ico svg{width:19px;height:19px;display:block}
+.cdx-tile b{font-size:13.5px;font-weight:600;line-height:1.35}
+.cdx-tile i{font-size:11.5px;font-style:normal;color:var(--g-text-mute)}
+.cdx-tile[data-tone="danger"] .cdx-ico{background:#fdeceb;color:#b42318}
+.cdx-tile[data-tone="warn"] .cdx-ico{background:#fdf4e6;color:#b45309}
+.cdx-tile[data-tone="info"] .cdx-ico{background:#e8f2f8;color:#0e7490}
+.cdx-tile[data-tone="muted"] .cdx-ico{background:#eef1f5;color:#64748b}
+
+.cdx-panel{background:var(--g-panel);border:1px solid var(--g-line);border-radius:18px;padding:16px 18px;margin-bottom:16px;min-width:0}
+.cdx-panel-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.cdx-panel-head h2{font-size:15px}
+.cdx-panel-head .muted{font-size:11.5px}
+
+@media (max-width:1100px){.cdx-gate{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cdx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){
+  .cdx-hero{padding:16px 16px;border-radius:18px}
+  .cdx-hero h1{font-size:21px}
+  .cdx-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .cdx-stat{padding:8px 9px}
+  .cdx-stat b{font-size:15px}
+  .cdx-stat span{font-size:10.5px}
+  .cdx-stat small{display:none}
+  .cdx-gate{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cdx-tile{padding:11px;gap:6px}
+  .cdx-tile b{font-size:12.5px}
+  .cdx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cdx-kpi{padding:10px 11px}
+  .cdx-kpi b{font-size:17px}
+}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=3780366b"></script>
+<script src="i18n.js?v=6a4f245d"></script>
 <script>
-/* داش بورد قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع:
-   عدد العملاء = customers_list · المتأخرات والكوبونات = weekly_overdue.totals
-   التحصيل = collections_day.month_total · الأسابيع = overdue_weeks_summary
-   الدرجات = grade_preview */
+/* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
   if (!requireSession()) return;
   const me = await rpc("me", {});
@@ -35,7 +104,8 @@
     rpc("overdue_weeks_summary", { p_as_of: null }).catch(() => null),
     rpc("grade_preview", {}).catch(() => null)
   ]);
-  document.getElementById("boot").remove();
+  const boot = document.getElementById("boot");
+  if (boot) boot.remove();
 
   const t = (wo && wo.totals) || {};
   const rows = (wo && wo.rows) || [];
@@ -48,13 +118,31 @@
   ((grades && grades.customers) || []).forEach((g) => { dist[g.grade || "none"] = (dist[g.grade || "none"] || 0) + 1; });
   const distTotal = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
   const weeksBy = new Map(wkRows.map((r) => [r.customer_id, r]));
+  const lateRows = rows.filter((r) => Number(r.remaining || 0) > 0);
   const attention = rows.slice().sort((a, b) => Number(b.remaining || 0) - Number(a.remaining || 0)).slice(0, 5);
 
-  const card = (label, value, foot, tone, sub) => `<div class="cd-card cd-${tone}">
-      <span class="cd-label">${esc(label)}</span>
-      <b class="cd-value num">${value}</b>
-      <span class="cd-foot">${sub || esc(foot || "")}</span>
-    </div>`;
+  const ICO = {
+    users: '<path d="M16 19v-1.5A3.5 3.5 0 0 0 12.5 14h-5A3.5 3.5 0 0 0 4 17.5V19"/><circle cx="10" cy="8" r="3.2"/><path d="M20 19v-1.6a3.4 3.4 0 0 0-2.6-3.3"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6"/>',
+    doc: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+    id: '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5.5 16.4c.5-1.6 1.7-2.4 3-2.4s2.5.8 3 2.4"/><path d="M14.5 10h4M14.5 13.5h3"/>',
+    cash: '<rect x="3" y="6" width="18" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 9.5v5M17.5 9.5v5"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M3.5 10h17"/><path d="M8 14h3"/>',
+    keypad: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8h2M14 8h2M8 12h2M14 12h2M8 16h8"/>',
+    clock: '<circle cx="12" cy="12" r="8.2"/><path d="M12 7.5V12l3 2"/>',
+    star: '<path d="m12 4.2 2.3 4.7 5.2.8-3.8 3.7.9 5.2-4.6-2.5-4.6 2.5.9-5.2L4.5 9.7l5.2-.8z"/>'
+  };
+  const ico = (k) => `<span class="cdx-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${ICO[k]}</svg></span>`;
+
+  const gates = [
+    ["customers.html", "كل العملاء", `${customers.length} عميل`, "users", "info"],
+    ["statement.html", "كشف حساب", "حركة عميل واحد", "doc", "info"],
+    ["customer-360.html", "ملف العميل", "كل بياناته في شاشة", "id", "info"],
+    ["collections.html", "التحصيلات", `تحصيل الشهر ${fmtMoney(coll ? coll.month_total : 0)}`, "cash", "ok"],
+    ["upcoming-dues.html", "الاستحقاقات", "الفواتير الجاية", "calendar", "warn"],
+    ["weekly-entry.html", "إدخال الأرقام", "أرقام الأسبوع", "keypad", "info"],
+    ["delay-weeks.html", "أسابيع التأخير", `${weeksOverdue} من ${weeksTotal}`, "clock", "warn"],
+    ["grade-criteria.html", "معايير التقييم", `${distTotal} عميل بدرجة`, "star", "muted"]
+  ];
 
   const segs = [["A", "ok"], ["B", "info"], ["C", "warn"], ["D", "danger"], ["none", "muted"]];
   const gradeBar = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
@@ -62,40 +150,48 @@
   const gradeLegend = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
     `<span class="cd-leg"><i class="cd-dot cd-seg-${tone}"></i>${k === "none" ? "بدون درجة" : "فئة " + k}<b class="num">${dist[k]}</b></span>`).join("");
 
-  const reports = [
-    ["statement.html", "كشف حساب عميل", "حركة العميل وملخص شهري", "info"],
-    ["customer-360.html", "ملف العميل 360", "الصورة الكاملة في شاشة واحدة", "info"],
-    ["collections.html", "التحصيلات", "تحصيل اليوم والشهر", "ok"],
-    ["upcoming-dues.html", "الاستحقاقات القادمة", "الفواتير اللي جاية", "warn"],
-    ["weekly-entry.html", "إدخال أرقام الأسبوع", "كل عميل بإيدك وحفظ واحد", "info"],
-    ["weekly-overdue.html", "التقرير الأسبوعي", "المتأخرات أسبوع بأسبوع", "danger"],
-    ["delay-weeks.html", "أسابيع التأخير", "من التقرير الأسبوعي", "warn"],
-    ["delay-manual.html", "اعتماد أسابيع التأخير", "اعتمادك للأسابيع المرحّلة", "muted"],
-    ["grade-criteria.html", "معايير التقييم", "الخمس معايير وأوزانها", "muted"]
-  ];
-
   document.getElementById("content").innerHTML = `
-    ${pageHead("العملاء", "قسم العملاء",
-      `نظرة عامة · حتى ${fmtDate(today)} · <span class="muted small">آخر تحديث ${new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>`,
-      `<a class="btn btn-ghost" href="weekly-overdue.html">التقرير الأسبوعي</a>`)}
-    <div class="cd-grid">
-      ${card("عدد العملاء", fmtMoney(customers.length), "", "info", `${customers.length} عميل مسجّل`)}
-      ${card("إجمالي المتأخرات", fmtMoney(t.remaining), "", "danger", `مستحق ${fmtMoney(t.gross_due)} · محصَّل ${fmtMoney(t.cash)}`)}
-      ${card("تحصيل الشهر", fmtMoney(coll ? coll.month_total : 0), "", "ok", `تحصيل اليوم ${fmtMoney(coll ? coll.day_total.total : 0)}`)}
-      ${card("كوبونات معلقة", fmtMoney(t.net_pending), "", "warn", `${fmtMoney(t.pending_open)} كوبون مفتوح`)}
-      ${card("أسابيع التأخير", `${weeksOverdue} <small class="muted">من ${weeksTotal}</small>`, "", weekPct >= 50 ? "danger" : "warn", `${fmtPct(weekPct)} من أسابيع النشاط · ${wkRows.length} عميل`)}
-      ${card("عملاء عليهم متأخرات", fmtMoney(rows.filter((r) => Number(r.remaining || 0) > 0).length), "", "info", `من ${customers.length} عميل · ${fmtPct(customers.length ? rows.filter((r) => Number(r.remaining || 0) > 0).length / customers.length * 100 : 0)}`)}
-    </div>
-
-    <section class="panel cd-panel">
-      <div class="panel-head"><h2>توزيع الدرجات</h2>
-        <span class="muted small">${distTotal} من ${customers.length} عميل — الباقي بدون حركة في الفترة</span></div>
-      <div class="cd-bar">${gradeBar}</div>
-      <div class="cd-legend">${gradeLegend}</div>
+    <section class="cdx-hero">
+      <div class="cdx-hero-top">
+        <div>
+          <span class="cdx-eyebrow">قسم العملاء</span>
+          <h1>لوحة العملاء</h1>
+          <p class="cdx-hero-sub">حتى ${fmtDate(today)} · آخر تحديث ${new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</p>
+        </div>
+        <div class="cdx-hero-actions">
+          <a class="btn is-solid" href="weekly-entry.html">إدخال أرقام الأسبوع</a>
+          <a class="btn" href="weekly-overdue.html">التقرير الأسبوعي</a>
+        </div>
+      </div>
+      <div class="cdx-stats">
+        <div class="cdx-stat"><span>متأخرات آخر الفترة</span><b>${fmtMoney(t.remaining)}</b><small>مستحق ${fmtMoney(t.gross_due)}</small></div>
+        <div class="cdx-stat"><span>تحصيل الشهر</span><b>${fmtMoney(coll ? coll.month_total : 0)}</b><small>تحصيل اليوم ${fmtMoney(coll ? coll.day_total.total : 0)}</small></div>
+        <div class="cdx-stat"><span>أسابيع التأخير</span><b>${weeksOverdue} / ${weeksTotal}</b><small>${fmtPct(weekPct)} من أسابيع النشاط</small></div>
+      </div>
     </section>
 
-    <section class="panel cd-panel">
-      <div class="panel-head"><h2>عملاء محتاجين انتباه</h2>
+    <div class="cdx-kpis">
+      <div class="cdx-kpi"><span>عدد العملاء</span><b>${customers.length}</b><i>${lateRows.length} عميل عليهم متأخرات</i></div>
+      <div class="cdx-kpi"><span>مستحق جديد</span><b>${fmtMoney(t.due)}</b><i>خلال الفترة</i></div>
+      <div class="cdx-kpi"><span>التحصيل خلال الفترة</span><b>${fmtMoney(t.cash)}</b><i>من مستحق ${fmtMoney(t.gross_due)}</i></div>
+      <div class="cdx-kpi"><span>كوبونات معلقة</span><b>${fmtMoney(t.net_pending)}</b><i>${fmtMoney(t.pending_open)} مفتوح</i></div>
+    </div>
+
+    <div class="cdx-sec"><h2>شاشات القسم</h2><span class="muted small">${gates.length} شاشات</span></div>
+    <div class="cdx-gate">
+      ${gates.map(([href, name, sub, icon, tone]) =>
+        `<a class="cdx-tile" data-tone="${tone}" href="${href}">${ico(icon)}<b>${esc(name)}</b><i>${esc(sub)}</i></a>`).join("")}
+    </div>
+
+    <section class="cdx-panel">
+      <div class="cdx-panel-head"><h2>توزيع الدرجات</h2>
+        <span class="muted">${distTotal} من ${customers.length} عميل</span></div>
+      <div class="cd-bar">${gradeBar || '<span class="cd-seg cd-seg-muted" style="width:100%"></span>'}</div>
+      <div class="cd-legend">${gradeLegend || '<span class="cd-leg">بدون درجات مسجّلة</span>'}</div>
+    </section>
+
+    <section class="cdx-panel">
+      <div class="cdx-panel-head"><h2>عملاء محتاجين انتباه</h2>
         <a class="btn btn-ghost btn-sm" href="weekly-overdue.html">الكل</a></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th class="num">أسابيع التأخير</th><th class="num">المتأخر</th></tr></thead>
@@ -111,12 +207,6 @@
           </tr>`;
         }).join("") : `<tr><td colspan="5" class="empty">لا متأخرات.</td></tr>`}</tbody>
       </table></div>
-    </section>
-
-    <section class="panel cd-panel">
-      <div class="panel-head"><h2>التقارير</h2></div>
-      <div class="cd-reports">${reports.map(([href, name, desc, tone]) =>
-        `<a class="cd-rep cd-${tone}" href="${href}"><b>${esc(name)}</b><span>${esc(desc)}</span></a>`).join("")}</div>
     </section>`;
 })().catch(e => {
   const b = document.getElementById("boot");
