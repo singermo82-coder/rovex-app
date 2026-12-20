@@ -205,7 +205,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
 const NAV_MODULES = [
   { type: "link", href: "dashboard.html", key: "dash", label: "لوحة الإدارة" },
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
-  { type: "module", key: "customers", label: "العملاء", sections: [
+  { type: "module", key: "customers", label: "العملاء", href: "customers-dashboard.html", sections: [
       { label: "بيانات العملاء", links: [
           { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
@@ -331,10 +331,15 @@ function navMarkup(active) {
             ${s.links.map((l) => `<a class="nav-link ${l.href === activeHref ? "active" : ""}" href="${l.href}">${l.label}</a>`).join("")}
           </div>`;
     }).join("");
-    return `<div class="nav-group${open}">
-        <button class="nav-module" type="button" aria-expanded="${inside ? "true" : "false"}">
+    const head = m.href
+      ? `<a class="nav-module nav-module-go" style="text-decoration:none;color:inherit" href="${m.href}"${inside ? ' aria-current="true"' : ""}>
           <span>${m.label}</span><span class="nav-caret" aria-hidden="true"></span>
-        </button>
+        </a>`
+      : `<button class="nav-module" type="button" aria-expanded="${inside ? "true" : "false"}">
+          <span>${m.label}</span><span class="nav-caret" aria-hidden="true"></span>
+        </button>`;
+    return `<div class="nav-group${open}">
+        ${head}
         <div class="nav-sections">${sections}</div>
       </div>`;
   }).join("");
