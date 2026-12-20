@@ -78,11 +78,11 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
 
 (async () => {
   const date = qDate();
-  const [d, ref, mvRaw, res] = await Promise.all([
+  /* مصدر واحد للشيكات: نفس نداء التقرير اللي بترتسم منه الشاشة، فمفيش رقمين مختلفين. */
+  const [d, ref, mvRaw] = await Promise.all([
     R("bank_daily_data", { p_date: date }),
     R("banks_reference", {}),
-    R("bank_day_movements", { p_date: date }).catch(() => []),
-    R("bank_check_reserve", { p_date: date, p_dedupe: true }).catch(() => null)
+    R("bank_day_movements", { p_date: date }).catch(() => [])
   ]);
   const order = ref.report_order || {};
   const rank = (r) => order[r.name] !== undefined ? Number(order[r.name]) : 1000;
@@ -152,7 +152,8 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
   const egp = d.egp || {}, egpTot = egp.totals || {}, perCur = egp.per_currency || [], egpRates = egp.rates || [];
   const chq = egp.cheques || {};
   const safe7 = Number(chq.available_after_7_egp || 0);
-  const pending = (res && res.rows ? res.rows : []).filter(r => r.urgency === "overdue" || r.urgency === "today");
+  const reserve = d.reserve || {};
+  const pending = (reserve.rows || []).filter(r => r.urgency === "overdue" || r.urgency === "today");
   const fmtR = (v) => Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 
   const fxCur = perCur.filter(c => String(c.currency).toUpperCase() !== "EGP" && Number(c.balance));
@@ -179,7 +180,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
     const k = String(r.currency || "").toUpperCase();
     const bal = Number(r.balance || 0);
     const share = curTotal[k] ? Math.max(0, Math.min(100, bal / curTotal[k] * 100)) : 0;
-    const rv = ((res && res.by_bank) || {})[r.bank_id] || {};
+    const rv = (reserve.by_bank || {})[r.bank_id] || {};
     return `<tr>
       <td data-no-i18n>${esc(r.name)}<div class="cc">${esc(r.currency)}${r.account_type ? " · " + esc(r.account_type) : ""}</div></td>
       <td class="n">${fmt2(bal)}</td>
