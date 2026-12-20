@@ -49,12 +49,20 @@
     ${pageHead("العملاء", "أسابيع التأخير",
       `حتى ${fmtDate(asOf)} · ${res.window_label || ""} · ${rows.length} عميل`,
       `<a class="btn btn-ghost print-btn" href="delay-weeks-print.html?d=${asOf}">طباعة / PDF</a>`)}
-    <section class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
-      ${kpi("عدد العملاء", String(rows.length), "عليهم نشاط في النافذة")}
-      ${kpi("إجمالي أسابيع التأخير", String(totWeeks), "مجموع كل العملاء")}
-      ${kpi("إجمالي أسابيع النشاط", String(totAll), "من أول نشاط لكل عميل")}
-      ${kpi("النسبة العامة", (totAll ? (totWeeks / totAll * 100).toFixed(2) : "0.00") + "%", "أسابيع التأخير ÷ النشاط")}
-    </section>
+    <div class="cd-grid cd-grid-4">
+      <div class="cd-card cd-info"><span class="cd-label">عدد العملاء</span>
+        <b class="cd-value num">${rows.length}</b>
+        <span class="cd-foot">عليهم نشاط في النافذة</span></div>
+      <div class="cd-card cd-danger"><span class="cd-label">إجمالي أسابيع التأخير</span>
+        <b class="cd-value num">${totWeeks}</b>
+        <span class="cd-foot">مجموع كل العملاء</span></div>
+      <div class="cd-card cd-info"><span class="cd-label">إجمالي أسابيع النشاط</span>
+        <b class="cd-value num">${totAll}</b>
+        <span class="cd-foot">من أول نشاط لكل عميل</span></div>
+      <div class="cd-card cd-${(totAll ? totWeeks / totAll * 100 : 0) >= 50 ? "danger" : "warn"}"><span class="cd-label">النسبة العامة</span>
+        <b class="cd-value num">${(totAll ? (totWeeks / totAll * 100).toFixed(2) : "0.00")}%</b>
+        <span class="cd-foot">أسابيع التأخير ÷ النشاط</span></div>
+    </div>
     <div class="dw-note"><b>محسوبة من التقرير الأسبوعي (الافتتاحي + المستحق − التحصيل − الكوبونات − خصم العروض)، مش من أرصدة الفواتير.</b>
       اضغط على أي عميل يفتح تفصيل أسبوع بأسبوع.</div>
     <section class="panel" style="margin-top:10px">

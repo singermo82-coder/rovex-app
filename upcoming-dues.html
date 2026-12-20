@@ -65,6 +65,17 @@
     ${pageHead("الفواتير", "الاستحقاقات القادمة",
       `${tot.count} فاتورة · الإجمالي ${fmtMoney(tot.amount)}${res.excluded_count ? " · مستبعدة " + res.excluded_count : ""}`,
       `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
+    <div class="cd-grid">
+      <div class="cd-card cd-info"><span class="cd-label">فواتير مستحقة</span>
+        <b class="cd-value num">${tot.count || 0}</b>
+        <span class="cd-foot">من ${fmtDate(from)} إلى ${fmtDate(to)}</span></div>
+      <div class="cd-card cd-warn"><span class="cd-label">إجمالي المتبقي</span>
+        <b class="cd-value num">${fmtMoney(tot.amount)}</b>
+        <span class="cd-foot">متبقي الفواتير في الفترة</span></div>
+      <div class="cd-card cd-${res.excluded_count ? "danger" : "ok"}"><span class="cd-label">مستبعدة</span>
+        <b class="cd-value num">${res.excluded_count || 0}</b>
+        <span class="cd-foot">${res.excluded_count ? "مش داخلة في الإجمالي" : "مفيش مستبعد"}</span></div>
+    </div>
     <section class="panel">
       <form class="filters" id="f">
         <span class="dues-dt"><span class="dues-dt__lbl">من</span><label class="cf-date"><input type="date" name="from" value="${from}" dir="ltr" aria-label="من"><span class="cf-date-hint">يوم/شهر/سنة</span></label><b class="dues-dt__x">${fmtDate(from)}</b></span>
