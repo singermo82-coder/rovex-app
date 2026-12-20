@@ -123,9 +123,10 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
         const defs = [["collection", "تحصيل", 35], ["delay", "تأخير", 25], ["on_time", "انتظام", 15],
                       ["avg_days", "متوسط أيام", 15], ["weeks_overdue", "أسابيع تأخير", 10]];
         if (!Object.keys(comps).length) return "";
+        const num = (x) => { if (x == null) return null; if (typeof x === "object") x = (x.value != null ? x.value : (x.score != null ? x.score : x.pct)); const n = parseFloat(String(x).replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; };
         return '<div class="grade-comps">' + defs.map(([k, label, w]) => {
-          const v = comps[k] == null ? null : Number(comps[k]);
-          const ww = wts[k] == null ? w : Number(wts[k]);
+          const v = num(comps[k]);
+          const ww = (num(wts[k]) != null ? num(wts[k]) : ((comps[k] && typeof comps[k] === "object" && num(comps[k].weight)) || w));
           const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
           return '<div class="gc-row"><span class="gc-l">' + label + '</span>' +
             '<span class="gc-w">وزن ' + ww + '</span>' +
