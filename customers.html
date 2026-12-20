@@ -162,25 +162,14 @@
     </section>`;
 
 
-  /* علامة «عدّى الحد المقترح» بتيجي بعد الرسم — الصفحة مش بتستنى 66 نداء زيادة */
+  /* علامة «عدّى الحد المقترح» من نداء جماعي واحد api.customer_credit_proposals */
   (async () => {
     try {
-      const call = async (id) => {
-        for (let a = 0; a < 2; a++) {
-          try { const v = await rpc("customer_credit_proposal", { p_customer: id, p_as_of: TODAY }); if (v) return v; } catch (e) {}
-        }
-        return null;
-      };
-      const pool2 = async (items, worker, n) => {
-        const out = new Array(items.length);
-        let idx = 0;
-        const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
-        await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
-        return out;
-      };
-      const cps = await pool2(rows, (r) => call(r.id), 8);
-      rows.forEach((r, i) => {
-        const cp = cps[i];
+      const bulk = await rpc("customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
+      const arr = Array.isArray(bulk) ? bulk : ((bulk && bulk.rows) || []);
+      const map = new Map(arr.map((x) => [String(x.customer_id), x]));
+      rows.forEach((r) => {
+        const cp = map.get(String(r.id));
         if (!cp || !(Number(cp.over_by) > 0)) return;
         const cell = document.querySelector(`tr[data-cid="${r.id}"] td:nth-child(2)`);
         if (cell && !cell.querySelector(".gover"))
