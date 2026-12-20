@@ -1011,6 +1011,18 @@ function wireDates(root) {
     if (el.id) shown.id = el.id + "__txt";
     el.style.display = "none";
     el.parentNode.insertBefore(shown, el.nextSibling);
+    /* أي كتابة برمجية على .value — نافذة بتحط تاريخ النهارده مثلًا — لازم تظهر
+       في الصندوق المرئي، وإلا الحقل يبان فاضي والقيمة موجودة في الخفاء. */
+    try {
+      const vd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+      if (vd && vd.get && vd.set) {
+        Object.defineProperty(el, "value", {
+          configurable: true,
+          get() { return vd.get.call(this); },
+          set(v) { vd.set.call(this, v); shown.value = isoToDMY(vd.get.call(this)); }
+        });
+      }
+    } catch (e) { /* متصفح يرفض التجاوز: الصندوق المرئي يفضل زي ما هو */ }
     const push = () => {
       const iso = dmyToIso(shown.value);
       if (iso && iso !== el.value) {
