@@ -16,7 +16,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=15438b95"></script>
+<script src="i18n.js?v=6a4f245d"></script>
 <script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (name, args, ms) => __deadline(rpc(name, args), ms);
 
@@ -71,7 +71,7 @@ function historyPanel(rows) {
       `حتى ${fmtDate(res.as_of)} · مرحّل ${carryTotal} أسبوع · تلقائي ${autoTotal} أسبوع`,
       `<a class="btn btn-ghost" href="weekly-overdue.html">التقرير الأسبوعي</a>`)}
     <section class="panel">
-      <div class="notes">الرصيد المرحّل يدوي حتى تاريخ الاعتماد، وبعده يُحتسب كل أسبوع يظهر فيه العميل في تقرير المتأخرات مرة واحدة. الأسبوع = 1%.</div>
+      <div class="notes">الرصيد المرحّل حتى تاريخ الاعتماد، وبعده يُحتسب كل أسبوع يظهر فيه العميل في تقرير المتأخرات مرة واحدة. الأسبوع = 1%.</div>
       <p class="muted small">أسابيع الترحيل بلا إدخال تُحسب صفرًا. العدّ التلقائي للتأخير يبدأ من 2026-09-04، وما قبله لا يُعدّ تلقائيًا. العمود «أسابيع تلقائية» هو البديل المحسوب ويظهر بجانب الحقل.</p>
       <div class="table-wrap">
         <table class="table">
