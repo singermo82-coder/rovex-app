@@ -7,7 +7,7 @@
   "scope": "/rovex-app/",
   "display": "standalone",
   "background_color": "#f4f6f9",
-  "theme_color": "#0f6b53",
+  "theme_color": "#0f8b7a",
   "icons": [
     {
       "src": "icon-192.png",
