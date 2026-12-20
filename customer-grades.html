@@ -90,7 +90,7 @@ html,body{overflow-x:hidden;max-width:100%}
 
   const CNT = { A: 0, B: 0, C: 0, D: 0, "": 0 };
   rows.forEach((r) => { CNT[r.grade || ""] = (CNT[r.grade || ""] || 0) + 1; });
-  const PROV_N = rows.filter((r) => r.provisional).length;
+  const PROV_G = rows.filter((r) => r.grade && r.provisional).length;
 
   const counter = (k) => `<div class="gr-c${k ? " gr-c-" + k : ""}" data-g="${k}">
       <b class="num">${CNT[k] || 0}</b><span>${k ? L("فئة " + k + " — " + LBL[k], "Grade " + k + " — " + (LBL_EN[k] || LBL[k])) : L("بيانات غير كافية", "Insufficient data")}</span></div>`;
@@ -111,7 +111,7 @@ html,body{overflow-x:hidden;max-width:100%}
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "تقييم العملاء",
-      L(`${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة · ${CNT[""]} بدون درجة · ${PROV_N} مبدئي · حتى ${fmtDate(asOf)}`, `${rows.length} customers · ${rows.length - CNT[""]} graded · ${CNT[""]} ungraded · ${PROV_N} provisional · as of ${fmtDate(asOf)}`),
+      L(`${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة (منهم ${PROV_G} مبدئي) · ${CNT[""]} بدون درجة · حتى ${fmtDate(asOf)}`, `${rows.length} customers · ${rows.length - CNT[""]} graded (${PROV_G} provisional) · ${CNT[""]} ungraded · as of ${fmtDate(asOf)}`),
       `<a class="btn btn-ghost noprint" href="customers-dashboard.html">داش بورد العملاء</a>`)}
     <section class="panel">
       <div class="gr-counts noprint">
