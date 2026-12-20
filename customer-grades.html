@@ -80,7 +80,7 @@ html,body{overflow-x:hidden;max-width:100%}
     };
   });
 
-  const LBL_EN = { "ممتاز": "Excellent", "جيد": "Good", "محتاج متابعة": "Needs follow-up", "محتاج مراجعة": "Needs review" };
+  const LBL_EN = { A: "Excellent", B: "Good", C: "Needs follow-up", D: "Needs review" };
   const CNT = { A: 0, B: 0, C: 0, D: 0, "": 0 };
   rows.forEach((r) => { CNT[r.grade || ""] = (CNT[r.grade || ""] || 0) + 1; });
   const LBL = { A: "ممتاز", B: "جيد", C: "محتاج متابعة", D: "محتاج مراجعة", "": "بيانات غير كافية" };
@@ -114,11 +114,11 @@ html,body{overflow-x:hidden;max-width:100%}
         <input id="q" placeholder="ابحث بالاسم أو المندوب" aria-label="بحث">
         <select id="fg" aria-label="فلتر الدرجة">
           <option value="">كل الدرجات</option>
-          <option value="A">A — ممتاز</option>
-          <option value="B">B — جيد</option>
-          <option value="C">C — محتاج متابعة</option>
-          <option value="D">D — محتاج مراجعة</option>
-          <option value="none">بيانات غير كافية</option>
+          <option value="A">${L("A — ممتاز", "A — Excellent")}</option>
+          <option value="B">${L("B — جيد", "B — Good")}</option>
+          <option value="C">${L("C — محتاج متابعة", "C — Needs follow-up")}</option>
+          <option value="D">${L("D — محتاج مراجعة", "D — Needs review")}</option>
+          <option value="none">${L("بيانات غير كافية", "Insufficient data")}</option>
         </select>
         <select id="sort" aria-label="ترتيب">
           <option value="score">الأعلى درجة أولًا</option>
@@ -154,7 +154,7 @@ html,body{overflow-x:hidden;max-width:100%}
       const okF = !f || (f === "none" ? !c.dataset.g : c.dataset.g === f);
       c.style.display = (okQ && okF) ? "" : "none";
     });
-    shownEl.textContent = visible + " من " + rowsAll.length;
+    shownEl.textContent = L(visible + " من " + rowsAll.length, visible + " of " + rowsAll.length);
   }
   function sortRows() {
     const tb = document.getElementById("tb");
