@@ -61,6 +61,17 @@
          <button class="btn" type="submit">عرض</button>
          <button class="btn btn-primary" type="button" onclick="window.print()">طباعة / PDF</button><a class="btn btn-ghost" href="customer-statement-print.html?id=${encodeURIComponent(st.customer.id)}&from=${st.from}&to=${st.to}">طباعة في ورقة مستقلة</a>
        </form>`)}
+    <style>
+      /* جدول الكشف: الأعمدة النصية تلتف بدل ما تزحف الجدول برّه الشاشة،
+         وأعمدة الأرقام تفضل ثابتة العرض عشان الرصيد يبان من غير تمرير */
+      .stmt-table{table-layout:fixed;width:100%}
+      .stmt-table td,.stmt-table th{white-space:normal;overflow-wrap:anywhere}
+      .stmt-table td.num,.stmt-table th.num{white-space:nowrap}
+      .stmt-table td:first-child,.stmt-table th:first-child{white-space:nowrap}
+      .stmt-table col.c-date{width:98px}.stmt-table col.c-kind{width:112px}
+      .stmt-table col.c-ref{width:74px}.stmt-table col.c-detail{width:auto}
+      .stmt-table col.c-amt{width:104px}
+    </style>
     <section class="panel statement" id="sheet">
       <div class="stmt-head">
         <div>
@@ -77,6 +88,8 @@
 
       <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
       <table class="table stmt-table">
+        <colgroup><col class="c-date"><col class="c-kind"><col class="c-ref"><col class="c-detail">
+          <col class="c-amt"><col class="c-amt"><col class="c-amt"></colgroup>
         <thead>
           <tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>تفاصيل</th>
               <th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr>
@@ -110,14 +123,15 @@
 
       <div class="stmt-foot">
         <span>${Number(st.closing) < 0 ? "رصيد دائن (دفعة مقدمة)" : "الرصيد المستحق"} في ${fmtDate(st.to)}:
-          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.customer.account_currency || "EGP")}</strong>
-          <span class="chip-review" title="الرصيد الختامي تحت المراجعة">قيد المراجعة</span></span>
+          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.closing_currency || st.customer.account_currency || "EGP")}</strong>
+          ${st.closing_status === "under_review" ? `<span class="chip-review" title="${esc(st.closing_note || "الرصيد الختامي تحت المراجعة")}">قيد المراجعة</span>` : ""}</span>
         <span class="muted small">طُبع في ${st.printed_at}</span>
       </div>
       <div class="cd-grid cd-grid-4" style="margin:12px 0 0">
         ${summary.map(([k, v], i) => `<div class="cd-card cd-${["info", "info", "warn", "ok"][i] || "info"}">
           <span class="cd-label">${k}</span><b class="cd-value" style="font-size:17px">${v}</b></div>`).join("")}
       </div>
+      ${st.closing_status === "under_review" && st.closing_note ? `<div class="notes">${esc(st.closing_note)}</div>` : ""}
       <div class="notes stmt-note">الفواتير مسجلة بتاريخ استحقاقها. التحصيلات والكوبونات المعتمدة دائنة.
         الرصيد المُدوَّر = الرصيد الافتتاحي + فواتير ما قبل الفترة − تحصيلات ما قبل الفترة.
         ${Number(st.closing) < 0 ? "الرصيد سالب لأن التحصيلات المسجلة أكبر من الفواتير المستوردة لهذا العميل — كشف الحساب يقرأ الحركة المسجلة، أما «الرصيد المفتوح» فيقرأ الفواتير غير المسددة." : ""}</div>
