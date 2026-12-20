@@ -82,14 +82,8 @@
       }
       return null;
     };
-    const [gs, cps] = await Promise.all([
-      Promise.all(rows.map((r) => call("customer_grade", r.id))),
-      Promise.all(rows.map((r) => call("customer_credit_proposal", r.id)))
-    ]);
-    rows.forEach((r, i) => {
-      if (gs[i]) gradeBy.set(String(r.id), gs[i]);
-      if (cps[i]) creditBy.set(String(r.id), cps[i]);
-    });
+    const gs = await Promise.all(rows.map((r) => call("customer_grade", r.id)));
+    rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.id), gs[i]); });
   }
   const overBy = (id) => { const cp = creditBy.get(String(id)); return cp && Number(cp.over_by) > 0 ? Number(cp.over_by) : 0; };
   const gradeCell = (id) => {
@@ -147,7 +141,7 @@
           </tr></thead>
           <tbody>
             ${rows.map(r => `
-              <tr>
+              <tr data-cid="${r.id}">
                 <td class="strong"><a href="customer-360.html?id=${r.id}">${esc(r.name)}</a><a class="btn btn-ghost btn-sm cu-stmt" href="statement.html?id=${r.id}">كشف</a></td>
                 <td>${gradeCell(r.id)}</td>
                 <td class="muted">${esc(r.representative || "—")}</td>
@@ -171,6 +165,26 @@
       </div>
     </section>`;
 
+
+  /* علامة «عدّى الحد المقترح» بتيجي بعد الرسم — الصفحة مش بتستنى 66 نداء زيادة */
+  (async () => {
+    try {
+      const call = async (id) => {
+        for (let a = 0; a < 2; a++) {
+          try { const v = await rpc("customer_credit_proposal", { p_customer: id, p_as_of: TODAY }); if (v) return v; } catch (e) {}
+        }
+        return null;
+      };
+      const cps = await Promise.all(rows.map((r) => call(r.id)));
+      rows.forEach((r, i) => {
+        const cp = cps[i];
+        if (!cp || !(Number(cp.over_by) > 0)) return;
+        const cell = document.querySelector(`tr[data-cid="${r.id}"] td:nth-child(2)`);
+        if (cell && !cell.querySelector(".gover"))
+          cell.insertAdjacentHTML("beforeend", ` <span class="gover" title="عدّى الحد المقترح بـ ${fmtMoney(cp.over_by)}">●</span>`);
+      });
+    } catch (e) {}
+  })();
 
   /* ——— تعديل بيانات العميل (api.customer_update) ——— */
   const CU_MSG = {
