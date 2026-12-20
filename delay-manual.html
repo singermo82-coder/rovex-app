@@ -36,23 +36,7 @@ const histVal = (h, v) => {
   if (h.field === "carry_weeks") return String(Number(v));
   return fmtMoney(Number(v));
 };
-function historyPanel(rows) {
-  if (!rows.length) return `<section class="panel"><h2>سجل التعديلات</h2>
-    <p class="muted small">لا تعديلات مسجّلة بعد. كل تغيير يُسجَّل باسم صاحبه ووقته.</p></section>`;
-  return `<section class="panel"><h2>سجل التعديلات</h2>
-    <div class="table-wrap"><table class="table">
-      <thead><tr><th>الوقت</th><th>العميل</th><th>الحقل</th><th class="num">قبل</th><th class="num">بعد</th><th>المستخدم</th></tr></thead>
-      <tbody>${rows.map(h => `<tr>
-        <td class="muted small">${fmtDate((h.changed_at || "").slice(0,10))} ${String(h.changed_at || "").slice(11,16)}</td>
-        <td>${esc(h.customer_name || "—")}</td>
-        <td>${esc(FIELD_AR[h.field] || h.field)}</td>
-        <td class="num muted">${esc(histVal(h, h.old_value))}</td>
-        <td class="num strong">${esc(histVal(h, h.new_value))}</td>
-        <td class="muted small">${esc(h.changed_by_name || String(h.changed_by || "—").slice(0,8))}</td>
-      </tr>`).join("")}</tbody>
-    </table></div>
-    <p class="muted small">الأسبوع مفتوح للتعديل دائمًا؛ هذا السجل يبيّن من غيّر وماذا، ولا يمنع التعديل.</p></section>`;
-}
+function historyPanel() { return ""; }
   if (!requireSession()) return;
   const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
