@@ -427,7 +427,7 @@ function shell(active, me, opts) {
   window.__me = me || null;
   wireNavModules();
   wireNavPanel();
-  if (!opts || opts.print !== false) { wirePrint(); wireReportAlert(); }
+  if (!opts || opts.print !== false) wirePrint();
 }
 
 function wireNavModules() {
@@ -1047,18 +1047,13 @@ document.addEventListener("DOMContentLoaded", () => {
   obs.observe(document.body, { childList: true, subtree: true });
 });
 
-/* صفحات مش تقارير: مالهاش زرار «تحميل PDF» حتى لو فيها جدول */
-const PRINT_OFF_PAGES = ["notifications.html"];
-
 function wirePrint() {
   const content = document.getElementById("content");
   if (!content) return;
-  if (PRINT_OFF_PAGES.indexOf(location.pathname.split("/").pop()) >= 0) return;
   let scheduled = false;
   const refresh = () => {
     scheduled = false;
     if (!content.querySelector("table.table")) return;
-    try { wireReportAlert(); } catch (e) { /* المكوّن لسه مش جاهز */ }
     const side = content.querySelector(".page-head-side");
     if (side && !side.querySelector(".print-btn")) {
       /* تقرير معرّف => زرار «تحميل PDF» بمحرك طباعة المتصفح: يجهّز الورقة، يسمّي التبويب
@@ -1103,45 +1098,6 @@ function wirePrint() {
   });
   observer.observe(content, { childList: true, subtree: true });
   refresh();
-}
-
-/* ---- «نبّهني على التقرير ده»: مكوّن واحد بيتحمّل مرة واحدة ويتركّب في هيدر أي تقرير ---- */
-let RA_LOAD = null;
-function loadReportAlert() {
-  if (window.ReportAlert) return Promise.resolve(window.ReportAlert);
-  if (RA_LOAD) return RA_LOAD;
-  RA_LOAD = fetch("report-alert-button.html", { cache: "no-cache" })
-    .then((r) => r.text())
-    .then((html) => {
-      const tmp = document.createElement("div");
-      tmp.innerHTML = html;
-      tmp.querySelectorAll("style").forEach((st) => document.head.appendChild(st));
-      const sc = tmp.querySelector("script");
-      const holder = document.createElement("div");
-      holder.id = "report-alert-host";
-      while (tmp.firstChild) holder.appendChild(tmp.firstChild);
-      document.body.appendChild(holder);
-      if (sc) {
-        const s2 = document.createElement("script");
-        s2.textContent = sc.textContent;
-        document.head.appendChild(s2);
-      }
-      return window.ReportAlert || null;
-    })
-    .catch(() => null);
-  return RA_LOAD;
-}
-
-function wireReportAlert() {
-  const content = document.getElementById("content");
-  if (!content) return;
-  const side = content.querySelector(".page-head-side");
-  if (!side || !reportConfig()) return;
-  if (document.getElementById("ra-open")) return;
-  loadReportAlert().then((RA) => {
-    if (!RA) return;
-    try { RA.mount(side); } catch (e) { /* المكوّن مش جاهز: نتجاهل بهدوء */ }
-  });
 }
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
