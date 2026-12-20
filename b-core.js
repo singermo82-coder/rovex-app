@@ -213,7 +213,8 @@ const NAV_MODULES = [
           { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" },
-          { href: "grade-criteria.html", key: "gradecrit", label: "معايير التقييم" } ] },
+          { href: "grade-criteria.html", key: "gradecrit", label: "معايير التقييم" },
+          { href: "rep-grades.html", key: "repgrades", label: "تقييم المناديب" } ] },
       { label: "الفواتير", links: [
           { href: "invoices.html", key: "invoices", label: "الفواتير" },
           { href: "invoice-import.html", key: "import", label: "استيراد فواتير" } ] },
@@ -374,6 +375,7 @@ const CUSTOMERS_BAR = [
   ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],
   ["delay-weeks.html", "delayweeks", "أسابيع التأخير"],
   ["grade-criteria.html", "gradecrit", "معايير التقييم"],
+  ["rep-grades.html", "repgrades", "تقييم المناديب"],
   ["notifications.html", "notifications", "الإشعارات"]
 ];
 function customersBarHtml(active) {
