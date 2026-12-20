@@ -244,6 +244,16 @@ boot(async () => {
           <span class="ccy-num">${fmt2((rates.EUR || {}).egp_rate)}</span></div>
         <p class="muted small" style="margin:8px 0 0">السعر المطبق هو آخر سعر محفوظ في تاريخ الحركة أو قبله.</p>`)}
     </div>`;
+  /* report-alert-mount */
+  (function () {
+    try {
+      var c = document.getElementById("content");
+      if (!c || !window.ReportAlert) return;
+      var box = document.getElementById("report-alert");
+      if (!box) { box = document.createElement("div"); box.id = "report-alert"; c.appendChild(box); }
+      window.ReportAlert.mount(box);
+    } catch (e) {}
+  })();
 });
 </script>
 <script src="report-alert.js"></script>
