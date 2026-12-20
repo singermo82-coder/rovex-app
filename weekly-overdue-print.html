@@ -34,7 +34,6 @@
       esc(r.representative || "بدون مندوب") + '</td>' +
       '<td class="num">' + fmtMoney(r.overdue) + '</td><td class="num">' + fmtMoney(r.due) + '</td>' +
       '<td class="num">' + fmtMoney(r.cash) + '</td><td class="num">' + fmtMoney(r.net_pending) + '</td>' +
-      '<td class="num">' + money(r.offer_discount) + '</td>' +
       '<td class="num neg">' + fmtMoney(r.remaining) + '</td><td>' + gradeOf(r.customer_id) + '</td></tr>');
     return printDoc({
       title: 'التقرير الأسبوعي للمتأخرات',
@@ -45,11 +44,11 @@
              ['التحصيل', fmtMoney(t.cash)], ['كوبونات معلقة', fmtMoney(t.net_pending)],
              ['متأخرات آخر الفترة', fmtMoney(t.remaining)]],
       sections: [{ heading: 'حركة العملاء',
-        cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق', 'تحصيل', 'كوبونات', 'خصم عروض', 'آخر الفترة', 'التقييم'],
+        cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق', 'تحصيل', 'كوبونات', 'آخر الفترة', 'التقييم'],
         rows: trs,
         foot: '<th colspan="2">الإجمالي</th><th class="num">' + fmtMoney(t.overdue) + '</th><th class="num">' +
               fmtMoney(t.due) + '</th><th class="num">' + fmtMoney(t.cash) + '</th><th class="num">' +
-              fmtMoney(t.net_pending) + '</th><th class="num">' + fmtMoney(t.offer_discount) + '</th><th class="num">' +
+              fmtMoney(t.net_pending) + '</th><th class="num">' +
               fmtMoney(t.remaining) + '</th><th></th>' }],
       closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>'
     });
