@@ -110,7 +110,7 @@ function dataAtText() {
 
 /* عدّادات التقييم — من api.customer_grade، مفيش حساب هنا */
 const GRADES = { A: 0, B: 0, C: 0, D: 0, none: 0, prov: 0, total: 0, over: 0, failed: 0 };
-let CF_FAIL = false;
+let CF_FAIL = false, D_FAIL = false;
 function gradesCard() {
   if (!GRADES.total) return "";
   const cell = (k, label, color) => `<div><span>${label}</span><b style="color:${color}">${GRADES[k]}</b></div>`;
@@ -125,6 +125,8 @@ function gradesCard() {
     </div>`;
 }
 function draw(D, CF, CFP, SUP, CUST, pend) {
+  /* رد فاضي أو بدون start_date = فشل، مش «مفيش حركة» */
+  if (CF && (!CF.start_date || (Array.isArray(CF) && !CF.length))) CF = null;
   const num = (v) => Number(v || 0);
   const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
   const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
@@ -140,9 +142,10 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     return `<span class="foot">${up ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}% عن ${prevWin} (${money(b)})</span>`;
   };
   /* تلات حالات مختلفة: لسه بيحسب · الخادم ما ردّش · فيه رد ومفيش حركة في الفترة */
+  const bad = CF_FAIL || D_FAIL;
   const missing = (what) => pend
     ? `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">…</div><div class="foot">جارٍ الحساب</div></div>`
-    : CF_FAIL
+    : bad
       ? `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot miss">تعذّر جلب الرقم: الخادم ما ردّش في الوقت — <a href="#" onclick="location.reload();return false">إعادة المحاولة</a></div></div>`
       : `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot">مفيش حركة في الفترة</div></div>`;
 
@@ -274,7 +277,8 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   /* ثم الرسم الكامل عندما تصل الخزينة */
   const [cfR, cfPrevR] = await Promise.all([pCf, pCfP]);
-  CF_FAIL = !cfR.ok;
+  CF_FAIL = !cfR.ok || !cfR.v || (Array.isArray(cfR.v) && !cfR.v.length) || !cfR.v.start_date;
+  D_FAIL = !dR.ok || !dR.v;
   draw(dR.ok ? dR.v : null, cfR.ok ? cfR.v : null, cfPrevR.ok ? cfPrevR.v : null,
        supR.ok ? supR.v : null, custOf(custR), false);
 
