@@ -21,7 +21,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
 <script src="b-full.js"></script>
-<script src="i18n.js?v=d41f9637"></script>
+<script src="i18n.js?v=b9cafb72"></script>
 <script>
 const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
 const R=(fn,args)=>DL(rpc(fn,args||{}));
