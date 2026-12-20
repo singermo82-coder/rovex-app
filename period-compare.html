@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المقارنات الزمنية — ROVEX</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<link rel="stylesheet" href="styles.css">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  .pc-chip{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:8px;white-space:nowrap}
+  .pc-up{background:#e2f5ec;color:#0b6f61}.pc-down{background:#fde4e4;color:#a01b1b}
+  .pc-bar{background:#e9ecef;border-radius:6px;height:9px;overflow:hidden;min-width:70px}
+  .pc-bar i{display:block;height:9px;background:#0b6f61;border-radius:6px}
+  .pc-bar.alt i{background:#b45309}
+  .pc-card{display:none}
+  @media (max-width:899px){
+    .pc-wrap{display:none}
+    .pc-card{display:block;border:1px solid var(--g-line,#e3e9ec);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+    .pc-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;font-size:12.5px}
+    .pc-row span{color:var(--g-muted,#68737a)}
+  }
+  .pc-spin{width:20px;height:20px;border:2.5px solid #cfe0dd;border-top-color:#0f8b7a;border-radius:50%;display:inline-block;animation:pcspin .8s linear infinite}
+  @keyframes pcspin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:40px 16px">
+  <span class="pc-spin" aria-hidden="true"></span><span>جارٍ تحميل المقارنات…</span>
+</div>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=3fefc294"></script>
+<script>
+(async () => {
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("customers", me);
+
+  const p = new URLSearchParams(location.search);
+  const today = new Date().toISOString().slice(0, 10);
+  const asOf = p.get("d") || today;
+
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const opts = [{ key: today, label: "النهارده " + today }];
+  const now = new Date();
+  for (let i = 1; i <= 12; i++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i + 1, 0));
+    opts.push({ key: iso(d), label: d.toLocaleDateString("ar-EG", { month: "long", year: "numeric", timeZone: "UTC" }) });
+  }
+
+  const d = await rpc("period_compare", { p_as_of: asOf }).catch(() => null);
+  document.getElementById("boot").remove();
+  const data = Array.isArray(d) ? d[0] : d;
+
+  if (!data || !data.metrics) {
+    document.getElementById("content").innerHTML = `
+      ${pageHead("العملاء", "المقارنات الزمنية", "تعذّر تحميل الأرقام من الخادم", "")}
+      <section class="panel"><p class="muted">تعذّر جلب الرقم: الخادم ما ردّش في الوقت — <a href="#" onclick="location.reload();return false">إعادة المحاولة</a></p></section>`;
+    return;
+  }
+
+  const M = {};
+  (data.metrics || []).forEach((m) => { M[m.key] = m; });
+  const LABEL = { collections: "التحصيل", overdue: "المتأخرات", due: "المستحق الجديد", remaining: "آخر الفترة" };
+  const money = (v) => (v == null ? "—" : fmtMoney(v));
+  const hasYear = (v) => Number(v || 0) !== 0;
+  const pctChip = (v) => {
+    if (v == null) return `<span class="muted small">مفيش بيانات للسنة اللي فاتت</span>`;
+    const up = Number(v) >= 0;
+    return `<span class="pc-chip ${up ? "pc-up" : "pc-down"}">${up ? "▲" : "▼"} ${Math.abs(Number(v)).toFixed(2)}%</span>`;
+  };
+  const pctChipPrev = (v) => {
+    if (v == null) return `<span class="muted small">—</span>`;
+    const up = Number(v) >= 0;
+    return `<span class="pc-chip ${up ? "pc-up" : "pc-down"}">${up ? "▲" : "▼"} ${Math.abs(Number(v)).toFixed(2)}%</span>`;
+  };
+
+  const rows = ["collections", "overdue", "due", "remaining"].map((k) => {
+    const m = M[k] || {};
+    return `<tr>
+      <td class="strong">${LABEL[k]}</td>
+      <td class="num">${money(m.month)}</td>
+      <td class="num">${money(m.prev_month)}<div>${pctChipPrev(m.pct_vs_prev_month)}</div></td>
+      <td class="num">${hasYear(m.same_month_last_year) ? money(m.same_month_last_year) : `<span class="muted small">مفيش بيانات</span>`}<div>${hasYear(m.same_month_last_year) ? pctChip(m.pct_vs_same_month_last_year) : ""}</div></td>
+      <td class="num">${money(m.year)}</td>
+      <td class="num">${hasYear(m.prev_year) ? money(m.prev_year) : `<span class="muted small">مفيش بيانات</span>`}<div>${hasYear(m.prev_year) ? pctChip(m.pct_year) : ""}</div></td>
+    </tr>`;
+  }).join("");
+
+  const cards = ["collections", "overdue", "due", "remaining"].map((k) => {
+    const m = M[k] || {};
+    return `<div class="pc-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><strong>${LABEL[k]}</strong>${pctChipPrev(m.pct_vs_prev_month)}</div>
+      <div class="pc-row"><span>الشهر ده</span><b>${money(m.month)}</b></div>
+      <div class="pc-row"><span>الشهر اللي فات</span><b>${money(m.prev_month)}</b></div>
+      <div class="pc-row"><span>نفس الشهر سنة فاتت</span><b>${hasYear(m.same_month_last_year) ? money(m.same_month_last_year) : "مفيش بيانات"}</b></div>
+      <div class="pc-row"><span>السنة</span><b>${money(m.year)}</b></div>
+      <div class="pc-row"><span>السنة اللي فاتت</span><b>${hasYear(m.prev_year) ? money(m.prev_year) : "مفيش بيانات"}</b></div>
+    </div>`;
+  }).join("");
+
+  const barMax = Math.max(Number(M.collections && M.collections.month || 0), Number(M.collections && M.collections.prev_month || 0),
+                          Number(M.overdue && M.overdue.month || 0), Number(M.overdue && M.overdue.prev_month || 0), 1);
+  const bars = ["collections", "overdue"].map((k) => {
+    const m = M[k] || {};
+    const w = (v) => Math.max(2, Math.round(Number(v || 0) / barMax * 100));
+    return `<div style="margin-bottom:10px">
+      <div class="muted small" style="margin-bottom:4px">${LABEL[k]}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span class="muted small" style="width:110px">الشهر ده</span>
+        <span class="pc-bar" style="flex:1"><i style="width:${w(m.month)}%"></i></span><b class="num">${money(m.month)}</b></div>
+      <div style="display:flex;align-items:center;gap:8px"><span class="muted small" style="width:110px">الشهر اللي فات</span>
+        <span class="pc-bar alt" style="flex:1"><i style="width:${w(m.prev_month)}%"></i></span><b class="num">${money(m.prev_month)}</b></div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "المقارنات الزمنية",
+      `${esc(data.month && data.month.label || "")} · مقارنة بالشهر السابق ونفس الشهر من السنة الماضية والسنة`,
+      `<a class="btn btn-ghost" href="rep-grades.html">تقييم المناديب</a>
+       <a class="btn btn-ghost" href="collections.html">التحصيلات</a>`)}
+    <section class="panel">
+      <form class="filters" id="pcForm">
+        <select name="d" aria-label="اختيار الشهر">
+          ${opts.map((o) => `<option value="${o.key}"${o.key === asOf ? " selected" : ""}>${esc(o.label)}</option>`).join("")}
+        </select>
+        <button class="btn" type="submit">اعرض</button>
+      </form>
+      <div class="pc-wrap table-wrap cards">
+        <table class="table">
+          <thead><tr><th>البيان</th><th class="num">الشهر ده</th><th class="num">الشهر اللي فات</th>
+            <th class="num">نفس الشهر سنة فاتت</th><th class="num">السنة</th><th class="num">السنة اللي فاتت</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+      <div class="pc-cards">${cards}</div>
+    </section>
+    <section class="panel">
+      <h2 style="margin:0 0 8px;font-size:15px">التحصيل والمتأخرات — الشهر ده مقابل اللي فات</h2>
+      ${bars}
+      <p class="muted small" style="margin:8px 0 0">كل الأرقام والنسب من <code>api.period_compare(p_as_of)</code> — مفيش أي حساب في الصفحة.</p>
+    </section>`;
+  document.getElementById("pcForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    location.href = "period-compare.html?d=" + e.target.d.value;
+  });
+})();
+</script>
+</body>
+</html>
