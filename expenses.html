@@ -29,12 +29,58 @@
     .bank-table .badge,.bank-table .chip{white-space:nowrap}
   }
 </style>
+<style>
+.ex-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:24px 14px;overflow:auto}
+.ex-bg.on{display:flex}
+.ex-box{background:#fff;border-radius:16px;width:100%;max-width:620px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.25)}
+.ex-box h3{margin:0 0 10px;font-size:17px}
+.ex-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ex-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#475569;font-weight:600}
+.ex-grid label.wide{grid-column:1/-1}
+.ex-grid input,.ex-grid select,.ex-grid textarea{font:inherit;padding:8px 10px;border:1px solid var(--g-line,#d9dee6);border-radius:10px;background:#fff;color:#0f172a}
+.ex-grid textarea{min-height:60px}
+.ex-err{margin-top:9px;font-size:12.5px;color:#b91c1c;min-height:16px}
+.ex-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.ex-void{padding:2px 8px;font-size:11.5px}
+@media(max-width:560px){.ex-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body data-tab="expenses">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
+<div class="ex-bg" id="exBg" role="dialog" aria-modal="true" aria-labelledby="exTitle">
+  <div class="ex-box">
+    <h3 id="exTitle">مصروف جديد</h3>
+    <div class="ex-grid">
+      <label>التاريخ<input type="date" id="ex_date"></label>
+      <label>النوع<input id="ex_type" list="ex_types" autocomplete="off"><datalist id="ex_types"></datalist></label>
+      <label class="wide">البند (البيان)<input id="ex_item" autocomplete="off"></label>
+      <label>المستفيد<input id="ex_ben" autocomplete="off"></label>
+      <label>المبلغ<input id="ex_amount" inputmode="decimal" autocomplete="off"></label>
+      <label>العملة<select id="ex_cur"><option value="EGP" selected>EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></label>
+      <label id="ex_rate_wrap" style="display:none">سعر التحويل<input id="ex_rate" inputmode="decimal" autocomplete="off"></label>
+      <label class="wide">الحساب المدين<select id="ex_debit"><option value="5100">5100 — تكلفة المبيعات</option><option value="5110">5110 — مشتريات وتوريدات تشغيلية</option><option value="5210">5210 — الرواتب والأجور والتأمينات</option><option value="5220">5220 — الإيجار</option><option value="5230">5230 — الكهرباء والمياه</option><option value="5240">5240 — الصيانة</option><option value="5245">5245 — وقود وسيارات</option><option value="5250">5250 — مصروفات التسويق</option><option value="5260" selected>5260 — مصروفات إدارية وأخرى</option><option value="5270">5270 — ضرائب ورسوم وتكاليف تمويل</option><option value="5280">5280 — زكاة وتبرعات</option><option value="5290">5290 — خسائر تسوية مخزون</option><option value="5295">5295 — التخليص الجمركي</option></select></label>
+      <label class="wide">البنك<input id="ex_bank" value="التجاري الدولي 1112-00002" readonly></label>
+      <label>المرجع<input id="ex_ref" autocomplete="off"></label>
+      <label>ملاحظات<input id="ex_notes" autocomplete="off"></label>
+    </div>
+    <div class="ex-err" id="exErr"></div>
+    <div class="ex-acts"><button class="btn btn-ghost" type="button" id="exCancel">إلغاء</button>
+      <button class="btn btn-primary" type="button" id="exSave">حفظ وترحيل</button></div>
+  </div>
+</div>
+<div class="ex-bg" id="vdBg" role="dialog" aria-modal="true">
+  <div class="ex-box">
+    <h3>إلغاء المصروف</h3>
+    <div class="ex-grid"><label class="wide">سبب الإلغاء (إجباري)<textarea id="vd_reason"></textarea></label></div>
+    <div class="ex-err" id="vdErr"></div>
+    <div class="ex-acts"><button class="btn btn-ghost" type="button" id="vdCancel">رجوع</button>
+      <button class="btn btn-primary" type="button" id="vdSave">تأكيد الإلغاء</button></div>
+  </div>
+</div>
+
 <script src="b-acct.js"></script>
-<script src="i18n.js?v=e4193617"></script>
+<script src="i18n.js?v=cfa224a3"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -51,7 +97,7 @@ boot(async () => {
 
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", "المصروفات",
-      `${d.count} مصروفًا · الإجمالي ${fmt2(d.total)}`, "")}
+      `${d.count} مصروفًا · الإجمالي ${fmt2(d.total)}`, `<button class="btn btn-primary" type="button" id="exNew">مصروف جديد</button>`)}
 
     <div class="kpi-grid">
       ${kpi("عدد المصروفات", String(d.count), `${cats.length} نوعًا`)}
@@ -76,7 +122,7 @@ boot(async () => {
 
     ${panel("المصروفات", `<div class="table-wrap"><table class="table bank-table">
       <thead><tr><th>التاريخ</th><th>النوع</th><th>البند</th><th>المستفيد</th><th class="hide-sm">البنك</th>
-        <th class="num">المبلغ</th><th>العملة</th><th class="hide-sm">المرجع</th><th class="hide-sm">ملاحظات</th></tr></thead>
+        <th class="num">المبلغ</th><th>العملة</th><th class="hide-sm">المرجع</th><th class="hide-sm">ملاحظات</th><th class="hide-sm"></th></tr></thead>
       <tbody>${rows.map(r => `<tr>
         <td>${r.expense_date ? dmy(r.expense_date) : "—"}</td>
         <td>${esc(r.expense_type || "")}</td>
@@ -86,9 +132,68 @@ boot(async () => {
         <td class="num">${fmt2(r.amount)}</td>
         <td class="muted small">${esc(r.currency || "EGP")}</td>
         <td class="ref hide-sm">${esc(r.reference_no || "")}</td>
-        <td class="muted small hide-sm">${esc((r.notes || "").slice(0, 60))}</td></tr>`).join("")
-        || `<tr><td colspan="9" class="empty">لا مصروفات في هذه الفترة.</td></tr>`}</tbody>
+        <td class="muted small hide-sm">${esc((r.notes || "").slice(0, 60))}</td>
+        <td class="hide-sm">${r.id ? `<button class="btn btn-ghost ex-void" type="button" data-id="${r.id}" data-item="${esc(r.expense_item || "")}">إلغاء</button>` : ""}</td></tr>`).join("")
+        || `<tr><td colspan="10" class="empty">لا مصروفات في هذه الفترة.</td></tr>`}</tbody>
     </table></div>`)}`;
+
+
+  /* ——— مصروف جديد + إلغاء (expense_add / expense_void) ——— */
+  (() => {
+    const el = (x) => document.getElementById(x);
+    const exBg = el("exBg"), vdBg = el("vdBg");
+    el("ex_types").innerHTML = Object.keys(bt).filter(Boolean).map((k) => `<option value="${esc(k)}"></option>`).join("");
+    el("ex_date").value = date;
+    el("exNew").addEventListener("click", () => { el("exErr").textContent = ""; exBg.classList.add("on"); });
+    el("exCancel").addEventListener("click", () => exBg.classList.remove("on"));
+    exBg.addEventListener("click", (e) => { if (e.target === exBg) exBg.classList.remove("on"); });
+    el("ex_cur").addEventListener("change", () => { el("ex_rate_wrap").style.display = el("ex_cur").value === "EGP" ? "none" : "flex"; });
+    el("exSave").addEventListener("click", async () => {
+      const amt = Number(String(el("ex_amount").value).replace(/[^0-9.\-]/g, ""));
+      const cur = el("ex_cur").value;
+      const args = {
+        p_expense_date: el("ex_date").value,
+        p_expense_type: el("ex_type").value.trim(),
+        p_expense_item: el("ex_item").value.trim(),
+        p_beneficiary: el("ex_ben").value.trim() || null,
+        p_amount: amt,
+        p_currency: cur,
+        p_egp_rate: cur === "EGP" ? null : (Number(el("ex_rate").value) || null),
+        p_reference_no: el("ex_ref").value.trim() || null,
+        p_notes: el("ex_notes").value.trim() || null,
+        p_bank_id: null,
+        p_debit_account: el("ex_debit").value,
+        p_credit_account: null
+      };
+      const btn = el("exSave"); btn.disabled = true; el("exErr").textContent = "";
+      try {
+        const res = await rpc("expense_add", args);
+        if (res && res.ok === false) throw new Error((res.error && (res.error.message || res.error.code)) || "expense.failed");
+        location.reload();
+      } catch (e) { el("exErr").textContent = String((e && (e.message || e)) || "تعذّر الحفظ"); }
+      finally { btn.disabled = false; }
+    });
+    let voidId = null;
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest(".ex-void");
+      if (!b) return;
+      voidId = b.dataset.id; el("vdErr").textContent = ""; el("vd_reason").value = "";
+      vdBg.classList.add("on");
+    });
+    el("vdCancel").addEventListener("click", () => vdBg.classList.remove("on"));
+    vdBg.addEventListener("click", (e) => { if (e.target === vdBg) vdBg.classList.remove("on"); });
+    el("vdSave").addEventListener("click", async () => {
+      const reason = el("vd_reason").value.trim();
+      if (!reason) { el("vdErr").textContent = "سبب الإلغاء مطلوب"; return; }
+      const btn = el("vdSave"); btn.disabled = true;
+      try {
+        const res = await rpc("expense_void", { p_expense_id: voidId, p_reason: reason });
+        if (res && res.ok === false) throw new Error((res.error && (res.error.message || res.error.code)) || "void.failed");
+        location.reload();
+      } catch (e) { el("vdErr").textContent = String((e && (e.message || e)) || "تعذّر الإلغاء"); }
+      finally { btn.disabled = false; }
+    });
+  })();
 });
 </script>
 </body>
