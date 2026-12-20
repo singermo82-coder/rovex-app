@@ -48,7 +48,7 @@
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "أسابيع التأخير",
       `حتى ${fmtDate(asOf)} · ${res.window_label || ""} · ${rows.length} عميل`,
-      `<a class="btn btn-ghost print-btn" href="delay-weeks-print.html?d=${asOf}">طباعة / PDF</a>`)}
+      `<a class="btn btn-ghost" href="delay-weeks-print.html?d=${asOf}">نسخة الطباعة</a>`)}
     <div class="cd-grid cd-grid-4">
       <div class="cd-card cd-info"><span class="cd-label">عدد العملاء</span>
         <b class="cd-value num">${rows.length}</b>
