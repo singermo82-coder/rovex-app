@@ -37,6 +37,12 @@
   const start = params.get("d") || today;
   const days = Number(params.get("n") || 90);
 
+  /* الثلاث قراءات تبدأ معًا: البنك والأرشيف لا ينتظران حزمة الحركة.
+     نفس الترتيب ونفس النتيجة، والفرق في الوقت فقط. */
+  const pBanks = rpc("bank_accounts", {});
+  const pArchive = rpc("cashflow_archive", { p_from: addDays(start, -90), p_to: start });
+  pBanks.catch(() => {});
+  pArchive.catch(() => {});
   let b;
   try {
     b = await rpc("cashflow_bundle", { p_start: start, p_days: days });
@@ -45,8 +51,7 @@
     document.getElementById("content").innerHTML = errorBox(String(e.message || e));
     return;
   }
-  const banks = await rpc("bank_accounts", {});
-  const archive = await rpc("cashflow_archive", { p_from: addDays(start, -90), p_to: start });
+  const [banks, archive] = await Promise.all([pBanks, pArchive]);
   document.getElementById("boot").remove();
 
   const money = (v) => fmtMoney2(Number(v || 0));
