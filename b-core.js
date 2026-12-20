@@ -431,13 +431,16 @@ function shell(active, me, opts) {
 }
 
 function wireNavModules() {
-  document.querySelectorAll(".nav-module").forEach((btn) => {
-    if (btn.tagName === "A") return;
-    btn.addEventListener("click", () => {
-      const group = btn.closest(".nav-group");
-      const open = group.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
-    });
+  /* الربط لكل زرار بيضيع لما الشريط يتعاد رسمه، وده اللي كان بيخلي أقسام القائمة
+     ما تفتحش خالص. ربط مفوَّض على المستند بيفضل شغال مهما اتعاد الرسم. */
+  if (window.__navDelegated) return;
+  window.__navDelegated = true;
+  document.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest(".nav-module") : null;
+    if (!btn || btn.tagName === "A") return;
+    var g = btn.closest(".nav-group");
+    if (!g) return;
+    btn.setAttribute("aria-expanded", g.classList.toggle("open") ? "true" : "false");
   });
 }
 
