@@ -273,10 +273,16 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         }
         return null;
       };
-      const [gs, cps] = await Promise.all([
-        Promise.all(cs.map((c) => call("customer_grade", c.id))),
-        Promise.all(cs.map((c) => call("customer_credit_proposal", c.id)))
-      ]);
+    /* تبويب النداءات: 66 نداء مرة واحدة بيرجع فشل جزئي، فبنمشي 8 في المرة */
+    const pool = async (items, worker, n) => {
+      const out = new Array(items.length);
+      let idx = 0;
+      const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
+      await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
+      return out;
+    };
+      const gs = await pool(cs, (c) => call("customer_grade", c.id), 8);
+      const cps = await pool(cs, (c) => call("customer_credit_proposal", c.id), 8);
       GRADES.total = cs.length;
       gs.forEach((g) => {
         if (!g) { GRADES.failed++; return; }
