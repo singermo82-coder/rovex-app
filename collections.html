@@ -44,11 +44,20 @@
          <button class="btn" type="submit">عرض</button>
        </form>`)}
     <div id="msg"></div>
-    <section class="kpi-grid kpi-grid-3">
-      ${kpi("تحصيل اليوم", fmtMoney(data.day_total.total), `${data.day_total.n} عملية`)}
-      ${kpi("تحصيل الشهر", fmtMoney(data.month_total), "من بداية الشهر")}
-      ${kpi("متأخرات الفترة", fmtMoney(rep.totals.remaining), `حتى ${fmtDate(rep.period_end)}`, "kpi-rose")}
-    </section>
+    <div class="cd-grid cd-grid-4">
+      <div class="cd-card cd-ok"><span class="cd-label">تحصيل اليوم</span>
+        <b class="cd-value num">${fmtMoney(data.day_total.total)}</b>
+        <span class="cd-foot">${data.day_total.n} عملية · ${fmtDate(day)}</span></div>
+      <div class="cd-card cd-ok"><span class="cd-label">تحصيل الشهر</span>
+        <b class="cd-value num">${fmtMoney(data.month_total)}</b>
+        <span class="cd-foot">من ${fmtDate(day.slice(0, 8) + "01")} إلى ${fmtDate(day)}</span></div>
+      <div class="cd-card cd-danger"><span class="cd-label">متأخرات الفترة</span>
+        <b class="cd-value num">${fmtMoney(rep.totals.remaining)}</b>
+        <span class="cd-foot">حتى ${fmtDate(rep.period_end)}</span></div>
+      <div class="cd-card cd-info"><span class="cd-label">سجلات اليوم</span>
+        <b class="cd-value num">${data.rows.length}</b>
+        <span class="cd-foot">${data.by_method ? data.by_method.length : 0} خزينة</span></div>
+    </div>
 
     <div class="grid-2">
       <section class="panel">
