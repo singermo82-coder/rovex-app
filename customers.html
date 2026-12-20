@@ -28,6 +28,9 @@
 .cu-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 @media(max-width:560px){.cu-grid{grid-template-columns:1fr}}
 </style>
+<style>
+  .gprov{display:inline-block;margin-inline-start:4px;font-size:10.5px;line-height:1.4;padding:1px 5px;border-radius:6px;background:#fef3c7;color:#92400e;vertical-align:middle;white-space:nowrap}
+</style>
 </head>
 <body>
 <div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
@@ -63,6 +66,26 @@
   const q = new URLSearchParams(location.search).get("q") || "";
   const rows = await rpc("customers_list", { p_q: q });
   document.getElementById("boot").remove();
+
+  /* التقييم من الموديل الجديد api.customer_grade — مفيش حساب هنا */
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const GCOLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
+  const gradeBy = new Map();
+  {
+    const gs = await Promise.all(rows.map((r) =>
+      rpc("customer_grade", { p_customer: r.id, p_as_of: TODAY }).catch(() => null)));
+    rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.id), gs[i]); });
+  }
+  const gradeCell = (id) => {
+    const g = gradeBy.get(String(id));
+    if (!g) return `<span class="gchip" style="--c:#94a3b8">—</span>`;
+    if (g.code === "grade.no_invoice_activity") return `<span class="gchip" style="--c:#94a3b8">مش محسوبة</span>`;
+    if (g.grade == null) return `<span class="gchip" style="--c:#94a3b8">بيانات غير كافية</span>`;
+    const c = GCOLOR[g.grade] || "#94a3b8";
+    const score = g.score == null ? "" : ` ${Number(g.score).toFixed(0)}`;
+    const prov = g.provisional ? ` <span class="gprov" title="${esc(g.provisional_label || "تقييم مبدئي")}">مبدئي</span>` : "";
+    return `<span class="gchip" style="--c:${c}">${esc(g.grade)}${score}</span>${prov}`;
+  };
 
   const totals = rows.reduce((a, r) => ({
     open: a.open + Number(r.open || 0),
@@ -100,7 +123,7 @@
       <div class="table-wrap cards">
         <table class="table">
           <thead><tr>
-            <th>العميل</th><th>المندوب</th><th class="num col-optional">حد الائتمان</th>
+            <th>العميل</th><th>التقييم</th><th>المندوب</th><th class="num col-optional">حد الائتمان</th>
             <th class="num">المفتوح</th><th class="num">المتأخرات</th>
             <th class="col-optional">آخر تحصيل</th><th>الحالة</th>
           </tr></thead>
@@ -108,6 +131,7 @@
             ${rows.map(r => `
               <tr>
                 <td class="strong"><a href="customer-360.html?id=${r.id}">${esc(r.name)}</a><a class="btn btn-ghost btn-sm cu-stmt" href="statement.html?id=${r.id}">كشف</a></td>
+                <td>${gradeCell(r.id)}</td>
                 <td class="muted">${esc(r.representative || "—")}</td>
                 <td class="num col-optional">${fmtMoney(r.credit_limit)}</td>
                 <td class="num">${fmtMoney(r.open)}</td>
@@ -116,10 +140,10 @@
                 <td class="muted col-optional">${fmtDate(r.last_collection)}</td>
                 <td>${r.status === "نشط" ? `<span class="chip chip-teal">نشط</span>` : `<span class="chip">${esc(r.status)}</span>`}
                   ${canWrite(me) ? `<button class="btn btn-ghost btn-sm cu-open" type="button" data-id="${r.id}">تعديل</button>` : ""}</td>
-              </tr>`).join("") || `<tr><td colspan="7" class="empty">لا يوجد عملاء مطابقون.</td></tr>`}
+              </tr>`).join("") || `<tr><td colspan="8" class="empty">لا يوجد عملاء مطابقون.</td></tr>`}
           </tbody>
           <tfoot><tr>
-            <th colspan="2">الإجمالي</th>
+            <th colspan="3">الإجمالي</th>
             <th class="num col-optional">${fmtMoney(totals.limits)}</th>
             <th class="num">${fmtMoney(totals.open)}</th>
             <th class="num">${fmtMoney(totals.overdue)}</th>
