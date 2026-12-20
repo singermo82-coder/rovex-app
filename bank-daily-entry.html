@@ -75,7 +75,7 @@ boot(async () => {
     ${panel("افتتاحيات اليوم", `
       <form class="form" id="openForm">
         <div class="table-wrap"><table class="table bank-table">
-          <thead><tr><th>الحساب</th><th class="num">الافتتاحي الحالي</th><th>افتتاحي يدوي</th><th class="num">رصيد اليوم</th></tr></thead>
+          <thead><tr><th>الحساب</th><th class="num">الافتتاحي الحالي</th><th>افتتاحي</th><th class="num">رصيد اليوم</th></tr></thead>
           <tbody>${openRows}</tbody>
         </table></div>
         <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ الافتتاحيات</button>
@@ -97,7 +97,7 @@ boot(async () => {
       </div>
 
       <div>
-        ${panel("حركة يدوية", `
+        ${panel("حركة", `
           <form class="form" id="txnForm">
             <div class="form-row"><label>الحساب</label><select name="bank">${bankOpts()}</select></div>
             <div class="form-2">
