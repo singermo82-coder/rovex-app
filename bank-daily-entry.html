@@ -118,6 +118,10 @@ boot(async () => {
       </div>
       ${anyRecordedToday ? `<div class="hint" style="margin-bottom:8px">${L(`الافتتاحية مسجلة لهذا اليوم بالفعل (${dmy(openDate)}). أي رقم تحفظه هنا يحل محل المسجل.`, `The opening for ${dmy(openDate)} is already recorded. Any number you save here replaces it.`)}</div>` : ""}
       <form class="form" id="openForm">
+        <div class="form-actions" style="margin:0 0 8px">
+          <button class="btn btn-primary" type="submit">حفظ الافتتاحيات</button>
+          <span class="muted small">${L("اكتب الرقم في عمود «افتتاحي يدوي» ثم احفظ. الخانة الفاضية معناها: رحّل رصيد اليوم السابق كما هو.","Type the number in the \"Manual opening\" column, then save. An empty cell means: carry the previous day's balance as it is.")}</span>
+        </div>
         <div class="table-wrap"><table class="table bank-table">
           <thead><tr><th>${L("الحساب","Account")}</th><th class="num">${L("الافتتاحية السارية","Effective opening")}</th><th class="num">${L("تاريخها","Its date")}</th><th>${L("افتتاحي يدوي","Manual opening")}</th><th class="num">${L("رصيد اليوم","Day balance")}</th></tr></thead>
           <tbody>${openRows}</tbody>
@@ -125,7 +129,7 @@ boot(async () => {
         <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ الافتتاحيات</button>
           <span class="muted small">اترك الخانة فارغة ليُرحّل رصيد اليوم السابق كما هو.</span></div>
       </form>
-      <details style="margin-top:12px"><summary class="muted small">${L("السجل — قراءة فقط","History — read only")}</summary>
+      <details style="margin-top:12px"><summary class="muted small">${L("السجل السابق — للعرض فقط، لا يُعدّل","Earlier history — view only, not editable")}</summary>
         <div class="table-wrap" style="margin-top:8px"><table class="table bank-table">
           <thead><tr><th>${L("الحساب","Account")}</th><th class="num">${L("الافتتاحية","Opening")}</th><th class="num">${L("تاريخها","Its date")}</th><th>${L("المصدر","Source")}</th><th class="num">${L("الحركة حتى التاريخ","Movement to date")}</th><th class="num">${L("الرصيد","Balance")}</th></tr></thead>
           <tbody>${histRows}</tbody>
