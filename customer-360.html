@@ -188,11 +188,6 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
         <p class="muted small">هذا القسم لا يعرض رقمًا حتى يُطابق النموذج السنوي بياناته لكل عميل وكل شهر.
           الأرقام أعلاه كاملة ومستقلة عنه.</p>`}
     </section>`;
-})().catch(e => {
-  const b = document.getElementById("boot");
-  if (b) b.innerHTML = errorBox(String(e && e.message || e));
-});
-
   /* ——— تعديل بيانات العميل (api.customer_update) ——— */
   (() => {
     const CU_MSG = { "customer.name_required": "الاسم مطلوب", "customer.duplicate_name": "فيه عميل تاني بنفس الاسم",
@@ -245,6 +240,12 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       } finally { btn.disabled = false; }
     });
   })();
+
+})().catch(e => {
+  const b = document.getElementById("boot");
+  if (b) b.innerHTML = errorBox(String(e && e.message || e));
+});
+
 })();
 </script>
 </body>
