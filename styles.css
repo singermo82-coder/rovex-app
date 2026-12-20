@@ -404,6 +404,6 @@ h2{font-size:16px}
 .section-tab.section-home{background:#f1f5f9;font-weight:600}
 .section-bar{padding-bottom:2px}
 /* موبايل: شريط القسم يلتف بدل ما أول تاب يتقطع */
-@media (max-width:640px){.section-bar{flex-wrap:wrap;overflow-x:visible;row-gap:6px;padding:8px 0 4px}}
+@media (max-width:900px){.section-bar{flex-wrap:wrap;overflow-x:visible;row-gap:6px;padding:8px 0 4px}}
 .cd-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1100px){.cd-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
