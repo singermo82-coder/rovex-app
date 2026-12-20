@@ -29,6 +29,26 @@
 </style>
 </head>
 <body>
+<div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
+  <div class="cu-box">
+    <h3 id="cuTitle">تعديل بيانات العميل</h3>
+    <div class="cu-grid">
+      <label class="wide">الاسم<input id="cu_name" autocomplete="off"></label>
+      <label>التليفون<input id="cu_phone" inputmode="tel" autocomplete="off"></label>
+      <label>المندوب<input id="cu_rep" list="cu_reps" autocomplete="off"><datalist id="cu_reps"></datalist></label>
+      <label>حد الائتمان<input id="cu_limit" inputmode="decimal" autocomplete="off"></label>
+      <label>العنوان<input id="cu_address" autocomplete="off"></label>
+      <label>السجل التجاري<input id="cu_cr" autocomplete="off"></label>
+      <label>البطاقة الضريبية<input id="cu_tax" autocomplete="off"></label>
+      <label class="wide">ملاحظات<textarea id="cu_notes"></textarea></label>
+    </div>
+    <div class="cu-err" id="cuErr"></div>
+    <div class="cu-acts">
+      <button class="btn btn-ghost" type="button" id="cuCancel">إلغاء</button>
+      <button class="btn btn-primary" type="button" id="cuSave">حفظ</button>
+    </div>
+  </div>
+</div>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=0977e7f8"></script>
@@ -179,25 +199,5 @@
   });
 })();
 </script>
-<div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
-  <div class="cu-box">
-    <h3 id="cuTitle">تعديل بيانات العميل</h3>
-    <div class="cu-grid">
-      <label class="wide">الاسم<input id="cu_name" autocomplete="off"></label>
-      <label>التليفون<input id="cu_phone" inputmode="tel" autocomplete="off"></label>
-      <label>المندوب<input id="cu_rep" list="cu_reps" autocomplete="off"><datalist id="cu_reps"></datalist></label>
-      <label>حد الائتمان<input id="cu_limit" inputmode="decimal" autocomplete="off"></label>
-      <label>العنوان<input id="cu_address" autocomplete="off"></label>
-      <label>السجل التجاري<input id="cu_cr" autocomplete="off"></label>
-      <label>البطاقة الضريبية<input id="cu_tax" autocomplete="off"></label>
-      <label class="wide">ملاحظات<textarea id="cu_notes"></textarea></label>
-    </div>
-    <div class="cu-err" id="cuErr"></div>
-    <div class="cu-acts">
-      <button class="btn btn-ghost" type="button" id="cuCancel">إلغاء</button>
-      <button class="btn btn-primary" type="button" id="cuSave">حفظ</button>
-    </div>
-  </div>
-</div>
 </body>
 </html>
