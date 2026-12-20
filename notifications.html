@@ -40,7 +40,7 @@
   const T = (ar, en) => (LANG === "en" ? en : ar);
 
   /* المفتاح العام فقط — ده مفتاح عام بحكم تعريفه، والخاص في سيرفر Supabase ولا يظهر هنا أبدًا. */
-  const VAPID_PUBLIC = "BKp774Yyi-oHEoWoc9Mv7hUi76EQ2c0pZ1HiAwmW_2-kuZ9KeBsLUkzjjwMT1Y25QNqpx9PYqPhOI8fM_2UDiFo";
+  const VAPID_PUBLIC = "BK8JCb5gh7dFxJ2hMLpryD9kbZoQlmMjl_5oLbOzzRu1db6ZK8RvDohmZmGu8erVVUixJDeS3JOxkVYzR-eIU-E";
   const TOPICS = ["collection", "report_alert"];
 
   const content = document.getElementById("content");
@@ -138,6 +138,40 @@
     return swReg;
   }
 
+  /* الاشتراك مربوط بالمفتاح العام اللي اتعمل بيه. لو المفتاح اتغيّر (زي ما حصل)،
+     الاشتراك القديم بيفضل شكله «مفعّل» لكن كل إشعار بيترفض من خدمة الدفع.
+     هنا بنقارن ونعيد الاشتراك تلقائيًا بالمفتاح الحالي — من غير ما نطلب من المستخدم حاجة. */
+  let healedNow = false;
+  async function healKey(sub) {
+    if (!sub) return null;
+    try {
+      const want = b64urlToBytes(VAPID_PUBLIC);
+      const raw = sub.options && sub.options.applicationServerKey;
+      if (!raw) return sub;
+      const have = new Uint8Array(raw);
+      const same = have.length === want.length && have.every((v, i) => v === want[i]);
+      if (same) return sub;
+      const oldEndpoint = sub.endpoint;
+      try { await sub.unsubscribe(); } catch (e) {}
+      try { await rpc("push_unsubscribe", { p_endpoint: oldEndpoint }); } catch (e) {}
+      const reg = await ensureReg();
+      const fresh = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64urlToBytes(VAPID_PUBLIC)
+      });
+      await rpc("push_subscribe", {
+        p_endpoint: fresh.endpoint,
+        p_p256dh: bytesToB64url(fresh.getKey("p256dh")),
+        p_auth: bytesToB64url(fresh.getKey("auth")),
+        p_device_label: (navigator.platform || "device") + (isStandalone() ? " · PWA" : ""),
+        p_user_agent: navigator.userAgent,
+        p_topics: TOPICS
+      });
+      healedNow = true;
+      return fresh;
+    } catch (e) { return sub; }
+  }
+
   async function currentSub() {
     try {
       const reg = await ensureReg();
@@ -161,12 +195,16 @@
       btnEnable.disabled = true; btnDisable.disabled = false;
       return;
     }
-    const sub = await currentSub();
+    let sub = await currentSub();
+    if (sub && Notification.permission === "granted") sub = await healKey(sub);
     const perm = Notification.permission;
     if (sub && perm === "granted") {
       setState(T("مفعّل على الجهاز ده", "On for this device"), "chip-teal");
-      msgEl.textContent = T("الجهاز ده مسجّل: هتوصله إشعارات التحصيل وتنبيهات التقارير.",
-                            "This device is registered: collection alerts and report reminders will reach it.");
+      msgEl.textContent = healedNow
+        ? T("الجهاز ده كان مشترك بمفتاح قديم — اتجدد تلقائيًا بالمفتاح الحالي، والإشعارات هتوصل من دلوقتي.",
+            "This device was subscribed with an old key — it was renewed automatically with the current key; notifications will arrive from now on.")
+        : T("الجهاز ده مسجّل: هتوصله إشعارات التحصيل وتنبيهات التقارير.",
+            "This device is registered: collection alerts and report reminders will reach it.");
       btnEnable.disabled = true; btnDisable.disabled = false;
     } else if (perm === "denied") {
       setState(T("مرفوض من المستخدم", "Blocked by the user"), "chip-warn");
