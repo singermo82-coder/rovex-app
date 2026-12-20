@@ -45,12 +45,18 @@ const FacilityData = (() => {
       ["saibPayments", "saib_murabaha_payments", { select: "*", order: "payment_date" }],
       ["settings", "cashflow_settings", { select: "*" }],
       ["banksTable", "bank_accounts", { select: "id,name,currency", order: "name" }],
-      ["chequesTable", "bank_future_checks", { select: "*", order: "due_date" }],
+      ["chequesTable", "bank_future_checks_view", { select: "id,check_no,supplier_id,beneficiary,amount,due_date,status,financing_source", order: "due_date" }, "bank_future_checks"],
       ["plans", "supplier_check_plans", { select: "id,actual_check_id,financing_source,status", order: "id" }],
       ["allocations", "facility_check_payments", { select: "*", order: "id" }],
       ["suppliers", "suppliers", { select: "id,name", order: "name" }]
     ];
-    const got = await Promise.all(jobs.map((j) => get(j[1], j[2])));
+    const got = await Promise.all(jobs.map(async (j) => {
+      const r = await get(j[1], j[2]);
+      /* The trimmed view may not exist yet (or may be renamed): fall back to
+         the base table so the cheques screen never goes empty. */
+      if ((r.missing || r.denied) && j[3]) return await get(j[3], { select: "*", order: j[2].order });
+      return r;
+    }));
     jobs.forEach((j, i) => {
       out[j[0]] = got[i].rows || [];
       if (got[i].missing) out.missing.push(j[1]);

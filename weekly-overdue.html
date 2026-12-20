@@ -61,7 +61,7 @@
   const GRADE_COLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
   const gradeBy = new Map();
   {
-    const gl = await rpc("customer_grades", { p_as_of: reportDate }).catch(() => null);
+    const gl = await rpcFast("customer_grades_fast", "customer_grades", { p_as_of: reportDate }).catch(() => null);
     const arr = Array.isArray(gl) ? gl : ((gl && gl.rows) || []);
     arr.forEach((g) => { if (g && g.customer_id) gradeBy.set(String(g.customer_id), g); });
   }

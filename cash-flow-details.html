@@ -47,7 +47,7 @@
     return;
   }
   const banks = await rpc("bank_accounts", {});
-  const archive = await rpc("cashflow_archive", { p_from: addDays(start, -90), p_to: start });
+  const archive = await rpcFast("cashflow_archive_lite", "cashflow_archive", { p_from: addDays(start, -90), p_to: start });
   document.getElementById("boot").remove();
 
   const money = (v) => fmtMoney2(Number(v || 0));
