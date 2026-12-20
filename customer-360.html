@@ -12,11 +12,25 @@
 <meta name="theme-color" content="#0f8b7a">
 <meta name="apple-mobile-web-app-title" content="ROVEX">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+.cu-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:24px 14px;overflow:auto}
+.cu-bg.on{display:flex}
+.cu-box{background:var(--g-panel,#fff);border-radius:16px;width:100%;max-width:560px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.25)}
+.cu-box h3{margin:0 0 10px;font-size:17px}
+.cu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cu-grid label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:#475569;font-weight:600}
+.cu-grid label.wide{grid-column:1/-1}
+.cu-grid input,.cu-grid textarea{font:inherit;padding:8px 10px;border:1px solid var(--g-line,#d9dee6);border-radius:10px;background:#fff;color:#0f172a}
+.cu-grid textarea{min-height:64px;resize:vertical}
+.cu-err{margin-top:9px;font-size:12.5px;color:#b91c1c;min-height:16px}
+.cu-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+@media(max-width:560px){.cu-grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e4193617"></script>
+<script src="i18n.js?v=0977e7f8"></script>
 <script>
 (() => {
 const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -51,7 +65,8 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", c.name || "ملف العميل",
       `${c.status || ""} · ${c.representative || "بلا مندوب"} · حد ائتماني ${fmtMoney(c.credit_limit)} · ${c.credit_days || 0} يوم`,
-      `<a class="btn btn-ghost" href="customer-360-print.html?id=${encodeURIComponent(id)}&d=${asOf}">طباعة</a>
+      `${canWrite(me) ? `<button class="btn btn-primary" type="button" id="cuOpen">تعديل</button>` : ""}
+       <a class="btn btn-ghost" href="customer-360-print.html?id=${encodeURIComponent(id)}&d=${asOf}">طباعة</a>
        <a class="btn btn-ghost" href="statement.html?id=${encodeURIComponent(id)}">كشف الحساب</a>`)}
 
     <section class="panel">
@@ -157,7 +172,73 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   const b = document.getElementById("boot");
   if (b) b.innerHTML = errorBox(String(e && e.message || e));
 });
+
+  /* ——— تعديل بيانات العميل (api.customer_update) ——— */
+  (() => {
+    const CU_MSG = { "customer.name_required": "الاسم مطلوب", "customer.duplicate_name": "فيه عميل تاني بنفس الاسم",
+      "customer.bad_phone": "رقم التليفون مش صحيح", "customer.unknown_field": "حقل مش مسموح",
+      "auth.not_allowed": "مش مسموح لك تعدّل" };
+    const bg = document.getElementById("cuBg"), err = document.getElementById("cuErr");
+    if (!bg) return;
+    const el = (x) => document.getElementById(x);
+    const orig = { name: c.name || "", phone: c.phone || "", representative: c.representative || "",
+      credit_limit: c.credit_limit == null ? "" : String(c.credit_limit), address: c.address || "",
+      commercial_register: c.commercial_register || "", tax_card: c.tax_card || "", notes: c.notes || "" };
+    const fill = () => { el("cu_name").value = orig.name; el("cu_phone").value = orig.phone; el("cu_rep").value = orig.representative;
+      el("cu_limit").value = orig.credit_limit; el("cu_address").value = orig.address; el("cu_cr").value = orig.commercial_register;
+      el("cu_tax").value = orig.tax_card; el("cu_notes").value = orig.notes; err.textContent = ""; };
+    const op = document.getElementById("cuOpen");
+    if (op) op.addEventListener("click", () => { fill(); bg.classList.add("on"); });
+    document.getElementById("cuCancel").addEventListener("click", () => bg.classList.remove("on"));
+    bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("on"); });
+    document.getElementById("cuSave").addEventListener("click", async () => {
+      const patch = {};
+      const map = { name: "cu_name", phone: "cu_phone", representative: "cu_rep", credit_limit: "cu_limit",
+        address: "cu_address", commercial_register: "cu_cr", tax_card: "cu_tax", notes: "cu_notes" };
+      Object.entries(map).forEach(([k, id2]) => {
+        const v = el(id2).value.trim();
+        if (k === "credit_limit") {
+          const num = v === "" ? 0 : Number(v.replace(/[^0-9.\-]/g, ""));
+          if (String(num) !== String(Number(orig.credit_limit || 0))) patch[k] = num;
+          return;
+        }
+        if (v !== (orig[k] || "")) patch[k] = v;
+      });
+      if (!Object.keys(patch).length) { bg.classList.remove("on"); return; }
+      const btn = document.getElementById("cuSave");
+      btn.disabled = true; err.textContent = "";
+      try {
+        const res = await rpc("customer_update", { p_customer_id: id, p_patch: patch });
+        if (res && res.ok === false) throw new Error((res.error && (res.error.code || res.error.message)) || "customer.update_failed");
+        bg.classList.remove("on"); location.reload();
+      } catch (e) {
+        const raw = String((e && (e.message || e)) || "");
+        const code = (raw.match(/customer\.[a-z_]+|auth\.[a-z_]+/) || [raw])[0];
+        err.textContent = CU_MSG[code] || raw || "تعذّر الحفظ";
+      } finally { btn.disabled = false; }
+    });
+  })();
 })();
 </script>
+<div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
+  <div class="cu-box">
+    <h3 id="cuTitle">تعديل بيانات العميل</h3>
+    <div class="cu-grid">
+      <label class="wide">الاسم<input id="cu_name" autocomplete="off"></label>
+      <label>التليفون<input id="cu_phone" inputmode="tel" autocomplete="off"></label>
+      <label>المندوب<input id="cu_rep" list="cu_reps" autocomplete="off"><datalist id="cu_reps"></datalist></label>
+      <label>حد الائتمان<input id="cu_limit" inputmode="decimal" autocomplete="off"></label>
+      <label>العنوان<input id="cu_address" autocomplete="off"></label>
+      <label>السجل التجاري<input id="cu_cr" autocomplete="off"></label>
+      <label>البطاقة الضريبية<input id="cu_tax" autocomplete="off"></label>
+      <label class="wide">ملاحظات<textarea id="cu_notes"></textarea></label>
+    </div>
+    <div class="cu-err" id="cuErr"></div>
+    <div class="cu-acts">
+      <button class="btn btn-ghost" type="button" id="cuCancel">إلغاء</button>
+      <button class="btn btn-primary" type="button" id="cuSave">حفظ</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>
