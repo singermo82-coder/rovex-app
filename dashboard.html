@@ -58,6 +58,7 @@
   }
 </style>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -126,10 +127,11 @@ function gradesCard() {
   const cell = (k, label, color) => `<div><span>${label}</span><b style="color:${color}">${GRADES[k]}</b></div>`;
   return `<div class="cap" style="margin-top:10px">تقييمات العملاء (${GRADES.total} عميل)</div>
     <div class="mini">
-      ${cell("A", "A · ممتاز", "#0f7b5f")}${cell("B", "B · جيد", "#0e7490")}
-      ${cell("C", "C · محتاج متابعة", "#b45309")}${cell("D", "D · محتاج مراجعة", "#b42318")}
+      ${cell("A", "ممتاز", "#0f7b5f")}${cell("B", "جيد", "#0e7490")}
+      ${cell("C", "مقبول", "#b45309")}${cell("D", "ضعيف", "#b42318")}
       ${cell("none", "مش محسوبة", "#94a3b8")}${cell("prov", "منها مبدئي", "#92400e")}
     </div>
+    <div style="margin-top:8px">${gradeStandardHtml()}</div>
     <div class="cap" style="margin-top:6px">
       ${GRADES.over} عميل عدّى الحد الائتمان المقترح${GRADES.failed ? ` · تعذّر تقييم ${GRADES.failed} عميل` : ""}
     </div>`;

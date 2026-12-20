@@ -50,6 +50,7 @@ html,body{overflow-x:hidden;max-width:100%}
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -69,8 +70,9 @@ html,body{overflow-x:hidden;max-width:100%}
   document.getElementById("boot").remove();
 
   /* التقييم من الموديل الجديد api.customer_grades — مفيش أي حساب في الصفحة */
-  const LBL = { A: "ممتاز", B: "جيد", C: "محتاج متابعة", D: "محتاج مراجعة", "": "بيانات غير كافية" };
-  const LBL_EN = { A: "Excellent", B: "Good", C: "Needs follow-up", D: "Needs review" };
+  /* الكلمة هي التقييم، والرقم هو الدرجة — الحرف مالوش لازمة على الشاشة */
+  const LBL = { A: "ممتاز", B: "جيد", C: "مقبول", D: "ضعيف", "": "بيانات غير كافية" };
+  const LBL_EN = { A: "Excellent", B: "Good", C: "Acceptable", D: "Weak" };
   const gRows = Array.isArray(gr) ? gr : ((gr && gr.rows) || []);
   const byId = new Map(gRows.map((g) => [String(g.customer_id), g]));
   const rows = (list || []).map((c) => {
@@ -95,20 +97,20 @@ html,body{overflow-x:hidden;max-width:100%}
   const PROV_G = rows.filter((r) => r.grade && r.provisional).length;
 
   const counter = (k) => `<div class="gr-c${k ? " gr-c-" + k : ""}" data-g="${k}">
-      <b class="num">${CNT[k] || 0}</b><span>${k ? L("فئة " + k + " — " + LBL[k], "Grade " + k + " — " + (LBL_EN[k] || LBL[k])) : L("بيانات غير كافية", "Insufficient data")}</span></div>`;
+      <b class="num">${CNT[k] || 0}</b><span>${k ? L(LBL[k], LBL_EN[k] || LBL[k]) : L("بيانات غير كافية", "Insufficient data")}</span></div>`;
 
   const PROV = (r) => (r.provisional ? ` <span class="gprov" title="تقييم مبدئي — بيانات غير مكتملة">مبدئي</span>` : "");
   const trs = rows.map((r) => `<tr data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
       <td class="strong"><a href="customer-360.html?id=${encodeURIComponent(r.id)}">${esc(r.name)}</a></td>
       <td class="muted">${esc(r.rep || "—")}</td>
-      <td class="num strong">${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? ` <span class="cd-grade cd-grade-${r.grade.toLowerCase()}">${esc(r.grade)}</span>` : ""}${PROV(r)}</td>
+      <td class="num strong">${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? ` <span class="cd-grade cd-grade-${r.grade.toLowerCase()}">${esc(LBL[r.grade] || r.grade)}</span>` : ""}${PROV(r)}</td>
       <td><span class="cd-grade cd-grade-${(r.grade || "none").toLowerCase()}">${esc(r.label)}</span></td>
     </tr>`).join("");
 
   const cards = rows.map((r) => `<div class="gr-card" data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
       <div class="h"><a class="strong" href="customer-360.html?id=${encodeURIComponent(r.id)}">${esc(r.name)}</a>
         <span class="cd-grade cd-grade-${(r.grade || "none").toLowerCase()}">${esc(r.label)}</span></div>
-      <div class="m">${esc(r.rep || L("بلا مندوب", "No sales rep"))} · ${L("الدرجة", "Grade")} ${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? " " + esc(r.grade) : ""}${PROV(r)}</div>
+      <div class="m">${esc(r.rep || L("بلا مندوب", "No sales rep"))} · ${L("الدرجة", "Grade")} ${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? " " + esc(LBL[r.grade] || r.grade) : ""}${PROV(r)}</div>
     </div>`).join("");
 
   document.getElementById("content").innerHTML = `
@@ -116,6 +118,7 @@ html,body{overflow-x:hidden;max-width:100%}
       L(`${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة (منهم ${PROV_G} مبدئي) · ${CNT[""]} بدون درجة · حتى ${fmtDate(asOf)}`, `${rows.length} customers · ${rows.length - CNT[""]} graded (${PROV_G} provisional) · ${CNT[""]} ungraded · as of ${fmtDate(asOf)}`),
       `<a class="btn btn-ghost noprint" href="customers-dashboard.html">داش بورد العملاء</a>`)}
     <section class="panel">
+      ${gradeStandardHtml()}
       <div class="gr-counts noprint">
         ${counter("B")}${counter("C")}${counter("D")}${counter("")}
       </div>
@@ -123,10 +126,10 @@ html,body{overflow-x:hidden;max-width:100%}
         <input id="q" placeholder="ابحث بالاسم أو المندوب" aria-label="بحث">
         <select id="fg" aria-label="فلتر الدرجة">
           <option value="">كل الدرجات</option>
-          <option value="A">${L("A — ممتاز", "A — Excellent")}</option>
-          <option value="B">${L("B — جيد", "B — Good")}</option>
-          <option value="C">${L("C — محتاج متابعة", "C — Needs follow-up")}</option>
-          <option value="D">${L("D — محتاج مراجعة", "D — Needs review")}</option>
+          <option value="A">${L("ممتاز (A)", "Excellent (A)")}</option>
+          <option value="B">${L("جيد (B)", "Good (B)")}</option>
+          <option value="C">${L("مقبول (C)", "Acceptable (C)")}</option>
+          <option value="D">${L("ضعيف (D)", "Weak (D)")}</option>
           <option value="none">${L("بيانات غير كافية", "Insufficient data")}</option>
         </select>
         <select id="sort" aria-label="ترتيب">

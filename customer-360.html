@@ -55,6 +55,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 (() => {
 const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -95,7 +96,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
     const prov = gradeRow.provisional
       ? '<span class="gprov" title="' + esc(gradeRow.provisional_label || "تقييم مبدئي — بيانات غير مكتملة") + '">' + esc(gradeRow.provisional_label || "مبدئي") + '</span>'
       : "";
-    const gradeTxt = notCounted ? "مش محسوبة" : (gradeRow.grade || "بيانات غير كافية");
+    const gradeTxt = notCounted ? "مش محسوبة" : (gradeRow.grade ? gradeWord(gradeRow.grade) : "بيانات غير كافية");
     const scoreTxt = gradeRow.score == null ? "—" : Number(gradeRow.score).toFixed(2);
     const n2 = (v) => (v == null ? "—" : Number(v).toFixed(2));
     const nm = (v) => (v == null ? "—" : Number(v).toLocaleString("en-US"));
@@ -105,7 +106,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       '<thead><tr><th class="num">الدرجة</th><th>التقييم</th><th class="num">مرات الظهور</th>' +
       '<th class="num">متوسط أيام التأخير</th><th class="num">المحتجز</th><th class="num">نسبة السداد</th>' +
       '<th class="num">الحد المقترح</th></tr></thead><tbody><tr>' +
-      '<td class="num strong">' + scoreTxt + (gradeRow.grade ? ' <span class="cd-grade cd-grade-' + String(gradeRow.grade).toLowerCase() + '">' + esc(gradeRow.grade) + '</span>' : '') + '</td>' +
+      '<td class="num strong">' + scoreTxt + (gradeRow.grade ? ' <span class="cd-grade cd-grade-' + String(gradeRow.grade).toLowerCase() + '">' + esc(gradeWord(gradeRow.grade)) + '</span>' : '') + '</td>' +
       '<td><span class="cd-grade cd-grade-' + String(gradeRow.grade || "").toLowerCase() + '">' + esc(gradeTxt) + '</span>' + prov + '</td>' +
       '<td class="num">' + nm(gd.appearances) + '</td>' +
       '<td class="num">' + n2(gd.wavg_days_late) + '</td>' +
@@ -120,7 +121,8 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       (Number(cp.over_by) > 0 ? ' · <b style="color:#b42318">عدّى الحد المقترح بـ ' + mn(cp.over_by) + '</b>' : '') +
       (gradeRow.message ? ' · ' + esc(gradeRow.message) : '') + '</p>' +
       '<p class="muted small">النموذج: ' + esc((gradeRow.model && gradeRow.model.name) || "—") +
-      ' · النافذة ' + esc(gradeRow.window_label || "—") + ' · حتى ' + esc(gradeRow.as_of || asOf) + '</p>';
+      ' · النافذة ' + esc(gradeRow.window_label || "—") + ' · حتى ' + esc(gradeRow.as_of || asOf) + '</p>' +
+      gradeStandardHtml();
   })();
 
   document.getElementById("content").innerHTML = `

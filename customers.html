@@ -59,6 +59,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -93,7 +94,7 @@
     const prov = g.provisional ? ` <span class="gprov" title="تقييم مبدئي — بيانات غير مكتملة">مبدئي</span>` : "";
     const ob = overBy(id);
     const warn = ob ? ` <span class="gover" title="عدّى الحد المقترح بـ ${fmtMoney(ob)}">●</span>` : "";
-    return `<span class="gchip" style="--c:${c}">${esc(g.grade)}${score}</span>${prov}${warn}`;
+    return `<span class="gchip" style="--c:${c}">${esc(gradeWord(g.grade))}${score}</span>${prov}${warn}`;
   };
 
   const totals = rows.reduce((a, r) => ({
@@ -109,6 +110,7 @@
       `<a class="btn btn-ghost" href="rep-grades.html">تقييم المناديب</a>` +
       (canWrite(me) ? `<a class="btn btn-primary" href="customer-new.html">عميل جديد</a>` : ""))}
     <section class="panel">
+      ${gradeStandardHtml()}
       <form class="filters" id="search">
         <input name="q" value="${esc(q)}" placeholder="ابحث بالاسم أو المندوب" aria-label="بحث">
         <button class="btn" type="submit">بحث</button>

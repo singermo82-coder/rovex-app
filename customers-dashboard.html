@@ -99,6 +99,7 @@ html,body{overflow-x:hidden;max-width:100%}
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 /* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
@@ -116,7 +117,7 @@ html,body{overflow-x:hidden;max-width:100%}
     rpc("weekly_overdue", { p_report_date: today, p_from: null }).catch(() => null),
     rpc("collections_day", { p_date: today }).catch(() => null),
     rpc("overdue_weeks_summary", { p_as_of: null }).catch(() => null),
-    rpc("customer_grade_ytd", { p_as_of: today }).catch(() => null)
+    rpc("customer_grades", { p_as_of: today }).catch(() => null)
   ]);
   const boot = document.getElementById("boot");
   if (boot) boot.remove();
@@ -127,7 +128,7 @@ html,body{overflow-x:hidden;max-width:100%}
   const weeksOverdue = wkRows.reduce((a, r) => a + Number(r.weeks_overdue || 0), 0);
   const weeksTotal = wkRows.reduce((a, r) => a + Number(r.weeks_total || 0), 0);
   const weekPct = weeksTotal ? weeksOverdue / weeksTotal * 100 : 0;
-  const gRows = Array.isArray(grades) ? grades : ((grades && grades.customers) || []);
+  const gRows = Array.isArray(grades) ? grades : ((grades && (grades.rows || grades.customers)) || []);
   const gradeBy = new Map(gRows.map((g) => [g.customer_id, g]));
   const dist = { A: 0, B: 0, C: 0, D: 0, none: 0 };
   gRows.forEach((g) => { if (g.grade && dist[g.grade] !== undefined) dist[g.grade] += 1; });
@@ -163,9 +164,9 @@ html,body{overflow-x:hidden;max-width:100%}
 
   const segs = [["A", "ok"], ["B", "info"], ["C", "warn"], ["D", "danger"], ["none", "muted"]];
   const gradeBar = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
-    `<span class="cd-seg cd-seg-${tone}" style="width:${(dist[k] / distTotal * 100).toFixed(2)}%" title="${k === "none" ? L("بدون درجة", "No grade") : L("فئة " + k, "Grade " + k)}: ${dist[k]}"></span>`).join("");
+    `<span class="cd-seg cd-seg-${tone}" style="width:${(dist[k] / distTotal * 100).toFixed(2)}%" title="${k === "none" ? L("بدون درجة", "No grade") : gradeWord(k)}: ${dist[k]}"></span>`).join("");
   const gradeLegend = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
-    `<span class="cd-leg"><i class="cd-dot cd-seg-${tone}"></i>${k === "none" ? "بدون درجة" : "فئة " + k}<b class="num">${dist[k]}</b></span>`).join("");
+    `<span class="cd-leg"><i class="cd-dot cd-seg-${tone}"></i>${k === "none" ? "بدون درجة" : gradeWord(k)}<b class="num">${dist[k]}</b></span>`).join("");
 
   document.getElementById("content").innerHTML = `
     <section class="cdx-hero">
@@ -203,6 +204,7 @@ html,body{overflow-x:hidden;max-width:100%}
     <section class="cdx-panel">
       <div class="cdx-panel-head"><h2>توزيع الدرجات</h2>
         <span class="muted">${distTotal} ${L("من", "of")} ${customers.length} ${L("عميل", "customers")}</span></div>
+      <div style="margin:0 0 10px">${gradeStandardHtml()}</div>
       <div class="cd-bar">${gradeBar || '<span class="cd-seg cd-seg-muted" style="width:100%"></span>'}</div>
       <div class="cd-legend">${gradeLegend || '<span class="cd-leg">بدون درجات مسجّلة</span>'}</div>
     </section>
@@ -218,7 +220,7 @@ html,body{overflow-x:hidden;max-width:100%}
           return `<tr>
             <td class="strong" data-l="العميل"><a href="customer-360.html?id=${encodeURIComponent(r.customer_id)}">${esc(r.customer_name)}</a></td>
             <td class="muted small" data-l="المندوب">${esc(r.representative || "—")}</td>
-            <td class="num" data-l="الدرجة"><span class="${gcls}">${g && g.grade ? esc(g.grade) : "—"}</span></td>
+            <td class="num" data-l="الدرجة"><span class="${gcls}">${g && g.grade ? esc(gradeWord(g.grade)) : "—"}</span>${g && g.score != null ? ` <span class="muted small">${Number(g.score).toFixed(0)}</span>` : ""}</td>
             <td class="num" data-l="أسابيع التأخير">${w ? Number(w.weeks_overdue || 0) : "—"}</td>
             <td class="num strong" data-l="المتأخر">${fmtMoney(r.remaining)}</td>
           </tr>`;

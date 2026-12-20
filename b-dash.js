@@ -1046,7 +1046,7 @@ document.addEventListener("DOMContentLoaded", function () {
   try {
     Object.assign(RPC_CACHE_TTL, {
       dashboard_bundle: 300000, dashboard_bundle_fast: 120000, customer_grade: 300000, customer_grades: 300000,
-      customer_grade_ytd: 300000, customer_credit_proposals: 300000, weekly_overdue: 300000,
+      customer_credit_proposals: 300000, weekly_overdue: 300000,
       overdue_weeks_summary: 300000, collections_day: 300000, invoices_list: 300000,
       invoice_years: 900000, rep_grades: 300000, balance_sheet: 300000,
       income_statement: 300000, cash_flow_direct: 300000, bank_accounts: 900000,
@@ -1102,7 +1102,6 @@ document.addEventListener("DOMContentLoaded", function () {
       go("weekly_overdue", { p_report_date: today, p_from: null });
       go("collections_day", { p_date: today });
       go("overdue_weeks_summary", { p_as_of: null });
-      go("customer_grade_ytd", { p_as_of: today });
     } else if (page === "weekly-overdue.html") {
       var rd = qs.get("d") || today;
       go("weekly_overdue", { p_report_date: rd, p_from: null });

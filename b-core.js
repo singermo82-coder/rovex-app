@@ -492,44 +492,33 @@ function roleLabel(r) {
 }
 
 /* معايير التقييم — شرح تحت الطلب بس: علامة «؟» صغيرة جنب أي درجة،
-   تدوس عليها يطلع جدول مضغوط بالخمس معايير وحدود الدرجات. مفيش شرح دائم على الشاشة. */
+   تدوس عليها يطلع جدول مضغوط بالمعايير الحيّة وحدود الدرجات. مفيش شرح دائم على الشاشة. */
 const GRADE_CRITERIA = [
-  ["التحصيل", "w_collection"],
-  ["التأخير", "w_delay"],
-  ["الالتزام بالمواعيد", "w_on_time"],
-  ["متوسط أيام السداد", "w_avg_days"],
-  ["أسابيع التأخير", "w_weeks_overdue"]
+  ["ظهور في تقرير المتأخرات", "w_appear"],
+  ["متوسط أيام التأخير", "w_delay"],
+  ["المبلغ المحتجز", "w_held"],
+  ["نسبة السداد", "w_collect"]
 ];
-const GRADE_W = { w_collection: 35, w_delay: 25, w_on_time: 15, w_avg_days: 15,
-                  w_weeks_overdue: 10, grade_a_min: 85, grade_b_min: 70, grade_c_min: 55, max_delay_days: 60 };
+const GRADE_W = { w_appear: 55, w_delay: 25, w_held: 10, w_collect: 10,
+                  grade_a_min: 80, grade_b_min: 65, grade_c_min: 50 };
 function setGradeWeights(w) { if (w) Object.keys(GRADE_W).forEach(k => { if (w[k] != null) GRADE_W[k] = Number(w[k]); }); }
 function gradeHelp(extra) {
-  const a = GRADE_W.grade_a_min, b = GRADE_W.grade_b_min, c = GRADE_W.grade_c_min, md = GRADE_W.max_delay_days;
+  const a = GRADE_W.grade_a_min, b = GRADE_W.grade_b_min, c = GRADE_W.grade_c_min;
   return `<span class="grade-help"><button type="button" class="grade-q" aria-label="معايير التقييم">؟</button>
     <span class="grade-pop" role="dialog" hidden>
       <b class="gp-t">معايير التقييم</b>
       <table class="gp-tbl"><thead><tr><th>المعيار</th><th class="num">الوزن</th></tr></thead>
         <tbody>${GRADE_CRITERIA.map(([label, k]) => `<tr><td>${label}</td><td class="num">${GRADE_W[k]}</td></tr>`).join("")}</tbody>
         <tfoot><tr><td>المجموع</td><td class="num">100</td></tr></tfoot></table>
-      <div class="gp-line">A ≥ ${a} · B ≥ ${b} · C ≥ ${c} · D أقل من ${c}</div>
-      <div class="gp-line">حد التأخير الأقصى ${md} يوم.</div>
-      <div class="gp-line">المندوب: نفس الخمسة مجمّعة على كل عملائه.</div>
+      <div class="gp-line">ممتاز A ≥ ${a} · جيد B ≥ ${b} · مقبول C ≥ ${c} · ضعيف D أقل من ${c}</div>
+      <div class="gp-line">ظهور صفر في تقرير المتأخرات = أرضية B.</div>
+      <div class="gp-line">عميل ملوش فواتير = مش محسوب · بيانات قليلة = مبدئي.</div>
+      <div class="gp-line">المندوب: 60% نصيبه من إجمالي المتأخرات + 40% سلوك (55% أسابيع مش متأخرة · 25% متوسط أيام التأخير · 20% نسبة التحصيل).</div>
+      <div class="gp-line muted">تقييم المندوب مش قابل للمقارنة بتقييم العميل.</div>
       ${extra ? `<div class="gp-line muted">${esc(extra)}</div>` : ""}
       <a class="gp-link" href="grade-criteria.html">التفاصيل</a>
     </span></span>`;
 }
-document.addEventListener("click", (ev) => {
-  const btn = ev.target && ev.target.closest ? ev.target.closest(".grade-q") : null;
-  document.querySelectorAll(".grade-pop").forEach(p => { if (!btn || p !== btn.parentElement.querySelector(".grade-pop")) p.hidden = true; });
-  if (!btn) return;
-  const pop = btn.parentElement.querySelector(".grade-pop");
-  if (!pop) return;
-  pop.hidden = !pop.hidden;
-  if (pop.hidden) return;
-  const r = btn.getBoundingClientRect();
-  pop.style.top = Math.max(8, Math.min(r.bottom + 6, innerHeight - pop.offsetHeight - 8)) + "px";
-  pop.style.left = Math.max(8, Math.min(r.left + r.width - pop.offsetWidth, innerWidth - pop.offsetWidth - 8)) + "px";
-});
 function pageHead(eyebrow, title, sub, actions) {
   return `<div class="page-head">
     <div>
@@ -1216,7 +1205,7 @@ document.addEventListener("DOMContentLoaded", function () {
   try {
     Object.assign(RPC_CACHE_TTL, {
       dashboard_bundle: 300000, dashboard_bundle_fast: 120000, customer_grade: 300000, customer_grades: 300000,
-      customer_grade_ytd: 300000, customer_credit_proposals: 300000, weekly_overdue: 300000,
+      customer_credit_proposals: 300000, weekly_overdue: 300000,
       overdue_weeks_summary: 300000, collections_day: 300000, invoices_list: 300000,
       invoice_years: 900000, rep_grades: 300000, balance_sheet: 300000,
       income_statement: 300000, cash_flow_direct: 300000, bank_accounts: 900000,
@@ -1272,7 +1261,6 @@ document.addEventListener("DOMContentLoaded", function () {
       go("weekly_overdue", { p_report_date: today, p_from: null });
       go("collections_day", { p_date: today });
       go("overdue_weeks_summary", { p_as_of: null });
-      go("customer_grade_ytd", { p_as_of: today });
     } else if (page === "weekly-overdue.html") {
       var rd = qs.get("d") || today;
       go("weekly_overdue", { p_report_date: rd, p_from: null });

@@ -17,6 +17,7 @@
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 (async () => {
   const p = new URLSearchParams(location.search);
@@ -24,11 +25,19 @@
   await printPage(async () => {
     const [res, gr] = await Promise.all([
       rpc("weekly_overdue", { p_report_date: d, p_from: null }),
-      rpc("customer_grade_ytd", { p_as_of: d }).catch(() => null)
+      rpc("customer_grades", { p_as_of: d }).catch(() => null)
     ]);
     const rows = res.rows || [], t = res.totals || {};
-    const gradeBy = new Map(((gr && gr.rows) || gr || []).map((g) => [g.customer_id, g]));
-    const gradeOf = (id) => { const g = gradeBy.get(id); return esc((g && g.label) || "بيانات غير كافية"); };
+    const gradeBy = new Map((Array.isArray(gr) ? gr : ((gr && gr.rows) || [])).map((g) => [String(g.customer_id), g]));
+    /* نفس اللي على الشاشة: كلمة + الدرجة، والدرجة نفسها مش بتتغيّر */
+    const gradeOf = (id) => {
+      const g = gradeBy.get(String(id));
+      if (!g) return "—";
+      if (g.code === "grade.no_invoice_activity") return "مش محسوبة";
+      if (g.grade == null) return "بيانات غير كافية";
+      const sc = g.score == null ? "" : " " + Number(g.score).toFixed(0);
+      return gradeWord(g.grade) + sc + (g.provisional ? " (مبدئي)" : "");
+    };
     const money = (v) => Number(v) ? fmtMoney(v) : "—";
     const trs = rows.map((r) => '<tr><td class="strong">' + esc(r.customer_name) + '</td><td class="muted small">' +
       esc(r.representative || "بدون مندوب") + '</td>' +
@@ -44,6 +53,7 @@
              ['التحصيل', fmtMoney(t.cash)], ['كوبونات معلقة', fmtMoney(t.net_pending)],
              ['متأخرات آخر الفترة', fmtMoney(t.remaining)]],
       sections: [{ heading: 'حركة العملاء',
+        note: gradeStandardHtml("customer", { print: true }),
         cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق', 'تحصيل', 'كوبونات', 'آخر الفترة', 'التقييم'],
         rows: trs,
         foot: '<th colspan="2">الإجمالي</th><th class="num">' + fmtMoney(t.overdue) + '</th><th class="num">' +

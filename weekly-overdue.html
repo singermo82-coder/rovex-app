@@ -39,6 +39,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 /* Weekly overdue report — the old system's formula (main.py:6540, rules written in
    docs/WEEKLY_OVERDUE.md):
@@ -74,13 +75,14 @@
     const basis = g.weeks ? ` title="${esc(g.weeks + " أسبوع في النافذة")}"` : "";
     const prov = g.provisional
       ? ` <span class="gprov" title="تقييم مبدئي — بيانات غير مكتملة">مبدئي</span>` : "";
-    return `<span class="gchip" style="--c:${c}"${basis}>${esc(g.grade)}${score}</span>${prov}`;
+    return `<span class="gchip" style="--c:${c}"${basis}>${esc(gradeWord(g.grade))}${score}</span>${prov}`;
   };
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
       `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}${res.date_to !== res.report_date ? ` · الأرقام حتى ${fmtDate(res.report_date)}` : ""}`,
       `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
     <section class="panel">
+      ${gradeStandardHtml()}
       <form class="filters" id="f">
         <input type="date" name="d" value="${reportDate}" aria-label="تاريخ التقرير">
         <button class="btn" type="submit">تحديث</button>
