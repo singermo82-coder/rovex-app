@@ -95,7 +95,7 @@ function applyOwn() {
   /* report-alert-mount */
   (function () {
     try {
-      var c = document.getElementById("content");
+      var c = document.getElementById("content") || document.body;
       if (!c || !window.ReportAlert) return;
       var box = document.getElementById("report-alert");
       if (!box) { box = document.createElement("div"); box.id = "report-alert"; c.appendChild(box); }
