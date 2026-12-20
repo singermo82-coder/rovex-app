@@ -103,6 +103,7 @@
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "دليل العملاء",
       `${rows.length} عميل · مفتوح ${fmtMoney(totals.open)} · متأخرات ${fmtMoney(totals.overdue)}`,
+      `<a class="btn btn-ghost" href="period-compare.html">المقارنات الزمنية</a>` +
       `<a class="btn btn-ghost" href="rep-grades.html">تقييم المناديب</a>` +
       (canWrite(me) ? `<a class="btn btn-primary" href="customer-new.html">عميل جديد</a>` : ""))}
     <section class="panel">
