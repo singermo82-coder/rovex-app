@@ -162,14 +162,20 @@ boot(async () => {
     ? new Date(date + "T00:00:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
     : dmy(date);
   const CUR_NAME = { EUR: L("يورو","EUR"), USD: L("دولار","USD"), EGP: L("جنيه","EGP") };
-  const egpBase = (perCur.find(c => String(c.currency).toUpperCase() === "EGP") || {}).balance_egp || 0;
+  const egpBase = (perCur.find(c => String(c.currency).toUpperCase() === "EGP") || {}).balance_egp_spot || 0;
+  /* الأساس: كل عملة بسعر تاريخ التقرير — نفس الأساس اللي شيكات اليوم محسوبة عليه،
+     فمفيش رقمين في الرأس بيتناقضوا. الأساس التاريخي بيتعرض في تفاصيل العملات لو اختلف. */
+  const spotOf = (c) => Number(c.balance_egp_spot != null ? c.balance_egp_spot : c.balance_egp);
+  const heroTotal = Number(egpTot.balance_egp_spot != null ? egpTot.balance_egp_spot : egpTot.balance_egp);
+  const histTotal = Number(egpTot.balance_egp);
+  const histGap = Math.abs(histTotal - heroTotal) > 0.5;
   const heroSub = (fxCur.length
-      ? fxCur.map(c => `${CUR_NAME[String(c.currency).toUpperCase()] || esc(c.currency)} ${fmt2(c.balance)} = ${fmt2(c.balance_egp)} ${L("ج.م","EGP")}`).join(" · ")
+      ? fxCur.map(c => `${CUR_NAME[String(c.currency).toUpperCase()] || esc(c.currency)} ${fmt2(c.balance)} = ${fmt2(spotOf(c))} ${L("ج.م","EGP")}`).join(" · ")
       : L("كل الحسابات بالجنيه","all accounts are in EGP"))
     + (fxDate ? ` · ${L("بسعر","at the rate of")} ${dmy(fxDate)}` : "")
-    + (Number(egpTot.revaluation_diff) ? ` · ${L("فرق التقييم بسعر اليوم","today's revaluation")} ${fmt2(egpTot.revaluation_diff)}` : "");
+;
   /* المعادلة كاملة في التلميح: الجنيه + كل عملة بسعرها = الرقم البطل */
-  const heroMath = [fmt2(egpBase)].concat(fxCur.map(c => fmt2(c.balance_egp))).join(" + ") + " = " + fmt2(egpTot.balance_egp);
+  const heroMath = [fmt2(egpBase)].concat(fxCur.map(c => fmt2(spotOf(c)))).join(" + ") + " = " + fmt2(heroTotal);
 
   /* حركة اليوم: سطر رفيع. لو الاتنين صفر يبقى سطر هادي بدل كرتين بيقولوا صفر */
   const inE = Number(egpTot.incoming_egp || 0), outE = Number(egpTot.outgoing_egp || 0);
@@ -200,7 +206,7 @@ boot(async () => {
     const share = curTotal[k] ? Math.max(0, Math.min(100, bal / curTotal[k] * 100)) : 0;
     const rv = (res.by_bank || {})[r.bank_id] || {};
     return `<tr>
-      <td class="bn">${esc(r.name)}<div class="bc">${esc(r.currency)}${r.account_type ? " · " + esc(r.account_type) : ""}</div></td>
+      <td class="bn" data-no-i18n>${esc(r.name)}<div class="bc">${esc(r.currency)}${r.account_type ? " · " + esc(r.account_type) : ""}</div></td>
       <td class="n" dir="ltr">${fmt2(bal)}</td>
       <td><div class="rp-bar"><i style="width:${share.toFixed(1)}%"></i></div><div class="rp-share">${share.toFixed(1)}% ${L("من إجمالي " + k, "of the " + k + " total")}</div></td>
       <td>${srcChip(r.opening_source)}</td>
@@ -231,7 +237,7 @@ boot(async () => {
 
     <div class="rp-hero">
       <div class="rp-lbl">${L("إجمالي البنوك والخزائن — بالجنيه","Total banks and cash — in EGP")}</div>
-      <div class="rp-big" dir="ltr" title="${heroMath}">${fmt2(egpTot.balance_egp)}</div>
+      <div class="rp-big" dir="ltr" title="${heroMath}">${fmt2(heroTotal)}</div>
       <div class="rp-sub">${heroSub}</div>
     </div>
 
@@ -284,6 +290,7 @@ boot(async () => {
           <tfoot><tr><th>${L("الإجمالي بالجنيه","Total in EGP")}</th><th colspan="3" class="muted small">${L("لا يُجمع رصيد بعملة مع رصيد بعملة أخرى","A balance in one currency is never added to another")}</th>
             <th class="num">${fmt2(egpTot.balance_egp)}</th></tr></tfoot>
         </table></div>
+        ${histGap ? `<p class="muted small" style="margin:8px 0 0">${L("الأساس المعروض: كل عملة بسعر تاريخ التقرير. الأساس التاريخي (سعر كل حركة يومها) يعطي", "Shown basis: every currency at the report date rate. The historical basis (each movement at its own day's rate) gives")} <b dir="ltr">${fmt2(histTotal)}</b> — ${L("فرق", "a difference of")} <b dir="ltr">${fmt2(heroTotal - histTotal)}</b>.</p>` : ""}
         <p class="muted small" style="margin:8px 0 0">${L("كل عملة تُعرض أولًا بعملتها ثم بالجنيه. الافتتاحي بسعر تاريخ التقرير، وكل حركة بسعر تاريخها.","Each currency is shown in its own unit first, then in EGP. The opening uses the report date's rate, and each movement its own date's rate.")}
           ${Number(egpTot.revaluation_diff) ? `${L("فرق تقييم الرصيد بسعر اليوم:","Revaluation at today's rate:")} ${fmt2(egpTot.revaluation_diff)} ${L("ج.م.","EGP.")}` : ""}</p>
         <p class="muted small" style="margin:10px 0 0">

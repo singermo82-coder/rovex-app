@@ -158,12 +158,14 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
   const fxCur = perCur.filter(c => String(c.currency).toUpperCase() !== "EGP" && Number(c.balance));
   const fxDate = fxCur.map(c => c.rate_date).filter(Boolean).sort().pop();
   const CUR_NAME = { EUR: "يورو", USD: "دولار", EGP: "جنيه" };
-  const egpBase = (perCur.find(c => String(c.currency).toUpperCase() === "EGP") || {}).balance_egp || 0;
+  const spotOf = (c) => Number(c.balance_egp_spot != null ? c.balance_egp_spot : c.balance_egp);
+  const heroTotal = Number(egpTot.balance_egp_spot != null ? egpTot.balance_egp_spot : egpTot.balance_egp);
+  const egpBase = (perCur.find(c => String(c.currency).toUpperCase() === "EGP") || {}).balance_egp_spot || 0;
   const heroSub = (fxCur.length
-      ? fxCur.map(c => `${CUR_NAME[String(c.currency).toUpperCase()] || esc(c.currency)} ${fmt2(c.balance)} = ${fmt2(c.balance_egp)} ج.م`).join(" · ")
+      ? fxCur.map(c => `${CUR_NAME[String(c.currency).toUpperCase()] || esc(c.currency)} ${fmt2(c.balance)} = ${fmt2(spotOf(c))} ج.م`).join(" · ")
       : "كل الحسابات بالجنيه")
     + (fxDate ? ` · بسعر ${dmy(fxDate)}` : "");
-  const heroMath = [fmt2(egpBase)].concat(fxCur.map(c => fmt2(c.balance_egp))).join(" + ") + " = " + fmt2(egpTot.balance_egp);
+  const heroMath = [fmt2(egpBase)].concat(fxCur.map(c => fmt2(spotOf(c)))).join(" + ") + " = " + fmt2(heroTotal);
 
   const inE = Number(egpTot.incoming_egp || 0), outE = Number(egpTot.outgoing_egp || 0);
   const flowLine = (!inE && !outE)
@@ -179,7 +181,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
     const share = curTotal[k] ? Math.max(0, Math.min(100, bal / curTotal[k] * 100)) : 0;
     const rv = ((res && res.by_bank) || {})[r.bank_id] || {};
     return `<tr>
-      <td>${esc(r.name)}<div class="cc">${esc(r.currency)}${r.account_type ? " · " + esc(r.account_type) : ""}</div></td>
+      <td data-no-i18n>${esc(r.name)}<div class="cc">${esc(r.currency)}${r.account_type ? " · " + esc(r.account_type) : ""}</div></td>
       <td class="n">${fmt2(bal)}</td>
       <td><div class="bar"><i style="width:${share.toFixed(1)}%"></i></div><div class="sh">${share.toFixed(1)}% من إجمالي ${esc(k)}</div></td>
       <td class="n">${rv.next7 ? fmt2(rv.next7) : "—"}</td>
@@ -206,7 +208,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
     <div class="hero">
       <div class="box main">
         <div class="lbl">إجمالي البنوك والخزائن — بالجنيه</div>
-        <div class="big" title="${heroMath}">${fmt2(egpTot.balance_egp)}</div>
+        <div class="big" title="${heroMath}">${fmt2(heroTotal)}</div>
         <div class="sub">${heroSub}</div>
       </div>
       <div class="box">
@@ -223,7 +225,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
       <thead><tr><th>الحساب</th><th class="n">الرصيد بالعملة</th><th style="width:24%">نصيبه من إجمالي عملته</th><th class="n">شيكات 7 أيام</th></tr></thead>
       <tbody>${accRows}</tbody>
       <tfoot><tr>
-        <th>الإجمالي بالجنيه</th><th class="n">${fmt2(egpTot.balance_egp)}</th>
+        <th>الإجمالي بالجنيه</th><th class="n">${fmt2(heroTotal)}</th>
         <th style="font-weight:400;color:#64748b">لا يُجمع رصيد بعملة مع رصيد بعملة أخرى</th>
         <th class="n">${fmt2(chq.next7_egp)}</th>
       </tr></tfoot>
