@@ -207,7 +207,7 @@ const NAV_MODULES = [
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
-          { href: "customers.html", key: "customers", label: "العملاء" },
+          { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
       { label: "الفواتير", links: [
@@ -221,16 +221,28 @@ const NAV_MODULES = [
           { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
-  { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
-  { type: "link", href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
-  { type: "link", href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
-  { type: "link", href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" },
+  { type: "module", key: "banks", label: "البنوك والخزينة", sections: [
+      { label: "اليومي", links: [
+          { href: "banks.html", key: "banks", label: "الحسابات والأرصدة" },
+          { href: "bank-daily-entry.html", key: "entry", label: "الإدخال اليومي" },
+          { href: "bank-daily-report.html", key: "report", label: "التقرير اليومي" },
+          { href: "bank-due-checks.html", key: "checks", label: "الشيكات المستحقة" } ] },
+      { label: "الكشوف والمطابقة", links: [
+          { href: "bank-statement.html", key: "statement", label: "كشوف الحسابات" },
+          { href: "bank-import.html", key: "import", label: "استيراد الكشوف" },
+          { href: "bank-connectivity.html", key: "conn", label: "مركز المطابقة" },
+          { href: "bank-settlements.html", key: "settle", label: "تسويات الشبكات" },
+          { href: "bank-rates.html", key: "rates", label: "أسعار العملات" } ] },
+      { label: "التسهيلات", links: [
+          { href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
+          { href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
+          { href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" } ] } ] },
   { type: "module", key: "cashflow", label: "التدفقات النقدية", sections: [
       { label: "السيولة", links: [
           { href: "cash-flow.html", key: "cashflow", label: "مركز السيولة" },
           { href: "cash-flow-details.html", key: "cashflow_details", label: "الحركة التفصيلية" } ] } ] },
   { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
-      { label: "الموردين والمستحقات", links: [
+      { label: "نظرة عامة", links: [
           { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },
           { href: "suppliers-directory.html", key: "sup_dir", label: "الدليل" },
           { href: "supplier-form.html", key: "sup_form", label: "مورد جديد" },
@@ -241,7 +253,7 @@ const NAV_MODULES = [
           { href: "supplier-check-conversion.html", key: "sup_conv", label: "تحويل الشيكات" },
           { href: "supplier-check-distribution.html", key: "sup_dist", label: "توزيع الشيكات" } ] },
       { label: "الاستحقاقات والتوريدات", links: [
-          { href: "supplier-due-schedule.html", key: "sup_due", label: "جدول الاستحقاقات" },
+          { href: "supplier-due-schedule.html", key: "sup_due", label: "استحقاقات الموردين" },
           { href: "supplier-deliveries.html", key: "sup_del", label: "التوريدات" },
           { href: "supplier-delivery-installments.html", key: "sup_inst", label: "جدول السداد" } ] },
       { label: "الأرصدة والتقارير", links: [
@@ -271,16 +283,15 @@ const NAV_MODULES = [
           { href: "before-close.html", key: "before_close", label: "قبل الإقفال" },
           { href: "closing.html", key: "closing", label: "الحسابات الختامية" },
           { href: "assets.html", key: "assets", label: "الأصول الثابتة" } ] },
-      { label: "الإدارة", links: [
-          { href: "budget.html", key: "budget", label: "البادجت" } ] } ] },
+      ] },
   { type: "module", key: "budget", label: "البادجت", sections: [
-      { label: "البادجت", links: [
+      { label: "الميزانية", links: [
           { href: "budget.html", key: "budget", label: "البادجت السنوي" } ] } ] },
   { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
       { label: "الأسطول", links: [
-          { href: "fleet.html", key: "fleet", label: "أسطول الشركة" } ] } ] },
+          { href: "fleet.html", key: "fleet", label: "الأسطول" } ] } ] },
   { type: "module", key: "settings", label: "الإعدادات", sections: [
-      { label: "الإعدادات", links: [
+      { label: "المستخدمون", links: [
           { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
@@ -1053,10 +1064,7 @@ function banksShell(active, me) {
             <small>${esc(me ? me.tenant_name : "إدارة الأعمال")}</small></div>
         </div>
         <span class="nav-current">${esc(curLabel)}</span>
-        <nav class="nav">
-          ${nav.map(([href, key, label]) =>
-            `<a class="nav-link ${(key === activeKey || (key === "banks" && inBanks) || (key === "acct" && inAcct)) ? "active" : ""}" href="${href}">${label}</a>`).join("")}
-        </nav>
+        <nav class="nav">${navMarkup(active)}</nav>
         <div class="sidebar-foot">
           <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
             <div class="user-name">${esc(me ? me.full_name : "")}</div>
@@ -1099,11 +1107,37 @@ function banksShell(active, me) {
     backdrop.addEventListener("click", shut);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
   })();
+  /* شريط رفيع واحد بدل صفوف الأزرار: المسار، وعلى الشمال إجراءان سريعان كأيقونتين. */
   const c = document.getElementById("content");
   if (c) {
+    const grp = (() => {
+      for (const m of NAV_MODULES) {
+        if (m.type === "link") { if (m.href === here || m.key === active) return ""; continue; }
+        for (const s of m.sections) for (const l of s.links) if (l.href === here || l.key === active) return m.label;
+      }
+      return "";
+    })();
     c.insertAdjacentHTML("beforebegin",
-      `<div class="mod-tabs">${MOD_TABS.map(([href, key, label]) =>
-        `<a class="${key === active ? "on" : ""}" href="${href}${BQ.get("date") ? "?date=" + BQ.get("date") : ""}">${label}</a>`).join("")}</div>`);
+      `<div class="crumb"><span class="crumb-path">${grp ? `<span class="crumb-grp">${esc(grp)}</span><span class="crumb-sep">›</span>` : ""}<b>${esc(curLabel)}</b></span>
+        <span class="crumb-acts">
+          <button class="icobtn" type="button" title="طباعة" aria-label="طباعة" onclick="window.print()">⎙</button>
+          <a class="icobtn" href="dashboard.html" title="لوحة الإدارة" aria-label="لوحة الإدارة">⌂</a>
+        </span></div>`);
+  }
+  if (!document.getElementById("crumb-css")) {
+    const st = document.createElement("style");
+    st.id = "crumb-css";
+    st.textContent =
+      ".crumb{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 2px 9px;margin:0 0 6px;border-bottom:1px solid #e6ebf0}" +
+      ".crumb-path{font-size:12.5px;color:#5b6b7c;display:flex;align-items:center;gap:6px}" +
+      ".crumb-path b{color:#0f1720;font-size:13px;font-weight:700}" +
+      ".crumb-sep{opacity:.55}" +
+      ".crumb-acts{display:flex;align-items:center;gap:6px}" +
+      ".icobtn{width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #e6ebf0;background:#fff;border-radius:9px;color:#0f1720;font-size:15px;line-height:1;cursor:pointer;text-decoration:none}" +
+      ".icobtn:hover{background:#f4f7fa}" +
+      ".mod-tabs{display:none !important}" +
+      "@media print{.crumb{display:none}}";
+    document.head.appendChild(st);
   }
 }
 

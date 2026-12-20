@@ -207,7 +207,7 @@ const NAV_MODULES = [
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
-          { href: "customers.html", key: "customers", label: "العملاء" },
+          { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
       { label: "الفواتير", links: [
@@ -221,16 +221,28 @@ const NAV_MODULES = [
           { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },
-  { type: "link", href: "banks.html", key: "banks", label: "البنوك والخزينة" },
-  { type: "link", href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
-  { type: "link", href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
-  { type: "link", href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" },
+  { type: "module", key: "banks", label: "البنوك والخزينة", sections: [
+      { label: "اليومي", links: [
+          { href: "banks.html", key: "banks", label: "الحسابات والأرصدة" },
+          { href: "bank-daily-entry.html", key: "entry", label: "الإدخال اليومي" },
+          { href: "bank-daily-report.html", key: "report", label: "التقرير اليومي" },
+          { href: "bank-due-checks.html", key: "checks", label: "الشيكات المستحقة" } ] },
+      { label: "الكشوف والمطابقة", links: [
+          { href: "bank-statement.html", key: "statement", label: "كشوف الحسابات" },
+          { href: "bank-import.html", key: "import", label: "استيراد الكشوف" },
+          { href: "bank-connectivity.html", key: "conn", label: "مركز المطابقة" },
+          { href: "bank-settlements.html", key: "settle", label: "تسويات الشبكات" },
+          { href: "bank-rates.html", key: "rates", label: "أسعار العملات" } ] },
+      { label: "التسهيلات", links: [
+          { href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
+          { href: "facility-open.html", key: "fac_open", label: "مضاربة جديدة" },
+          { href: "facility-cheques.html", key: "fac_cheques", label: "صرف الشيكات" } ] } ] },
   { type: "module", key: "cashflow", label: "التدفقات النقدية", sections: [
       { label: "السيولة", links: [
           { href: "cash-flow.html", key: "cashflow", label: "مركز السيولة" },
           { href: "cash-flow-details.html", key: "cashflow_details", label: "الحركة التفصيلية" } ] } ] },
   { type: "module", key: "suppliers", label: "الموردين والمستحقات", sections: [
-      { label: "الموردين والمستحقات", links: [
+      { label: "نظرة عامة", links: [
           { href: "suppliers.html", key: "sup_hub", label: "الرئيسية" },
           { href: "suppliers-directory.html", key: "sup_dir", label: "الدليل" },
           { href: "supplier-form.html", key: "sup_form", label: "مورد جديد" },
@@ -241,7 +253,7 @@ const NAV_MODULES = [
           { href: "supplier-check-conversion.html", key: "sup_conv", label: "تحويل الشيكات" },
           { href: "supplier-check-distribution.html", key: "sup_dist", label: "توزيع الشيكات" } ] },
       { label: "الاستحقاقات والتوريدات", links: [
-          { href: "supplier-due-schedule.html", key: "sup_due", label: "جدول الاستحقاقات" },
+          { href: "supplier-due-schedule.html", key: "sup_due", label: "استحقاقات الموردين" },
           { href: "supplier-deliveries.html", key: "sup_del", label: "التوريدات" },
           { href: "supplier-delivery-installments.html", key: "sup_inst", label: "جدول السداد" } ] },
       { label: "الأرصدة والتقارير", links: [
@@ -271,16 +283,15 @@ const NAV_MODULES = [
           { href: "before-close.html", key: "before_close", label: "قبل الإقفال" },
           { href: "closing.html", key: "closing", label: "الحسابات الختامية" },
           { href: "assets.html", key: "assets", label: "الأصول الثابتة" } ] },
-      { label: "الإدارة", links: [
-          { href: "budget.html", key: "budget", label: "البادجت" } ] } ] },
+      ] },
   { type: "module", key: "budget", label: "البادجت", sections: [
-      { label: "البادجت", links: [
+      { label: "الميزانية", links: [
           { href: "budget.html", key: "budget", label: "البادجت السنوي" } ] } ] },
   { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
       { label: "الأسطول", links: [
-          { href: "fleet.html", key: "fleet", label: "أسطول الشركة" } ] } ] },
+          { href: "fleet.html", key: "fleet", label: "الأسطول" } ] } ] },
   { type: "module", key: "settings", label: "الإعدادات", sections: [
-      { label: "الإعدادات", links: [
+      { label: "المستخدمون", links: [
           { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
