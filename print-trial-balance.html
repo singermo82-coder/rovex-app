@@ -88,6 +88,16 @@ function applyOwn() {
       back: `closing.html?fy=${fy}`
     });
   });
+  /* report-alert-mount */
+  (function () {
+    try {
+      var c = document.getElementById("content");
+      if (!c || !window.ReportAlert) return;
+      var box = document.getElementById("report-alert");
+      if (!box) { box = document.createElement("div"); box.id = "report-alert"; c.appendChild(box); }
+      window.ReportAlert.mount(box);
+    } catch (e) {}
+  })();
   applyOwn();
 })();
 </script>
