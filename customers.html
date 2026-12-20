@@ -103,7 +103,8 @@
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "دليل العملاء",
       `${rows.length} عميل · مفتوح ${fmtMoney(totals.open)} · متأخرات ${fmtMoney(totals.overdue)}`,
-      canWrite(me) ? `<a class="btn btn-primary" href="customer-new.html">عميل جديد</a>` : "")}
+      `<a class="btn btn-ghost" href="rep-grades.html">تقييم المناديب</a>` +
+      (canWrite(me) ? `<a class="btn btn-primary" href="customer-new.html">عميل جديد</a>` : ""))}
     <section class="panel">
       <form class="filters" id="search">
         <input name="q" value="${esc(q)}" placeholder="ابحث بالاسم أو المندوب" aria-label="بحث">
