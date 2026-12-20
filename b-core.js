@@ -587,7 +587,7 @@ const PRINT_CSS = `
 .print-foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between;
   border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#77828f; }
 @media print {
-  .sidebar, .nav-panel, .nav-backdrop, .nav-toggle, .nav-current, .page-head, .filters,
+  .sidebar, .section-bar, .nav-panel, .nav-backdrop, .nav-toggle, .nav-current, .page-head, .filters,
   .btn, .notes, .scroll-hint, .noprint { display:none !important; }
   .shell { display:block !important; } .main, .content { padding:0 !important; max-width:none !important; }
   body { background:#fff !important; }
