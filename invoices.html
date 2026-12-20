@@ -30,6 +30,25 @@
   const year = Number(params.get("y") || thisYear);
   const years = await rpc("invoice_years", {});
   const rows = await rpc("invoices_list", { p_year: year, p_q: q, p_status: status });
+
+  /* تحذير حد الائتمان من api.customer_credit_proposal — تحذير بس، مش منع */
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const creditBy = new Map();
+  {
+    const ids = [...new Set(rows.map((r) => r.customer_id).filter(Boolean).map(String))];
+    const cps = await Promise.all(ids.map((cid) =>
+      rpc("customer_credit_proposal", { p_customer: cid, p_as_of: TODAY }).catch(() => null)));
+    ids.forEach((cid, i) => { if (cps[i]) creditBy.set(cid, cps[i]); });
+  }
+  const overRows = rows.filter((r) => {
+    const cp = creditBy.get(String(r.customer_id));
+    return cp && Number(cp.over_by) > 0;
+  });
+  const creditWarn = (r) => {
+    const cp = creditBy.get(String(r.customer_id));
+    if (!cp || !(Number(cp.over_by) > 0)) return "";
+    return ` <span class="chip chip-warn" title="الحد المقترح ${fmtMoney(cp.proposed_limit)} · المحتجز ${fmtMoney(cp.held)}">عدّى الحد المقترح بـ ${fmtMoney(cp.over_by)}</span>`;
+  };
   document.getElementById("boot").remove();
   const tot = rows.reduce((a, r) => ({ amount: a.amount + Number(r.amount || 0), out: a.out + Number(r.outstanding || 0) }), { amount: 0, out: 0 });
   document.getElementById("content").innerHTML = `
@@ -67,6 +86,9 @@
       </div>
 
       <p class="scroll-hint cards">اسحب أفقيًا لبقية الأعمدة</p>
+      ${overRows.length ? `<div class="alert" style="margin:0 0 10px">
+        <b>تحذير حد الائتمان:</b> ${overRows.length} فاتورة لعميل عدّى الحد المقترح — تحذير فقط، الحفظ شغال عادي.
+      </div>` : ""}
       <div class="table-wrap cards">
         <table class="table">
           <thead><tr>
@@ -76,7 +98,7 @@
           <tbody>
             ${rows.map(r => `<tr class="clickable" onclick="location.href='invoice-edit.html?id=${r.id}'">
               <td>${esc(r.invoice_no)}</td>
-              <td>${esc(r.customer_name)}</td>
+              <td>${esc(r.customer_name)}${creditWarn(r)}</td>
               <td class="muted">${esc(r.representative || "—")}</td>
               <td>${fmtDate(r.invoice_date)}</td>
               <td>${fmtDate(r.due_date)}</td>
