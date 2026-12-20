@@ -52,6 +52,9 @@
   .we-warn{background:#fdf3e3;border:1px solid #efd6a8;color:#7a5410;padding:9px 13px;border-radius:10px;font-size:12.5px;margin-bottom:10px}
   .cf-date{display:flex;flex-direction:column;gap:2px}
   .cf-date-hint{font-size:10px;color:var(--g-text-mute);text-align:center}
+.we-cashwarn{display:block;font-size:10px;line-height:1.35;color:#b45309;margin-top:3px;font-weight:600}
+.we-cashsrc{display:block;font-size:10px;color:#0f7b5f;margin-top:3px}
+td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
 </style>
 </head>
 <body>
@@ -111,6 +114,8 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td style="width:118px"><input class="we-in" data-f="manual_due" inputmode="decimal" value="${v(r.manual_due)}" placeholder="${fmtMoney(r.due_computed)}" data-carry="${r.due_computed}"></td>
       <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}" placeholder="${fmtMoney(r.pending_computed)}" data-carry="${r.pending_computed}"></td>
       <td style="width:110px"><input class="we-in" data-f="offer_discount" inputmode="decimal" value="${v(r.offer_discount)}"></td>
+      <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none" title="فيه تحصيل مسجّل ${fmtMoney(r.cash_posted)} في نفس الأسبوع. الرقم اليدوي هو اللي بيتحسب، والمسجّل مش محسوب.">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
+      <td class="num strong" data-close style="width:140px">—</td>
       <td><input class="we-in txt" data-f="notes" value="${esc(v(r.notes))}"></td>
       <td><input class="we-in txt" data-f="recommendation" list="recOpts" value="${esc(v(r.recommendation))}" placeholder="التوصية"></td>
       <td class="we-ref" style="width:80px" data-ref><span class="we-cnt">${r.invoices_overdue_count || 0} فاتورة متأخرة</span></td>
@@ -139,6 +144,8 @@ window.addEventListener("unhandledrejection", (ev) => {
           <th class="num" style="width:128px">المستحق</th>
           <th class="num" style="width:128px">الكوبونات</th>
           <th class="num" style="width:104px">خصم عروض (ج.م)</th>
+          <th class="num" style="width:118px">السداد</th>
+          <th class="num" style="width:132px">الإقفال</th>
           <th>ملاحظات</th><th>التوصية</th>
           <th class="num" data-ref style="width:84px">فواتير متأخرة<span class="we-th-sub">عدد · مش مقياس مديونية</span></th>
           <th style="width:62px">الحالة</th>
@@ -151,10 +158,14 @@ window.addEventListener("unhandledrejection", (ev) => {
       <span class="lbl">المستحق:</span><b id="t-due">—</b>
       <span class="lbl">الكوبونات:</span><b id="t-cp">—</b>
       <span class="lbl">خصم عروض:</span><b id="t-od">—</b>
-      <span class="net"><span class="lbl">الصافي:</span> <b id="t-net">—</b></span>
+      <span class="lbl">السداد:</span><b id="t-cash">—</b>
+      <span class="net"><span class="lbl">الإقفال:</span> <b id="t-net">—</b></span>
     </div>
     <div class="we-src">الأرقام اللي بتكتبها هي المصدر، لحد ما نراجع الترحيل. عمود «فواتير متأخرة» بيعرض عدد الفواتير مش مبلغ، ومش مقياس مديونية — التحصيل بيتسجل على العميل (فيه تحصيلات مسجّلة كقيود ومش مترحّلة على الفواتير)، فمتقارنش رقمك بيه.</div>
-    <div class="we-note">الصافي = المتأخر + المستحق − الكوبونات − خصم عروض، بحد أدنى صفر لكل عميل (نفس معادلة التقرير، بالنقد = 0).
+    <div class="we-note">الإقفال = المتأخر + المستحق − الكوبونات − خصم عروض − السداد، بحد أدنى صفر لكل عميل.
+      السداد اللي بتكتبه رقم تخطيطي بيتحفظ على الشاشة، مش تحصيل مسجّل ومش قيد في الدفتر.
+      لو مفيش رقم يدوي، الشاشة بتستخدم التحصيلات المسجّلة في الأسبوع وتعرض «من التحصيلات».
+      ولو كتبت رقم يدوي وفيه تحصيل مسجّل في نفس الأسبوع، اليدوي هو اللي بيتحسب والمسجّل بيتعلّم عليه إنه مش محسوب.
       مسح أي خانة يرجّعها للحساب تلقائي (null) — ما عدا خصم عروض بيرجع صفر وملاحظات بترجع فاضية.</div>`;
 
   /* عدّاد الأصل: كام عميل رصيده الافتتاحي ليه مصدر معروف، وكام «غير معتمد» */
@@ -180,18 +191,28 @@ window.addEventListener("unhandledrejection", (ev) => {
   });
 
   function totals() {
-    let ov = 0, due = 0, cp = 0, od = 0, net = 0;
+    let ov = 0, due = 0, cp = 0, od = 0, cash = 0, net = 0;
     trs().forEach(tr => {
       const eff = (f) => { const el = inputOf(tr, f); return el.value.trim() === "" ? numOf(el.dataset.carry || 0) : numOf(el.value); };
       const a = eff("opening_overdue"), d = eff("manual_due"), c = eff("pending_coupons"),
-            o = numOf(inputOf(tr, "offer_discount").value);
-      ov += a; due += d; cp += c; od += o;
-      net += Math.max(a + d - c - o, 0);
+            o = numOf(inputOf(tr, "offer_discount").value), k = eff("cash_collected");
+      ov += a; due += d; cp += c; od += o; cash += k;
+      const close = Math.max(a + d - c - o - k, 0);
+      const cell = tr.querySelector("[data-close]"); if (cell) cell.textContent = fmtMoney(close);
+      const postedCell = tr.querySelector("td[data-posted]");
+      const posted = postedCell ? numOf(postedCell.dataset.posted || 0) : 0;
+      const typed = inputOf(tr, "cash_collected").value.trim() !== "";
+      const warn = tr.querySelector("[data-cashwarn]");
+      if (warn) warn.style.display = (typed && posted > 0.005) ? "block" : "none";
+      const srcLbl = tr.querySelector("[data-cashsrc]");
+      if (srcLbl) srcLbl.style.display = typed ? "none" : "";
+      net += close;
     });
     document.getElementById("t-ov").textContent = fmtMoney(ov);
     document.getElementById("t-due").textContent = fmtMoney(due);
     document.getElementById("t-cp").textContent = fmtMoney(cp);
     document.getElementById("t-od").textContent = fmtMoney(od);
+    document.getElementById("t-cash").textContent = fmtMoney(cash);
     document.getElementById("t-net").textContent = fmtMoney(net);
   }
   function markDirty() {
@@ -230,8 +251,8 @@ window.addEventListener("unhandledrejection", (ev) => {
     box._t = setTimeout(() => box.remove(), bad ? 12000 : 4000);
   };
 
-  const NUMF = { opening_overdue: 1, pending_coupons: 1, offer_discount: 1, manual_due: 1 };
-  const WMC = ["opening_overdue", "pending_coupons", "offer_discount", "notes", "recommendation"];
+  const NUMF = { opening_overdue: 1, pending_coupons: 1, offer_discount: 1, manual_due: 1, cash_collected: 1 };
+  const WMC = ["opening_overdue", "pending_coupons", "offer_discount", "cash_collected", "notes", "recommendation"];
   const DUE = ["manual_due"];
   /* قاعدة المسح: فاضي ⇒ null يرجع للحساب — ما عدا offer_discount (NOT NULL ⇒ 0)
      و notes (NOT NULL ⇒ سلسلة فاضية). */
