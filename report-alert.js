@@ -30,7 +30,13 @@
 
   function autoKey() {
     var page = (location.pathname.split("/").pop() || "index.html");
-    return page + (location.search || "");
+    return page + (location.search || location.hash || "");
+  }
+  // المفتاح وقت الحفظ: اسم الصفحة + البارامترات الحالية (أو الـhash لو مفيش بارامترات)
+  function liveKey(base) {
+    var b = base || (location.pathname.split("/").pop() || "index.html");
+    if (b.indexOf("?") > -1 || b.indexOf("#") > -1) return b;
+    return b + (location.search || location.hash || "");
   }
 
   function el(id) { return document.getElementById(id); }
@@ -45,6 +51,7 @@
     if (mounted && mounted.wrap && mounted.wrap !== wrap) { /* نافذة واحدة فقط */ }
 
     var key = opts.key || autoKey();
+    var saving = false, saved = false;
     var label = opts.label || (document.title || "").split("—")[0].trim() || key;
 
     // الزر
@@ -65,6 +72,8 @@
         el("ra-custom").value = "";
         el("ra-msg").textContent = "";
         el("ra-msg").className = "ra-msg";
+        saving = false; saved = false;
+        el("ra-save").disabled = false;
         wrap.hidden = false;
         el("ra-note").focus();
       };
@@ -105,13 +114,16 @@
     el("ra-save").onclick = async function () {
       var msg = el("ra-msg");
       var btn = el("ra-save");
+      if (saving || saved) return;
+      saving = true;
+      btn.disabled = true;
       var when = el("ra-when").value;
       var due = null;
       if (when === "custom") {
         var v = el("ra-custom").value;
-        if (!v) { msg.textContent = "اختار التاريخ والوقت."; return; }
+        if (!v) { msg.textContent = "اختار التاريخ والوقت."; saving = false; btn.disabled = false; return; }
         var d = new Date(v);
-        if (isNaN(d)) { msg.textContent = "التاريخ غير صالح."; return; }
+        if (isNaN(d)) { msg.textContent = "التاريخ غير صالح."; saving = false; btn.disabled = false; return; }
         due = d.toISOString();
       } else if (WHEN[when]) {
         due = WHEN[when]().toISOString();
@@ -121,7 +133,7 @@
       msg.textContent = "جارٍ الحفظ…";
       try {
         var r = await rpc("alert_save", {
-          p_report_key: key,
+          p_report_key: liveKey(key),
           p_report_label: label,
           p_note: (el("ra-note").value || "").trim() || null,
           p_due_at: due,
@@ -131,13 +143,15 @@
         msg.textContent = (r && r.will_notify)
           ? "اتحفظ. هيوصلك إشعار في الموعد على الأجهزة المفعّلة."
           : "اتحفظ في «تنبيهاتي» بدون إشعار (مفيش موعد).";
+        saved = true;
         close();
         toast("تم الحفظ في تنبيهاتي");
       } catch (e) {
         msg.className = "ra-msg";
         msg.textContent = "تعذّر الحفظ: " + (e && e.message ? e.message : String(e));
       } finally {
-        btn.disabled = false;
+        saving = false;
+        if (!saved) btn.disabled = false;
       }
     };
 
