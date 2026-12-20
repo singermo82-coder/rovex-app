@@ -35,10 +35,10 @@
   const TODAY = new Date().toISOString().slice(0, 10);
   const creditBy = new Map();
   {
-    const ids = [...new Set(rows.map((r) => r.customer_id).filter(Boolean).map(String))];
-    const cps = await Promise.all(ids.map((cid) =>
-      rpc("customer_credit_proposal", { p_customer: cid, p_as_of: TODAY }).catch(() => null)));
-    ids.forEach((cid, i) => { if (cps[i]) creditBy.set(cid, cps[i]); });
+    /* نداء جماعي واحد api.customer_credit_proposals بدل نداء لكل عميل */
+    const bulk = await rpc("customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
+    const arr = Array.isArray(bulk) ? bulk : ((bulk && bulk.rows) || []);
+    arr.forEach((x) => { if (x && x.customer_id) creditBy.set(String(x.customer_id), x); });
   }
   /* التحذير مرة واحدة لكل عميل (أول فاتورة له في القائمة) — مش بانر ومش على كل صف */
   const seenCust = new Set();
