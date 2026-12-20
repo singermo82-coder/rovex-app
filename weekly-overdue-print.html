@@ -17,8 +17,13 @@
   const p = new URLSearchParams(location.search);
   const d = p.get("d") || new Date().toISOString().slice(0, 10);
   await printPage(async () => {
-    const res = await rpc("weekly_overdue", { p_report_date: d, p_from: null });
+    const [res, gr] = await Promise.all([
+      rpc("weekly_overdue", { p_report_date: d, p_from: null }),
+      rpc("customer_grade_ytd", { p_as_of: d }).catch(() => null)
+    ]);
     const rows = res.rows || [], t = res.totals || {};
+    const gradeBy = new Map(((gr && gr.rows) || gr || []).map((g) => [g.customer_id, g]));
+    const gradeOf = (id) => { const g = gradeBy.get(id); return esc((g && g.label) || "بيانات غير كافية"); };
     const money = (v) => Number(v) ? fmtMoney(v) : "—";
     const trs = rows.map((r) => '<tr><td class="strong">' + esc(r.customer_name) + '</td><td class="muted small">' +
       esc(r.representative || "بدون مندوب") + '</td>' +
