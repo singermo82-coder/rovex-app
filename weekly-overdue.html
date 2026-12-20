@@ -15,6 +15,21 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>.gchip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:0 8px;
   font-size:11.5px;line-height:1.7;color:var(--c,#94a3b8);white-space:nowrap;background:transparent}</style>
+<!-- sticky-first-col -->
+<style>
+@media (max-width:899px){
+  .table-wrap{overflow-x:auto}
+  .table-wrap table th:first-child,
+  .table-wrap table td:first-child{
+    position:sticky;right:0;z-index:2;
+    background:#fff;padding-right:10px;
+    box-shadow:-8px 0 10px -8px rgba(15,23,32,.35);
+  }
+  .table-wrap table thead th:first-child{background:#f4f7f8;z-index:3}
+  .table-wrap table tbody tr:nth-child(even) td:first-child{background:#fafbfc}
+  .table-wrap table tbody tr:hover td:first-child{background:#f1f6f5}
+}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -82,7 +97,7 @@
       <div class="table-wrap cards">
         <table class="table">
           <thead><tr><th>العميل</th><th>المندوب</th><th class="num">أول الفترة</th><th class="num">مستحق</th>
-            <th class="num">تحصيل</th><th class="num">كوبونات</th><th class="num">خصم عروض</th>
+            <th class="num">تحصيل</th><th class="num">كوبونات</th>
             <th class="num">آخر الفترة</th><th>التقييم</th></tr></thead>
           <tbody>${rows.map(r => `<tr>
             <td class="strong">${esc(r.customer_name)}</td>
@@ -91,14 +106,13 @@
             <td class="num">${fmtMoney(r.due)}</td>
             <td class="num">${fmtMoney(r.cash)}</td>
             <td class="num">${fmtMoney(r.net_pending)}</td>
-            <td class="num">${fmtMoney(r.offer_discount)}</td>
             <td class="num neg">${fmtMoney(r.remaining)}</td>
             <td>${gradeChip(r.customer_id)}</td>
-          </tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
+          </tr>`).join("") || `<tr><td colspan="8" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
           <tfoot><tr><th colspan="2">الإجمالي</th>
             <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
             <th class="num">${fmtMoney(t.cash)}</th><th class="num">${fmtMoney(t.net_pending)}</th>
-            <th class="num">${fmtMoney(t.offer_discount)}</th><th class="num">${fmtMoney(t.remaining)}</th><th></th></tr></tfoot>
+            <th class="num">${fmtMoney(t.remaining)}</th><th></th></tr></tfoot>
         </table>
       </div>
     </section>`;
