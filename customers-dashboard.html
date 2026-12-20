@@ -66,6 +66,9 @@
 .cdx-panel-head h2{font-size:15px}
 .cdx-panel-head .muted{font-size:11.5px}
 
+html,body{overflow-x:hidden;max-width:100%}
+*{scrollbar-width:none}
+::-webkit-scrollbar{height:0}
 @media (max-width:1100px){.cdx-gate{grid-template-columns:repeat(3,minmax(0,1fr))}
   .cdx-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:760px){
@@ -82,6 +85,12 @@
   .cdx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .cdx-kpi{padding:10px 11px}
   .cdx-kpi b{font-size:17px}
+  .table-wrap table.cdx-att,{display:block}
+  .cdx-att thead{display:none}
+  .cdx-att tbody,.cdx-att tr,.cdx-att td{display:block;width:auto}
+  .cdx-att tr{border:1px solid var(--g-line);border-radius:14px;padding:10px 12px;margin-bottom:9px;background:var(--g-panel)}
+  .cdx-att td{border:0;padding:3px 0;text-align:right!important;display:flex;justify-content:space-between;gap:12px}
+  .cdx-att td::before{content:attr(data-l);color:#6b7280;font-size:12px;font-weight:600}
 }
 </style>
 </head>
@@ -102,7 +111,7 @@
     rpc("weekly_overdue", { p_report_date: today, p_from: null }).catch(() => null),
     rpc("collections_day", { p_date: today }).catch(() => null),
     rpc("overdue_weeks_summary", { p_as_of: null }).catch(() => null),
-    rpc("grade_preview", {}).catch(() => null)
+    rpc("customer_grade_ytd", { p_as_of: today }).catch(() => null)
   ]);
   const boot = document.getElementById("boot");
   if (boot) boot.remove();
@@ -113,11 +122,12 @@
   const weeksOverdue = wkRows.reduce((a, r) => a + Number(r.weeks_overdue || 0), 0);
   const weeksTotal = wkRows.reduce((a, r) => a + Number(r.weeks_total || 0), 0);
   const weekPct = weeksTotal ? weeksOverdue / weeksTotal * 100 : 0;
-  const gradeBy = new Map(((grades && grades.customers) || []).map((g) => [g.customer_id, g]));
+  const gRows = Array.isArray(grades) ? grades : ((grades && grades.customers) || []);
+  const gradeBy = new Map(gRows.map((g) => [g.customer_id, g]));
   const dist = { A: 0, B: 0, C: 0, D: 0, none: 0 };
-  ((grades && grades.customers) || []).forEach((g) => { if (g.grade) dist[g.grade] = (dist[g.grade] || 0) + 1; });
+  gRows.forEach((g) => { if (g.grade && dist[g.grade] !== undefined) dist[g.grade] += 1; });
   const gradedCount = dist.A + dist.B + dist.C + dist.D;
-  dist.none = Math.max(0, (customers || []).length - gradedCount);
+  dist.none = Math.max(0, ((customers || []).length || gRows.length) - gradedCount);
   const distTotal = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
   const weeksBy = new Map(wkRows.map((r) => [r.customer_id, r]));
   const lateRows = rows.filter((r) => Number(r.remaining || 0) > 0);
@@ -195,17 +205,17 @@
     <section class="cdx-panel">
       <div class="cdx-panel-head"><h2>عملاء محتاجين انتباه</h2>
         <a class="btn btn-ghost btn-sm" href="weekly-overdue.html">الكل</a></div>
-      <div class="table-wrap"><table class="table">
+      <div class="table-wrap"><table class="table cdx-att">
         <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th class="num">أسابيع التأخير</th><th class="num">المتأخر</th></tr></thead>
         <tbody>${attention.length ? attention.map((r) => {
           const g = gradeBy.get(r.customer_id), w = weeksBy.get(r.customer_id);
           const gcls = g && g.grade ? "cd-grade cd-grade-" + g.grade.toLowerCase() : "cd-grade";
           return `<tr>
-            <td class="strong"><a href="customer-360.html?id=${encodeURIComponent(r.customer_id)}">${esc(r.customer_name)}</a></td>
-            <td class="muted small">${esc(r.representative || "—")}</td>
-            <td class="num"><span class="${gcls}">${g && g.grade ? esc(g.grade) : "—"}</span></td>
-            <td class="num">${w ? Number(w.weeks_overdue || 0) : "—"}</td>
-            <td class="num strong">${fmtMoney(r.remaining)}</td>
+            <td class="strong" data-l="العميل"><a href="customer-360.html?id=${encodeURIComponent(r.customer_id)}">${esc(r.customer_name)}</a></td>
+            <td class="muted small" data-l="المندوب">${esc(r.representative || "—")}</td>
+            <td class="num" data-l="الدرجة"><span class="${gcls}">${g && g.grade ? esc(g.grade) : "—"}</span></td>
+            <td class="num" data-l="أسابيع التأخير">${w ? Number(w.weeks_overdue || 0) : "—"}</td>
+            <td class="num strong" data-l="المتأخر">${fmtMoney(r.remaining)}</td>
           </tr>`;
         }).join("") : `<tr><td colspan="5" class="empty">لا متأخرات.</td></tr>`}</tbody>
       </table></div>
