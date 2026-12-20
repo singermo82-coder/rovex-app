@@ -61,7 +61,7 @@ boot(async () => {
       <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
       <td class="num dim">${r.effective_date ? dmy(r.effective_date) : "—"}</td>
       <td style="width:170px">
-        <input class="num" style="text-align:left;direction:ltr" type="number" step="0.01"
+        <input class="num" style="text-align:left;direction:ltr" type="text" inputmode="decimal" autocomplete="off"
                name="opening_${r.bank_account_id}"
                value="${recordedToday(r) ? Number(r.opening) : ""}"
                placeholder="${fmt2(r.opening).replace(/,/g, "")}">
@@ -262,13 +262,43 @@ boot(async () => {
       </tbody></table></div>`;
   });
 
+  /* الخانة نصّية لا number: لوحة مفاتيح التابلت العربي تكتب أرقامًا هندية (٣٢٢٩)،
+     وtype=number يرفضها فلا يُكتب شيء. هنا نقبلها ونحوّلها، والفاصلة والمسافات تُشال. */
+  const normNum = (v) => String(v == null ? "" : v).trim()
+    .replace(/[\u0660-\u0669]/g, c => String.fromCharCode(c.charCodeAt(0) - 1584))
+    .replace(/[\u06F0-\u06F9]/g, c => String.fromCharCode(c.charCodeAt(0) - 1728))
+    .replace(/\u066B/g, ".").replace(/[\u066C,\s]/g, "");
+
   document.getElementById("openForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, payload = {};
+    let bad = 0;
     f.querySelectorAll("input[name^='opening_']").forEach(i => {
-      if (i.value !== "") payload[i.name.replace("opening_", "")] = i.value;
+      const raw = normNum(i.value);
+      if (raw === "") return;
+      const n = Number(raw);
+      if (!isFinite(n)) { bad++; i.style.borderColor = "#c0392b"; return; }
+      i.style.borderColor = "";
+      payload[i.name.replace("opening_", "")] = n;
     });
-    if (!Object.keys(payload).length) return;
+    if (bad) {
+      const box = document.getElementById("err");
+      if (box) {
+        box.innerHTML = alertBox(L("في خانة فيها رقم مش مفهوم. اكتب الرقم أرقامًا عادية (مثال: 3229.00) أو سيب الخانة فاضية.",
+                                   "A cell holds something that is not a number. Type plain digits (for example 3229.00) or leave the cell empty."));
+        box.style.display = "block";
+      }
+      return;
+    }
+    if (!Object.keys(payload).length) {
+      const box = document.getElementById("err");
+      if (box) {
+        box.innerHTML = alertBox(L("مفيش أي رقم مكتوب. اكتب الرقم في عمود «افتتاحي يدوي» الأول.",
+                                   "No number is entered yet. Type it in the \"Manual opening\" column first."));
+        box.style.display = "block";
+      }
+      return;
+    }
     if (anyRecordedToday && !confirm(L(`الافتتاحية مسجلة لهذا اليوم بالفعل (${dmy(openDate)}). تحفظ التعديل؟`, `The opening for ${dmy(openDate)} is already recorded. Save the change?`))) return;
     try {
       await call("bank_opening_save", { p_date: openDate, p_openings: payload });
