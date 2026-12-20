@@ -106,7 +106,8 @@ boot(async () => {
         <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${qs}">طباعة</a></div>`
         : `<div class="big">—</div>
         <div class="sub" style="color:#a01b1b">تعذّر جلب التدفق النقدي: ${esc(errText(cfR.e))}</div>
-        <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>`}</div>
+        <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>
+        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${qs}">طباعة</a></div>`}</div>
 
       <div class="card"><h3>الإهلاكات</h3>
         <div class="period">حتى ${dmy(to)}</div>
