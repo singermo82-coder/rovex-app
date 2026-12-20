@@ -128,7 +128,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
           <td class="muted small">${esc(sc.action || sc.credit_recommendation || "—")}</td>
         </tr></tbody>
       </table></div>
-      <p class="muted small">الأرقام أعلاه هي أرقام النظام نفسه.</p>` : `
+      <p class="muted small">الأرقام أعلاه هي أرقام النظام نفسه.</p>` : gradeRow ? "" : `
         <p class="muted small">${esc(sc.note || "")}</p>
         <p class="muted small">هذا القسم لا يعرض رقمًا حتى يُطابق النموذج السنوي بياناته لكل عميل وكل شهر.
           الأرقام أعلاه كاملة ومستقلة عنه.</p>`}
