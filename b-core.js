@@ -1044,10 +1044,36 @@ function wirePrint() {
     if (!content.querySelector("table.table")) return;
     const side = content.querySelector(".page-head-side");
     if (side && !side.querySelector(".print-btn")) {
+      /* تقرير معرّف => زرار «تحميل PDF» بمحرك طباعة المتصفح: يجهّز الورقة، يسمّي التبويب
+         باسم التقرير وتاريخه (فنافذة الحفظ تقترح الاسم)، وينادي الطباعة مرة واحدة. */
+      if (reportConfig()) {
+        const pdf = document.createElement("button");
+        pdf.type = "button";
+        pdf.className = "btn print-btn";
+        pdf.textContent = "تحميل PDF";
+        pdf.addEventListener("click", () => {
+          const cfg = reportConfig();
+          if (!cfg) return;
+          const before = document.title;
+          openPrintView();
+          const day = (cfg.period && (cfg.period.to || cfg.period.from)) || new Date().toISOString().slice(0, 10);
+          document.title = (cfg.title || "تقرير") + " " + day;
+          const restore = () => { document.title = before; };
+          window.addEventListener("afterprint", restore, { once: true });
+          setTimeout(restore, 120000);
+          setTimeout(() => { try { window.print(); } catch (e) {} }, 350);
+        });
+        side.appendChild(pdf);
+        const hint = document.createElement("div");
+        hint.className = "print-hint noprint";
+        hint.style.cssText = "font-size:11.5px;color:#77828f;margin-top:2px;text-align:center;max-width:190px";
+        hint.textContent = "هيفتح مربع الحفظ — اختار حفظ كـ PDF";
+        side.appendChild(hint);
+      }
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "btn btn-ghost print-btn";
-      btn.textContent = "طباعة / PDF";
+      btn.textContent = "طباعة";
       btn.addEventListener("click", () => { openPrintView(); });
       side.appendChild(btn);
     }
