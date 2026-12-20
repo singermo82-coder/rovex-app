@@ -1,8 +1,9 @@
 /* ROVEX shell worker.
    القاعدة: الصفحة والملفات تُخدَم من الكاش فورًا وتُحدَّث في الخلفية (stale-while-revalidate).
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
-   لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا. */
-const BUILD = "101320";
+   لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا.
+   إضافة هذه النسخة: استقبال Web Push وعرض الإشعار والانتقال للصفحة الصح عند الضغط. */
+const BUILD = "122026";
 const SHELL_CACHE = "rovex-shell-" + BUILD;
 const META_CACHE = "rovex-meta-" + BUILD;
 const PRECACHE = [
@@ -59,5 +60,72 @@ self.addEventListener("fetch", (event) => {
       const hit = await cache.match(key);
       return hit || new Response("غير متاح دون اتصال.", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
+  })());
+});
+
+/* ---------------- Web Push ----------------
+   الإشعار يوصل والبرنامج مقفول: الخدمة هي اللي تصحّي العامل ده.
+   الحمولة من قاعدة البيانات: { topic, title, body, url, payload }.
+   url هو صفحة حقيقية (مثال: /collections.html أو /weekly-overdue.html?week=2026-12-19)
+   وليس الصفحة الرئيسية، لأن الضغط لازم يفتح التقرير نفسه. */
+
+function pushPayload(event) {
+  if (!event.data) return {};
+  try { return event.data.json() || {}; } catch (e) { /* ليست JSON */ }
+  try { return { body: event.data.text() }; } catch (e) { return {}; }
+}
+
+function absoluteUrl(raw) {
+  const v = String(raw || "/").trim() || "/";
+  const withSlash = v.charAt(0) === "/" ? v : "/" + v;
+  try { return new URL(withSlash, self.location.origin).href; } catch (e) { return self.location.origin + "/"; }
+}
+
+self.addEventListener("push", (event) => {
+  const d = pushPayload(event);
+  const title = d.title || "ROVEX";
+  const options = {
+    body: d.body || "",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    tag: d.topic || "rovex",
+    dir: "rtl",
+    lang: "ar",
+    data: { url: absoluteUrl(d.url), topic: d.topic || "", payload: d.payload || {} }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const target = absoluteUrl(data.url);
+  const targetPath = (() => { try { return new URL(target).pathname; } catch (e) { return "/"; } })();
+
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    // ١) نفس الصفحة مفتوحة: ركّز عليها وحدّثها للمسار المطلوب (بما فيه البارامترات)
+    for (const c of all) {
+      try {
+        const u = new URL(c.url);
+        if (u.origin !== self.location.origin) continue;
+        if (u.pathname === targetPath) {
+          await c.focus();
+          if (c.navigate && c.url !== target) { try { await c.navigate(target); } catch (e) {} }
+          return;
+        }
+      } catch (e) { /* عميل غير صالح */ }
+    }
+    // ٢) أي نافذة مفتوحة من البرنامج: نفس النافذة تنتقل للصفحة المطلوبة
+    for (const c of all) {
+      try {
+        const u = new URL(c.url);
+        if (u.origin !== self.location.origin) continue;
+        await c.focus();
+        if (c.navigate) { try { await c.navigate(target); return; } catch (e) { /* أكمل */ } }
+      } catch (e) { /* أكمل */ }
+    }
+    // ٣) مفيش نافذة: افتح واحدة
+    if (self.clients.openWindow) await self.clients.openWindow(target);
   })());
 });
