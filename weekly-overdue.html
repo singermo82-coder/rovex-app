@@ -54,25 +54,13 @@
   const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });
   document.getElementById("boot").remove();
   const rows = res.rows || [], t = res.totals || {};
-  /* التقييم من الموديل الجديد api.customer_grade(p_customer, p_as_of) — مفيش أي حساب هنا */
+  /* التقييم من الموديل الجديد — نداء جماعي واحد api.customer_grades(p_as_of) */
   const GRADE_COLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
   const gradeBy = new Map();
   {
-    const pool = async (items, worker, n) => {
-      const out = new Array(items.length);
-      let idx = 0;
-      const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
-      await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
-      return out;
-    };
-    const gcall = async (id) => {
-      for (let a = 0; a < 2; a++) {
-        try { const v = await rpc("customer_grade", { p_customer: id, p_as_of: reportDate }); if (v) return v; } catch (e) {}
-      }
-      return null;
-    };
-    const gs = await pool(rows, (r) => gcall(r.customer_id), 8);
-    rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.customer_id), gs[i]); });
+    const gl = await rpc("customer_grades", { p_as_of: reportDate }).catch(() => null);
+    const arr = Array.isArray(gl) ? gl : ((gl && gl.rows) || []);
+    arr.forEach((g) => { if (g && g.customer_id) gradeBy.set(String(g.customer_id), g); });
   }
   const gradeChip = (id) => {
     const g = gradeBy.get(String(id));
@@ -81,9 +69,9 @@
     if (g.grade == null) return `<span class="gchip" style="--c:#94a3b8">بيانات غير كافية</span>`;
     const c = GRADE_COLOR[g.grade] || "#94a3b8";
     const score = g.score == null ? "" : ` ${Number(g.score).toFixed(0)}`;
-    const basis = g.window_label ? ` title="${esc(g.window_label)}"` : "";
+    const basis = g.weeks ? ` title="${esc(g.weeks + " أسبوع في النافذة")}"` : "";
     const prov = g.provisional
-      ? ` <span class="gprov" title="${esc(g.provisional_label || "تقييم مبدئي — بيانات غير مكتملة")}">مبدئي</span>` : "";
+      ? ` <span class="gprov" title="تقييم مبدئي — بيانات غير مكتملة">مبدئي</span>` : "";
     return `<span class="gchip" style="--c:${c}"${basis}>${esc(g.grade)}${score}</span>${prov}`;
   };
   document.getElementById("content").innerHTML = `
