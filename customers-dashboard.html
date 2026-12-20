@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قسم العملاء — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<meta name="apple-mobile-web-app-title" content="ROVEX">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=e27d4c30"></script>
+<script>
+/* داش بورد قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع:
+   عدد العملاء = customers_list · المتأخرات والكوبونات = weekly_overdue.totals
+   التحصيل = collections_day.month_total · الأسابيع = overdue_weeks_summary
+   الدرجات = grade_preview */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("custdash", me);
+  const today = new Date().toISOString().slice(0, 10);
+  const [customers, wo, coll, wk, grades] = await Promise.all([
+    rpc("customers_list", { p_q: "" }).catch(() => []),
+    rpc("weekly_overdue", { p_report_date: today, p_from: null }).catch(() => null),
+    rpc("collections_day", { p_date: today }).catch(() => null),
+    rpc("overdue_weeks_summary", { p_as_of: null }).catch(() => null),
+    rpc("grade_preview", {}).catch(() => null)
+  ]);
+  document.getElementById("boot").remove();
+
+  const t = (wo && wo.totals) || {};
+  const rows = (wo && wo.rows) || [];
+  const wkRows = (wk && wk.rows) || [];
+  const weeksOverdue = wkRows.reduce((a, r) => a + Number(r.weeks_overdue || 0), 0);
+  const weeksTotal = wkRows.reduce((a, r) => a + Number(r.weeks_total || 0), 0);
+  const weekPct = weeksTotal ? weeksOverdue / weeksTotal * 100 : 0;
+  const gradeBy = new Map(((grades && grades.customers) || []).map((g) => [g.customer_id, g]));
+  const dist = { A: 0, B: 0, C: 0, D: 0, none: 0 };
+  ((grades && grades.customers) || []).forEach((g) => { dist[g.grade || "none"] = (dist[g.grade || "none"] || 0) + 1; });
+  const distTotal = Object.values(dist).reduce((a, b) => a + b, 0) || 1;
+  const weeksBy = new Map(wkRows.map((r) => [r.customer_id, r]));
+  const attention = rows.slice().sort((a, b) => Number(b.remaining || 0) - Number(a.remaining || 0)).slice(0, 5);
+
+  const card = (label, value, foot, tone, sub) => `<div class="cd-card cd-${tone}">
+      <span class="cd-label">${esc(label)}</span>
+      <b class="cd-value num">${value}</b>
+      <span class="cd-foot">${sub || esc(foot || "")}</span>
+    </div>`;
+
+  const segs = [["A", "ok"], ["B", "info"], ["C", "warn"], ["D", "danger"], ["none", "muted"]];
+  const gradeBar = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
+    `<span class="cd-seg cd-seg-${tone}" style="width:${(dist[k] / distTotal * 100).toFixed(2)}%" title="${k === "none" ? "بدون درجة" : "فئة " + k}: ${dist[k]}"></span>`).join("");
+  const gradeLegend = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
+    `<span class="cd-leg"><i class="cd-dot cd-seg-${tone}"></i>${k === "none" ? "بدون درجة" : "فئة " + k}<b class="num">${dist[k]}</b></span>`).join("");
+
+  const reports = [
+    ["statement.html", "كشف حساب عميل", "حركة العميل وملخص شهري", "info"],
+    ["customer-360.html", "ملف العميل 360", "الصورة الكاملة في شاشة واحدة", "info"],
+    ["collections.html", "التحصيلات", "تحصيل اليوم والشهر", "ok"],
+    ["upcoming-dues.html", "الاستحقاقات القادمة", "الفواتير اللي جاية", "warn"],
+    ["weekly-entry.html", "إدخال أرقام الأسبوع", "كل عميل بإيدك وحفظ واحد", "info"],
+    ["weekly-overdue.html", "التقرير الأسبوعي", "المتأخرات أسبوع بأسبوع", "danger"],
+    ["delay-weeks.html", "أسابيع التأخير", "من التقرير الأسبوعي", "warn"],
+    ["delay-manual.html", "اعتماد أسابيع التأخير (يدوي)", "اعتمادك للأسابيع المرحّلة", "muted"],
+    ["grade-criteria.html", "معايير التقييم", "الخمس معايير وأوزانها", "muted"]
+  ];
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("العملاء", "قسم العملاء",
+      `نظرة عامة · حتى ${fmtDate(today)} · <span class="muted small">آخر تحديث ${new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}</span>`,
+      `<a class="btn btn-ghost" href="weekly-overdue.html">التقرير الأسبوعي</a>`)}
+    <div class="cd-grid">
+      ${card("عدد العملاء", fmtMoney(customers.length), "", "info", `${customers.length} عميل مسجّل`)}
+      ${card("إجمالي المتأخرات", fmtMoney(t.remaining), "", "danger", `مستحق ${fmtMoney(t.gross_due)} · محصَّل ${fmtMoney(t.cash)}`)}
+      ${card("تحصيل الشهر", fmtMoney(coll ? coll.month_total : 0), "", "ok", `تحصيل اليوم ${fmtMoney(coll ? coll.day_total.total : 0)}`)}
+      ${card("كوبونات معلقة", fmtMoney(t.net_pending), "", "warn", `${fmtMoney(t.pending_open)} كوبون مفتوح`)}
+      ${card("أسابيع التأخير", `${weeksOverdue} <small class="muted">من ${weeksTotal}</small>`, "", weekPct >= 50 ? "danger" : "warn", `${fmtPct(weekPct)} من أسابيع النشاط · ${wkRows.length} عميل`)}
+      ${card("عملاء عليهم متأخرات", fmtMoney(rows.filter((r) => Number(r.remaining || 0) > 0).length), "", "info", `من ${customers.length} عميل · ${fmtPct(customers.length ? rows.filter((r) => Number(r.remaining || 0) > 0).length / customers.length * 100 : 0)}`)}
+    </div>
+
+    <section class="panel cd-panel">
+      <div class="panel-head"><h2>توزيع الدرجات</h2>
+        <span class="muted small">${distTotal} من ${customers.length} عميل — الباقي بدون حركة في الفترة</span></div>
+      <div class="cd-bar">${gradeBar}</div>
+      <div class="cd-legend">${gradeLegend}</div>
+    </section>
+
+    <section class="panel cd-panel">
+      <div class="panel-head"><h2>عملاء محتاجين انتباه</h2>
+        <a class="btn btn-ghost btn-sm" href="weekly-overdue.html">الكل</a></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th class="num">أسابيع التأخير</th><th class="num">المتأخر</th></tr></thead>
+        <tbody>${attention.length ? attention.map((r) => {
+          const g = gradeBy.get(r.customer_id), w = weeksBy.get(r.customer_id);
+          const gcls = g && g.grade ? "cd-grade cd-grade-" + g.grade.toLowerCase() : "cd-grade";
+          return `<tr>
+            <td class="strong"><a href="customer-360.html?id=${encodeURIComponent(r.customer_id)}">${esc(r.customer_name)}</a></td>
+            <td class="muted small">${esc(r.representative || "—")}</td>
+            <td class="num"><span class="${gcls}">${g && g.grade ? esc(g.grade) : "—"}</span></td>
+            <td class="num">${w ? Number(w.weeks_overdue || 0) : "—"}</td>
+            <td class="num strong">${fmtMoney(r.remaining)}</td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="5" class="empty">لا متأخرات.</td></tr>`}</tbody>
+      </table></div>
+    </section>
+
+    <section class="panel cd-panel">
+      <div class="panel-head"><h2>التقارير</h2></div>
+      <div class="cd-reports">${reports.map(([href, name, desc, tone]) =>
+        `<a class="cd-rep cd-${tone}" href="${href}"><b>${esc(name)}</b><span>${esc(desc)}</span></a>`).join("")}</div>
+    </section>`;
+})().catch(e => {
+  const b = document.getElementById("boot");
+  if (b) b.innerHTML = errorBox(String(e && e.message || e));
+});
+</script>
+</body>
+</html>

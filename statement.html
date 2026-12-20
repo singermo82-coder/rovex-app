@@ -22,7 +22,7 @@
   if (!requireSession()) return;
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("customers", me);
+  shell("statement", me);
 
   const params = new URLSearchParams(location.search);
   const id = params.get("id");
@@ -114,10 +114,9 @@
           <span class="chip-review" title="الرصيد الختامي تحت المراجعة">قيد المراجعة</span></span>
         <span class="muted small">طُبع في ${st.printed_at}</span>
       </div>
-      <div class="stmt-sum" style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0 0">
-        ${summary.map(([k, v]) => `<div style="border:1px solid #d8e3e8;border-radius:8px;padding:7px 10px;background:#fbfdfe">
-          <span style="display:block;font-size:10.5px;color:#64748b;margin-bottom:3px">${k}</span>
-          <b style="font-size:13px;font-variant-numeric:tabular-nums">${v}</b></div>`).join("")}
+      <div class="cd-grid cd-grid-4" style="margin:12px 0 0">
+        ${summary.map(([k, v], i) => `<div class="cd-card cd-${["info", "info", "warn", "ok"][i] || "info"}">
+          <span class="cd-label">${k}</span><b class="cd-value" style="font-size:17px">${v}</b></div>`).join("")}
       </div>
       <div class="notes stmt-note">الفواتير مسجلة بتاريخ استحقاقها. التحصيلات والكوبونات المعتمدة دائنة.
         الرصيد المُدوَّر = الرصيد الافتتاحي + فواتير ما قبل الفترة − تحصيلات ما قبل الفترة.

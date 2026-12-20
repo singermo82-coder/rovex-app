@@ -185,8 +185,10 @@ function requireSession() {
 /* Shared formatting and the page shell. */
 
 const moneyFmt = (d) => new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-const fmtMoney = (v) => moneyFmt(0).format(Number(v || 0));
-const fmtMoney2 = (v) => moneyFmt(2).format(Number(v || 0));
+/* علامة السالب: U+2212 بدل الشرطة العادية — في RTL الشرطة بتتلغبط مع الفاصل */
+const MINUS = "\u2212";
+const fmtMoney = (v) => moneyFmt(0).format(Number(v || 0)).replace(/^-/, MINUS);
+const fmtMoney2 = (v) => moneyFmt(2).format(Number(v || 0)).replace(/^-/, MINUS);
 const fmtPct = (v, d = 1) => Number(v || 0).toFixed(d) + "%";
 /* the suppliers module calls its formatters by their own names; these are thin
    aliases over the shell's, so each rule has exactly one implementation */
@@ -207,6 +209,7 @@ const NAV_MODULES = [
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
+          { href: "customers-dashboard.html", key: "custdash", label: "داش بورد العملاء" },
           { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "statement.html", key: "statement", label: "كشف الحساب" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" },
@@ -352,6 +355,26 @@ function activeLabelFor(active) {
   return "";
 }
 
+/* شريط تنقل داخل قسم العملاء — يفضل ظاهر في كل صفحات القسم */
+const CUSTOMERS_BAR = [
+  ["customers-dashboard.html", "custdash", "داش بورد"],
+  ["customers.html", "customers", "كل العملاء"],
+  ["statement.html", "statement", "كشف حساب"],
+  ["customer-360.html", "c360", "ملف العميل"],
+  ["collections.html", "collections", "التحصيلات"],
+  ["upcoming-dues.html", "upcoming", "الاستحقاقات"],
+  ["weekly-entry.html", "wentry", "إدخال الأرقام"],
+  ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],
+  ["delay-weeks.html", "delayweeks", "أسابيع التأخير"],
+  ["grade-criteria.html", "gradecrit", "معايير التقييم"]
+];
+function customersBarHtml(active) {
+  if (!CUSTOMERS_BAR.some((b) => b[1] === active)) return "";
+  return `<nav class="section-bar" aria-label="قسم العملاء">` +
+    `<a class="section-tab section-home" href="dashboard.html" title="كل الأقسام">الأقسام</a>` +
+    CUSTOMERS_BAR.map(([href, key, label]) =>
+    `<a class="section-tab${key === active ? " is-active" : ""}" href="${href}"${key === active ? ' aria-current="page"' : ""}>${label}</a>`).join("") + `</nav>`;
+}
 function shell(active, me, opts) {
   const links = navMarkup(active);
   const activeLabel = activeLabelFor(active);
@@ -376,7 +399,7 @@ function shell(active, me, opts) {
           <span></span><span></span><span></span>
         </button>
       </aside>
-      <div class="main"><main class="content" id="content"></main></div>
+      <div class="main">${customersBarHtml(active)}<main class="content" id="content"></main></div>
     </div>
     <div class="nav-backdrop" id="nav-backdrop" hidden></div>
     <nav class="nav-panel" id="nav-panel" aria-hidden="true" aria-label="القائمة">
@@ -394,6 +417,8 @@ function shell(active, me, opts) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  /* جوّه قسم العملاء: القائمة الجانبية تتقلّص — التنقل الأساسي بقى شريط القسم */
+  if (CUSTOMERS_BAR.some((b) => b[1] === active)) document.querySelector(".shell").classList.add("in-section");
   window.__me = me || null;
   wireNavModules();
   wireNavPanel();

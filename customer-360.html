@@ -33,7 +33,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   if (!requireSession()) return;
   const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("customers", me);
+  shell("c360", me);
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
   const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
@@ -52,24 +52,30 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
     <section class="panel">
       <h2>الأرقام الأساسية كما في ${fmtDate(asOf)}</h2>
-      <div class="kpi-grid">
-        ${kpi("الرصيد المفتوح", money2(f.open_total), `${f.open_invoices || 0} فاتورة مفتوحة من ${f.invoices || 0}`)}
-        ${kpi("رصيد الدفتر", money2(d.ledger_balance),
-              Number(d.ledger_balance) < 0 ? "دائن — العميل دافع زيادة في الدفتر" : "الرصيد الموثوق (دفتر العملاء)",
-              Number(d.ledger_balance) < 0 ? "kpi-teal" : "")}
-        ${kpi("فواتير غير مخصصة", money2(f.overdue_invoices),
-              (Number(f.overdue_invoices) === Number(f.open_total) && Number(f.open_total) > 0 ? "كل الفواتير المفتوحة متأخرة · " : "") +
-              "مش مقياس مديونية — التحصيل بيتسجل على العميل (الفواتير مش مقياس مديونية لحد ما التخصيص يتراجع)",
-              Number(f.overdue_invoices) > 0 ? "kpi-rose" : "")}
-        ${kpi("مستحق خلال 7 أيام", money2(f.due_next7), "فواتير تستحق هذا الأسبوع")}
-        ${kpi("مستحق خلال 30 يومًا", money2(f.due_next30), "بعد 7 أيام حتى 30")}
-        ${kpi("استخدام الحد الائتماني", f.credit_used_pct == null ? "—" : fmtPct(f.credit_used_pct, 2),
-              `الحد ${fmtMoney(c.credit_limit)}`, overLimit ? "kpi-rose" : "")}
-        ${kpi("محصَّل هذا العام", money2(f.collected_ytd), "تحصيلات مسجَّلة")}
+      <div class="cd-grid cd-grid-4">
+        <div class="cd-card cd-info"><span class="cd-label">فواتير مفتوحة</span>
+          <b class="cd-value num">${money2(f.open_total)}</b>
+          <span class="cd-foot">${f.open_invoices || 0} فاتورة مفتوحة من ${f.invoices || 0}</span></div>
+        <div class="cd-card cd-${Number(d.ledger_balance) < 0 ? "ok" : "info"}"><span class="cd-label">رصيد الدفتر</span>
+          <b class="cd-value num">${money2(d.ledger_balance)}</b>
+          <span class="cd-foot">${Number(d.ledger_balance) < 0 ? "دائن — العميل دافع زيادة في الدفتر" : "الرصيد الموثوق (دفتر العملاء)"}</span></div>
+        <div class="cd-card cd-${Number(f.overdue_invoices) > 0 ? "warn" : "info"}"><span class="cd-label">فواتير غير مخصصة</span>
+          <b class="cd-value num">${money2(f.overdue_invoices)}</b>
+          <span class="cd-foot">مش مقياس مديونية${Number(f.overdue_invoices) === Number(f.open_total) && Number(f.open_total) > 0 ? " · كل المفتوح" : ""}</span></div>
+        <div class="cd-card cd-warn"><span class="cd-label">مستحق خلال 7 أيام</span>
+          <b class="cd-value num">${money2(f.due_next7)}</b>
+          <span class="cd-foot">فواتير تستحق هذا الأسبوع</span></div>
+        <div class="cd-card cd-info"><span class="cd-label">مستحق خلال 30 يومًا</span>
+          <b class="cd-value num">${money2(f.due_next30)}</b>
+          <span class="cd-foot">بعد 7 أيام حتى 30</span></div>
+        <div class="cd-card cd-${overLimit ? "danger" : "ok"}"><span class="cd-label">استخدام الحد الائتماني</span>
+          <b class="cd-value num">${f.credit_used_pct == null ? "—" : fmtPct(f.credit_used_pct, 2)}</b>
+          <span class="cd-foot">الحد ${fmtMoney(c.credit_limit)}</span></div>
+        <div class="cd-card cd-ok"><span class="cd-label">محصَّل هذا العام</span>
+          <b class="cd-value num">${money2(f.collected_ytd)}</b>
+          <span class="cd-foot">تحصيلات مسجَّلة</span></div>
       </div>
-      <p class="muted small" style="margin:8px 0 0">
-        أقدم فاتورة مفتوحة تستحق ${f.oldest_open_due ? fmtDate(f.oldest_open_due) : "—"}.
-        الأرقام هنا هي نفسها التي يقرأها دليل العملاء وكشف الحساب، لا حساب ثانٍ.</p>
+      <p class="muted small" style="margin:8px 0 0">أقدم فاتورة مفتوحة تستحق ${f.oldest_open_due ? fmtDate(f.oldest_open_due) : "—"}.</p>
     </section>
 
     <section class="panel">

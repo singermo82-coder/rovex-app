@@ -100,10 +100,11 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td class="num" style="width:28px">${i + 1}</td>
       <td class="strong" data-no-i18n>${esc(r.customer_name)}</td>
       <td class="muted" style="width:74px;font-size:11px">${esc(r.representative || "—")}</td>
-      <td class="we-src-col" style="width:64px">${(() => {
+      <td class="we-src-col" style="width:84px">${(() => {
         const src = r.opening_source || "غير معتمد";
         const bad = src === "غير معتمد";
-        const short = src === "مرحل من أسبوع سابق" ? "مرحّل" : src;
+        /* القيمة من الدالة بتيجي «مرحّل» بالشدّة، فأي قيمة بتبدأ بمرحل تختصر */
+        const short = (src.startsWith("مرحّل") || src.startsWith("مرحل")) ? "مرحّل" : src;
         return `<span class="we-src-chip${bad ? " bad" : ""}" title="${esc(src)}">${esc(short)}</span>`;
       })()}</td>
       <td style="width:118px"><input class="we-in" data-f="opening_overdue" inputmode="decimal" value="${v(r.opening_overdue)}" placeholder="${fmtMoney(r.opening_carried)}" data-carry="${r.opening_carried}"></td>
@@ -113,7 +114,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td><input class="we-in txt" data-f="notes" value="${esc(v(r.notes))}"></td>
       <td><input class="we-in txt" data-f="recommendation" list="recOpts" value="${esc(v(r.recommendation))}" placeholder="التوصية"></td>
       <td class="we-ref" style="width:80px" data-ref><span class="we-cnt">${r.invoices_overdue_count || 0} فاتورة متأخرة</span></td>
-      <td class="we-mark" style="width:56px"></td>
+      <td class="we-mark" style="width:62px"></td>
     </tr>`).join("");
 
   document.getElementById("content").innerHTML = `
@@ -133,14 +134,14 @@ window.addEventListener("unhandledrejection", (ev) => {
     <div class="we-wrap">
       <table class="table">
         <thead><tr>
-          <th class="num" style="width:28px">#</th><th>العميل</th><th style="width:68px">المندوب</th><th style="width:56px">مصدر الافتتاح</th>
+          <th class="num" style="width:28px">#</th><th>العميل</th><th style="width:68px">المندوب</th><th style="width:80px">مصدر الافتتاح</th>
           <th class="num" style="width:134px">المتأخر من الأسبوع اللي فات</th>
           <th class="num" style="width:128px">المستحق</th>
           <th class="num" style="width:128px">الكوبونات</th>
           <th class="num" style="width:104px">خصم عروض (ج.م)</th>
           <th>ملاحظات</th><th>التوصية</th>
-          <th class="num" data-ref style="width:84px">رصيد فواتير غير مخصص<span class="we-th-sub">مش مقياس مديونية</span></th>
-          <th style="width:56px"></th>
+          <th class="num" data-ref style="width:84px">فواتير متأخرة<span class="we-th-sub">عدد · مش مقياس مديونية</span></th>
+          <th style="width:62px">الحالة</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>
@@ -152,7 +153,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <span class="lbl">خصم عروض:</span><b id="t-od">—</b>
       <span class="net"><span class="lbl">الصافي:</span> <b id="t-net">—</b></span>
     </div>
-    <div class="we-src">الأرقام اللي بتكتبها هي المصدر، لحد ما نراجع الترحيل. عمود «رصيد فواتير غير مخصص» مش مقياس مديونية — التحصيل بيتسجل على العميل (فيه تحصيلات مسجّلة كقيود ومش مترحّلة على الفواتير)، فمتقارنش رقمك بيه.</div>
+    <div class="we-src">الأرقام اللي بتكتبها هي المصدر، لحد ما نراجع الترحيل. عمود «فواتير متأخرة» بيعرض عدد الفواتير مش مبلغ، ومش مقياس مديونية — التحصيل بيتسجل على العميل (فيه تحصيلات مسجّلة كقيود ومش مترحّلة على الفواتير)، فمتقارنش رقمك بيه.</div>
     <div class="we-note">الصافي = المتأخر + المستحق − الكوبونات − خصم عروض، بحد أدنى صفر لكل عميل (نفس معادلة التقرير، بالنقد = 0).
       مسح أي خانة يرجّعها للحساب تلقائي (null) — ما عدا خصم عروض بيرجع صفر وملاحظات بترجع فاضية.</div>`;
 
@@ -201,8 +202,8 @@ window.addEventListener("unhandledrejection", (ev) => {
       tr.querySelectorAll("[data-f]").forEach(el => { if (el.value !== (o[el.dataset.f] == null ? "" : o[el.dataset.f])) dirty = true; });
       tr.classList.toggle("dirty", dirty);
       const m = tr.querySelector(".we-mark");
-      if (dirty) { n++; m.textContent = "معدّل"; m.className = "we-mark"; }
-      else { m.textContent = "مرحّل زي ما هو"; m.className = "we-mark ok"; }
+      if (dirty) { n++; m.textContent = "معدّل"; m.className = "we-mark"; m.title = "الرقم اتغيّر ولسه ما اتحفظش"; }
+      else { m.textContent = "مرحّل"; m.className = "we-mark ok"; m.title = "مرحّل زي ما هو"; }
     });
     document.getElementById("dirty-count").textContent = n ? n + " صف اتغيّر" : "مفيش تغيير";
   }
