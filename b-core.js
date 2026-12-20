@@ -441,7 +441,7 @@ function wireNavModules() {
     var g = btn.closest(".nav-group");
     if (!g) return;
     btn.setAttribute("aria-expanded", g.classList.toggle("open") ? "true" : "false");
-  });
+  }, true); /* capture: أسبق أي handler تاني بيعمل stopPropagation */
 }
 
 function wireNavPanel() {
