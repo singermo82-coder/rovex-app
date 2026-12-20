@@ -66,7 +66,7 @@ boot(async () => {
        </div>` : "";
   const qs = `from=${from}&to=${to}&as_of=${to}`;
   /* صفحة طباعة التدفق النقدي بتاخد بداية + عدد أيام (d/n) مش from/to */
-  const cfDays = Math.max(1, Math.round((new Date(to) - new Date(from)) / 86400000) + 1);
+  const cfDays = Math.max(1, Math.round((new Date(to) - new Date(from)) / 86400000));
   const cfQs = `d=${from}&n=${cfDays}`;
   const period = `من ${dmy(from)} إلى ${dmy(to)}`;
   const tbDiff = (tb||[]).reduce((s,r)=>s+Number(r.debit||0)-Number(r.credit||0),0);
