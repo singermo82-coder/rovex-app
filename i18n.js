@@ -14,6 +14,7 @@
 
   var DICT = {
 "لوحة الإدارة":"Dashboard",
+"الإشعارات":"Notifications",
 "الموقف المالي":"Financial position",
 "العملاء":"Customers",
 "بيانات العملاء":"Customer data",

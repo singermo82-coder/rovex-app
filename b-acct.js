@@ -291,6 +291,7 @@ function banksShell(active, me) {
     ["budget.html", "budget", "البادجت"],
     ["fleet.html", "fleet", "أسطول الشركة"],
     ["users.html", "settings", "الإعدادات"],
+    ["notifications.html", "notifications", "الإشعارات"],
     ["account.html", "account", "الحساب"],
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";

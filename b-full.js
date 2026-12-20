@@ -292,7 +292,9 @@ const NAV_MODULES = [
           { href: "fleet.html", key: "fleet", label: "الأسطول" } ] } ] },
   { type: "module", key: "settings", label: "الإعدادات", sections: [
       { label: "المستخدمون", links: [
-          { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] } ] },
+          { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] },
+      { label: "الإشعارات", links: [
+          { href: "notifications.html", key: "notifications", label: "الإشعارات" } ] } ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
 
