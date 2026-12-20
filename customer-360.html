@@ -185,26 +185,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
     <section class="panel">
       <h2>التقييم الائتماني</h2>
       ${gradeBlock}
-      ${(() => {
-        const comps = (sc && sc.components) || {}, wts = (sc && sc.weights) || {};
-        const defs = [["collection", "تحصيل", 35], ["delay", "تأخير", 25], ["on_time", "انتظام", 15],
-                      ["avg_days", "متوسط أيام", 15], ["weeks_overdue", "أسابيع تأخير", 10]];
-        if (!Object.keys(comps).length) return "";
-        const num = (x) => { if (x == null) return null; if (typeof x === "object") x = (x.value != null ? x.value : (x.score != null ? x.score : x.pct)); const n = parseFloat(String(x).replace(/[^0-9.\-]/g, "")); return isFinite(n) ? n : null; };
-        return '<div class="grade-comps">' + defs.map(([k, label, w]) => {
-          const v = num(comps[k]);
-          const ww = (num(wts[k]) != null ? num(wts[k]) : ((comps[k] && typeof comps[k] === "object" && num(comps[k].weight)) || w));
-          const pct = v == null ? 0 : Math.max(0, Math.min(100, v));
-          return '<div class="gc-row"><span class="gc-l">' + label + '</span>' +
-            '<span class="gc-w">وزن ' + ww + '</span>' +
-            '<span class="gc-bar"><i style="width:' + pct.toFixed(2) + '%"></i></span>' +
-            '<b class="gc-v num">' + (v == null ? "—" : v.toFixed(2)) + '</b></div>';
-        }).join("") + '</div>' +
-        '<style>.grade-comps{margin:8px 0 2px}.gc-row{display:grid;grid-template-columns:90px 58px 1fr 64px;gap:8px;align-items:center;padding:3px 0}' +
-        '.gc-l{font-size:12.5px;color:var(--g-ink,#333)}.gc-w{font-size:11px;color:var(--g-muted,#888)}' +
-        '.gc-bar{background:#e9ecef;border-radius:6px;height:8px;overflow:hidden}.gc-bar i{display:block;height:8px;background:#0b6f61;border-radius:6px}' +
-        '.gc-v{font-size:12px;text-align:end}</style>';
-      })()}
+
       ${sc.enabled ? `
       <div class="table-wrap"><table class="table">
         <thead><tr><th class="num">الدرجة</th><th>الفئة</th><th class="num">مؤشر النزيف</th><th>الإجراء</th></tr></thead>
