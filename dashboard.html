@@ -79,18 +79,8 @@
   const prevWin = fmtDate(prevStart).slice(0, 5) + "–" + fmtDate(prevLastIso).slice(0, 5);
 
   const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e: e }));
-  /* الخمسة يبدأون فورًا بالتوازي، ثم يُرسم ما وصل، ويُعاد الرسم كاملًا عندما تصل الخزينة */
-  const pDash = safe(rpc("dashboard", { p_date: today }));
-  const pSup  = safe(rpc("supplier_dashboard", {}));
-  const pCust = safe(rpc("customers_list", { p_q: null }));
-  /* مركز السيولة تقيل: محاولة تانية قبل ما نعلن إن الرقم مجاش */
-  const safe2 = async (fn) => {
-    let r = await safe(fn());
-    if (!r.ok) { await new Promise((z) => setTimeout(z, 1200)); r = await safe(fn()); }
-    return r;
-  };
-  const pCf   = safe2(() => rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis }));
-  const pCfP  = safe2(() => rpc("cashflow_bundle", { p_start: prevStart, p_days: daysPrev }));
+  /* نداء واحد لكل أرقام الصفحة: api.dashboard_bundle(p_date) — بدل ستة نداءات متزامنة */
+  const pBundle = safe(rpc("dashboard_bundle", { p_date: today }));
 
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
@@ -271,12 +261,17 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   }
 
   /* أول رسم: كل ما لا ينتظر الخزينة — تظهر أرقامه في نحو ثانيتين */
-  const [dR, supR, custR] = await Promise.all([pDash, pSup, pCust]);
+  const bR = await pBundle;
+  const b = (bR.ok && bR.v) ? bR.v : {};
+  const dR = { ok: !!b.dashboard, v: b.dashboard };
+  const supR = { ok: !!b.suppliers, v: b.suppliers };
+  const custR = { ok: !!b.customers, v: b.customers };
   draw(dR.ok ? dR.v : null, null, null, supR.ok ? supR.v : null, custOf(custR), true);
   document.getElementById("boot").remove();
 
   /* ثم الرسم الكامل عندما تصل الخزينة */
-  const [cfR, cfPrevR] = await Promise.all([pCf, pCfP]);
+  const cfR = { ok: !!b.cashflow, v: b.cashflow };
+  const cfPrevR = { ok: !!b.cashflow_prev, v: b.cashflow_prev };
   CF_FAIL = !cfR.ok || !cfR.v || (Array.isArray(cfR.v) && !cfR.v.length) || !cfR.v.start_date;
   D_FAIL = !dR.ok || !dR.v;
   draw(dR.ok ? dR.v : null, cfR.ok ? cfR.v : null, cfPrevR.ok ? cfPrevR.v : null,
@@ -302,7 +297,10 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       return out;
     };
       const gs = await pool(cs, (c) => call("customer_grade", c.id), 4);
-      const cps = await pool(cs, (c) => call("customer_credit_proposal", c.id), 4);
+      const cpBulk = await rpc("customer_credit_proposals", { p_as_of: today }).catch(() => null);
+      const cpArr = Array.isArray(cpBulk) ? cpBulk : ((cpBulk && cpBulk.rows) || []);
+      const cpMap = new Map(cpArr.map((x) => [String(x.customer_id), x]));
+      const cps = cs.map((c) => cpMap.get(String(c.id)) || null);
       GRADES.total = cs.length;
       gs.forEach((g) => {
         if (!g) { GRADES.failed++; return; }
