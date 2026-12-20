@@ -150,7 +150,7 @@
     cuId = b.dataset.id;
     let c = rows.find((r) => r.id === cuId) || {};
     try {
-      const d = await rpc("customer_detail", { p_customer_id: cuId });
+      const d = await rpc("customer_detail", { p_id: cuId });
       c = Object.assign({}, c, (d && (d.customer || d)) || {});
     } catch (_) {}
     cuOrig = { name: c.name || "", phone: c.phone || "", representative: c.representative || "",
