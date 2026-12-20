@@ -55,7 +55,7 @@
       (hasRef ? '<td>' + esc((r.notes || "").trim() || (r.reference || "").trim() || "—") + '</td>' : '') +
       '</tr>');
     const arrearsRows = (rep.rows || []).map((r) => '<tr><td>' + esc(r.customer_name || "") +
-      (r.opening_missing ? ' (غير معتمد)' : '') + (r.due_source === "يدوي" ? ' (مستحق يدوي)' : '') + '</td>' +
+      (r.opening_missing ? ' (غير معتمد)' : '') + '</td>' +
       '<td class="num">' + money2(r.opening) + '</td><td class="num">' + money2(r.due) + '</td>' +
       '<td class="num">' + money2(r.cash) + '</td><td class="num">' + money2(r.net_pending) + '</td>' +
       '<td class="num">' + money2(r.offer) + '</td><td class="num">' + money2(r.remaining) + '</td></tr>');
