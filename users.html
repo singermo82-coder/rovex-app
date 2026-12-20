@@ -145,7 +145,7 @@ boot(async () => {
 
       ${panel("إضافة مستخدم", `
         <form class="form" id="attachForm">
-          <p class="muted small" style="margin:0 0 8px">تربط حسابًا موجودًا بالشركة. لا تُنشئ كلمة مرور ولا ترسل دعوة.</p>
+          <p class="muted small" style="margin:0 0 8px">تربط حسابًا موجودًا بالشركة. لا تُنشئ كلمة مرور ولا ترسل دعوة.<br>المندوب يفتح <b dir="ltr">signup.html</b> ويختار «الانضمام لفريق موجود» بنفس البريد ده، وبعدها ترجع هنا وتربطه. الحساب بيتفعّل فورًا — مفيش كود على الإيميل.</p>
           <div class="form-row"><label>البريد الإلكتروني للحساب</label><input name="email" type="email" required placeholder="name@example.com"></div>
           <div class="form-row"><label>الاسم</label><input name="full_name" required></div>
           <div class="form-row"><label>الدور</label><select name="role">
