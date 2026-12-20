@@ -97,7 +97,7 @@
       <td class="num">${money(m.month)}</td>
       <td class="num">${money(m.prev_month)}<div>${pctChipPrevFor(k, m.pct_vs_prev_month)}</div></td>
       <td class="num">${hasYear(m.same_month_last_year) ? money(m.same_month_last_year) : `<span class="muted small">مفيش بيانات</span>`}<div>${hasYear(m.same_month_last_year) ? pctChipFor(k, m.pct_vs_same_month_last_year) : ""}</div></td>
-      <td class="num">${money(m.year)}</td>
+      <td class="num">${k === "overdue" ? `<span class="muted small">—</span>` : money(m.year)}</td>
       <td class="num">${hasYear(m.prev_year) ? money(m.prev_year) : `<span class="muted small">مفيش بيانات</span>`}<div>${hasYear(m.prev_year) ? pctChipFor(k, m.pct_year) : ""}</div></td>
     </tr>`;
   }).join("");
@@ -109,7 +109,7 @@
       <div class="pc-row"><span>الشهر ده</span><b>${money(m.month)}</b></div>
       <div class="pc-row"><span>الشهر اللي فات</span><b>${money(m.prev_month)}</b></div>
       <div class="pc-row"><span>نفس الشهر سنة فاتت</span><b>${hasYear(m.same_month_last_year) ? money(m.same_month_last_year) : "مفيش بيانات"}</b></div>
-      <div class="pc-row"><span>السنة</span><b>${money(m.year)}</b></div>
+      <div class="pc-row"><span>السنة</span><b>${k === "overdue" ? "—" : money(m.year)}</b></div>
       <div class="pc-row"><span>السنة اللي فاتت</span><b>${hasYear(m.prev_year) ? money(m.prev_year) : "مفيش بيانات"}</b></div>
     </div>`;
   }).join("");
