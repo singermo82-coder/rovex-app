@@ -97,7 +97,7 @@ html,body{overflow-x:hidden;max-width:100%}
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e4193617"></script>
+<script src="i18n.js?v=0977e7f8"></script>
 <script>
 /* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
@@ -105,6 +105,8 @@ html,body{overflow-x:hidden;max-width:100%}
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("custdash", me);
+  const EN = () => !!(window.ROVEX_I18N && window.ROVEX_I18N.lang === "en");
+  const L = (a, b) => (EN() ? b : a);
   const today = new Date().toISOString().slice(0, 10);
   const [customers, wo, coll, wk, grades] = await Promise.all([
     rpc("customers_list", { p_q: "" }).catch(() => []),
@@ -152,13 +154,13 @@ html,body{overflow-x:hidden;max-width:100%}
     ["collections.html", "التحصيلات", `تحصيل الشهر ${fmtMoney(coll ? coll.month_total : 0)}`, "cash", "ok"],
     ["upcoming-dues.html", "الاستحقاقات", "الفواتير الجاية", "calendar", "warn"],
     ["weekly-entry.html", "إدخال الأرقام", "أرقام الأسبوع", "keypad", "info"],
-    ["delay-weeks.html", "أسابيع التأخير", `${weeksOverdue} من ${weeksTotal}`, "clock", "warn"],
-    ["grade-criteria.html", "معايير التقييم", `${gradedCount} عميل بدرجة`, "star", "muted"]
+    ["delay-weeks.html", "أسابيع التأخير", L(`${weeksOverdue} من ${weeksTotal}`, `${weeksOverdue} of ${weeksTotal}`), "clock", "warn"],
+    ["grade-criteria.html", "معايير التقييم", L(`${gradedCount} عميل بدرجة`, `${gradedCount} customers graded`), "star", "muted"]
   ];
 
   const segs = [["A", "ok"], ["B", "info"], ["C", "warn"], ["D", "danger"], ["none", "muted"]];
   const gradeBar = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
-    `<span class="cd-seg cd-seg-${tone}" style="width:${(dist[k] / distTotal * 100).toFixed(2)}%" title="${k === "none" ? "بدون درجة" : "فئة " + k}: ${dist[k]}"></span>`).join("");
+    `<span class="cd-seg cd-seg-${tone}" style="width:${(dist[k] / distTotal * 100).toFixed(2)}%" title="${k === "none" ? L("بدون درجة", "No grade") : L("فئة " + k, "Grade " + k)}: ${dist[k]}"></span>`).join("");
   const gradeLegend = segs.filter(([k]) => dist[k]).map(([k, tone]) =>
     `<span class="cd-leg"><i class="cd-dot cd-seg-${tone}"></i>${k === "none" ? "بدون درجة" : "فئة " + k}<b class="num">${dist[k]}</b></span>`).join("");
 
@@ -177,15 +179,15 @@ html,body{overflow-x:hidden;max-width:100%}
       </div>
       <div class="cdx-stats">
         <div class="cdx-stat"><span>متأخرات آخر الفترة</span><b>${fmtMoney(t.remaining)}</b><small>مستحق ${fmtMoney(t.gross_due)}</small></div>
-        <div class="cdx-stat"><span>تحصيل الشهر</span><b>${fmtMoney(coll ? coll.month_total : 0)}</b><small>تحصيل اليوم ${fmtMoney(coll ? coll.day_total.total : 0)}</small></div>
-        <div class="cdx-stat"><span>أسابيع التأخير</span><b>${weeksOverdue} / ${weeksTotal}</b><small>${fmtPct(weekPct)} من أسابيع النشاط</small></div>
+        <div class="cdx-stat"><span>تحصيل الشهر</span><b>${fmtMoney(coll ? coll.month_total : 0)}</b><small>${L("تحصيل الأسبوع", "Collections this week")} ${fmtMoney(coll ? coll.day_total.total : 0)}</small></div>
+        <div class="cdx-stat"><span>أسابيع التأخير</span><b>${weeksOverdue} / ${weeksTotal}</b><small>${fmtPct(weekPct)} ${L("من أسابيع النشاط", "of activity weeks")}</small></div>
       </div>
     </section>
 
     <div class="cdx-kpis">
-      <div class="cdx-kpi"><span>عدد العملاء</span><b>${customers.length}</b><i>${lateRows.length} عليهم متأخرات</i></div>
+      <div class="cdx-kpi"><span>عدد العملاء</span><b>${customers.length}</b><i>${lateRows.length} ${L("عليهم متأخرات", "with overdue")}</i></div>
       <div class="cdx-kpi"><span>مستحق جديد</span><b>${fmtMoney(t.due)}</b><i>خلال الفترة</i></div>
-      <div class="cdx-kpi"><span>التحصيل خلال الفترة</span><b>${fmtMoney(t.cash)}</b><i>من ${fmtMoney(t.opening)} أول الفترة</i></div>
+      <div class="cdx-kpi"><span>التحصيل خلال الفترة</span><b>${fmtMoney(t.cash)}</b><i>${L("من", "of")} ${fmtMoney(t.opening)} ${L("أول الفترة", "opening")}</i></div>
       <div class="cdx-kpi"><span>كوبونات معلقة</span><b>${fmtMoney(t.net_pending)}</b><i>${fmtMoney(t.pending_open)} مفتوح</i></div>
     </div>
 
@@ -197,7 +199,7 @@ html,body{overflow-x:hidden;max-width:100%}
 
     <section class="cdx-panel">
       <div class="cdx-panel-head"><h2>توزيع الدرجات</h2>
-        <span class="muted">${distTotal} من ${customers.length} عميل</span></div>
+        <span class="muted">${distTotal} ${L("من", "of")} ${customers.length} ${L("عميل", "customers")}</span></div>
       <div class="cd-bar">${gradeBar || '<span class="cd-seg cd-seg-muted" style="width:100%"></span>'}</div>
       <div class="cd-legend">${gradeLegend || '<span class="cd-leg">بدون درجات مسجّلة</span>'}</div>
     </section>

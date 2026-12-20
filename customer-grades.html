@@ -47,13 +47,15 @@ html,body{overflow-x:hidden;max-width:100%}
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=37ee6e2c"></script>
+<script src="i18n.js?v=0977e7f8"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("customers", me);
+  const EN = () => !!(window.ROVEX_I18N && window.ROVEX_I18N.lang === "en");
+  const L = (a, b) => (EN() ? b : a);
 
   const asOf = new URLSearchParams(location.search).get("d") || new Date().toISOString().slice(0, 10);
   const [list, gr] = await Promise.all([
@@ -78,12 +80,13 @@ html,body{overflow-x:hidden;max-width:100%}
     };
   });
 
+  const LBL_EN = { "ممتاز": "Excellent", "جيد": "Good", "محتاج متابعة": "Needs follow-up", "محتاج مراجعة": "Needs review" };
   const CNT = { A: 0, B: 0, C: 0, D: 0, "": 0 };
   rows.forEach((r) => { CNT[r.grade || ""] = (CNT[r.grade || ""] || 0) + 1; });
   const LBL = { A: "ممتاز", B: "جيد", C: "محتاج متابعة", D: "محتاج مراجعة", "": "بيانات غير كافية" };
 
   const counter = (k) => `<div class="gr-c${k ? " gr-c-" + k : ""}" data-g="${k}">
-      <b class="num">${CNT[k] || 0}</b><span>${k ? "فئة " + k + " — " + LBL[k] : "بيانات غير كافية"}</span></div>`;
+      <b class="num">${CNT[k] || 0}</b><span>${k ? L("فئة " + k + " — " + LBL[k], "Grade " + k + " — " + (LBL_EN[k] || LBL[k])) : L("بيانات غير كافية", "Insufficient data")}</span></div>`;
 
   const trs = rows.map((r) => `<tr data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
       <td class="strong"><a href="customer-360.html?id=${encodeURIComponent(r.id)}">${esc(r.name)}</a></td>
@@ -96,12 +99,12 @@ html,body{overflow-x:hidden;max-width:100%}
   const cards = rows.map((r) => `<div class="gr-card" data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
       <div class="h"><a class="strong" href="customer-360.html?id=${encodeURIComponent(r.id)}">${esc(r.name)}</a>
         <span class="cd-grade cd-grade-${(r.grade || "none").toLowerCase()}">${esc(r.label)}</span></div>
-      <div class="m">${esc(r.rep || "بلا مندوب")} · الدرجة ${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? " " + esc(r.grade) : ""}</div>
+      <div class="m">${esc(r.rep || L("بلا مندوب", "No sales rep"))} · ${L("الدرجة", "Grade")} ${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? " " + esc(r.grade) : ""}</div>
     </div>`).join("");
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "تقييم العملاء",
-      `${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة · ${CNT[""]} بيانات غير كافية · حتى ${fmtDate(asOf)}`,
+      L(`${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة · ${CNT[""]} بيانات غير كافية · حتى ${fmtDate(asOf)}`, `${rows.length} customers · ${rows.length - CNT[""]} graded · ${CNT[""]} insufficient data · as of ${fmtDate(asOf)}`),
       `<a class="btn btn-ghost noprint" href="customers-dashboard.html">داش بورد العملاء</a>`)}
     <section class="panel">
       <div class="gr-counts noprint">
