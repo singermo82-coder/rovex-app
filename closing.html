@@ -65,6 +65,9 @@ boot(async () => {
          ${failed.map(([n, e]) => `<div class="muted small">• ${esc(n)}: ${esc(errText(e))}</div>`).join("")}
        </div>` : "";
   const qs = `from=${from}&to=${to}&as_of=${to}`;
+  /* صفحة طباعة التدفق النقدي بتاخد بداية + عدد أيام (d/n) مش from/to */
+  const cfDays = Math.max(1, Math.round((new Date(to) - new Date(from)) / 86400000) + 1);
+  const cfQs = `d=${from}&n=${cfDays}`;
   const period = `من ${dmy(from)} إلى ${dmy(to)}`;
   const tbDiff = (tb||[]).reduce((s,r)=>s+Number(r.debit||0)-Number(r.credit||0),0);
   const tbRows = (tb||[]).filter(r=>Number(r.debit)||Number(r.credit)).length;
@@ -103,11 +106,11 @@ boot(async () => {
         <div class="sub">النقد آخر الفترة · من الحركات ${fmt2(cf.net_from_movements)}<br>
           سطر «${esc(cf.unrecorded_label)}» ${fmt2(cf.unrecorded)}</div>
         <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>
-        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${qs}">طباعة</a></div>`
+        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${cfQs}">طباعة</a></div>`
         : `<div class="big">—</div>
         <div class="sub" style="color:#a01b1b">تعذّر جلب التدفق النقدي: ${esc(errText(cfR.e))}</div>
         <div class="basis"><b>الأساس:</b> مباشر من حركات البنوك المسجلة، لا طريقة غير مباشرة</div>
-        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${qs}">طباعة</a></div>`}</div>
+        <div class="acts"><a class="btn btn-ghost" href="cash-flow-print.html?${cfQs}">طباعة</a></div>`}</div>
 
       <div class="card"><h3>الإهلاكات</h3>
         <div class="period">حتى ${dmy(to)}</div>
