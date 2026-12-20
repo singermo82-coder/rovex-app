@@ -31,6 +31,9 @@
   .gr-card .h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
   .gr-card .m{font-size:12px;color:var(--g-muted,#78828c)}
 }
+html,body{overflow-x:hidden;max-width:100%}
+::-webkit-scrollbar{height:0;width:0}
+*{scrollbar-width:none}
 @media print{
   .noprint,.side,.tabs,.gr-tools,.gr-counts{display:none!important}
   body{background:#fff!important}
@@ -88,7 +91,6 @@
       <td class="num strong">${r.score == null ? "—" : r.score.toFixed(2)}${r.grade ? ` <span class="cd-grade cd-grade-${r.grade.toLowerCase()}">${esc(r.grade)}</span>` : ""}</td>
       <td><span class="cd-grade cd-grade-${(r.grade || "none").toLowerCase()}">${esc(r.label)}</span></td>
       <td class="muted small" title="${esc(r.basis)}">${esc(r.basis || "—")}</td>
-      <td class="num muted small">${esc(r.as_of || "—")}</td>
     </tr>`).join("");
 
   const cards = rows.map((r) => `<div class="gr-card" data-g="${r.grade}" data-name="${esc(r.name)}" data-rep="${esc(r.rep)}">
@@ -100,8 +102,7 @@
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "تقييم العملاء",
       `${rows.length} عميل · ${rows.length - CNT[""]} لهم درجة · ${CNT[""]} بيانات غير كافية · حتى ${fmtDate(asOf)}`,
-      `<button class="btn btn-primary noprint" onclick="window.print()">تحميل PDF</button>
-       <a class="btn btn-ghost noprint" href="customers-dashboard.html">داش بورد العملاء</a>`)}
+      `<a class="btn btn-ghost noprint" href="customers-dashboard.html">داش بورد العملاء</a>`)}
     <section class="panel">
       <div class="gr-counts noprint">
         ${counter("B")}${counter("C")}${counter("D")}${counter("")}
@@ -125,7 +126,7 @@
         <span class="muted small" id="shown"></span>
       </div>
       <div class="table-wrap gr-table"><table class="table">
-        <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th>التقييم</th><th>أساس الحساب</th><th class="num">آخر تحديث</th></tr></thead>
+        <thead><tr><th>العميل</th><th>المندوب</th><th class="num">الدرجة</th><th>التقييم</th><th>أساس الحساب</th></tr></thead>
         <tbody id="tb">${trs}</tbody>
       </table></div>
       <div class="gr-cards" id="cards">${cards}</div>
