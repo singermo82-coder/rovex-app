@@ -373,7 +373,8 @@ const CUSTOMERS_BAR = [
   ["weekly-entry.html", "wentry", "إدخال الأرقام"],
   ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],
   ["delay-weeks.html", "delayweeks", "أسابيع التأخير"],
-  ["grade-criteria.html", "gradecrit", "معايير التقييم"]
+  ["grade-criteria.html", "gradecrit", "معايير التقييم"],
+  ["notifications.html", "notifications", "الإشعارات"]
 ];
 function customersBarHtml(active) {
   if (!CUSTOMERS_BAR.some((b) => b[1] === active)) return "";
