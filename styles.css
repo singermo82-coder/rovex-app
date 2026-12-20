@@ -405,5 +405,11 @@ h2{font-size:16px}
 .section-bar{padding-bottom:2px}
 /* موبايل: شريط القسم يلتف بدل ما أول تاب يتقطع */
 @media (max-width:900px){.section-bar{flex-wrap:wrap;overflow-x:visible;row-gap:6px;padding:8px 0 4px}}
+@media (max-width:900px){
+  .page-head{flex-direction:column;align-items:stretch}
+  .page-head-side{width:100%;max-width:100%;justify-content:flex-start}
+  .inline-form{flex-wrap:wrap;max-width:100%}
+  .inline-form input{min-width:0;flex:1 1 130px}
+}
 .cd-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1100px){.cd-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
