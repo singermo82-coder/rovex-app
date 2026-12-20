@@ -126,7 +126,15 @@
     if (document.getElementById("ra-open")) return;
     var side = document.querySelector("#content .page-head-side") || document.querySelector(".page-head-side");
     var host = document.getElementById("report-alert") || side;
-    if (!host) return;
+    if (!host) {
+      /* صفحات الطباعة/التقارير القديمة مالهاش هيدر بزرار: نعمل شريط صغير فوق المحتوى */
+      var main = document.getElementById("content") || document.body;
+      if (!main) return;
+      host = document.createElement("div");
+      host.id = "report-alert";
+      host.style.cssText = "display:flex;justify-content:flex-start;gap:8px;margin:10px 0 4px";
+      main.insertBefore(host, main.firstChild);
+    }
     try { mount(host); } catch (e) {}
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
