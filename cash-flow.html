@@ -164,7 +164,7 @@ function dataAtText() {
 
     <section class="kpi-grid">
       ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "")}
-      ${kpi("أرصدة البنوك والخزائن", money(b.opening_egp), "بسعر العملة لكل حساب")}
+      ${kpi("رصيد أول الشهر — " + fmtDate(b.start_date), money(b.opening_egp), "بسعر العملة لكل حساب")}
       ${kpi(missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة",
             money(b.closing),
             missing > 0 ? `بعد ${b.days} يوم · يستثني ${money(missing)}` : `بعد ${b.days} يوم`,
