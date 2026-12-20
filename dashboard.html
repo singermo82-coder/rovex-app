@@ -350,7 +350,8 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         else { if (GRADES[g.grade] != null) GRADES[g.grade]++; if (g.provisional) GRADES.prov++; }
       });
       GRADES.over = cps.filter((cp) => cp && Number(cp.over_by) > 0).length;
-      draw(dR.ok ? dR.v : null, null, null, supR.ok ? supR.v : null, custOf(custR), false);
+      draw(dR.ok ? dR.v : null, cfR.ok ? cfR.v : null, cfPrevR.ok ? cfPrevR.v : null,
+           supR.ok ? supR.v : null, custOf(custR), false);
     } catch (e) {}
   })();
 
