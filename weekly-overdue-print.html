@@ -17,27 +17,27 @@
   const p = new URLSearchParams(location.search);
   const d = p.get("d") || new Date().toISOString().slice(0, 10);
   await printPage(async () => {
-    const res = await rpc("weekly_overdue", { p_report_date: d, p_from: null });
+    const res = await rpc("overdue_report", { p_report_date: d });
     const rows = res.rows || [], t = res.totals || {};
     const money = (v) => Number(v) ? fmtMoney(v) : "—";
     const trs = rows.map((r) => '<tr><td class="strong">' + esc(r.customer_name) + '</td><td class="muted small">' +
       esc(r.representative || "بدون مندوب") + '</td>' +
-      '<td class="num">' + fmtMoney(r.overdue) + '</td><td class="num">' + fmtMoney(r.due) + '</td>' +
+      '<td class="num">' + fmtMoney(r.opening) + '</td><td class="num">' + fmtMoney(r.due) + '</td>' +
       '<td class="num">' + fmtMoney(r.cash) + '</td><td class="num">' + fmtMoney(r.net_pending) + '</td>' +
-      '<td class="num">' + money(r.offer_discount) + '</td>' +
-      '<td class="num neg">' + fmtMoney(r.remaining) + '</td><td class="muted small">' + esc(r.opening_source) + '</td></tr>');
+      '<td class="num">' + money(r.offer) + '</td>' +
+      '<td class="num neg">' + fmtMoney(r.remaining) + '</td><td class="muted small">' + esc(r.opening_source === "يدوي" ? "" : (r.opening_source || "")) + '</td></tr>');
     return printDoc({
       title: 'التقرير الأسبوعي للمتأخرات',
       back: 'weekly-overdue.html?d=' + d,
-      period: { from: res.date_from, to: res.date_to },
-      meta: [['الأرقام حتى', fmtDate(res.report_date)], ['عدد العملاء', String(rows.length)]],
-      kpis: [['متأخرات أول الفترة', fmtMoney(t.overdue)], ['مستحق جديد', fmtMoney(t.due)],
+      period: { from: res.period_start, to: res.period_end },
+      meta: [['عدد العملاء', String(rows.length)]],
+      kpis: [['متأخرات أول الفترة', fmtMoney(t.opening)], ['مستحق جديد', fmtMoney(t.due)],
              ['التحصيل', fmtMoney(t.cash)], ['كوبونات معلقة', fmtMoney(t.net_pending)],
              ['متأخرات آخر الفترة', fmtMoney(t.remaining)]],
       sections: [{ heading: 'حركة العملاء',
         cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق', 'تحصيل', 'كوبونات', 'خصم عروض', 'آخر الفترة', 'المصدر'],
         rows: trs,
-        foot: '<th colspan="2">الإجمالي</th><th class="num">' + fmtMoney(t.overdue) + '</th><th class="num">' +
+        foot: '<th colspan="2">الإجمالي</th><th class="num">' + fmtMoney(t.opening) + '</th><th class="num">' +
               fmtMoney(t.due) + '</th><th class="num">' + fmtMoney(t.cash) + '</th><th class="num">' +
               fmtMoney(t.net_pending) + '</th><th class="num">' + fmtMoney(t.offer_discount) + '</th><th class="num">' +
               fmtMoney(t.remaining) + '</th><th></th>' }],
