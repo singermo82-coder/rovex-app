@@ -12,6 +12,21 @@
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="banks.css">
+<!-- sticky-first-col -->
+<style>
+@media (max-width:899px){
+  .table-wrap{overflow-x:auto}
+  .table-wrap table th:first-child,
+  .table-wrap table td:first-child{
+    position:sticky;right:0;z-index:2;
+    background:#fff;padding-right:10px;
+    box-shadow:-8px 0 10px -8px rgba(15,23,32,.35);
+  }
+  .table-wrap table thead th:first-child{background:#f4f7f8;z-index:3}
+  .table-wrap table tbody tr:nth-child(even) td:first-child{background:#fafbfc}
+  .table-wrap table tbody tr:hover td:first-child{background:#f1f6f5}
+}
+</style>
 </head>
 <body data-tab="statement">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
