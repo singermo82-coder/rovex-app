@@ -199,16 +199,23 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       "customer.bad_phone": "رقم التليفون مش صحيح", "customer.unknown_field": "حقل مش مسموح",
       "auth.not_allowed": "مش مسموح لك تعدّل" };
     const bg = document.getElementById("cuBg"), err = document.getElementById("cuErr");
+    let full = null;
+    rpc("customer_detail", { p_id: id }).then((d) => { full = (d && d.customer) || null; }).catch(() => {});
     if (!bg) return;
     const el = (x) => document.getElementById(x);
-    const orig = { name: c.name || "", phone: c.phone || "", representative: c.representative || "",
-      credit_limit: c.credit_limit == null ? "" : String(c.credit_limit), address: c.address || "",
-      commercial_register: c.commercial_register || "", tax_card: c.tax_card || "", notes: c.notes || "" };
-    const fill = () => { el("cu_name").value = orig.name; el("cu_phone").value = orig.phone; el("cu_rep").value = orig.representative;
+    const src = Object.assign({}, c, full || {});
+    const orig = { name: src.name || "", phone: src.phone || "", representative: src.representative || "",
+      credit_limit: src.credit_limit == null ? "" : String(src.credit_limit), address: src.address || "",
+      commercial_register: src.commercial_register || "", tax_card: src.tax_card || "", notes: src.notes || "" };
+    const fill = () => {
+      Object.assign(orig, { name: (full&&full.name)||orig.name, phone: (full&&full.phone)||"", representative: (full&&full.representative)||"",
+        credit_limit: full && full.credit_limit != null ? String(full.credit_limit) : orig.credit_limit,
+        address: (full&&full.address)||"", commercial_register: (full&&full.commercial_register)||"",
+        tax_card: (full&&full.tax_card)||"", notes: (full&&full.notes)||"" }); el("cu_name").value = orig.name; el("cu_phone").value = orig.phone; el("cu_rep").value = orig.representative;
       el("cu_limit").value = orig.credit_limit; el("cu_address").value = orig.address; el("cu_cr").value = orig.commercial_register;
       el("cu_tax").value = orig.tax_card; el("cu_notes").value = orig.notes; err.textContent = ""; };
     const op = document.getElementById("cuOpen");
-    if (op) op.addEventListener("click", () => { fill(); bg.classList.add("on"); });
+    if (op) op.addEventListener("click", async () => { if (!full) { try { const d = await rpc("customer_detail", { p_id: id }); full = (d && d.customer) || null; } catch (_) {} } fill(); bg.classList.add("on"); });
     document.getElementById("cuCancel").addEventListener("click", () => bg.classList.remove("on"));
     bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("on"); });
     document.getElementById("cuSave").addEventListener("click", async () => {
