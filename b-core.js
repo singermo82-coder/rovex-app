@@ -1244,7 +1244,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     var pr = _orig(fn, args);
     _inflight[k] = pr;
-    var done = function () { setTimeout(function () { delete _inflight[k]; }, 30); };
+    /* النداء الجاري يفضل مربوط بنتيجته طول عمر الكاش: الصفحة تطلبه تاني فترجع نفس الوعد بدل طلب جديد */
+    var done = function () { setTimeout(function () { delete _inflight[k]; }, (RPC_CACHE_TTL[fn] || 0) > 0 ? Math.min(RPC_CACHE_TTL[fn], 30000) : 30); };
     pr.then(done, done);
     return pr;
   };
@@ -1259,6 +1260,9 @@ document.addEventListener("DOMContentLoaded", function () {
     go("me", {});
     if (page === "dashboard.html") {
       go("dashboard_bundle", { p_date: today });
+      /* التقييمات وحواف الائتمان مستقلّة عن الـbundle: تبدأ مع أول الصفحة مش بعده */
+      go("customer_grades", { p_as_of: today });
+      go("customer_credit_proposals", { p_as_of: today });
     } else if (page === "customers.html") {
       go("customers_list", { p_q: qs.get("q") || "" });
       go("customer_grades", { p_as_of: today });
