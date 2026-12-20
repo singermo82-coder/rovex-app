@@ -15,11 +15,18 @@
 <script>
 boot(async () => {
   const date = qDate();
-  const [d, ref, mv] = await Promise.all([
+  const [d, ref, mv, eff] = await Promise.all([
     call("bank_daily_data", { p_date: date }),
     call("banks_reference", {}),
-    call("bank_day_movements", { p_date: date })
+    call("bank_day_movements", { p_date: date }),
+    /* الافتتاحية السارية: الدالة ترجّع لكل حساب الافتتاحية التي يقرأها التقرير فعلاً،
+       ومصدرها. لو الدالة لم تكن مطبقة بعد، الشاشة تكمل بالقراءة القديمة بدل أن تقف. */
+    rpc("bank_opening_effective", { p_date: date }).catch(() => null)
   ]);
+  /* نصوص هذه الشاشة الجديدة تُترجم هنا بدل انتظار القاموس العام. */
+  const EN = (() => { try { return localStorage.getItem("rovex_lang") === "en"; } catch (e) { return false; } })();
+  const L = (ar, en) => (EN ? en : ar);
+
   const banks = ref.banks || [], suppliers = ref.suppliers || [];
   const rows = d.rows || [], res = d.reserve || {};
   const bankOpts = (sel) => banks.map(b =>
@@ -29,14 +36,46 @@ boot(async () => {
   const egpOpts = banks.filter(b => b.currency === "EGP")
     .map(b => `<option value="${b.id}">${esc(b.name)}</option>`).join("");
 
-  const openRows = rows.map(r => `<tr>
-      <td>${esc(r.name)}<div class="muted small">${esc(r.account_type || "")} · ${esc(r.currency)}</div></td>
+  /* تاريخ الكتابة ثابت على اليوم: لا اختيار تاريخ حر لافتتاحية البنك. */
+  const openDate = new Date().toISOString().slice(0, 10);
+  const effRows = (eff || []).slice();
+  const effDate = effRows.reduce((m, r) => (r.effective_date && r.effective_date > m ? r.effective_date : m), "");
+  const srcRows = effRows.length
+    ? effRows.map(r => ({
+        bank_account_id: r.bank_account_id, name: r.name, currency: r.currency,
+        account_type: r.account_type, effective_date: r.effective_date,
+        opening: r.opening_manual, opening_source: r.opening_source, balance: r.balance,
+        movements: r.movements_to_date
+      }))
+    : rows.map(r => ({
+        bank_account_id: r.bank_id, name: r.name, currency: r.currency,
+        account_type: r.account_type, effective_date: "", opening: r.opening,
+        opening_source: r.opening_source, balance: r.balance, movements: null
+      }));
+  const recordedToday = (r) => r.effective_date === openDate && r.opening_source === "يدوي";
+  const anyRecordedToday = srcRows.some(recordedToday);
+
+  const openRows = srcRows.map(r => `<tr>
+      <td>${esc(r.name)}<div class="muted small">${esc(r.account_type || "")} · ${esc(r.currency)}</div>
+        <div class="muted small">${L(`الرقم المطلوب: رصيد أول ${dmy(openDate)} قبل أي حركة فيه`, `Required: the balance at the start of ${dmy(openDate)}, before any movement that day`)}</div></td>
       <td class="num">${fmt2(r.opening)} ${srcChip(r.opening_source)}</td>
+      <td class="num dim">${r.effective_date ? dmy(r.effective_date) : "—"}</td>
       <td style="width:170px">
         <input class="num" style="text-align:left;direction:ltr" type="number" step="0.01"
-               name="opening_${r.bank_id}" placeholder="${fmt2(r.opening).replace(/,/g, "")}">
+               name="opening_${r.bank_account_id}"
+               value="${recordedToday(r) ? Number(r.opening) : ""}"
+               placeholder="${fmt2(r.opening).replace(/,/g, "")}">
       </td>
       <td class="num strong">${fmt2(r.balance)}</td>
+    </tr>`).join("");
+
+  const histRows = srcRows.map(r => `<tr>
+      <td>${esc(r.name)}<div class="muted small">${esc(r.currency)}</div></td>
+      <td class="num">${fmt2(r.opening)}</td>
+      <td class="num dim">${r.effective_date ? dmy(r.effective_date) : "—"}</td>
+      <td>${srcChip(r.opening_source)}</td>
+      <td class="num dim">${r.movements == null ? "—" : fmt2(r.movements)}</td>
+      <td class="num">${fmt2(r.balance)}</td>
     </tr>`).join("");
 
   const mvRows = (mv || []).map(m => `<tr>
@@ -72,15 +111,26 @@ boot(async () => {
 
     ${dateBar(date)}
 
-    ${panel("افتتاحيات اليوم", `
+    ${panel(L("افتتاحيات البنوك", "Bank openings"), `
+      <div class="muted small" style="margin-bottom:8px">
+        ${L(`الافتتاحية السارية كما في ${effDate ? dmy(effDate) : "—"} · التسجيل على ${dmy(openDate)} فقط، بلا اختيار تاريخ.`,
+            `Effective opening as at ${effDate ? dmy(effDate) : "—"} · entries are written to ${dmy(openDate)} only, with no date picker.`)}
+      </div>
+      ${anyRecordedToday ? `<div class="hint" style="margin-bottom:8px">${L(`الافتتاحية مسجلة لهذا اليوم بالفعل (${dmy(openDate)}). أي رقم تحفظه هنا يحل محل المسجل.`, `The opening for ${dmy(openDate)} is already recorded. Any number you save here replaces it.`)}</div>` : ""}
       <form class="form" id="openForm">
         <div class="table-wrap"><table class="table bank-table">
-          <thead><tr><th>الحساب</th><th class="num">الافتتاحي الحالي</th><th>افتتاحي يدوي</th><th class="num">رصيد اليوم</th></tr></thead>
+          <thead><tr><th>${L("الحساب","Account")}</th><th class="num">${L("الافتتاحية السارية","Effective opening")}</th><th class="num">${L("تاريخها","Its date")}</th><th>${L("افتتاحي يدوي","Manual opening")}</th><th class="num">${L("رصيد اليوم","Day balance")}</th></tr></thead>
           <tbody>${openRows}</tbody>
         </table></div>
         <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ الافتتاحيات</button>
           <span class="muted small">اترك الخانة فارغة ليُرحّل رصيد اليوم السابق كما هو.</span></div>
-      </form>`)}
+      </form>
+      <details style="margin-top:12px"><summary class="muted small">${L("السجل — قراءة فقط","History — read only")}</summary>
+        <div class="table-wrap" style="margin-top:8px"><table class="table bank-table">
+          <thead><tr><th>${L("الحساب","Account")}</th><th class="num">${L("الافتتاحية","Opening")}</th><th class="num">${L("تاريخها","Its date")}</th><th>${L("المصدر","Source")}</th><th class="num">${L("الحركة حتى التاريخ","Movement to date")}</th><th class="num">${L("الرصيد","Balance")}</th></tr></thead>
+          <tbody>${histRows}</tbody>
+        </table></div>
+      </details>`)}
 
     <div class="split-wide">
       <div>
@@ -163,7 +213,17 @@ boot(async () => {
       if (i.value !== "") payload[i.name.replace("opening_", "")] = i.value;
     });
     if (!Object.keys(payload).length) return;
-    await call("bank_opening_save", { p_date: date, p_openings: payload });
+    if (anyRecordedToday && !confirm(L(`الافتتاحية مسجلة لهذا اليوم بالفعل (${dmy(openDate)}). تحفظ التعديل؟`, `The opening for ${dmy(openDate)} is already recorded. Save the change?`))) return;
+    try {
+      await call("bank_opening_save", { p_date: openDate, p_openings: payload });
+    } catch (e) {
+      const box = document.getElementById("err");
+      if (box) {
+        box.innerHTML = alertBox(L("تعذّر حفظ الافتتاحية. تأكد أن اليوم غير مسجل مسبقًا أو عدّل الرقم المسجل، ثم أعد المحاولة.", "The opening could not be saved. Check whether the day is already recorded, then try again."));
+        box.style.display = "block";
+      }
+      return;
+    }
     reload();
   });
 
