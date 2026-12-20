@@ -103,9 +103,11 @@ html,body{overflow-x:hidden;max-width:100%}
 /* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("custdash", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("custdash", me);
+  applyMe(me);
   const EN = () => !!(window.ROVEX_I18N && window.ROVEX_I18N.lang === "en");
   const L = (a, b) => (EN() ? b : a);
   const today = new Date().toISOString().slice(0, 10);

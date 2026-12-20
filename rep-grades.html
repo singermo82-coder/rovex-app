@@ -41,9 +41,11 @@
 <script src="i18n.js?v=3fefc294"></script>
 <script>
 (async () => {
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("customers", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("customers", me);
+  applyMe(me);
   const TODAY = new Date().toISOString().slice(0, 10);
   const [rg, custs] = await Promise.all([
     rpc("rep_grades", { p_as_of: TODAY }).catch(() => null),

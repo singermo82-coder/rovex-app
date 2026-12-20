@@ -1299,3 +1299,15 @@ document.addEventListener("DOMContentLoaded", function () {
       '<a href="#" onclick="location.reload();return false" style="color:#0f8b7a;font-weight:700;text-decoration:underline">إعادة المحاولة</a></div>';
   }, 20000);
 })();
+
+/* الهيكل يُرسم قبل me: الاسم والدور بيتحطّوا لما توصل، مش قبل الرسم */
+function applyMe(me) {
+  if (!me) return;
+  window.__me = me;
+  var tenant = me.tenant_name || "إدارة الأعمال";
+  Array.prototype.forEach.call(document.querySelectorAll(".brand-copy small"), function (el) { el.textContent = tenant; });
+  var name = me.full_name || "";
+  Array.prototype.forEach.call(document.querySelectorAll(".user-chip .user-name"), function (el) { el.textContent = name; });
+  var role = (typeof roleLabel === "function") ? roleLabel(me.role) : ({ owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me.role] || "");
+  Array.prototype.forEach.call(document.querySelectorAll(".user-chip .user-role"), function (el) { el.textContent = role; });
+}

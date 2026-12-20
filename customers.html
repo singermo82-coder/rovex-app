@@ -62,9 +62,11 @@
 <script>
 (async () => {
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("customers", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("customers", me);
+  applyMe(me);
 
   const q = new URLSearchParams(location.search).get("q") || "";
   const rows = await rpc("customers_list", { p_q: q });

@@ -21,9 +21,11 @@
 <script>
 (async () => {
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("invoices", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("invoices", me);
+  applyMe(me);
   const params = new URLSearchParams(location.search);
   const q = params.get("q") || "", status = params.get("s") || "";
   const thisYear = new Date().getFullYear();

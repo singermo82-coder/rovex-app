@@ -46,9 +46,11 @@
    Opening carries week by week from 2026-08-16 unless weekly control sets it. */
 (async () => {
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("weekly", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("weekly", me);
+  applyMe(me);
   const p = new URLSearchParams(location.search);
   const reportDate = p.get("d") || new Date().toISOString().slice(0, 10);
   const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });

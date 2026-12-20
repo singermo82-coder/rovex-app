@@ -82,9 +82,11 @@
   /* نداء واحد لكل أرقام الصفحة: api.dashboard_bundle(p_date) — بدل ستة نداءات متزامنة */
   const pBundle = safe(rpc("dashboard_bundle", { p_date: today }));
 
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("dashboard", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("dashboard", me);
+  applyMe(me);
 
   const custOf = (r) => r.ok ? (Array.isArray(r.v) ? r.v : (r.v.rows || [])) : null;
 

@@ -53,9 +53,11 @@ html,body{overflow-x:hidden;max-width:100%}
 <script>
 (async () => {
   if (!requireSession()) return;
-  const me = await rpc("me", {});
+  const meP = rpc("me", {});
+  shell("customers", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("customers", me);
+  applyMe(me);
   const EN = () => !!(window.ROVEX_I18N && window.ROVEX_I18N.lang === "en");
   const L = (a, b) => (EN() ? b : a);
 
