@@ -12,11 +12,13 @@
 <meta name="theme-color" content="#0f8b7a">
 <meta name="apple-mobile-web-app-title" content="ROVEX">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>.gchip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:0 8px;
+  font-size:11.5px;line-height:1.7;color:var(--c,#94a3b8);white-space:nowrap;background:transparent}</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e4193617"></script>
+<script src="i18n.js?v=6a4f245d"></script>
 <script>
 /* Weekly overdue report — the old system's formula (main.py:6540, rules written in
    docs/WEEKLY_OVERDUE.md):
@@ -29,9 +31,22 @@
   shell("weekly", me);
   const p = new URLSearchParams(location.search);
   const reportDate = p.get("d") || new Date().toISOString().slice(0, 10);
-  const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });
+  const [res, gr] = await Promise.all([
+    rpc("weekly_overdue", { p_report_date: reportDate, p_from: null }),
+    rpc("customer_grade_ytd", { p_as_of: reportDate }).catch(() => null)
+  ]);
   document.getElementById("boot").remove();
   const rows = res.rows || [], t = res.totals || {};
+  const GRADE_COLOR = { "ممتاز": "#0f7b5f", "جيد": "#0e7490", "محتاج متابعة": "#b45309",
+                        "محتاج مراجعة": "#b42318", "بيانات غير كافية": "#94a3b8" };
+  const gradeBy = new Map(((gr && gr.rows) || gr || []).map((g) => [g.customer_id, g]));
+  const gradeChip = (id) => {
+    const g = gradeBy.get(id);
+    const label = (g && g.label) || "بيانات غير كافية";
+    const c = GRADE_COLOR[label] || "#94a3b8";
+    const basis = g && g.basis ? ` title="${esc(g.basis)}"` : "";
+    return `<span class="gchip" style="--c:${c}"${basis}>${esc(label)}</span>`;
+  };
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
       `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}${res.date_to !== res.report_date ? ` · الأرقام حتى ${fmtDate(res.report_date)}` : ""}`,
@@ -50,9 +65,8 @@
       </div>
       <div class="card-list">
         ${rows.map(r => `<div class="cust-card">
-          <div class="cust-card-top"><strong>${esc(r.customer_name)}</strong>
-            <span class="chip ${r.opening_source === "يدوي" ? "chip-warn" : ""}">${esc(r.opening_source)}</span></div>
-          <div class="muted small">${esc(r.representative || "بدون مندوب")}${r.due_source === "يدوي" ? " · مستحق يدوي" : ""}</div>
+          <div class="cust-card-top"><strong>${esc(r.customer_name)}</strong>${gradeChip(r.customer_id)}</div>
+          <div class="muted small">${esc(r.representative || "بدون مندوب")}</div>
           <div class="cust-card-nums">
             <div><span class="lbl">أول الفترة</span><span class="val">${fmtMoney(r.overdue)}</span></div>
             <div><span class="lbl">مستحق</span><span class="val">${fmtMoney(r.due)}</span></div>
@@ -68,17 +82,17 @@
         <table class="table">
           <thead><tr><th>العميل</th><th>المندوب</th><th class="num">أول الفترة</th><th class="num">مستحق</th>
             <th class="num">تحصيل</th><th class="num">كوبونات</th><th class="num">خصم عروض</th>
-            <th class="num">آخر الفترة</th><th>المصدر</th></tr></thead>
+            <th class="num">آخر الفترة</th><th>التقييم</th></tr></thead>
           <tbody>${rows.map(r => `<tr>
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="muted">${esc(r.representative || "—")}</td>
             <td class="num">${fmtMoney(r.overdue)}</td>
-            <td class="num">${fmtMoney(r.due)}${r.due_source === "يدوي" ? ` <span class="chip chip-warn">يدوي</span>` : ""}</td>
+            <td class="num">${fmtMoney(r.due)}</td>
             <td class="num">${fmtMoney(r.cash)}</td>
             <td class="num">${fmtMoney(r.net_pending)}</td>
             <td class="num">${fmtMoney(r.offer_discount)}</td>
             <td class="num neg">${fmtMoney(r.remaining)}</td>
-            <td class="muted">${esc(r.opening_source)}</td>
+            <td>${gradeChip(r.customer_id)}</td>
           </tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
           <tfoot><tr><th colspan="2">الإجمالي</th>
             <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
