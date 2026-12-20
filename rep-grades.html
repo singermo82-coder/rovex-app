@@ -29,7 +29,14 @@
 </style>
 </head>
 <body>
-<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="boot" class="skeleton" style="display:flex;align-items:center;justify-content:center;gap:10px;padding:40px 16px">
+  <span class="rg-spin" aria-hidden="true"></span>
+  <span>جارٍ تحميل تقييم المناديب…</span>
+</div>
+<style>
+  .rg-spin{width:20px;height:20px;border:2.5px solid #cfe0dd;border-top-color:#0f8b7a;border-radius:50%;display:inline-block;animation:rgspin .8s linear infinite}
+  @keyframes rgspin{to{transform:rotate(360deg)}}
+</style>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
 <script>
