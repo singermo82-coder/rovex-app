@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الإشعارات — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<style>
+  .dev-state{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px}
+  .dev-state .chip{font-size:12px;padding:3px 11px}
+  .alert-row td{vertical-align:middle}
+  .alert-row .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .alert-row a.rep{font-weight:600}
+  .hint{font-size:12.5px;line-height:1.7}
+  @media (max-width:700px){ .page-head{flex-direction:column;align-items:flex-start} }
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js"></script>
+<script src="i18n.js"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("notifications", me);
+  document.getElementById("boot").remove();
+
+  /* ---------- اللغة: عربي (أصل) وإنجليزي ---------- */
+  let LANG = "ar";
+  try { LANG = localStorage.getItem("rovex_lang") === "en" ? "en" : "ar"; } catch (e) {}
+  const T = (ar, en) => (LANG === "en" ? en : ar);
+
+  /* المفتاح العام فقط — ده مفتاح عام بحكم تعريفه، والخاص في سيرفر Supabase ولا يظهر هنا أبدًا. */
+  const VAPID_PUBLIC = "BKp774Yyi-oHEoWoc9Mv7hUi76EQ2c0pZ1HiAwmW_2-kuZ9KeBsLUkzjjwMT1Y25QNqpx9PYqPhOI8fM_2UDiFo";
+  const TOPICS = ["collection", "report_alert"];
+
+  const content = document.getElementById("content");
+  content.innerHTML = `
+    <div class="page-head">
+      <div>
+        <h1>${T("الإشعارات", "Notifications")}</h1>
+        <p class="muted">${T("إشعار التحصيل الجديد وتنبيهات التقارير توصلك على الجهاز ده ولو البرنامج مقفول.",
+                              "New-collection alerts and report reminders reach this device even when the app is closed.")}</p>
+      </div>
+      <div class="page-head-side">
+        <button class="btn btn-ghost btn-sm" id="btn-refresh">${T("تحديث", "Refresh")}</button>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="margin:0 0 6px">${T("الجهاز ده", "This device")}</h2>
+        <div class="dev-state" id="dev-state"></div>
+        <div id="dev-msg" class="hint muted"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-primary" id="btn-enable">${T("تفعيل الإشعارات", "Enable notifications")}</button>
+          <button class="btn btn-ghost" id="btn-disable">${T("إلغاء التفعيل على الجهاز ده", "Turn off on this device")}</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin:0 0 6px">${T("آيفون / آيباد", "iPhone / iPad")}</h2>
+        <div class="hint muted">
+          ${T("الإشعارات على الآيفون تشتغل بس لما ROVEX يكون مضاف للشاشة الرئيسية. الخطوات: افتح الموقع بـ Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية» ← افتح ROVEX من الأيقونة اللي على الشاشة ← ارجع هنا واضغط «تفعيل الإشعارات».",
+                "On iPhone, notifications only work after ROVEX is added to the Home Screen. Steps: open the site in Safari → Share → “Add to Home Screen” → open ROVEX from the new icon → come back here and press “Enable notifications”.")}
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0">${T("تنبيهاتي", "My reminders")}</h2>
+        <span class="muted" id="alerts-count"></span>
+      </div>
+      <div class="table-wrap" style="margin-top:10px">
+        <table class="table">
+          <thead>
+            <tr>
+              <th>${T("التقرير", "Report")}</th>
+              <th>${T("الملاحظة", "Note")}</th>
+              <th>${T("الموعد", "Due")}</th>
+              <th>${T("الحالة", "Status")}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="alerts-body">
+            <tr><td class="empty" colspan="5">${T("جارٍ التحميل…", "Loading…")}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  /* ---------- أدوات ---------- */
+  const b64urlToBytes = (v) => {
+    const pad = "=".repeat((4 - (v.length % 4)) % 4);
+    const b = (v + pad).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(b);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  };
+  const bytesToB64url = (buf) => {
+    const bytes = new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  };
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+                (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const isStandalone = () => (navigator.standalone === true) ||
+                (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+  const supported = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+
+  const stateEl = document.getElementById("dev-state");
+  const msgEl = document.getElementById("dev-msg");
+  const btnEnable = document.getElementById("btn-enable");
+  const btnDisable = document.getElementById("btn-disable");
+
+  const chip = (text, cls) => `<span class="chip ${cls || ""}">${esc(text)}</span>`;
+  const setState = (label, cls) => { stateEl.innerHTML = chip(label, cls); };
+
+  let swReg = null;
+  async function ensureReg() {
+    if (swReg) return swReg;
+    if (!supported) return null;
+    swReg = await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    return swReg;
+  }
+
+  async function currentSub() {
+    try {
+      const reg = await ensureReg();
+      if (!reg) return null;
+      return await reg.pushManager.getSubscription();
+    } catch (e) { return null; }
+  }
+
+  async function paintDevice() {
+    if (!supported) {
+      setState(T("المتصفح مش بيدعم", "Not supported here"), "chip-warn");
+      msgEl.textContent = T("المتصفح ده مايدعمش الإشعارات. استخدم Chrome على أندرويد أو الكمبيوتر، أو Safari بعد إضافة ROVEX للشاشة الرئيسية.",
+                            "This browser does not support notifications. Use Chrome on Android or desktop, or Safari after adding ROVEX to the Home Screen.");
+      btnEnable.disabled = true; btnDisable.disabled = true;
+      return;
+    }
+    if (isIOS && !isStandalone()) {
+      setState(T("محتاج تضيفه للشاشة الرئيسية", "Add to Home Screen first"), "chip-warn");
+      msgEl.textContent = T("على الآيفون: Safari ← مشاركة ← «إضافة إلى الشاشة الرئيسية»، وبعدين افتح ROVEX من الأيقونة.",
+                            "On iPhone: Safari → Share → “Add to Home Screen”, then open ROVEX from the icon.");
+      btnEnable.disabled = true; btnDisable.disabled = false;
+      return;
+    }
+    const sub = await currentSub();
+    const perm = Notification.permission;
+    if (sub && perm === "granted") {
+      setState(T("مفعّل على الجهاز ده", "On for this device"), "chip-teal");
+      msgEl.textContent = T("الجهاز ده مسجّل: هتوصله إشعارات التحصيل وتنبيهات التقارير.",
+                            "This device is registered: collection alerts and report reminders will reach it.");
+      btnEnable.disabled = true; btnDisable.disabled = false;
+    } else if (perm === "denied") {
+      setState(T("مرفوض من المستخدم", "Blocked by the user"), "chip-warn");
+      msgEl.textContent = T("المتصفح رافض الإشعارات للموقع ده. لازم تسمح بها من إعدادات الموقع: أيقونة القفل جنب العنوان ← الإشعارات ← السماح، وبعدين اضغط «تحديث».",
+                            "The browser is blocking notifications for this site. Allow them from the site settings (lock icon next to the address → Notifications → Allow), then press Refresh.");
+      btnEnable.disabled = true; btnDisable.disabled = true;
+    } else {
+      setState(T("مش مفعّل", "Not on"), "");
+      msgEl.textContent = T("اضغط «تفعيل الإشعارات» ووافق على طلب المتصفح.",
+                            "Press “Enable notifications” and allow the browser prompt.");
+      btnEnable.disabled = false; btnDisable.disabled = true;
+    }
+  }
+
+  btnEnable.addEventListener("click", async () => {
+    btnEnable.disabled = true;
+    try {
+      const reg = await ensureReg();
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") { await paintDevice(); return; }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64urlToBytes(VAPID_PUBLIC)
+      });
+      await rpc("push_subscribe", {
+        p_endpoint: sub.endpoint,
+        p_p256dh: bytesToB64url(sub.getKey("p256dh")),
+        p_auth: bytesToB64url(sub.getKey("auth")),
+        p_device_label: (navigator.platform || "device") + (isStandalone() ? " · PWA" : ""),
+        p_user_agent: navigator.userAgent,
+        p_topics: TOPICS
+      });
+      await paintDevice();
+    } catch (e) {
+      msgEl.textContent = T("تعذّر التفعيل: ", "Could not enable: ") + (e && e.message ? e.message : String(e));
+      btnEnable.disabled = false;
+    }
+  });
+
+  btnDisable.addEventListener("click", async () => {
+    btnDisable.disabled = true;
+    try {
+      const sub = await currentSub();
+      if (sub) {
+        const endpoint = sub.endpoint;
+        await sub.unsubscribe();
+        await rpc("push_unsubscribe", { p_endpoint: endpoint });
+      }
+      await paintDevice();
+    } catch (e) {
+      msgEl.textContent = T("تعذّر الإلغاء: ", "Could not turn off: ") + (e && e.message ? e.message : String(e));
+      btnDisable.disabled = false;
+    }
+  });
+
+  /* ---------- تنبيهاتي ---------- */
+  const fmtWhen = (v) => {
+    if (!v) return T("بدون موعد", "No date");
+    const d = new Date(v);
+    if (isNaN(d)) return "—";
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getDate()) + "/" + p(d.getMonth() + 1) + "/" + d.getFullYear() + " · " + p(d.getHours()) + ":" + p(d.getMinutes());
+  };
+  const statusChip = (st) => st === "done" ? chip(T("تم", "Done"), "chip-teal")
+                      : st === "dismissed" ? chip(T("ملغي", "Dismissed"), "")
+                      : chip(T("قائم", "Pending"), "chip-warn");
+  const reportHref = (key) => {
+    const k = String(key || "").trim();
+    if (!k) return "";
+    return k.charAt(0) === "/" ? k : "/" + k;
+  };
+
+  async function paintAlerts() {
+    const body = document.getElementById("alerts-body");
+    let rows = [];
+    try {
+      const res = await rpc("alerts_list", {});
+      rows = (res && res.rows) || [];
+    } catch (e) {
+      body.innerHTML = `<tr><td class="empty" colspan="5">${esc(T("تعذّر تحميل التنبيهات: ", "Could not load reminders: ") + (e && e.message ? e.message : e))}</td></tr>`;
+      return;
+    }
+    document.getElementById("alerts-count").textContent =
+      rows.length ? T(rows.length + " تنبيه", rows.length + " reminder(s)") : "";
+    if (!rows.length) {
+      body.innerHTML = `<tr><td class="empty" colspan="5">${T("مفيش تنبيهات. من أي تقرير اضغط «نبّهني على التقرير ده».",
+                                                                "No reminders yet. On any report press “Remind me about this report”.")}</td></tr>`;
+      return;
+    }
+    body.innerHTML = rows.map((r) => {
+      const href = reportHref(r.report_key);
+      const open = r.status === "pending" && href;
+      return `<tr class="alert-row">
+        <td>${open ? `<a class="rep" href="${esc(href)}">${esc(r.report_label || r.report_key)}</a>`
+                   : esc(r.report_label || r.report_key)}</td>
+        <td>${esc(r.note || "—")}</td>
+        <td class="num">${esc(fmtWhen(r.due_at))}</td>
+        <td>${statusChip(r.status)}</td>
+        <td><div class="acts">
+          ${r.status === "pending" ? `<button class="btn btn-ghost btn-sm" data-done="${esc(r.id)}">${T("تم", "Done")}</button>
+          <button class="btn btn-ghost btn-sm" data-dismiss="${esc(r.id)}">${T("إلغاء", "Dismiss")}</button>` : ""}
+        </div></td>
+      </tr>`;
+    }).join("");
+
+    body.querySelectorAll("[data-done]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { await rpc("alert_set_status", { p_id: b.getAttribute("data-done"), p_status: "done" }); await paintAlerts(); }
+      catch (e) { b.disabled = false; msgEl.textContent = e.message || String(e); }
+    }));
+    body.querySelectorAll("[data-dismiss]").forEach((b) => b.addEventListener("click", async () => {
+      b.disabled = true;
+      try { await rpc("alert_set_status", { p_id: b.getAttribute("data-dismiss"), p_status: "dismissed" }); await paintAlerts(); }
+      catch (e) { b.disabled = false; msgEl.textContent = e.message || String(e); }
+    }));
+  }
+
+  document.getElementById("btn-refresh").addEventListener("click", async () => { await paintDevice(); await paintAlerts(); });
+
+  await paintDevice();
+  await paintAlerts();
+})();
+</script>
+</body>
+</html>
