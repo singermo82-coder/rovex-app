@@ -5,28 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الاستحقاقات القادمة — ROVEX</title>
 <link rel="stylesheet" href="styles.css">
-<style>
-  /* هذا الصفحة فقط: الجدول يمتد لآخر الشاشة والإجمالي مثبّت تحت */
-  .dues-wrap{max-height:calc(100vh - 355px);overflow:auto;overscroll-behavior:contain}
-  .dues-wrap thead th{position:sticky;top:0;z-index:3;background:var(--g-panel-2)}
-  .dues-total{display:flex;align-items:center;justify-content:flex-end;gap:34px;
-    border-top:2px solid var(--g-line);background:var(--g-panel-2);padding:12px 18px;
-    border-radius:0 0 12px 12px;font-size:15px}
-  .dues-total__lbl{font-weight:700;color:var(--g-text-dim)}
-  .dues-total__val{font-weight:800;font-variant-numeric:tabular-nums;min-width:140px;text-align:left}
-  /* حقول التاريخ: تلميح يوم/شهر/سنة + التاريخ مكتوب صراحةً جانب الحقل */
-  .cf-date{display:flex;flex-direction:column;gap:2px}
-  .filters .cf-date input{flex:0 0 auto;width:auto}
-  .filters select{align-self:flex-start;height:40px}
-  .filters .dues-dt{align-self:flex-start}
-  .cf-date-hint{font-size:10px;color:var(--g-text-mute);text-align:center;letter-spacing:.2px}
-  .dues-dt{display:inline-flex;align-items:center;gap:8px}
-  .dues-dt__lbl{font-size:11px;font-weight:700;color:var(--g-text-dim)}
-  .dues-dt__x{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--g-text-dim);
-    min-width:76px;text-align:center;background:var(--g-panel-2);border:1px solid var(--g-line-soft);
-    border-radius:8px;padding:6px 8px}
-  @media print{.dues-wrap{max-height:none;overflow:visible}.dues-dt__x{display:none}}
-</style>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -38,7 +16,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>
 /* The old system's upcoming dues (main.py:5464): invoices due inside a date range,
    remaining measured as of today, weekday beside each date. A separate exclusion
@@ -65,21 +43,10 @@
     ${pageHead("الفواتير", "الاستحقاقات القادمة",
       `${tot.count} فاتورة · الإجمالي ${fmtMoney(tot.amount)}${res.excluded_count ? " · مستبعدة " + res.excluded_count : ""}`,
       `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
-    <div class="cd-grid">
-      <div class="cd-card cd-info"><span class="cd-label">فواتير مستحقة</span>
-        <b class="cd-value num">${tot.count || 0}</b>
-        <span class="cd-foot">من ${fmtDate(from)} إلى ${fmtDate(to)}</span></div>
-      <div class="cd-card cd-warn"><span class="cd-label">إجمالي المتبقي</span>
-        <b class="cd-value num">${fmtMoney(tot.amount)}</b>
-        <span class="cd-foot">متبقي الفواتير في الفترة</span></div>
-      <div class="cd-card cd-${res.excluded_count ? "danger" : "ok"}"><span class="cd-label">مستبعدة</span>
-        <b class="cd-value num">${res.excluded_count || 0}</b>
-        <span class="cd-foot">${res.excluded_count ? "مش داخلة في الإجمالي" : "مفيش مستبعد"}</span></div>
-    </div>
     <section class="panel">
       <form class="filters" id="f">
-        <span class="dues-dt"><span class="dues-dt__lbl">من</span><label class="cf-date"><input type="date" name="from" value="${from}" dir="ltr" aria-label="من"><span class="cf-date-hint">يوم/شهر/سنة</span></label><b class="dues-dt__x">${fmtDate(from)}</b></span>
-        <span class="dues-dt"><span class="dues-dt__lbl">إلى</span><label class="cf-date"><input type="date" name="to" value="${to}" dir="ltr" aria-label="إلى"><span class="cf-date-hint">يوم/شهر/سنة</span></label><b class="dues-dt__x">${fmtDate(to)}</b></span>
+        <input type="date" name="from" value="${from}" aria-label="من">
+        <input type="date" name="to" value="${to}" aria-label="إلى">
         <select name="c" aria-label="العميل">
           <option value="">كل العملاء</option>
           ${customers.map(c => `<option value="${c.id}" ${c.id === cust ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
@@ -98,7 +65,7 @@
             : `<button class="btn btn-ghost" data-exclude="${r.invoice_id}">استبعاد</button>`}</div></div>
         </div>`).join("") || `<div class="empty">لا توجد استحقاقات في هذه الفترة.</div>`}
       </div>
-      <div class="table-wrap cards dues-wrap">
+      <div class="table-wrap cards">
         <table class="table">
           <thead><tr><th>الاستحقاق</th><th>اليوم</th><th>العميل</th><th>الفاتورة</th><th>المندوب</th>
             <th class="num">المتبقي</th><th></th></tr></thead>
@@ -113,11 +80,9 @@
               ? `<span class="chip chip-warn">مستبعدة</span> <button class="btn btn-ghost" data-restore="${r.invoice_id}">إرجاع</button>`
               : `<button class="btn btn-ghost" data-exclude="${r.invoice_id}">استبعاد</button>`}</td>
           </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد استحقاقات في هذه الفترة.</td></tr>`}</tbody>
+          <tfoot><tr><th colspan="5">الإجمالي (بدون المستبعدة)</th>
+            <th class="num">${fmtMoney(tot.amount)}</th><th></th></tr></tfoot>
         </table>
-      </div>
-      <div class="dues-total">
-        <span class="dues-total__lbl">الإجمالي (بدون المستبعدة)</span>
-        <span class="dues-total__val">${fmtMoney(tot.amount)}</span>
       </div>
     </section>`;
   document.getElementById("f").addEventListener("submit", (e) => {

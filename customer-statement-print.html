@@ -11,13 +11,13 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>
 (async () => {
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
   const today = new Date().toISOString().slice(0, 10);
-  const from = p.get("from") || today.slice(0, 4) + "-01-01";
+  const from = p.get("from") || today.slice(0, 8) + "01";
   const to = p.get("to") || today;
   if (!id) {
     const boot = document.getElementById("boot");
@@ -29,43 +29,8 @@
     return;
   }
   await printPage(async () => {
-    const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
-      { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
     const st = await rpc("customer_statement", { p_customer: id, p_from: from, p_to: to });
     if (!st) throw new Error("العميل غير موجود.");
-    /* رصيد الفواتير المفتوحة من نفس مصدر دليل العملاء. الورقة دي بتتبعت للعميل،
-       فلو الرصيد النهائي مش مطابق لازم الفرق يبان عليها بدل ما تعدّي بصمت. */
-    let openBal = null, mine = null, c360 = null;
-    try {
-      const list = await rpc("customers_list", { p_q: "" });
-      mine = (list || []).find((c) => c.id === id) || null;
-      if (mine && mine.open != null) openBal = Number(mine.open);
-    } catch (e) { openBal = null; }
-    try { c360 = await rpc("customer_360", { p_customer: id, p_as_of: to }); } catch (e) { c360 = null; }
-    const closingNum = Number(st.closing || 0);
-    /* ملخص العميل: أربع خانات تحت الجدول، كلها من نفس مصادر الصفحة */
-    const facts = (c360 && c360.facts) || {};
-    const invoiceRows = (st.rows || []).filter((r) => /فاتور/.test(String(r.kind || "")) && Number(r.debit));
-    const oldestInvoice = invoiceRows.length ? invoiceRows.map((r) => r.d).sort()[0] : null;
-    const sumBox = (k, v) => '<div style="border:1px solid #d8e3e8;border-radius:6px;padding:5px 8px;background:#fbfdfe">' +
-      '<span style="display:block;font-size:8pt;color:#64748b">' + k + '</span>' +
-      '<b style="font-size:10pt;font-variant-numeric:tabular-nums">' + v + '</b></div>';
-    const summaryHtml = '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 0">' +
-      sumBox('عدد الفواتير', facts.invoices == null ? "—" : String(facts.invoices)) +
-      sumBox('أقدم فاتورة في الفترة', oldestInvoice ? fmtDate(oldestInvoice) : "—") +
-      sumBox('أقدم تأخير مفتوح', facts.oldest_open_due ? fmtDate(facts.oldest_open_due) : "—") +
-      sumBox('آخر تحصيل', mine && mine.last_collection ? fmtDate(mine.last_collection) : "—") +
-      '</div>';
-    const gap = openBal == null ? null : Math.round((openBal - closingNum) * 100) / 100;
-    const gapHtml = (gap !== null && Math.abs(gap) >= 0.01)
-      ? '<p style="margin:8px 0 0;padding:8px 10px;border:1px solid #b45309;background:#fff8ec;color:#b45309;' +
-        'border-radius:6px;font-weight:700;font-size:9.5pt">تنبيه: فيه فرق بين رصيد الكشف ورصيد الفواتير المفتوحة: ' +
-        fmtMoney(Math.abs(gap)) + ' — الكشف ' + fmtMoney(closingNum) + ' · الفواتير المفتوحة ' + fmtMoney(openBal) +
-        '. الورقة دي مش جاهزة تتبعت للعميل قبل ما الفرق يتفسّر.</p>'
-      : (gap === null
-        ? '<p style="margin:8px 0 0;padding:8px 10px;border:1px solid #64748b;background:#f6f8fa;color:#64748b;' +
-          'border-radius:6px;font-size:9.5pt">رصيد الفواتير المفتوحة مش متاح للمقارنة في اللحظة دي.</p>'
-        : '');
     const rows = st.rows || [];
     const trs = rows.map((r) => '<tr><td>' + fmtDate(r.d) + '</td><td>' + esc(r.kind) + '</td><td>' +
       esc(r.reference || "—") + '</td><td class="muted small">' + esc(r.details || "") + '</td>' +
@@ -75,25 +40,6 @@
     const opening = '<tr><td>' + fmtDate(st.from) + '</td><td>رصيد مُدوَّر</td><td>—</td>' +
       '<td class="muted small">ما قبل الفترة</td><td class="num">—</td><td class="num">—</td>' +
       '<td class="num">' + fmtMoney(st.brought_forward) + '</td></tr>';
-    /* ملخص شهري = صفحة 1، والحركات التفصيلية تبدأ صفحة 2 (printDoc بيفتح صفحة لكل قسم) */
-    const months = [];
-    const byMonth = new Map();
-    (st.rows || []).forEach((r) => {
-      const m = String(r.d || "").slice(0, 7);
-      if (!m) return;
-      if (!byMonth.has(m)) { byMonth.set(m, { m: m, debit: 0, credit: 0, running: 0 }); months.push(m); }
-      const o = byMonth.get(m);
-      o.debit += Number(r.debit || 0);
-      o.credit += Number(r.credit || 0);
-      o.running = Number(r.running || 0);
-    });
-    const monthRows = months.map((m) => {
-      const o = byMonth.get(m);
-      return '<tr><td>' + m + '</td><td class="num">' + money2(o.debit) + '</td>' +
-        '<td class="num">' + money2(o.credit) + '</td><td class="num">' + money2(o.running) + '</td></tr>';
-    });
-    const monthFoot = '<th>الإجمالي</th><th class="num">' + money2(st.debit_total) +
-      '</th><th class="num">' + money2(st.credit_total) + '</th><th class="num">' + money2(st.closing) + '</th>';
     return printDoc({
       title: 'كشف حساب عميل',
       back: 'statement.html?id=' + encodeURIComponent(id) + '&from=' + from + '&to=' + to,
@@ -102,23 +48,16 @@
              ['العملة', st.customer.account_currency || 'EGP']],
       kpis: [['رصيد مُدوَّر', fmtMoney(st.brought_forward)], ['مدين الفترة', fmtMoney(st.debit_total)],
              ['دائن الفترة', fmtMoney(st.credit_total)], ['الرصيد في ' + fmtDate(st.to), fmtMoney(st.closing)]],
-      sections: [{
-        heading: 'ملخص شهري',
-        cols: ['الشهر', 'مدين', 'دائن', 'رصيد آخر الشهر'],
-        rows: monthRows.length ? monthRows : ['<tr><td colspan="4">لا حركة في الفترة.</td></tr>'],
-        foot: monthFoot,
-        note: 'الملخص بيجمع حركة كل شهر من نفس الحركات التفصيلية اللي في الصفحات اللي بعده. رصيد أول الفترة: ' + money2(st.brought_forward) + '.'
-      }, { heading: 'حركة كشف الحساب',
+      sections: [{ heading: 'حركة كشف الحساب',
         cols: ['التاريخ', 'البيان', 'المرجع', 'تفاصيل', 'مدين', 'دائن', 'الرصيد'],
         rows: [opening].concat(trs),
         foot: '<th colspan="4">الإجمالي</th><th class="num">' + fmtMoney(st.debit_total) +
               '</th><th class="num">' + fmtMoney(st.credit_total) + '</th><th class="num">' + fmtMoney(st.closing) + '</th>' }],
-      closing: summaryHtml + '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>' +
+      closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>' +
         '<p class="muted small" style="margin:10px 0 0">' +
         (Number(st.closing) < 0 ? 'رصيد دائن (دفعة مقدمة) في ' + fmtDate(st.to) + ': ' + fmtMoney(Math.abs(Number(st.closing))) + ' ' + esc(st.customer.account_currency || 'EGP')
                                 : 'الرصيد المستحق في ' + fmtDate(st.to) + ': ' + fmtMoney(Math.abs(Number(st.closing))) + ' ' + esc(st.customer.account_currency || 'EGP')) +
-        ' · الفواتير بتاريخ استحقاقها، والتحصيلات والكوبونات المعتمدة دائنة.' +
-        ' · الرصيد الختامي قيد المراجعة.</p>' + gapHtml
+        ' · الفواتير بتاريخ استحقاقها، والتحصيلات والكوبونات المعتمدة دائنة.</p>'
     });
   });
 })();

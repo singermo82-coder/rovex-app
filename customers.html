@@ -16,7 +16,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -36,7 +36,7 @@
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "دليل العملاء",
-      `${rows.length} عميل · فواتير غير مخصصة ${fmtMoney(totals.open)} · متأخرات أسبوعية ${fmtMoney(totals.overdue)}`,
+      `${rows.length} عميل · مفتوح ${fmtMoney(totals.open)} · متأخرات ${fmtMoney(totals.overdue)}`,
       canWrite(me) ? `<a class="btn btn-primary" href="customer-new.html">عميل جديد</a>` : "")}
     <section class="panel">
       <form class="filters" id="search">
@@ -54,7 +54,7 @@
             </div>
             <div class="muted small">${esc(r.representative || "بدون مندوب")}</div>
             <div class="cust-card-nums">
-              <div><span class="lbl">فواتير غير مخصصة</span><span class="val">${fmtMoney(r.open)}</span></div>
+              <div><span class="lbl">المفتوح</span><span class="val">${fmtMoney(r.open)}</span></div>
               <div><span class="lbl">المتأخرات</span><span class="val ${Number(r.overdue) > 0 ? "neg" : ""}">${fmtMoney(r.overdue)}</span></div>
             </div>
           </a>`).join("")}
@@ -65,7 +65,7 @@
         <table class="table">
           <thead><tr>
             <th>العميل</th><th>المندوب</th><th class="num col-optional">حد الائتمان</th>
-            <th class="num">فواتير غير مخصصة</th><th class="num">متأخرات أسبوعية</th>
+            <th class="num">المفتوح</th><th class="num">المتأخرات</th>
             <th class="col-optional">آخر تحصيل</th><th>الحالة</th>
           </tr></thead>
           <tbody>

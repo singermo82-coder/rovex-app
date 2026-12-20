@@ -16,7 +16,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>
 (() => {
 const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -33,7 +33,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
   if (!requireSession()) return;
   const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("c360", me);
+  shell("customers", me);
   const p = new URLSearchParams(location.search);
   const id = p.get("id");
   const asOf = p.get("d") || new Date().toISOString().slice(0, 10);
@@ -52,30 +52,18 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
     <section class="panel">
       <h2>الأرقام الأساسية كما في ${fmtDate(asOf)}</h2>
-      <div class="cd-grid cd-grid-4">
-        <div class="cd-card cd-info"><span class="cd-label">فواتير مفتوحة</span>
-          <b class="cd-value num">${money2(f.open_total)}</b>
-          <span class="cd-foot">${f.open_invoices || 0} فاتورة مفتوحة من ${f.invoices || 0}</span></div>
-        <div class="cd-card cd-${Number(d.ledger_balance) < 0 ? "ok" : "info"}"><span class="cd-label">رصيد الدفتر</span>
-          <b class="cd-value num">${money2(d.ledger_balance)}</b>
-          <span class="cd-foot">${Number(d.ledger_balance) < 0 ? "دائن — العميل دافع زيادة في الدفتر" : "الرصيد الموثوق (دفتر العملاء)"}</span></div>
-        <div class="cd-card cd-${Number(f.overdue_invoices) > 0 ? "warn" : "info"}"><span class="cd-label">فواتير غير مخصصة</span>
-          <b class="cd-value num">${money2(f.overdue_invoices)}</b>
-          <span class="cd-foot">مش مقياس مديونية${Number(f.overdue_invoices) === Number(f.open_total) && Number(f.open_total) > 0 ? " · كل المفتوح" : ""}</span></div>
-        <div class="cd-card cd-warn"><span class="cd-label">مستحق خلال 7 أيام</span>
-          <b class="cd-value num">${money2(f.due_next7)}</b>
-          <span class="cd-foot">فواتير تستحق هذا الأسبوع</span></div>
-        <div class="cd-card cd-info"><span class="cd-label">مستحق خلال 30 يومًا</span>
-          <b class="cd-value num">${money2(f.due_next30)}</b>
-          <span class="cd-foot">بعد 7 أيام حتى 30</span></div>
-        <div class="cd-card cd-${overLimit ? "danger" : "ok"}"><span class="cd-label">استخدام الحد الائتماني</span>
-          <b class="cd-value num">${f.credit_used_pct == null ? "—" : fmtPct(f.credit_used_pct, 2)}</b>
-          <span class="cd-foot">الحد ${fmtMoney(c.credit_limit)}</span></div>
-        <div class="cd-card cd-ok"><span class="cd-label">محصَّل هذا العام</span>
-          <b class="cd-value num">${money2(f.collected_ytd)}</b>
-          <span class="cd-foot">تحصيلات مسجَّلة</span></div>
+      <div class="kpi-grid">
+        ${kpi("الرصيد المفتوح", money2(f.open_total), `${f.open_invoices || 0} فاتورة مفتوحة من ${f.invoices || 0}`)}
+        ${kpi("متأخر بموجب الفواتير", money2(f.overdue_invoices), "استحقاق قبل التاريخ", Number(f.overdue_invoices) > 0 ? "kpi-rose" : "")}
+        ${kpi("مستحق خلال 7 أيام", money2(f.due_next7), "فواتير تستحق هذا الأسبوع")}
+        ${kpi("مستحق خلال 30 يومًا", money2(f.due_next30), "بعد 7 أيام حتى 30")}
+        ${kpi("استخدام الحد الائتماني", f.credit_used_pct == null ? "—" : fmtPct(f.credit_used_pct, 2),
+              `الحد ${fmtMoney(c.credit_limit)}`, overLimit ? "kpi-rose" : "")}
+        ${kpi("محصَّل هذا العام", money2(f.collected_ytd), "تحصيلات مسجَّلة")}
       </div>
-      <p class="muted small" style="margin:8px 0 0">أقدم فاتورة مفتوحة تستحق ${f.oldest_open_due ? fmtDate(f.oldest_open_due) : "—"}.</p>
+      <p class="muted small" style="margin:8px 0 0">
+        أقدم فاتورة مفتوحة تستحق ${f.oldest_open_due ? fmtDate(f.oldest_open_due) : "—"}.
+        الأرقام هنا هي نفسها التي يقرأها دليل العملاء وكشف الحساب، لا حساب ثانٍ.</p>
     </section>
 
     <section class="panel">
@@ -94,7 +82,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
           <td class="num strong">${money2(w.remaining)}</td>
         </tr></tbody>
       </table></div>
-      <p class="muted small" style="margin:8px 0 0">هذا سطر محرك المتأخرات الأسبوعي، ويختلف عن «فواتير غير مخصصة»
+      <p class="muted small" style="margin:8px 0 0">هذا سطر محرك المتأخرات الأسبوعي، ويختلف عن «متأخر بموجب الفواتير»
         لأن الكوبونات المعلقة وخصم العروض تُخصم فيه. الاثنان معروضان، ولا أحدهما بديل عن الآخر.</p>
     </section>
 
@@ -112,22 +100,11 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
           <td class="num">${money2(r.balance)}</td>
         </tr>`).join("") : `<tr><td colspan="6" class="empty">لا حركة في السنة الأخيرة.</td></tr>`}</tbody>
       </table></div>
-      ${(() => {
-        const lastRun = recent.length ? Number(recent[0].balance) : null;
-        const led = d.ledger_balance == null ? null : Number(d.ledger_balance);
-        if (lastRun == null || led == null) return "";
-        const gap = Math.round((led - lastRun) * 100) / 100;
-        const ltr = (v) => `<span dir="ltr">${money2(v).replace(/^-/, "\u2212")}</span>`;
-        return `<p class="muted small" style="margin:8px 0 0">رصيد الحركات ${ltr(lastRun)} · رصيد الدفتر ${ltr(led)} · الفرق مش موزّع${Math.abs(gap) >= 0.01 ? " (" + ltr(gap) + ")" : ""}.</p>`;
-      })()}
     </section>
 
     <section class="panel">
-      <h2>التقييم الائتماني ${gradeHelp("الدرجة بتظهر لما المعايير تكون محفوظة في الإعدادات.")}</h2>
-      ${/* التقييم ما يظهرش غير لما يكون محسوب من إعدادات محفوظة (weekly_grade_settings).
-           الدالة بترجّع enabled:true بأوزان مخبوزة جوّاها، وده قرار تجاري على حساب أسود
-           من غير معايير محمد — فالمكان يفضل فاضي لحد ما الإعدادات تتحفظ فعلاً. */
-        (sc.enabled && sc.settings_configured) ? `
+      <h2>التقييم الائتماني</h2>
+      ${sc.enabled ? `
       <div class="table-wrap"><table class="table">
         <thead><tr><th class="num">الدرجة</th><th>الفئة</th><th class="num">مؤشر النزيف</th><th>الإجراء</th></tr></thead>
         <tbody><tr>
@@ -138,7 +115,9 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
         </tr></tbody>
       </table></div>
       <p class="muted small">الأرقام أعلاه هي أرقام النظام نفسه.</p>` : `
-        <p class="muted small">الدرجة: <b>—</b></p>`}
+        <p class="muted small">${esc(sc.note || "")}</p>
+        <p class="muted small">هذا القسم لا يعرض رقمًا حتى يُطابق النموذج السنوي بياناته لكل عميل وكل شهر.
+          الأرقام أعلاه كاملة ومستقلة عنه.</p>`}
     </section>`;
 })().catch(e => {
   const b = document.getElementById("boot");

@@ -16,7 +16,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (name, args, ms) => __deadline(rpc(name, args), ms);
 
@@ -36,49 +36,52 @@ const histVal = (h, v) => {
   if (h.field === "carry_weeks") return String(Number(v));
   return fmtMoney(Number(v));
 };
-function historyPanel() { return ""; }
+function historyPanel(rows) {
+  if (!rows.length) return `<section class="panel"><h2>سجل التعديلات</h2>
+    <p class="muted small">لا تعديلات مسجّلة بعد. كل تغيير يُسجَّل باسم صاحبه ووقته.</p></section>`;
+  return `<section class="panel"><h2>سجل التعديلات</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>الوقت</th><th>العميل</th><th>الحقل</th><th class="num">قبل</th><th class="num">بعد</th><th>المستخدم</th></tr></thead>
+      <tbody>${rows.map(h => `<tr>
+        <td class="muted small">${fmtDate((h.changed_at || "").slice(0,10))} ${String(h.changed_at || "").slice(11,16)}</td>
+        <td>${esc(h.customer_name || "—")}</td>
+        <td>${esc(FIELD_AR[h.field] || h.field)}</td>
+        <td class="num muted">${esc(histVal(h, h.old_value))}</td>
+        <td class="num strong">${esc(histVal(h, h.new_value))}</td>
+        <td class="muted small">${esc(h.changed_by_name || String(h.changed_by || "—").slice(0,8))}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+    <p class="muted small">الأسبوع مفتوح للتعديل دائمًا؛ هذا السجل يبيّن من غيّر وماذا، ولا يمنع التعديل.</p></section>`;
+}
   if (!requireSession()) return;
   const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
-  const [res, histAll, wkSum] = await Promise.all([
+  const [res, histAll] = await Promise.all([
     R("delay_manual", { p_as_of: null }),
-    R("weekly_value_history", { p_period_start: null }),
-    R("overdue_weeks_summary", { p_as_of: null }).catch(() => null)
+    R("weekly_value_history", { p_period_start: null })
   ]);
-  /* الرقم المحسوب من الموديل الأسبوعي — يتعرض جنب كل خانة إدخال عشان الفرق يبان وهو بيكتب */
-  const wkMap = new Map(((wkSum && wkSum.rows) || []).map((r) => [r.customer_id, Number(r.weeks_overdue || 0)]));
   const hist = (histAll || []).filter(h => h.field === "carry_weeks" || h.field === "start_date");
   document.getElementById("boot").remove();
   const rows = res.rows || [];
   const carryTotal = rows.reduce((a, r) => a + Number(r.carry_weeks || 0), 0);
   const autoTotal = rows.reduce((a, r) => a + Number(r.current_weeks || 0), 0);
   document.getElementById("content").innerHTML = `
-    ${pageHead("الفواتير", "اعتماد أسابيع التأخير",
+    ${pageHead("الفواتير", "أسابيع التأخير المعتمدة",
       `حتى ${fmtDate(res.as_of)} · مرحّل ${carryTotal} أسبوع · تلقائي ${autoTotal} أسبوع`,
       `<a class="btn btn-ghost" href="weekly-overdue.html">التقرير الأسبوعي</a>`)}
     <section class="panel">
-      <div class="notes">ده اعتماد بيدك — الرقم المحسوب في صفحة أسابيع التأخير.
-        لو الرقم اللي بتكتبه مختلف عن «المحسوب (أسبوعي)»، الفرق بيظهر في عمود «الفرق» ومش بيتخفي.</div>
-      <div class="notes">الرصيد المرحّل حتى تاريخ الاعتماد، وبعده يُحتسب كل أسبوع يظهر فيه العميل في تقرير المتأخرات مرة واحدة. الأسبوع = 1%.</div>
+      <div class="notes">الرصيد المرحّل يدوي حتى تاريخ الاعتماد، وبعده يُحتسب كل أسبوع يظهر فيه العميل في تقرير المتأخرات مرة واحدة. الأسبوع = 1%.</div>
       <p class="muted small">أسابيع الترحيل بلا إدخال تُحسب صفرًا. العدّ التلقائي للتأخير يبدأ من 2026-09-04، وما قبله لا يُعدّ تلقائيًا. العمود «أسابيع تلقائية» هو البديل المحسوب ويظهر بجانب الحقل.</p>
       <div class="table-wrap">
         <table class="table">
           <thead><tr><th>العميل</th><th class="num">أسابيع مرحّلة</th><th>تاريخ الاعتماد</th>
-            <th class="num">المحسوب (أسبوعي)</th><th class="num">الفرق</th>
             <th class="num">أسابيع تلقائية</th><th class="num">الإجمالي</th><th class="num">النسبة</th></tr></thead>
           <tbody>
             ${rows.map(r => `<tr>
               <td class="strong">${esc(r.customer_name)}</td>
               <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="carry_weeks" inputmode="numeric" value="${Number(r.carry_weeks || 0)}"></td>
               <td><input class="ctl-input" type="date" data-c="${r.customer_id}" data-k="start_date" value="${r.start_date || "2026-09-03"}"></td>
-              <td class="num">${wkMap.has(r.customer_id) ? wkMap.get(r.customer_id) : "—"}</td>
-              <td class="num">${(() => {
-                if (!wkMap.has(r.customer_id)) return '<span class="muted">—</span>';
-                const d = Number(r.total_weeks || 0) - wkMap.get(r.customer_id);
-                if (Math.abs(d) < 0.001) return '<span class="muted">مطابق</span>';
-                return '<span style="color:' + (d > 0 ? "#b45309" : "#0e7490") + ';font-weight:700">' + (d > 0 ? "+" : "") + d + '</span>';
-              })()}</td>
               <td class="num muted">${r.current_weeks}</td>
               <td class="num" data-total="${r.customer_id}">${r.total_weeks}</td>
               <td class="num">${Number(r.total_weeks || 0)}%</td>

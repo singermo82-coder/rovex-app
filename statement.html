@@ -16,42 +16,27 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
-  shell("statement", me);
+  shell("customers", me);
 
   const params = new URLSearchParams(location.search);
   const id = params.get("id");
   if (!id) { location.href = "customers.html"; return; }
   const today = new Date().toISOString().slice(0, 10);
-  const from = params.get("from") || today.slice(0, 4) + "-01-01";
+  const from = params.get("from") || today.slice(0, 8) + "01";
   const to = params.get("to") || today;
 
-  const [st, c360, clist] = await Promise.all([
-    rpc("customer_statement", { p_customer: id, p_from: from, p_to: to }),
-    rpc("customer_360", { p_customer: id, p_as_of: to }).catch(() => null),
-    rpc("customers_list", { p_q: "" }).catch(() => [])
-  ]);
+  const st = await rpc("customer_statement", { p_customer: id, p_from: from, p_to: to });
   document.getElementById("boot").remove();
   if (!st) { document.getElementById("content").innerHTML = errorBox("العميل غير موجود."); return; }
 
   const rows = st.rows || [];
   const money = (v) => Number(v) ? fmtMoney(v) : "—";
-  /* ملخص العميل تحت الجدول: أربع خانات من نفس مصادر الصفحة، بلا أي حساب جديد */
-  const facts = (c360 && c360.facts) || {};
-  const mine = (clist || []).find((c) => c.id === id) || {};
-  const invoiceRows = rows.filter((r) => /فاتور/.test(String(r.kind || "")) && Number(r.debit));
-  const oldestInvoice = invoiceRows.length ? invoiceRows.map((r) => r.d).sort()[0] : null;
-  const summary = [
-    ["عدد الفواتير", facts.invoices == null ? "—" : String(facts.invoices)],
-    ["أقدم فاتورة في الفترة", oldestInvoice ? fmtDate(oldestInvoice) : "—"],
-    ["أقدم تأخير مفتوح", facts.oldest_open_due ? fmtDate(facts.oldest_open_due) : "—"],
-    ["آخر تحصيل", mine.last_collection ? fmtDate(mine.last_collection) : "—"]
-  ];
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "كشف حساب", esc(st.customer.name),
@@ -61,50 +46,6 @@
          <button class="btn" type="submit">عرض</button>
          <button class="btn btn-primary" type="button" onclick="window.print()">طباعة / PDF</button><a class="btn btn-ghost" href="customer-statement-print.html?id=${encodeURIComponent(st.customer.id)}&from=${st.from}&to=${st.to}">طباعة في ورقة مستقلة</a>
        </form>`)}
-    <style>
-      /* جدول الكشف: الأعمدة النصية تلتف بدل ما تزحف الجدول برّه الشاشة،
-         وأعمدة الأرقام تفضل ثابتة العرض عشان الرصيد يبان من غير تمرير */
-      .stmt-table{table-layout:fixed;width:100%}
-      .stmt-table td,.stmt-table th{white-space:normal;overflow-wrap:anywhere}
-      .stmt-table td.num,.stmt-table th.num{white-space:nowrap}
-      .stmt-table td:first-child,.stmt-table th:first-child{white-space:nowrap}
-      .stmt-table col.c-date{width:98px}.stmt-table col.c-kind{width:112px}
-      .stmt-table col.c-ref{width:74px}.stmt-table col.c-detail{width:auto}
-      .stmt-table col.c-amt{width:104px}
-      /* موبايل: كل صف كارت — مفيش سكرول أفقي ومفيش أرقام بره الشاشة */
-      @media (max-width:768px){
-        .scroll-hint{display:none}
-        .stmt-table{display:block;table-layout:auto}
-        .stmt-table colgroup{display:none}
-        .stmt-table thead{display:none}
-        .stmt-table tbody{display:block}
-        .stmt-table tbody tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;
-          border:1px solid #e2e8f0;border-radius:12px;background:#fff;padding:10px 12px;margin:0 0 8px}
-        .stmt-table tbody td{display:flex;align-items:center;gap:8px;border:0;padding:0;
-          white-space:normal;font-size:12.5px;min-width:0}
-        .stmt-table tbody td::before{content:"";flex:0 0 auto;min-width:56px;font-size:10.5px;
-          font-weight:700;color:#64748b;white-space:nowrap}
-        .stmt-table tbody td:nth-child(1){grid-column:1 / -1;order:0;font-weight:700;
-          border-bottom:1px solid #e2e8f0;padding-bottom:6px;margin-bottom:2px}
-        .stmt-table tbody td:nth-child(1)::before{content:none}
-        .stmt-table tbody td:nth-child(2){grid-column:1 / -1;order:1;font-weight:600;white-space:normal}
-        .stmt-table tbody td:nth-child(2)::before{content:none}
-        .stmt-table tbody td:nth-child(3){grid-column:1 / -1;order:2}
-        .stmt-table tbody td:nth-child(4){grid-column:1 / -1;order:3}
-        .stmt-table tbody td:nth-child(5){order:4}
-        .stmt-table tbody td:nth-child(6){order:5}
-        .stmt-table tbody td:nth-child(7){order:6}
-        .stmt-table tbody td:nth-child(3)::before{content:"المرجع"}
-        .stmt-table tbody td:nth-child(4)::before{content:"تفاصيل"}
-        .stmt-table tbody td:nth-child(5)::before{content:"مدين"}
-        .stmt-table tbody td:nth-child(6)::before{content:"دائن"}
-        .stmt-table tbody td:nth-child(7)::before{content:"الرصيد"}
-        .stmt-table tbody td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
-        .stmt-table tfoot tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
-        .stmt-table tfoot th{display:flex;border:0;padding:0;font-size:12.5px}
-        .stmt-table tfoot th:first-child{grid-column:1 / -1}
-      }
-    </style>
     <section class="panel statement" id="sheet">
       <div class="stmt-head">
         <div>
@@ -121,8 +62,6 @@
 
       <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
       <table class="table stmt-table">
-        <colgroup><col class="c-date"><col class="c-kind"><col class="c-ref"><col class="c-detail">
-          <col class="c-amt"><col class="c-amt"><col class="c-amt"></colgroup>
         <thead>
           <tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>تفاصيل</th>
               <th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr>
@@ -156,15 +95,9 @@
 
       <div class="stmt-foot">
         <span>${Number(st.closing) < 0 ? "رصيد دائن (دفعة مقدمة)" : "الرصيد المستحق"} في ${fmtDate(st.to)}:
-          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.closing_currency || st.customer.account_currency || "EGP")}</strong>
-          ${st.closing_status === "under_review" ? `<span class="chip-review" title="${esc(st.closing_note || "الرصيد الختامي تحت المراجعة")}">قيد المراجعة</span>` : ""}</span>
+          <strong>${fmtMoney(Math.abs(Number(st.closing)))} ${esc(st.customer.account_currency || "EGP")}</strong></span>
         <span class="muted small">طُبع في ${st.printed_at}</span>
       </div>
-      <div class="cd-grid cd-grid-4" style="margin:12px 0 0">
-        ${summary.map(([k, v], i) => `<div class="cd-card cd-${["info", "info", "warn", "ok"][i] || "info"}">
-          <span class="cd-label">${k}</span><b class="cd-value" style="font-size:17px">${v}</b></div>`).join("")}
-      </div>
-      ${st.closing_status === "under_review" && st.closing_note ? `<div class="notes">${esc(st.closing_note)}</div>` : ""}
       <div class="notes stmt-note">الفواتير مسجلة بتاريخ استحقاقها. التحصيلات والكوبونات المعتمدة دائنة.
         الرصيد المُدوَّر = الرصيد الافتتاحي + فواتير ما قبل الفترة − تحصيلات ما قبل الفترة.
         ${Number(st.closing) < 0 ? "الرصيد سالب لأن التحصيلات المسجلة أكبر من الفواتير المستوردة لهذا العميل — كشف الحساب يقرأ الحركة المسجلة، أما «الرصيد المفتوح» فيقرأ الفواتير غير المسددة." : ""}</div>

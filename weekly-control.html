@@ -28,7 +28,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (name, args, ms) => __deadline(rpc(name, args), ms);
 
@@ -48,17 +48,29 @@ const histVal = (h, v) => {
   if (h.field === "carry_weeks") return String(Number(v));
   return fmtMoney(Number(v));
 };
-function historyPanel() { return ""; }
+function historyPanel(rows) {
+  if (!rows.length) return `<section class="panel"><h2>سجل التعديلات</h2>
+    <p class="muted small">لا تعديلات مسجّلة بعد. كل تغيير يُسجَّل باسم صاحبه ووقته.</p></section>`;
+  return `<section class="panel"><h2>سجل التعديلات</h2>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>الوقت</th><th>العميل</th><th>الحقل</th><th class="num">قبل</th><th class="num">بعد</th><th>المستخدم</th></tr></thead>
+      <tbody>${rows.map(h => `<tr>
+        <td class="muted small">${fmtDate((h.changed_at || "").slice(0,10))} ${String(h.changed_at || "").slice(11,16)}</td>
+        <td>${esc(h.customer_name || "—")}</td>
+        <td>${esc(FIELD_AR[h.field] || h.field)}</td>
+        <td class="num muted">${esc(histVal(h, h.old_value))}</td>
+        <td class="num strong">${esc(histVal(h, h.new_value))}</td>
+        <td class="muted small">${esc(h.changed_by_name || String(h.changed_by || "—").slice(0,8))}</td>
+      </tr>`).join("")}</tbody>
+    </table></div>
+    <p class="muted small">الأسبوع مفتوح للتعديل دائمًا؛ هذا السجل يبيّن من غيّر وماذا، ولا يمنع التعديل.</p></section>`;
+}
   if (!requireSession()) return;
   const me = await R("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("wcontrol", me);
   const p = new URLSearchParams(location.search);
-  const asked = p.get("p") || new Date().toISOString().slice(0, 10);
-  /* بداية الأسبوع تُقرأ من نفس الدالة التي يقرأها التقرير، ولا تُحسب هنا:
-     الحساب المحلي كان يعطي أسبوعًا يبدأ من يوم الفتح لا من السبت. */
-  let periodStart = asked;
-  try { periodStart = (await R("week_anchor", { p_date: asked })) || asked; } catch (e) { periodStart = asked; }
+  const periodStart = p.get("p") || new Date().toISOString().slice(0, 10);
   const [res, hist] = await Promise.all([
     R("weekly_control", { p_period_start: periodStart }),
     R("weekly_value_history", { p_period_start: periodStart })
@@ -68,7 +80,7 @@ function historyPanel() { return ""; }
   const manual = rows.filter(r => r.is_manual).length;
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "اعتماد أرصدة الأسابيع",
-      `الفترة ${fmtDate(res.period_start)} إلى ${fmtDate(res.period_end)} · ${manual} عميل`,
+      `الفترة ${fmtDate(res.period_start)} إلى ${fmtDate(res.period_end)} · ${manual} عميل بأرقام يدوية`,
       `<a class="btn btn-ghost" href="weekly-overdue.html?d=${res.period_end}">التقرير الأسبوعي</a><a class="btn btn-ghost" href="weekly-control-print.html">طباعة</a>`)}
     <section class="panel">
       <form class="filters" id="f">
@@ -82,7 +94,7 @@ function historyPanel() { return ""; }
             <th class="num">كوبونات معلقة</th><th class="num">خصم عروض</th><th>ملاحظات</th></tr></thead>
           <tbody>
             ${rows.map(r => `<tr>
-              <td class="strong">${esc(r.customer_name)}</td>
+              <td class="strong">${esc(r.customer_name)}${r.is_manual ? ` <span class="chip chip-teal">يدوي</span>` : ""}</td>
               <td class="num muted">${fmtMoney(r.auto_opening)}</td>
               <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="opening" inputmode="decimal" value="${r.opening_overdue != null ? Number(r.opening_overdue) : ""}" placeholder="تلقائي">${r.opening_overdue == null ? `<span class="muted small fb">${fmtMoney(r.auto_opening)}</span>` : ``}</td>
               <td class="num"><input class="ctl-input" data-c="${r.customer_id}" data-k="pending" inputmode="decimal" value="${r.pending_coupons != null ? Number(r.pending_coupons) : ""}" placeholder="—"><span class="muted small">لا بديل محسوب — رقم الكوبونات يأتي من ورقة الكوبونات</span></td>

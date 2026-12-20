@@ -16,7 +16,7 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
-<script src="i18n.js?v=e27d4c30"></script>
+<script src="i18n.js?v=4c989651"></script>
 <script>
 /* Weekly overdue report — the old system's formula (main.py:6540, rules written in
    docs/WEEKLY_OVERDUE.md):
@@ -29,20 +29,12 @@
   shell("weekly", me);
   const p = new URLSearchParams(location.search);
   const reportDate = p.get("d") || new Date().toISOString().slice(0, 10);
-  const res = await rpc("overdue_report", { p_report_date: reportDate });
+  const res = await rpc("weekly_overdue", { p_report_date: reportDate, p_from: null });
   document.getElementById("boot").remove();
   const rows = res.rows || [], t = res.totals || {};
-  /* المعادلة في الدالة بتقف عند صفر: كوبونات أكبر من المتأخرات بتخفي نفسها.
-     الرقم هنا مش محسوب في الواجهة، هو net_pending زي ما الدالة رجّعته. */
-  const EN = (() => { try { return localStorage.getItem("rovex_lang") === "en"; } catch (e) { return false; } })();
-  const L = (ar, en) => (EN ? en : ar);
-  const unused = (r) => Number(r.remaining) === 0 && Number(r.net_pending) > 0;
-  const remCell = (r) => unused(r)
-    ? `${fmtMoney(r.remaining)} <span class="muted small">(${L("كوبونات غير مستخدمة", "unused coupons")} ${fmtMoney(r.net_pending)})</span>`
-    : fmtMoney(r.remaining);
   document.getElementById("content").innerHTML = `
     ${pageHead("الفواتير", "التقرير الأسبوعي للمتأخرات",
-      `الفترة ${fmtDate(res.period_start)} إلى ${fmtDate(res.period_end)}`,
+      `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}${res.date_to !== res.report_date ? ` · الأرقام حتى ${fmtDate(res.report_date)}` : ""}`,
       `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a><a class="btn btn-ghost" href="weekly-overdue-print.html">طباعة</a>`)}
     <section class="panel">
       <form class="filters" id="f">
@@ -50,7 +42,7 @@
         <button class="btn" type="submit">تحديث</button>
       </form>
       <div class="kpi-grid">
-        <div class="kpi"><div class="kpi-label">متأخرات أول الفترة</div><div class="kpi-value">${fmtMoney(t.opening)}</div></div>
+        <div class="kpi"><div class="kpi-label">متأخرات أول الفترة</div><div class="kpi-value">${fmtMoney(t.overdue)}</div></div>
         <div class="kpi"><div class="kpi-label">مستحق جديد</div><div class="kpi-value">${fmtMoney(t.due)}</div></div>
         <div class="kpi"><div class="kpi-label">التحصيل</div><div class="kpi-value">${fmtMoney(t.cash)}</div></div>
         <div class="kpi"><div class="kpi-label">كوبونات معلقة</div><div class="kpi-value">${fmtMoney(t.net_pending)}</div></div>
@@ -59,16 +51,16 @@
       <div class="card-list">
         ${rows.map(r => `<div class="cust-card">
           <div class="cust-card-top"><strong>${esc(r.customer_name)}</strong>
-            ${r.opening_source && r.opening_source !== "يدوي" ? `<span class="chip${r.opening_missing ? " chip-warn" : ""}">${esc(r.opening_source)}</span>` : ""}</div>
-          <div class="muted small">${esc(r.representative || "بدون مندوب")}</div>
+            <span class="chip ${r.opening_source === "يدوي" ? "chip-warn" : ""}">${esc(r.opening_source)}</span></div>
+          <div class="muted small">${esc(r.representative || "بدون مندوب")}${r.due_source === "يدوي" ? " · مستحق يدوي" : ""}</div>
           <div class="cust-card-nums">
-            <div><span class="lbl">أول الفترة</span><span class="val">${fmtMoney(r.opening)}</span></div>
+            <div><span class="lbl">أول الفترة</span><span class="val">${fmtMoney(r.overdue)}</span></div>
             <div><span class="lbl">مستحق</span><span class="val">${fmtMoney(r.due)}</span></div>
             <div><span class="lbl">تحصيل</span><span class="val">${fmtMoney(r.cash)}</span></div>
           </div>
           <div class="cust-card-nums">
             <div><span class="lbl">كوبونات</span><span class="val">${fmtMoney(r.net_pending)}</span></div>
-            <div><span class="lbl">آخر الفترة</span><span class="val neg">${remCell(r)}</span></div>
+            <div><span class="lbl">آخر الفترة</span><span class="val neg">${fmtMoney(r.remaining)}</span></div>
           </div>
         </div>`).join("") || `<div class="empty">لا توجد حركة في هذه الفترة.</div>`}
       </div>
@@ -80,16 +72,16 @@
           <tbody>${rows.map(r => `<tr>
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="muted">${esc(r.representative || "—")}</td>
-            <td class="num">${fmtMoney(r.opening)}</td>
-            <td class="num">${fmtMoney(r.due)}</td>
+            <td class="num">${fmtMoney(r.overdue)}</td>
+            <td class="num">${fmtMoney(r.due)}${r.due_source === "يدوي" ? ` <span class="chip chip-warn">يدوي</span>` : ""}</td>
             <td class="num">${fmtMoney(r.cash)}</td>
             <td class="num">${fmtMoney(r.net_pending)}</td>
-            <td class="num">${fmtMoney(r.offer)}</td>
-            <td class="num neg">${remCell(r)}</td>
-            <td class="muted">${esc(r.opening_source === "يدوي" ? "" : (r.opening_source || ""))}</td>
+            <td class="num">${fmtMoney(r.offer_discount)}</td>
+            <td class="num neg">${fmtMoney(r.remaining)}</td>
+            <td class="muted">${esc(r.opening_source)}</td>
           </tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
           <tfoot><tr><th colspan="2">الإجمالي</th>
-            <th class="num">${fmtMoney(t.opening)}</th><th class="num">${fmtMoney(t.due)}</th>
+            <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
             <th class="num">${fmtMoney(t.cash)}</th><th class="num">${fmtMoney(t.net_pending)}</th>
             <th class="num">${fmtMoney(t.offer_discount)}</th><th class="num">${fmtMoney(t.remaining)}</th><th></th></tr></tfoot>
         </table>
