@@ -21,6 +21,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
 const NAV_MODULES = [
   { type: "link", href: "dashboard.html", key: "dash", label: "لوحة الإدارة" },
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
+  { type: "link", href: "notifications.html", key: "notifications", label: "الإشعارات" },
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
           { href: "customers.html", key: "customers", label: "العملاء" },
