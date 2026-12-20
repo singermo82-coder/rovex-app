@@ -75,23 +75,10 @@
   const GCOLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
   const gradeBy = new Map(), creditBy = new Map();
   {
-    /* نداء واحد لكل عميل مع إعادة محاولة واحدة — الفشل مايتحسبش «مش محسوبة» */
-    const call = async (fn, id) => {
-      for (let a = 0; a < 2; a++) {
-        try { const v = await rpc(fn, { p_customer: id, p_as_of: TODAY }); if (v) return v; } catch (e) {}
-      }
-      return null;
-    };
-    /* تبويب النداءات: 66 نداء مرة واحدة بيرجع فشل جزئي، فبنمشي 8 في المرة */
-    const pool = async (items, worker, n) => {
-      const out = new Array(items.length);
-      let idx = 0;
-      const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
-      await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
-      return out;
-    };
-    const gs = await pool(rows, (r) => call("customer_grade", r.id), 8);
-    rows.forEach((r, i) => { if (gs[i]) gradeBy.set(String(r.id), gs[i]); });
+    /* نداء جماعي واحد api.customer_grades بدل 66 نداء */
+    const gl = await rpc("customer_grades", { p_as_of: TODAY }).catch(() => null);
+    const arr = Array.isArray(gl) ? gl : ((gl && gl.rows) || []);
+    arr.forEach((g) => { if (g && g.customer_id) gradeBy.set(String(g.customer_id), g); });
   }
   const overBy = (id) => { const cp = creditBy.get(String(id)); return cp && Number(cp.over_by) > 0 ? Number(cp.over_by) : 0; };
   const gradeCell = (id) => {
@@ -101,7 +88,7 @@
     if (g.grade == null) return `<span class="gchip" style="--c:#94a3b8">بيانات غير كافية</span>`;
     const c = GCOLOR[g.grade] || "#94a3b8";
     const score = g.score == null ? "" : ` ${Number(g.score).toFixed(0)}`;
-    const prov = g.provisional ? ` <span class="gprov" title="${esc(g.provisional_label || "تقييم مبدئي")}">مبدئي</span>` : "";
+    const prov = g.provisional ? ` <span class="gprov" title="تقييم مبدئي — بيانات غير مكتملة">مبدئي</span>` : "";
     const ob = overBy(id);
     const warn = ob ? ` <span class="gover" title="عدّى الحد المقترح بـ ${fmtMoney(ob)}">●</span>` : "";
     return `<span class="gchip" style="--c:${c}">${esc(g.grade)}${score}</span>${prov}${warn}`;
