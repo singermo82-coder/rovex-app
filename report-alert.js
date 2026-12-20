@@ -39,6 +39,7 @@
 
   function mount(container, opts) {
     opts = opts || {};
+    ensureWrap();
     var wrap = el("ra-wrap");
     if (!wrap) return;
     if (mounted && mounted.wrap && mounted.wrap !== wrap) { /* نافذة واحدة فقط */ }
