@@ -564,7 +564,7 @@ document.addEventListener("DOMContentLoaded", function () {
   try {
     go("me", {});
     if (page === "dashboard.html") {
-      go("dashboard_bundle", { p_date: today });
+      go("dashboard_bundle_fast", { p_date: today });
       /* التقييمات وحواف الائتمان مستقلّة عن الـbundle: تبدأ مع أول الصفحة مش بعده */
       go("customer_grades", { p_as_of: today });
       go("customer_credit_proposals", { p_as_of: today });

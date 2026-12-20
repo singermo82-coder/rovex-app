@@ -14,16 +14,26 @@
 
   var SCALE = "ممتاز 80+ · جيد 65–79 · مقبول 50–64 · ضعيف أقل من 50";
 
+  /* أوزان المناديب — مكان واحد بس. لو الدالة الحيّة رجّعت weights.rep (بتمريرها من
+     الصفحة في opts.gradeW) بتاخد الأولوية، وإلا الأرقام المؤكدة دي. */
+  var REP = { money: 60, behaviour: 40, weeks: 55, delay: 25, collect: 20 };
+  window.REP_WEIGHTS = REP;
+  window.repWeightsOf = function (w) { return (w && (w.rep || w.rep_weights)) || REP; };
+  function repLines(r) {
+    return [
+      SCALE,
+      r.money + "% نصيبه من إجمالي المتأخرات · " + r.behaviour + "% سلوك (" +
+        r.weeks + "% أسابيع مش متأخرة · " + r.delay + "% متوسط أيام التأخير · " +
+        r.collect + "% نسبة التحصيل)",
+      "مش قابل للمقارنة بتقييم العميل — نصيبه نسبي بيتغيّر بتأخير باقي المناديب"
+    ];
+  }
+
   var LINES = {
     customer: [
       SCALE,
       "55% عدد مرات الظهور في تقرير المتأخرات · 25% أيام التأخير · 10% المبلغ المحتجز · 10% نسبة السداد",
       "ظهور صفر في المتأخرات = أرضية B · ملوش فواتير = مش محسوبة · بيانات قليلة = مبدئي"
-    ],
-    rep: [
-      SCALE,
-      "60% نصيبه من إجمالي المتأخرات · 40% سلوك (55% أسابيع مش متأخرة · 25% متوسط أيام التأخير · 20% نسبة التحصيل)",
-      "مش قابل للمقارنة بتقييم العميل — نصيبه نسبي بيتغيّر بتأخير باقي المناديب"
     ]
   };
 
@@ -49,7 +59,7 @@
   window.gradeStandardHtml = function (scope, opts) {
     injectCss();
     if (scope && typeof scope === "object") { opts = scope; scope = "customer"; }
-    var lines = LINES[scope === "rep" ? "rep" : "customer"];
+    var lines = scope === "rep" ? repLines(window.repWeightsOf(opts && opts.gradeW)) : LINES.customer;
     var print = !!(opts && opts.print);
     var open = print || !window.matchMedia || !window.matchMedia("(max-width:899px)").matches;
     var body = '<b class="gstd-t">معيار التقييم (من 100)</b>';

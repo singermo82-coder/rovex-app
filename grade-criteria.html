@@ -18,6 +18,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="grade-standard.js"></script>
 <script>
 /* معايير التقييم — مرجع ثابت في البرنامج.
    الأرقام بتتقرأ من الدالة نفسها (grade_preview.weights) مش مكتوبة في الصفحة،
@@ -28,36 +29,67 @@
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("gradecrit", me);
-  let w = null;
+  /* كل حاجة على الصفحة دي بتتقرأ من الدوال الحيّة:
+     grade_criteria_explain = شرح العميل (مكوّنات + معادلات + حدود + مبدئي + ظهور صفر)
+     rep_grade_month        = أوزان المناديب الفعلية (share/behaviour + أجزاء السلوك + الحدود)
+     مفيش رقم مكتوب في الصفحة. */
+  const TODAY = new Date().toISOString().slice(0, 10);
+  const Y = Number(TODAY.slice(0, 4)), M = Number(TODAY.slice(5, 7));
+  let w = null, ex = null, repW = null;
+  try { const g = await rpc("grade_preview", {}); w = (g && g.weights) || null; } catch (e) { w = null; }
+  try { ex = await rpc("grade_criteria_explain", {}); } catch (e) { ex = null; }
   try {
-    const g = await rpc("grade_preview", {});
-    w = (g && g.weights) || null;
-  } catch (e) { w = null; }
+    const rg = await rpc("rep_grades", { p_as_of: TODAY });
+    const first = (Array.isArray(rg) ? rg : ((rg && rg.rows) || []))[0];
+    if (first && first.representative) {
+      const rm = await rpc("rep_grade_month", { p_as_of: TODAY, p_month: M, p_rep: first.representative, p_year: Y });
+      repW = (rm && rm.weights) || null;
+    }
+  } catch (e) { repW = null; }
   document.getElementById("boot").remove();
 
-  /* الموديل الحيّ (مايجريشن 281): أربعة مكوّنات للعميل، ومعادلة تانية للمندوب.
-     كل رقم هنا مقروء من grade_preview.weights — مفيش وزن مكتوب في الصفحة. */
-  const W = w || { model: "appearances_first", appearances: 55, days_late: 25, held: 10, collection: 10,
-                   grade_a_min: 80, grade_b_min: 65, grade_c_min: 50, max_delay_days: 60,
-                   provisional_weeks: 4, provisional_invoices: 3 };
-  const n = (v) => Number(v) || 0;
-  const total = n(W.appearances) + n(W.days_late) + n(W.held) + n(W.collection);
-  const maxDelay = n(W.max_delay_days) || 60;
-  const aMin = n(W.grade_a_min) || 80, bMin = n(W.grade_b_min) || 65, cMin = n(W.grade_c_min) || 50;
-  const provWeeks = n(W.provisional_weeks) || 4, provInv = n(W.provisional_invoices) || 3;
+  const n = (v) => (v == null || v === "" || isNaN(Number(v)) ? null : Number(v));
+  const n0 = (v) => Number(v) || 0;
+  const W = w || { appearances: 55, days_late: 25, held: 10, collection: 10,
+                   grade_a_min: 80, grade_b_min: 65, grade_c_min: 50,
+                   max_delay_days: 60, provisional_weeks: 4, provisional_invoices: 3 };
+  const aMin = n(ex && ex.thresholds && ex.thresholds.a_min) ?? n(W.grade_a_min) ?? 80;
+  const bMin = n(ex && ex.thresholds && ex.thresholds.b_min) ?? n(W.grade_b_min) ?? 65;
+  const cMin = n(ex && ex.thresholds && ex.thresholds.c_min) ?? n(W.grade_c_min) ?? 50;
+  const maxDelay = n(W.max_delay_days) ?? 60;
+  const provWeeks = n(ex && ex.provisional && ex.provisional.weeks_below) ?? n(W.provisional_weeks) ?? 4;
+  const provInv = n(ex && ex.provisional && ex.provisional.invoices_below) ?? n(W.provisional_invoices) ?? 3;
+  const SC = (ex && ex.scale) || null;
+  const scaleLine = SC
+    ? ["A", "B", "C", "D"].filter((k) => SC[k]).map((k) => esc(SC[k])).join(" · ")
+    : "ممتاز " + aMin + "+ · جيد " + bMin + "–" + (aMin - 1) + " · مقبول " + cMin + "–" + (bMin - 1) + " · ضعيف أقل من " + cMin;
 
-  const cust = [
-    ["الظهور في تقرير المتأخرات", n(W.appearances), "نسبة الأسابيع اللي العميل ظهر فيها في تقرير المتأخرات من إجمالي أسابيع النافذة"],
-    ["أيام التأخير", n(W.days_late), "متوسط أيام التأخير في الأسابيع اللي ظهر فيها — عند " + maxDelay + " يوم الدرجة صفر"],
-    ["المبلغ المحتجز", n(W.held), "نسبة اللي لسه محتجز على العميل من إجمالي تعامله"],
-    ["نسبة السداد", n(W.collection), "نسبة اللي اتحصّل من المستحق على العميل في الفترة"]
-  ];
+  /* مكوّنات العميل: من الشرح الحيّ لو موجود، وإلا من الأوزان */
+  const cust = (ex && Array.isArray(ex.criteria) && ex.criteria.length)
+    ? ex.criteria.map((c) => [c.name || c.key, n0(c.weight), c.what || "", c.formula || ""])
+    : [
+        ["الظهور في تقرير المتأخرات", n0(W.appearances), "نسبة الأسابيع اللي العميل ظهر فيها في تقرير المتأخرات من إجمالي أسابيع النافذة", ""],
+        ["أيام التأخير", n0(W.days_late), "متوسط أيام التأخير في الأسابيع اللي ظهر فيها — عند " + maxDelay + " يوم الدرجة صفر", ""],
+        ["المبلغ المحتجز", n0(W.held), "نسبة اللي لسه محتجز على العميل من إجمالي تعامله", ""],
+        ["نسبة السداد", n0(W.collection), "نسبة اللي اتحصّل من المستحق على العميل في الفترة", ""]
+      ];
+  const total = cust.reduce((a, r) => a + n0(r[1]), 0);
   const tbl = (rows, head) => `<div class="table-wrap"><table class="table">
       <thead><tr><th>المكوّن</th><th class="num" style="width:76px">الوزن</th><th>إزاي بيتحسب</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td class="strong">${esc(r[0])}</td><td class="num strong">${r[1]}</td>
-        <td>${esc(r[2])}</td></tr>`).join("")}</tbody>
+      <tbody>${rows.map((r) => `<tr><td class="strong">${esc(r[0])}</td><td class="num strong">${r[1]}</td>
+        <td>${esc(r[2])}${r[3] ? `<div class="muted small">${esc(r[3])}</div>` : ""}</td></tr>`).join("")}</tbody>
       <tfoot><tr><th>المجموع</th><th class="num">${total}</th><th class="muted small">${head}</th></tr></tfoot>
     </table></div>`;
+
+  /* أوزان المناديب من الدالة، وإلا المصدر الواحد في grade-standard.js */
+  const rw = repW || window.REP_WEIGHTS;
+  const parts = (repW && repW.behaviour_parts) || null;
+  const pWeeks = parts ? n0(parts.weeks_not_overdue) : n0(rw.weeks);
+  const pDelay = parts ? n0(parts.days_late) : n0(rw.delay);
+  const pColl = parts ? n0(parts.collection) : n0(rw.collect);
+  const rA = n(repW && repW.grade_a_min) ?? aMin, rB = n(repW && repW.grade_b_min) ?? bMin, rC = n(repW && repW.grade_c_min) ?? cMin;
+  const rShare = n0(rw.share != null ? rw.share : rw.money);
+  const rBeh = n0(rw.behaviour);
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "معايير التقييم",
@@ -66,10 +98,9 @@
     <section class="panel">
       <h2>تقييم العميل</h2>
       ${tbl(cust, "عميل واحد")}
-      <div class="notes">الدرجة من 100: <b>ممتاز</b> من ${aMin} وأعلى · <b>جيد</b> من ${bMin} إلى ${aMin - 1} ·
-        <b>مقبول</b> من ${cMin} إلى ${bMin - 1} · <b>ضعيف</b> أقل من ${cMin}.</div>
-      <div class="notes">عميل ظهوره صفر في تقرير المتأخرات: درجته = 60% من (100 − نسبة المحتجز) + 40% من نسبة السداد،
-        وأرضيته <b>جيد</b> — مش بينزل تحتها مهما كان.</div>
+      <div class="notes">الدرجة من 100: ${scaleLine}</div>
+      <div class="notes">${esc((ex && ex.zero_appearances && ex.zero_appearances.rule) || "عميل ظهوره صفر: الدرجة = 60% من (100 − نسبة المحتجز) + 40% من نسبة السداد")}${
+        (ex && ex.zero_appearances && ex.zero_appearances.grade) ? " — " + esc(ex.zero_appearances.grade) : " — وأرضيته جيد"}</div>
       <div class="notes">عميل مالوش فواتير، أو مالوش أسابيع في النافذة: <b>مش محسوب</b> — مفيش حرف ولا درجة.
         وأقل من ${provWeeks} أسابيع أو ${provInv} فواتير = تقييم مبدئي.</div>
       <div class="notes">حد التأخير الأقصى ${maxDelay} يوم: العميل اللي يوصل ${maxDelay} يوم تأخير ياخد صفر في مكوّن أيام التأخير،
@@ -80,19 +111,21 @@
       <div class="table-wrap"><table class="table">
         <thead><tr><th>المكوّن</th><th class="num" style="width:76px">الوزن</th><th>إزاي بيتحسب</th></tr></thead>
         <tbody>
-          <tr><td class="strong">نصيبه من إجمالي المتأخرات</td><td class="num strong">60</td>
+          <tr><td class="strong">نصيبه من إجمالي المتأخرات</td><td class="num strong">${rShare}</td>
             <td>نسبة متأخرات عملائه من إجمالي متأخرات الشركة — كل ما قلّت، زادت درجته</td></tr>
-          <tr><td class="strong">السلوك</td><td class="num strong">40</td>
-            <td>55% أسابيع مش متأخرة · 25% متوسط أيام التأخير · 20% نسبة التحصيل</td></tr>
+          <tr><td class="strong">السلوك</td><td class="num strong">${rBeh}</td>
+            <td>${pWeeks}% أسابيع مش متأخرة · ${pDelay}% متوسط أيام التأخير · ${pColl}% نسبة التحصيل</td></tr>
         </tbody>
-        <tfoot><tr><th>المجموع</th><th class="num">100</th><th class="muted small">كل عملاء المندوب مجمّعين — مش عميل عميل</th></tr></tfoot>
+        <tfoot><tr><th>المجموع</th><th class="num">${rShare + rBeh}</th>
+          <th class="muted small">كل عملاء المندوب مجمّعين — مش عميل عميل</th></tr></tfoot>
       </table></div>
-      <div class="notes">حروف المندوب زي العملاء: <b>ممتاز</b> من ${aMin} وأعلى · <b>جيد</b> من ${bMin} إلى ${aMin - 1} ·
-        <b>مقبول</b> من ${cMin} إلى ${bMin - 1} · <b>ضعيف</b> أقل من ${cMin}.</div>
+      <div class="notes">حروف المندوب: <b>ممتاز</b> من ${rA} وأعلى · <b>جيد</b> من ${rB} إلى ${rA - 1} ·
+        <b>مقبول</b> من ${rC} إلى ${rB - 1} · <b>ضعيف</b> أقل من ${rC}.</div>
       <div class="notes">رقم المندوب <b>مش قابل للمقارنة</b> بتقييم العميل: نصيبه نسبي، فممكن حرفه ينزل لمجرد إن مندوب تاني اتأخر أكتر منه.</div>
     </section>
     <section class="panel">
-      <div class="notes" style="border:0;margin:0">الأوزان معروضة هنا من نفس الدالة اللي بتحسب الدرجة${w ? "" : " (تعذّر قراءة الإعدادات — المعروض هو القيم الافتراضية)"}.</div>
+      <div class="notes" style="border:0;margin:0">الأرقام فوق من <code>api.grade_criteria_explain()</code> و<code>api.rep_grade_month()</code> و<code>api.grade_preview()</code>${
+        (ex && repW) ? "" : " (بعض النداءات تعذّرت — المعروض هو القيم الافتراضية)"}.</div>
     </section>`;
 })().catch(e => {
   const b = document.getElementById("boot");
