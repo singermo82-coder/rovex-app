@@ -80,7 +80,7 @@
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=175024" alt="ROVEX ERP" width="225" height="28"></div>' +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=175240" alt="ROVEX ERP" width="193" height="28"></div>' +
       "</div>";
     document.body.insertBefore(el, document.body.firstChild);
 
