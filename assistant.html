@@ -92,14 +92,14 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-1.1-new-only";
+const ASSISTANT_BUILD = "va-1.3-allocate-invoices";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
    المعاملات اختلف يتعدّل هنا بس. المفروض ترجّع رقم القيد. */
 const ALLOC_RPC = {
   name: "supplier_payment_allocate",
-  ready: false,
+  ready: true,
   params: function (paymentId, allocations, key) {
     return { p_payment: paymentId, p_allocations: allocations || [], p_idempotency_key: key };
   },
@@ -182,7 +182,7 @@ boot(async (me) => {
       </section>
 
       <div id="vaOut"></div>
-      <div class="va-stamp">${ASSISTANT_BUILD} · ${MONEY_WRITES_ENABLED ? "الأوامر المالية مفتوحة" : "الأوامر المالية مقفولة"}</div>
+      <div class="va-stamp">${ASSISTANT_BUILD} · الأوامر المالية مقفولة</div>
     </div>`;
 
   /* ---- الإعدادات ---- */
@@ -278,6 +278,7 @@ boot(async (me) => {
       out.innerHTML = `<div class="va-err">مش فاهم الأمر. جرّب: «سدد مبلغ لمورد من بنك»، «اصرف شيك»، «سجّل حركة»، «وريني المتأخرات».</div>`;
       return;
     }
+    if (INTENT.kind === "allocate") return renderAllocate(out);
     if (INTENT.kind === "overdue") return runOverdue(out);
     if (INTENT.kind === "statement") return runStatement(out);
     if (moneyLocked(INTENT.kind)) return renderLocked(out);
@@ -468,6 +469,128 @@ boot(async (me) => {
     const d = document.getElementById("vaDismiss");
     if (d) d.onclick = () => { document.getElementById("vaOut").innerHTML = ""; };
     if ((it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier) paintSupplierInfo(it);
+  }
+
+  /* ---- خصّص سداد: يعرض الدفعات القابلة للتخصيص، ويسأل لو أكتر من واحدة ---- */
+  async function renderAllocate(out) {
+    const it = INTENT;
+    if (!it.supplier) {
+      out.innerHTML = `<div class="va-card warn"><div class="va-card-title"><h3>تخصيص سداد</h3><span class="chip chip-warn">محتاج المورد</span></div>
+        <div class="va-rows"><div class="va-row bad"><span class="k">المورد</span><span class="v">مش محدد</span></div></div>
+        ${it.choices.supplier.length ? `<div class="va-choices">` + it.choices.supplier.map((c, i) => `<button class="va-ch" data-sup="${i}">${esc2(c.name)}</button>`).join("") + `</div>` : `<div class="muted small">اكتب اسم المورد في الأمر.</div>`}
+      </div>`;
+      out.querySelectorAll("[data-sup]").forEach(b => {
+        b.onclick = () => {
+          const c = it.choices.supplier[+b.getAttribute("data-sup")];
+          INTENT.supplier = c.item; INTENT.partyType = c.item.type || "supplier";
+          renderAllocate(out);
+        };
+      });
+      return;
+    }
+    out.innerHTML = `<div class="va-card"><div class="muted small">بجيب السدادات غير المخصصة…</div></div>`;
+    let rows = [];
+    try {
+      const r = await rpc("supplier_unallocated_payments", { p_supplier: it.supplier.id });
+      rows = (Array.isArray(r) ? r : (r && r.rows) || []).filter(p => p.allocatable !== false);
+    } catch (e) {
+      out.innerHTML = `<div class="va-err">تعذّرت قراءة السدادات: ${esc2(e.message || "")}</div>`;
+      return;
+    }
+    if (!rows.length) {
+      out.innerHTML = `<div class="va-card"><div class="va-card-title"><h3>تخصيص سداد — ${esc2(it.supplier.name)}</h3><span class="chip chip-teal">مفيش</span></div>
+        <div class="va-supinfo-line">مفيش سداد غير مخصص قابل للتخصيص على المورد ده.</div>
+        <div class="va-acts"><a class="btn btn-ghost btn-sm" href="supplier-360.html?id=${encodeURIComponent(it.supplier.id)}">افتح ملف المورد</a></div></div>`;
+      return;
+    }
+    if (rows.length > 1) {
+      const list = rows.map((p, i) => `<div class="va-pay" data-pick2="${i}">
+          <span class="va-tag pay">سداد</span><b>${AIntent.fmtMoney(p.amount, it.currency)}</b>
+          <span class="muted small">${dm(p.payment_date || "")}${p.reference ? " · " + esc2(p.reference) : ""}${p.method ? " · " + esc2(p.method) : ""}</span>
+        </div>`).join("");
+      out.innerHTML = `<div class="va-card"><div class="va-card-title"><h3>أنهي دفعة؟ — ${esc2(it.supplier.name)}</h3><span class="chip chip-warn">اختر</span></div>
+        <div class="va-paylist">${list}</div></div>`;
+      out.querySelectorAll("[data-pick2]").forEach(el => {
+        el.onclick = () => { INTENT.payment = rows[+el.getAttribute("data-pick2")]; renderAllocateCard(out); };
+      });
+      return;
+    }
+    INTENT.payment = rows[0];
+    renderAllocateCard(out);
+  }
+
+  async function renderAllocateCard(out) {
+    const it = INTENT, p = it.payment;
+    out.innerHTML = `<div class="va-card"><div class="muted small">بجيب الفواتير المفتوحة…</div></div>`;
+    let open = [];
+    try {
+      const due = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" });
+      open = (due || []).filter(r => String(r.supplier_id) === String(it.supplier.id) && Number(r.remaining) > 0.005)
+        .sort((a, b) => String(a.due_date || "").localeCompare(String(b.due_date || "")));
+    } catch (e) {
+      out.innerHTML = `<div class="va-err">تعذّرت قراءة الفواتير المفتوحة: ${esc2(e.message || "")}</div>`;
+      return;
+    }
+    if (!open.length) {
+      out.innerHTML = `<div class="va-card"><div class="va-card-title"><h3>تخصيص سداد — ${esc2(it.supplier.name)}</h3><span class="chip chip-warn">مفيش فواتير</span></div>
+        <div class="va-supinfo-line">مفيش فواتير مفتوحة على المورد ده — التخصيص محتاج فاتورة.</div></div>`;
+      return;
+    }
+    /* توزيع صريح بالترتيب من الأقدم، بمبلغ الدفعة، وكل صف ظاهر في الكارت */
+    let left = Number(p.amount || 0);
+    const allocs = [];
+    open.forEach(r => {
+      const rem = Number(r.remaining || 0);
+      const take = Math.min(rem, Math.max(0, left));
+      if (take > 0.005) { allocs.push({ invoice_id: r.id, amount: Math.round(take * 100) / 100, invoice_no: r.invoice_no, due_date: r.due_date, remaining: rem }); left = Math.round((left - take) * 100) / 100; }
+    });
+    it.allocations = allocs.map(a => ({ invoice_id: a.invoice_id, amount: a.amount }));
+    const rows = allocs.map(a => `<div class="va-row"><span class="k">${esc2(a.invoice_no || "بدون رقم")} · استحقاق ${dm(a.due_date)}</span><span class="v">${AIntent.fmtMoney(a.amount, it.currency)}</span></div>`).join("");
+    const total = allocs.reduce((s2, a) => s2 + a.amount, 0);
+    out.innerHTML = `<div class="va-card" id="vaCard">
+      <div class="va-card-title"><h3>تخصيص سداد — ${esc2(it.supplier.name)}</h3><span class="chip chip-teal">جاهز للتأكيد</span></div>
+      <div class="va-rows">
+        <div class="va-row"><span class="k">الدفعة</span><span class="v">${AIntent.fmtMoney(p.amount, it.currency)}</span></div>
+        <div class="va-row"><span class="k">تاريخ الدفعة</span><span class="v">${dm(p.payment_date || "")}</span></div>
+        <div class="va-row"><span class="k">الطريقة</span><span class="v txt">${esc2(p.method || "—")}</span></div>
+        <div class="va-row"><span class="k">المرجع</span><span class="v txt">${esc2(p.reference || "—")}</span></div>
+      </div>
+      <div class="va-ask" style="margin-top:10px"><b>هيوزّع ${AIntent.fmtMoney(total, it.currency)} على ${allocs.length} ${allocs.length === 1 ? "فاتورة" : "فواتير"}:</b>
+        <div class="va-rows" style="margin-top:8px">${rows}</div>
+        ${left > 0.005 ? `<div class="muted small" style="margin-top:6px">الباقي ${AIntent.fmtMoney(left, it.currency)} يفضل رصيد على الحساب (مفيش فواتير مفتوحة تكفي).</div>` : ""}
+      </div>
+      <div class="va-ask" style="margin-top:10px">التخصيص بيربط السداد بالفواتير — <b>مش بيغيّر رصيد المورد ولا بيعمل قيد.</b></div>
+      <div class="va-acts">
+        <button class="btn btn-primary" id="vaConfirm">تأكيد التخصيص</button>
+        <button class="btn btn-ghost" id="vaCancel">إلغاء</button>
+      </div>
+      <div class="va-note">مفيش أي حاجة اتنفذت. التنفيذ بعد ضغط «تأكيد التخصيص».</div>
+    </div>`;
+    document.getElementById("vaCancel").onclick = () => { out.innerHTML = `<div class="va-ok">اتلغى — مفيش أي حاجة اتنفذت.</div>`; };
+    document.getElementById("vaConfirm").onclick = executeAllocation;
+  }
+
+  async function executeAllocation() {
+    const it = INTENT, out_el = document.getElementById("vaOut"), btn = document.getElementById("vaConfirm");
+    if (!it.payment || !it.payment.payment_id) { out_el.innerHTML = `<div class="va-err">الدفعة مش محددة.</div>`; return; }
+    if (!it.allocations || !it.allocations.length) {
+      out_el.innerHTML = `<div class="va-err"><b>ماحصلش تنفيذ.</b> التخصيص محتاج تحديد الفواتير (invoice_id + مبلغ) — مش مبني في الأسستنت لسه.</div>`;
+      return;
+    }
+    const g = AIntent.duplicateGuard(SENT, { kind: "allocate", supplier: it.supplier, amount: it.payment.amount, date: it.payment.payment_date }, Date.now(), 120000);
+    if (g.duplicate) { out_el.innerHTML = `<div class="va-err">التخصيص ده اتبعت قبل كده من دقيقتين — مش هيتنفذ تاني.</div>`; return; }
+    SENT[g.fp] = Date.now();
+    btn.disabled = true; btn.textContent = "جارٍ التخصيص…";
+    try {
+      const res = await writeRpc("payment", ALLOC_RPC.name, ALLOC_RPC.params(it.payment.payment_id, it.allocations, g.fp));
+      const entry = ALLOC_RPC.entryId(res);
+      out_el.innerHTML = `<div class="va-ok"><b>تم التخصيص.</b><br>
+        ${AIntent.fmtMoney(it.payment.amount, it.currency)} لـ${esc2(it.supplier.name)}.<br>
+        ${entry ? "القيد الأصلي: <b>" + esc2(String(entry)) + "</b>" : "القيد الأصلي مش موجود."}</div>`;
+    } catch (e) {
+      delete SENT[g.fp];
+      out_el.innerHTML = `<div class="va-err">ماحصلش تخصيص. ${esc2(e.message || "")}</div>`;
+    }
   }
 
   /* ---- تاريخ المورد: تخصيص سداد موجود ولا سداد جديد؟ (قراءة فقط) ---- */
