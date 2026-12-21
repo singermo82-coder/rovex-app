@@ -78,7 +78,7 @@
     .sc-bar{gap:7px}
     .sc-search{flex:1 1 100%}
   }
-.sc-kpis>*{background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff)!important;
+.sc-kpis>*{background:color-mix(in srgb,var(--kt,var(--rx-pri)) 34%,#fff)!important;
     border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff)!important;border-radius:13px}
   .sc-kpis>*:nth-child(4n+1){--kt:var(--chart-1)} .sc-kpis>*:nth-child(4n+2){--kt:var(--chart-2)}
   .sc-kpis>*:nth-child(4n+3){--kt:var(--chart-4)} .sc-kpis>*:nth-child(4n+4){--kt:var(--chart-5)}
@@ -89,6 +89,11 @@
   .sc-ctr .lbl{font-size:12px;font-weight:700;color:var(--rx-ink,#3a2e20);opacity:.8}
   .sc-ctr .val{font-size:24px;font-weight:800;color:var(--rx-ink,#3a2e20)}
   @media (max-width:520px){ .sc-counters{grid-template-columns:1fr} }
+.sc-inline{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .sc-inline input,.sc-inline select{height:32px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 32%,#fff);
+    background:#fff;padding:0 6px;font:inherit;font-size:12px;color:var(--rx-ink,#3a2e20);max-width:130px}
+  .sc-inline input.sc-id{max-width:140px}
+  @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
 </style>
 <script src="dp.js?v=1"></script>
 </head><body>
@@ -241,7 +246,17 @@
           "<td>" + esc(r.planned_bank_name || "—") + "</td>" +
           "<td>" + esc(r.check_no || "—") + "</td>" +
           "<td>" + badge(r.status) + "</td>" +
-          '<td><div class="sc-acts">' + acts(r, canWrite, "btn btn-sm") + "</div></td></tr>";
+          '<td><div class="sc-acts">' +
+            (canWrite
+              ? '<div class="sc-inline">' +
+                  '<input class="sc-id" type="date" value="' + todayIso() + '" title="التاريخ الفعلي">' +
+                  '<input class="sc-ino" type="text" inputmode="numeric" placeholder="رقم الشيك">' +
+                  '<select class="sc-ib">' + bankOpts(r.bank_id) + '</select>' +
+                  '<button type="button" class="btn btn-sm btn-primary" data-inline="' + esc(r.id) + '">تحويل إلى فعلي</button>' +
+                  '<button type="button" class="btn btn-sm" data-act="cancel" data-id="' + esc(r.id) + '">إلغاء</button>' +
+                '</div>'
+              : acts(r, canWrite, "btn btn-sm")) +
+            "</div></td></tr>";
       });
       elTable.innerHTML = table(cols, tbody, null, true);
 
@@ -260,6 +275,25 @@
 
       c.querySelectorAll("[data-act]").forEach((b) => {
         b.addEventListener("click", () => onAct(b.dataset.act, b.dataset.id));
+      });
+      c.querySelectorAll("[data-inline]").forEach((b) => {
+        b.addEventListener("click", async () => {
+          const tr = b.closest("tr");
+          const id = b.getAttribute("data-inline");
+          const d = tr.querySelector(".sc-id").value, no = tr.querySelector(".sc-ino").value.trim();
+          const bank = tr.querySelector(".sc-ib").value;
+          if (!d) { say("اكتب التاريخ الفعلي.", true); return; }
+          if (!no) { say("اكتب رقم الشيك.", true); return; }
+          if (!bank) { say("اختر البنك.", true); return; }
+          b.disabled = true; const was = b.textContent; b.textContent = "جارٍ…";
+          try {
+            await rpc("supplier_check_plan_write", { p_plan: id, p_bank: bank, p_check_no: no, p_actual_date: d, p_amount: null });
+            await load(); say("تم التحويل إلى شيك فعلي.");
+          } catch (e) {
+            say((e && e.message) || "تعذّر التحويل.", true);
+            b.disabled = false; b.textContent = was;
+          }
+        });
       });
     }
 
