@@ -30,7 +30,7 @@
   .dash-hero h1{font-size:22px;margin:2px 0 4px}
   .dash-hero .sub{opacity:.85;font-size:12.5px}
   .dash-hero .stamp{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.7}
-  .dcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-bottom:12px}
+  .dcards{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:8px;margin-bottom:12px}
   .dcard{border-radius:12px;padding:9px 11px;border:1px solid transparent;min-width:0}
   .dcard .lbl{font-size:11px;font-weight:600;opacity:.85}
   .dcard .val{font-size:19px;font-weight:700;margin:3px 0 1px;letter-spacing:-.3px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
@@ -63,8 +63,7 @@
   table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
   table.dt th,table.dt td{padding:6px 8px;border-bottom:1px solid var(--g-line-soft);text-align:right}
   table.dt td.num,table.dt th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
-  @media (max-width:1400px){ .dcards{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important} }
-  @media (max-width:760px){
+  @media (max-width:640px){
     .dcards{grid-template-columns:repeat(2,minmax(0,1fr))!important}
     .dcard .val{font-size:18px}
     .dash-hero{padding:14px}
@@ -127,8 +126,9 @@ function rxTopbar(me) {
   var fitCols = function (g) {
     var n = g.children.length;
     if (!n) return;
-    var rows = Math.ceil(n / 6);
-    var cols = Math.ceil(n / rows);          /* 8→4×2 · 6→6×1 · 4→4×1 · 5→5×1 */
+    /* ٨→٤×٢ · ٦→٦×١ · ٥→٥×١ · ٤→٤×١ — ومفيش صف ناقص في أي عرض فوق ٦٤٠ */
+    var cols = n <= 4 ? n : (n === 5 ? 5 : (n === 6 ? 6 : Math.ceil(n / Math.ceil(n / 4))));
+    g.style.setProperty("--cols", cols);
     g.style.gridTemplateColumns = "repeat(" + cols + ",minmax(0,1fr))";
   };
   var mergeCards = function () {
