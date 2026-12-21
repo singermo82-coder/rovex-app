@@ -13,13 +13,13 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=190125">
-<link rel="stylesheet" href="banks.css?v=190125">
+<link rel="stylesheet" href="styles.css?v=190531">
+<link rel="stylesheet" href="banks.css?v=190531">
 </head>
 <body data-tab="hub">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=190125"></script>
+<script src="b-full.js?v=190531"></script>
 <script src="i18n.js?v=3fefc294"></script>
 <script>
 boot(async () => {
@@ -32,6 +32,11 @@ boot(async () => {
   const byCcy = d.by_currency || [];
   const overdue = (res.rows || []).filter(r => r.urgency === "overdue");
   const soon = (res.rows || []).filter(r => r.urgency === "today" || r.urgency === "soon");
+  /* أقرب شيك مستحق: أول شيك معلق لم يحن بعد (أو المتأخر لو مفيش) */
+  const nextCheck = (res.rows || [])
+    .filter(r => Number(r.days) >= 0)
+    .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0]
+    || (res.rows || [])[0] || null;
 
   const ccyRows = byCcy.map(c => `<div class="ccy-row">
       <span class="ccy-code">${esc(c.currency)}</span>
@@ -64,7 +69,8 @@ boot(async () => {
 
     <div class="kpi-grid">
       ${kpi("إجمالي الأرصدة (بالعملة)", fmt2(tot.balance), `افتتاحي ${fmt2(tot.opening)}`, tot.balance < 0 ? "kpi-rose" : "")}
-      ${kpi("صافي الحركة النهارده", fmt2(Number(tot.incoming || 0) - Number(tot.outgoing || 0)), "داخل ناقص خارج", (Number(tot.incoming || 0) - Number(tot.outgoing || 0)) < 0 ? "kpi-rose" : "")}
+      ${kpi("أقرب شيك مستحق", nextCheck ? fmt2(nextCheck.amount) : "—",
+            nextCheck ? `${dmy(nextCheck.due_date)} · ${nextCheck.payee || nextCheck.bank_short || "—"}` : "مفيش شيكات معلقة")}
       ${kpi("الداخل اليوم", fmt2(tot.incoming), `${rows.filter(r => Number(r.incoming) > 0).length} حسابات حركة`)}
       ${kpi("الخارج اليوم", fmt2(tot.outgoing), `${rows.filter(r => Number(r.outgoing) > 0).length} حسابات حركة`)}
       ${kpi("شيكات مستحقة خلال 7 أيام", fmt2(d.checks_next7), `${(res.rows || []).filter(r => r.days >= 0 && r.days <= 7).length} شيك`)}
