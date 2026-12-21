@@ -749,3 +749,13 @@ body.rx svg .c1, body.rx .ring-1 { stroke: var(--chart-1) !important; }
 body.rx svg .c2, body.rx .ring-2 { stroke: var(--chart-2) !important; }
 body.rx svg .c3, body.rx .ring-3 { stroke: var(--chart-3) !important; }
 body.rx svg .c4, body.rx .ring-4 { stroke: var(--chart-4) !important; }
+
+/* حدود الكروت الجانبية كمان بلون الثيم (كانت ألوان ثابتة) */
+body.rx .dcard.c-teal   { border-inline-start-color: var(--chart-1) !important; }
+body.rx .dcard.c-green  { border-inline-start-color: var(--chart-1) !important; }
+body.rx .dcard.c-rose   { border-inline-start-color: var(--chart-1) !important; }
+body.rx .dcard.c-blue   { border-inline-start-color: var(--chart-2) !important; }
+body.rx .dcard.c-amber  { border-inline-start-color: var(--chart-5) !important; }
+body.rx .dcard.c-gold   { border-inline-start-color: var(--chart-5) !important; }
+body.rx .dcard.c-slate  { border-inline-start-color: var(--chart-3) !important; }
+body.rx .dcard.c-violet { border-inline-start-color: var(--chart-4) !important; }
