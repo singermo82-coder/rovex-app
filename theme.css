@@ -1,0 +1,319 @@
+/* ==========================================================================
+   ROVEX — نظام التصميم الموحّد (theme.css)
+   يُحمَّل بعد styles.css في كل صفحة. ديكور فقط: لا يغيّر أي وظيفة.
+   ========================================================================== */
+
+:root {
+  /* البالِت — من هوية البرنامج */
+  --rx-brand:        #0f8b7a;
+  --rx-brand-dark:   #0b5f54;
+  --rx-brand-darker: #08483f;
+  --rx-brand-soft:   #e8f3f1;
+  --rx-brand-line:   #cfe6e1;
+
+  --rx-bg:      #f6f7f6;
+  --rx-surface: #ffffff;
+  --rx-surface-2: #fafbfa;
+
+  --rx-line:      #e3e8e7;
+  --rx-line-soft: #eef2f1;
+
+  --rx-text:      #17211f;
+  --rx-text-dim:  #4a5b58;
+  --rx-text-mute: #7b8b88;
+
+  --rx-ok:     #0f8b7a;
+  --rx-warn:   #b45309;
+  --rx-warn-bg:#fdf6ec;
+  --rx-danger: #b42318;
+  --rx-danger-bg: #fdf3f2;
+
+  /* الشكل */
+  --rx-radius:    14px;
+  --rx-radius-sm: 10px;
+  --rx-radius-xs: 8px;
+  --rx-shadow:    0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+  --rx-shadow-up: 0 8px 24px rgba(16, 24, 40, .10);
+
+  /* المسافات */
+  --rx-s1: 4px;  --rx-s2: 8px;  --rx-s3: 12px;
+  --rx-s4: 16px; --rx-s5: 24px; --rx-s6: 32px;
+
+  /* الخط */
+  --rx-fs-xs: 11.5px;
+  --rx-fs-sm: 12.5px;
+  --rx-fs-md: 13px;
+  --rx-fs-lg: 15px;
+  --rx-fs-xl: 17px;
+  --rx-fs-2xl: 22px;
+  --rx-fs-kpi: 28px;
+
+  --rx-header-h: 56px;
+}
+
+/* ---------- الصفحة ---------- */
+body.rx {
+  background: var(--rx-bg);
+  color: var(--rx-text);
+}
+
+/* ---------- الهيدر العلوي ---------- */
+.rx-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  height: var(--rx-header-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--rx-s3);
+  padding: 0 var(--rx-s4);
+  background: var(--rx-brand-dark);
+  color: #fff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .12);
+}
+.rx-topbar .rx-brand {
+  display: flex; align-items: center; gap: var(--rx-s2);
+  font-weight: 700; font-size: var(--rx-fs-lg); letter-spacing: .5px;
+}
+.rx-topbar .rx-brand small {
+  font-weight: 500; font-size: var(--rx-fs-xs);
+  color: rgba(255, 255, 255, .72);
+}
+.rx-topbar .rx-user {
+  display: flex; align-items: center; gap: var(--rx-s2);
+}
+.rx-avatar {
+  width: 34px; height: 34px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--rx-brand-soft); color: var(--rx-brand-darker);
+  font-weight: 700; font-size: var(--rx-fs-sm);
+  border: 1px solid rgba(255, 255, 255, .35);
+  flex: 0 0 auto;
+}
+.rx-user-copy { line-height: 1.15; text-align: right; }
+.rx-user-name { font-size: var(--rx-fs-md); font-weight: 600; }
+.rx-user-role {
+  font-size: var(--rx-fs-xs);
+  color: rgba(255, 255, 255, .72);
+}
+@media (max-width: 700px) {
+  .rx-topbar { padding: 0 var(--rx-s3); }
+  .rx-user-copy { display: none; }
+}
+
+/* ---------- السايدبار ---------- */
+.sidebar { border-inline-end: 1px solid var(--rx-line); background: var(--rx-surface); }
+.sidebar .brand { padding-bottom: var(--rx-s3); border-bottom: 1px solid var(--rx-line-soft); }
+.nav a, .nav .nav-item {
+  border-radius: var(--rx-radius-sm);
+  margin: 2px 0;
+  transition: background .12s ease, color .12s ease;
+}
+.nav a:hover { background: var(--rx-brand-soft); }
+.nav a.active, .nav .is-active, .nav-current {
+  background: var(--rx-brand-soft);
+  color: var(--rx-brand-dark);
+  font-weight: 600;
+}
+.sidebar-foot { border-top: 1px solid var(--rx-line-soft); padding-top: var(--rx-s3); }
+.sidebar .user-chip {
+  border: 1px solid var(--rx-line);
+  border-radius: var(--rx-radius-sm);
+  background: var(--rx-surface-2);
+}
+.build-tag { color: var(--rx-text-mute) !important; }
+
+/* ---------- الكروت ---------- */
+.panel, .card, .kpi {
+  background: var(--rx-surface);
+  border: 1px solid var(--rx-line);
+  border-radius: var(--rx-radius);
+  box-shadow: var(--rx-shadow);
+}
+.panel { padding: var(--rx-s4); }
+.panel-head { border-bottom: 1px solid var(--rx-line-soft); padding-bottom: var(--rx-s3); margin-bottom: var(--rx-s3); }
+.panel-head h2 { font-size: var(--rx-fs-lg); font-weight: 700; }
+.panel-head .muted { font-size: var(--rx-fs-sm); }
+
+/* KPI */
+.kpi { padding: var(--rx-s4); }
+.kpi .kpi-value, .kpi-value {
+  font-size: var(--rx-fs-kpi);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.4px;
+  color: var(--rx-text);
+}
+.kpi .kpi-label, .kpi-label {
+  font-size: var(--rx-fs-sm);
+  color: var(--rx-text-mute);
+  font-weight: 600;
+}
+.kpi .kpi-foot, .kpi-foot { font-size: var(--rx-fs-xs); color: var(--rx-text-mute); }
+
+/* ---------- الجداول ---------- */
+.table { border: 1px solid var(--rx-line); border-radius: var(--rx-radius-sm); overflow: hidden; }
+.table thead th {
+  background: var(--rx-brand-soft);
+  color: var(--rx-brand-darker);
+  font-size: var(--rx-fs-sm);
+  font-weight: 700;
+  border-bottom: 1px solid var(--rx-brand-line);
+}
+.table tbody tr:nth-child(even) { background: var(--rx-surface-2); }
+.table tbody tr:hover { background: var(--rx-brand-soft); }
+.table td, .table th { border-color: var(--rx-line-soft); }
+.table .num, .num { font-variant-numeric: tabular-nums; }
+.table tfoot th { background: var(--rx-surface-2); border-top: 1px solid var(--rx-line); }
+
+/* ---------- الأزرار: ثلاثة أنواع فقط ---------- */
+.btn {
+  border-radius: var(--rx-radius-sm);
+  font-size: var(--rx-fs-md);
+  font-weight: 600;
+  padding: 8px 14px;
+  border: 1px solid transparent;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
+}
+.btn-primary { background: var(--rx-brand); border-color: var(--rx-brand); color: #fff; }
+.btn-primary:hover { background: var(--rx-brand-dark); border-color: var(--rx-brand-dark); }
+.btn-ghost { background: var(--rx-surface); border-color: var(--rx-line); color: var(--rx-text-dim); }
+.btn-ghost:hover { border-color: var(--rx-brand-line); color: var(--rx-brand-dark); background: var(--rx-brand-soft); }
+.btn-danger { background: var(--rx-danger-bg); border-color: #f0c8c4; color: var(--rx-danger); }
+.btn-danger:hover { background: #fbe7e5; }
+.btn-sm { padding: 5px 10px; font-size: var(--rx-fs-sm); }
+.btn-xs { padding: 3px 9px; font-size: var(--rx-fs-xs); border-radius: var(--rx-radius-xs); }
+
+/* ---------- chips ---------- */
+.chip {
+  border-radius: 999px;
+  font-size: var(--rx-fs-xs);
+  font-weight: 600;
+  padding: 2px 10px;
+  border: 1px solid var(--rx-line);
+  background: var(--rx-surface-2);
+  color: var(--rx-text-dim);
+}
+.chip-teal, .chip-ok { background: var(--rx-brand-soft); border-color: var(--rx-brand-line); color: var(--rx-brand-darker); }
+.chip-warn { background: var(--rx-warn-bg); border-color: #f3e0c8; color: var(--rx-warn); }
+.chip-rose { background: var(--rx-danger-bg); border-color: #f0c8c4; color: var(--rx-danger); }
+
+/* ---------- الحقول ---------- */
+.ctl-input, .inline-form input, .filters input, .filters select,
+input[type="date"], input[type="text"], input[type="number"], input[type="search"], select, textarea {
+  border-radius: var(--rx-radius-sm);
+  border: 1px solid var(--rx-line);
+  background: var(--rx-surface);
+  color: var(--rx-text);
+  font-size: var(--rx-fs-md);
+  min-height: 36px;
+}
+.ctl-input:focus, .filters input:focus, .filters select:focus,
+input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: none;
+  border-color: var(--rx-brand);
+  box-shadow: 0 0 0 3px rgba(15, 139, 122, .16);
+}
+
+/* ---------- التنبيهات: سطر رمادي هادي ---------- */
+.notes { color: var(--rx-text-mute); font-size: var(--rx-fs-sm); }
+.alert {
+  background: var(--rx-surface-2);
+  border: 1px solid var(--rx-line);
+  border-radius: var(--rx-radius-sm);
+  color: var(--rx-text-dim);
+  font-size: var(--rx-fs-sm);
+}
+.alert-ok { background: var(--rx-brand-soft); border-color: var(--rx-brand-line); color: var(--rx-brand-darker); }
+
+/* ---------- الطباعة: أسود على أبيض دائمًا ---------- */
+@media print {
+  .rx-topbar { display: none !important; }
+  body.rx { background: #fff; }
+  .panel, .card, .kpi, .table { box-shadow: none; }
+}
+
+/* ==========================================================================
+   النماذج الثلاثة — تُطبَّق على لوحة الإدارة للمقارنة (?theme=1|2|3)
+   ========================================================================== */
+
+/* ---------- ١) مؤسسي هادي ---------- */
+body.rx1 {
+  --rx-bg: #fbfcfb;
+  --rx-line: #e6ebe9;
+  --rx-line-soft: #f0f4f2;
+  --rx-radius: 12px;
+  --rx-radius-sm: 9px;
+  --rx-shadow: none;
+  --rx-brand-dark: #0a3f38;
+  --rx-brand: #0d6b5e;
+  --rx-brand-soft: #edf5f2;
+  --rx-brand-line: #d5e6e0;
+  --rx-fs-kpi: 26px;
+}
+body.rx1 .panel, body.rx1 .card, body.rx1 .kpi { box-shadow: none; padding: 20px; }
+body.rx1 .panel-head h2 { font-size: 14px; letter-spacing: .2px; }
+body.rx1 .kpi-label { letter-spacing: .3px; text-transform: none; }
+body.rx1 .table thead th { background: #f4f8f6; color: #0a3f38; }
+body.rx1 .rx-topbar { background: #0a3f38; }
+
+/* ---------- ٢) حديث دافئ ---------- */
+body.rx2 {
+  --rx-bg: #fbf7ef;
+  --rx-surface: #fffdf8;
+  --rx-surface-2: #fdf9f1;
+  --rx-line: #eee4d3;
+  --rx-line-soft: #f5ecdd;
+  --rx-radius: 20px;
+  --rx-radius-sm: 14px;
+  --rx-shadow: 0 2px 6px rgba(120, 96, 52, .06), 0 8px 24px rgba(120, 96, 52, .05);
+  --rx-brand: #12876f;
+  --rx-brand-dark: #0f6f5c;
+  --rx-brand-soft: #eaf4ef;
+  --rx-brand-line: #d3e7dd;
+  --rx-text: #22201a;
+  --rx-text-mute: #857c6b;
+  --rx-fs-kpi: 34px;
+}
+body.rx2 .kpi { padding: 18px 20px; }
+body.rx2 .kpi .kpi-value, body.rx2 .kpi-value { color: #0f6f5c; letter-spacing: -1px; }
+body.rx2 .panel-head { border-bottom: 0; padding-bottom: 4px; }
+body.rx2 .panel-head h2 { font-size: 16px; }
+body.rx2 .table thead th { background: #f3ece0; color: #6b5f48; border-bottom-color: #e6dcc9; }
+body.rx2 .rx-topbar { background: #12876f; }
+
+/* ---------- ٣) لوحة تحكم داكنة الطرف ---------- */
+body.rx3 {
+  --rx-bg: #f4f7f6;
+  --rx-line: #dfe7e5;
+  --rx-line-soft: #eaf0ee;
+  --rx-radius: 14px;
+  --rx-radius-sm: 10px;
+  --rx-shadow: 0 1px 2px rgba(8, 30, 30, .06);
+  --rx-brand: #12a08a;
+  --rx-brand-dark: #0e2a2a;
+  --rx-brand-soft: #e6f4f1;
+  --rx-brand-line: #c9e5df;
+  --rx-fs-kpi: 30px;
+}
+body.rx3 .sidebar { background: #123b39; border-inline-end: 0; }
+body.rx3 .sidebar, body.rx3 .sidebar a, body.rx3 .sidebar .nav-current,
+body.rx3 .sidebar .user-name, body.rx3 .sidebar .user-role, body.rx3 .sidebar .wordmark { color: #eaf5f2; }
+body.rx3 .sidebar .brand small, body.rx3 .sidebar .build-tag { color: #9fc3bc !important; }
+body.rx3 .nav a:hover { background: rgba(255, 255, 255, .07); }
+body.rx3 .nav a.active, body.rx3 .nav .is-active, body.rx3 .nav-current {
+  background: rgba(18, 160, 138, .22);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 #12a08a;
+}
+body.rx3 .sidebar .user-chip { background: rgba(255, 255, 255, .06); border-color: rgba(255, 255, 255, .12); }
+body.rx3 .rx-topbar { background: #0e2a2a; }
+body.rx3 .kpi { border-inline-start: 3px solid var(--rx-brand); }
+body.rx3 .kpi .kpi-value, body.rx3 .kpi-value { color: #0e2a2a; }
+body.rx3 .table thead th { background: #eef6f4; color: #0e2a2a; }
+body.rx3 .panel-head h2 { color: #0e2a2a; }
+
+/* الشريط العلوي بياخد مساحته من الشيل، فما يعملش سكرول زيادة */
+body.rx .shell { min-height: calc(100vh - var(--rx-header-h)); }
+body.rx .sidebar { top: var(--rx-header-h); }

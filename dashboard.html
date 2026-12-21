@@ -11,6 +11,16 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="theme.css?v=092300">
+<script>
+/* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
+(function () {
+  var m = (location.search.match(/[?&]theme=([123])\b/) || [])[1] || "1";
+  window.__RX_THEME = m;
+  function apply() { document.body.classList.add("rx", "rx" + m); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else apply();
+})();
+</script>
 <style>
   .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61);color:#fff;border-radius:18px;padding:18px 20px;
     display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -64,6 +74,21 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-dash.js"></script>
 <script>
+/* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
+function rxTopbar(me) {
+  if (document.querySelector(".rx-topbar")) return;
+  const name = (me && me.full_name ? String(me.full_name) : "").trim();
+  const parts = name.split(/\s+/).filter(Boolean);
+  const initials = (parts.length >= 2 ? parts[0][0] + " " + parts[1][0] : (parts[0] || "؟").slice(0, 2));
+  const el = document.createElement("header");
+  el.className = "rx-topbar";
+  el.innerHTML = '<div class="rx-brand">ROVEX <small>' + esc((me && me.tenant_name) || "إدارة الأعمال") + '</small></div>' +
+    '<div class="rx-user"><div class="rx-user-copy"><div class="rx-user-name">' + esc(name) + '</div>' +
+    '<div class="rx-user-role">' + esc(roleLabel(me && me.role)) + '</div></div>' +
+    '<div class="rx-avatar" title="' + esc(name) + '">' + esc(initials) + '</div></div>';
+  document.body.insertBefore(el, document.body.firstChild);
+}
+
 (async () => {
   const s = requireSession();
   if (!s) return;
@@ -109,6 +134,7 @@
   const me = await meP;
   if (!me.member) { location.href = "signup.html"; return; }
   applyMe(me);
+  rxTopbar(me);
 
   const custOf = (r) => r.ok ? (Array.isArray(r.v) ? r.v : (r.v.rows || [])) : null;
 
