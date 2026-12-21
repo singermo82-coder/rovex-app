@@ -41,6 +41,10 @@
   .va-ch[aria-pressed="true"]{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
   .va-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
   .va-note{font-size:11.5px;color:var(--g-text-mute);margin-top:8px}
+  .va-card.lock{border-color:#e5c07b;background:#fffdf6}
+  .va-lock-msg{background:#fdf4e3;border:1px solid #f0dcb4;color:#7a5310;border-radius:12px;
+    padding:11px 13px;font-size:13.5px;font-weight:600;margin-bottom:10px}
+  .va-stamp{font-size:11px;color:var(--g-text-mute);margin-top:14px;direction:ltr;text-align:left}
   .va-ok{background:#e9f5f1;border:1px solid #cbe7de;color:#0b6f61;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13.5px}
   .va-err{background:#fdeff2;border:1px solid #f3d3da;color:#8d2f42;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px}
   .va-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--g-text-dim);font-weight:600;margin-top:6px}
@@ -67,6 +71,27 @@
    ========================================================================== */
 const NAME_KEY = "rovex_assistant_name";
 const DEFAULT_NAME = "المساعد";          /* الاسم النهائي يختاره محمد من الإعدادات */
+
+/* ============================================================================
+   قفل الأوامر المالية — va-0.2
+   السبب: أمر «سدد» بينشئ سدادًا جديدًا، ومفيش في السطح الحالي دالة تخصيص سداد
+   موجود (supplier_payment_allocate)، فالتنفيذ ممكن يبقى دفعًا مكررًا.
+   القفل هنا في الكود نفسه، مش في الواجهة بس: أي محاولة تنفيذ مالي بترجع قبل
+   ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
+   الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
+   ========================================================================== */
+const ASSISTANT_BUILD = "va-0.2-locked";
+const MONEY_WRITES_ENABLED = false;
+const WRITE_KINDS = { payment: 1, cheque: 1, movement: 1 };
+function moneyLocked(kind) { return !MONEY_WRITES_ENABLED && !!WRITE_KINDS[kind]; }
+async function writeRpc(kind, fn, args) {
+  if (moneyLocked(kind)) {
+    const e = new Error("الأوامر المالية مش مفعّلة لسه — بتتراجع.");
+    e.locked = true;
+    throw e;
+  }
+  return rpc(fn, args);
+}
 
 let CTX = { suppliers: [], banks: [], customers: [], parties: [], today: new Date().toISOString().slice(0, 10) };
 let INTENT = null;
@@ -129,6 +154,7 @@ boot(async (me) => {
       </section>
 
       <div id="vaOut"></div>
+      <div class="va-stamp">${ASSISTANT_BUILD} · الأوامر المالية مقفولة</div>
     </div>`;
 
   /* ---- الإعدادات ---- */
@@ -226,6 +252,7 @@ boot(async (me) => {
     }
     if (INTENT.kind === "overdue") return runOverdue(out);
     if (INTENT.kind === "statement") return runStatement(out);
+    if (moneyLocked(INTENT.kind)) return renderLocked(out);
     renderCard(out);
   }
 
@@ -317,12 +344,13 @@ boot(async (me) => {
   /* ---- التنفيذ: نفس RPC الشاشات ---- */
   async function execute() {
     const it = INTENT;
-    const btn = document.getElementById("vaConfirm");
     const out_el = document.getElementById("vaOut");
+    if (moneyLocked(it.kind)) { renderLocked(out_el); return; }   /* قفل في الكود قبل أي RPC */
+    const btn = document.getElementById("vaConfirm");
     btn.disabled = true; btn.textContent = "جارٍ التنفيذ…";
     try {
       if (it.kind === "payment") {
-        await rpc("supplier_payment_multi", {
+        await writeRpc("payment", "supplier_payment_multi", {
           p_supplier: it.supplier.id, p_date: it.date, p_amount: it.amount,
           p_bank: it.bank.id, p_currency: it.currency, p_reference: "",
           p_notes: "من المساعد الصوتي", p_allocations: []
@@ -331,7 +359,7 @@ boot(async (me) => {
           ${nm(it.amount)} لـ${esc2(it.supplier.name)} بتاريخ ${dm(it.date)} من ${esc2(it.bank.name)}.<br>
           <a href="supplier-360.html?id=${encodeURIComponent(it.supplier.id)}">افتح ملف المورد</a></div>`;
       } else if (it.kind === "cheque") {
-        await rpc("bank_check_save", {
+        await writeRpc("cheque", "bank_check_save", {
           p_bank: it.bank.id, p_issue_date: new Date().toISOString().slice(0, 10), p_due_date: it.date,
           p_amount: it.amount, p_check_no: it.chequeNo || "", p_supplier: it.partyType === "customer" ? null : it.supplier.id,
           p_beneficiary: it.supplier.name, p_notes: "من المساعد الصوتي"
@@ -340,7 +368,7 @@ boot(async (me) => {
           ${nm(it.amount)} لـ${esc2(it.supplier.name)} استحقاق ${dm(it.date)} من ${esc2(it.bank.name)}.<br>
           <a href="supplier-future-checks.html">افتح الشيكات المستقبلية</a></div>`;
       } else if (it.kind === "movement") {
-        await rpc("bank_transaction_save", {
+        await writeRpc("movement", "bank_transaction_save", {
           p_date: it.date, p_bank: it.bank.id, p_direction: it.direction, p_amount: it.amount,
           p_description: it.description || "حركة بنكية", p_txn_type: null,
           p_value_date: it.date, p_reference: "", p_notes: "من المساعد الصوتي"
@@ -357,6 +385,31 @@ boot(async (me) => {
       const b2 = document.getElementById("vaConfirm");
       if (b2) { b2.disabled = false; b2.textContent = "تأكيد التنفيذ"; }
     }
+  }
+
+  /* ---- كارت الأمر المالي المقفول: باين إنه مقصود، ومفيش زرار تنفيذ ---- */
+  function renderLocked(out) {
+    const it = INTENT;
+    const kindAr = it.kind === "payment" ? "سداد" : it.kind === "cheque" ? "صرف شيك" : "حركة بنكية";
+    const party = it.supplier ? esc2(it.supplier.name) : "—";
+    const rows = [];
+    if (it.kind === "payment" || it.kind === "cheque") rows.push(fieldRow("المستفيد", party));
+    rows.push(fieldRow("المبلغ", it.amount ? nm(it.amount) : "—"));
+    rows.push(fieldRow("التاريخ", dm(it.date)));
+    if (it.bank) rows.push(fieldRow("البنك", esc2(it.bank.name)));
+    out.innerHTML = `
+      <div class="va-card lock" id="vaCard">
+        <div class="va-card-title">
+          <h3>${kindAr} — مقفول مؤقتًا</h3>
+          <span class="chip chip-warn">مش مفعّل</span>
+        </div>
+        <div class="va-lock-msg">الأوامر المالية مش مفعّلة لسه — بتتراجع. الأوامر القرائية شغالة عادي.</div>
+        <div class="va-rows">${rows.join("")}</div>
+        <div class="va-acts"><button class="btn btn-ghost" id="vaDismiss">فهمت</button></div>
+        <div class="va-note">الأمر اتفهم زي ما هو مكتوب فوق، بس <b>مفيش أي تنفيذ ومفيش أي مبلغ اتحرك</b>. القفل ده في الكود نفسه، مش في الشاشة بس.</div>
+      </div>`;
+    const d = document.getElementById("vaDismiss");
+    if (d) d.onclick = () => { document.getElementById("vaOut").innerHTML = ""; };
   }
 
   /* ---- القراءة: تُنفَّذ فورًا بلا كارت ---- */
