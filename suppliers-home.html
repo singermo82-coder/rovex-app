@@ -9,12 +9,16 @@
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .mod-hero{border-radius:16px;padding:26px 24px;margin-bottom:18px;
-    background:linear-gradient(135deg,color-mix(in srgb,var(--rx-pri,#8b6b43) 16%,#fff),color-mix(in srgb,var(--rx-pri,#8b6b43) 6%,#fff));
-    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 26%,#fff);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
-  .mod-hero .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--rx-text-mute,#7b6a50);text-transform:uppercase}
+  .mod-hero{position:relative;overflow:hidden;border-radius:16px;padding:26px 24px;margin-bottom:18px;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff) 0%,color-mix(in srgb,var(--rx-pri,#8b6b43) 20%,#fff) 55%,color-mix(in srgb,var(--rx-pri,#8b6b43) 27%,#fff) 100%);
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 44%,#fff);
+    display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+  .mod-hero::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background:repeating-linear-gradient(135deg,transparent 0 18px,color-mix(in srgb,var(--rx-pri,#8b6b43) 12%,transparent) 18px 20px)}
+  .mod-hero>*{position:relative;z-index:1}
+  .mod-hero .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:color-mix(in srgb,var(--rx-ink,#3a2e20) 78%,#fff);text-transform:uppercase}
   .mod-hero h1{margin:6px 0 6px;font-size:26px;color:var(--rx-ink,#3a2e20)}
-  .mod-hero p{margin:0;color:var(--rx-text-dim,#5c4c36);font-size:14px}
+  .mod-hero p{margin:0;color:var(--rx-ink,#3a2e20);font-size:14px;font-weight:600}
   .mod-sec{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
   .mod-sec h2{font-size:16px;margin:0;color:var(--rx-ink,#3a2e20)}
   .mod-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -22,15 +26,15 @@
   @media (max-width:900px){ .mod-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:600px){ .mod-grid{grid-template-columns:1fr} }
   .mod-card{position:relative;border-radius:14px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;
-    border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 32%,#fff);
-    background:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 16%,#fff);text-decoration:none;color:inherit;
+    border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 52%,#fff);
+    background:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 34%,#fff);text-decoration:none;color:inherit;
     transition:transform .12s ease, box-shadow .12s ease}
   .mod-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08)}
   .mod-card .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
-    background:#fff;color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 78%,#000);
-    border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 30%,#fff)}
+    background:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 16%,#fff);color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 62%,#000);
+    border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 46%,#fff)}
   .mod-card h3{margin:0;font-size:14.5px;color:var(--rx-ink,#3a2e20)}
-  .mod-card p{margin:0;font-size:12.5px;line-height:1.6;color:var(--rx-text-dim,#5c4c36);flex:1}
+  .mod-card p{margin:0;font-size:12.5px;line-height:1.6;color:var(--rx-ink,#3a2e20);opacity:.86;flex:1}
   .mod-card .open{font-size:12.5px;font-weight:800;color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 72%,#000);
     display:flex;align-items:center;gap:6px}
   .mod-card .upd{font-size:11px;color:var(--rx-text-mute,#7b6a50)}
@@ -38,6 +42,16 @@
   .mod-card:nth-child(4n+2){--tint:var(--chart-2)}
   .mod-card:nth-child(4n+3){--tint:var(--chart-4)}
   .mod-card:nth-child(4n+4){--tint:var(--chart-5)}
+  .mod-foot{margin-top:14px;border-radius:14px;padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 40%,#fff);
+    background:color-mix(in srgb,var(--rx-pri,#8b6b43) 22%,#fff)}
+  .mod-foot .fitem{display:flex;flex-direction:column;gap:2px;padding-inline-end:18px;border-inline-end:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 30%,#fff)}
+  .mod-foot .fitem:last-of-type{border:0}
+  .mod-foot .fl{font-size:11.5px;color:var(--rx-ink,#3a2e20);opacity:.75}
+  .mod-foot .fv{font-size:17px;font-weight:800;color:var(--rx-ink,#3a2e20)}
+  .mod-foot .fq{font-size:10.5px;color:var(--rx-ink,#3a2e20);opacity:.6}
+  .mod-foot .fsp{flex:1}
+  @media (max-width:600px){ .mod-foot .fitem{padding-inline-end:12px} }
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
@@ -58,7 +72,7 @@
       check: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/></svg>'
     };
     const cards = [
-      { ic: I.dash, t: "داش بورد الموردين", d: "ملخص الموردين والاستحاقات وموقف التوريد", h: "supplier-dashboard.html" },
+      { ic: I.dash, t: "داش بورد الموردين", d: "ملخص الموردين والاستحاقات وموقف التوريد", h: "supplier-coming-soon.html?t=" + encodeURIComponent("داش بورد الموردين") },
       { ic: I.book, t: "دليل الموردين", d: "بيانات المورد والاتصال وأوامر التوريد", h: "suppliers-directory.html" },
       { ic: I.file, t: "كشف حساب المورد", d: "عرض الرصيد الافتتاحي والفواتير والمدفوعات والشيكات وحركة الرصيد لكل مورد", h: "supplier-statement.html" },
       { ic: I.user, t: "Supplier 360°", d: "ملف موحد للمورد: الرصيد، الفواتير، السداد، الشيكات، الاستحاقات، والورق", h: "supplier-360.html" },
@@ -67,6 +81,11 @@
       { ic: I.wallet, t: "الأرصدة الافتتاحية", d: "إدخال جماعي منظم للأرصدة القديمة", h: "supplier-opening-balances.html" },
       { ic: I.check, t: "تحويل الشيكات إلى عملية", d: "تحويل الشيك المخطط إلى فعلي مع التأريخ والشيك", h: "supplier-check-conversion.html" }
     ];
+    const dir = await R("supplier_directory", {}).catch(() => []);
+    const supN = (dir || []).length;
+    const delN = (dir || []).reduce((a, b) => a + Number(b.delivery_count || 0), 0);
+    const outEgp = (dir || []).filter(r => (r.currency || r.settlement_currency || "EGP") === "EGP")
+      .reduce((a, b) => a + Number(b.outstanding || 0), 0);
     c.innerHTML = `
       <div class="mod-hero">
         <div>
@@ -91,6 +110,14 @@
             <p>${esc(k.d)}</p>
             <div class="open">فتح <span aria-hidden="true">←</span></div>
           </a>`).join("")}
+      </div>
+      <div class="mod-foot">
+        <div class="fitem"><span class="fl">الموردون</span><span class="fv">${m0(supN)}</span><span class="fq">api.supplier_directory()</span></div>
+        <div class="fitem"><span class="fl">التوريدات</span><span class="fv">${m0(delN)}</span><span class="fq">api.supplier_directory()</span></div>
+        <div class="fitem"><span class="fl">مستحق بالجنيه</span><span class="fv">${m2(outEgp)}</span><span class="fq">api.supplier_directory() · EGP فقط</span></div>
+        <span class="fsp"></span>
+        <a class="btn" href="supplier-statement.html">كشف حساب مورد</a>
+        <a class="btn btn-primary" href="supplier-payment-multi.html">تسجيل سداد</a>
       </div>`;
   });
 })();
