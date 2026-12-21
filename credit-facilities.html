@@ -24,6 +24,21 @@
 @media (max-width:430px){ .kpi-compact .kpi-value{font-size:13px} }
 .mud-pay{padding:2px 9px;font-size:11.5px;white-space:nowrap}
 .mud-pay[disabled]{opacity:.45;cursor:not-allowed}
+.mud-act{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap}
+.mud-act .btn{padding:2px 8px;font-size:11.5px;white-space:nowrap;line-height:1.6}
+.mud-act .mud-del{color:#b91c1c;border-color:#f0c8c8}
+.mud-act .mud-del:hover{background:#fdf2f2}
+/* بلا سكرول أفقي: الأعمدة الأقل أهمية تنسحب تدريجيًا بدل ما الجدول يزيد عن الشاشة */
+@media (max-width:1100px){
+  #mudTable th:nth-child(6),#mudTable td:nth-child(6){display:none}
+}
+@media (max-width:820px){
+  #mudTable th:nth-child(4),#mudTable td:nth-child(4),
+  #mudTable th:nth-child(1),#mudTable td:nth-child(1){display:none}
+  #mudTable th,#mudTable td{padding:6px 5px;font-size:11.5px}
+  #mudTable .num{font-size:11.5px}
+  #mudTable .chip{font-size:10.5px;padding:1px 6px}
+}
 .mp-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-start;justify-content:center;z-index:80;padding:24px 14px;overflow:auto}
 .mp-bg.on{display:flex}
 .mp-box{background:var(--g-panel,#fff);border-radius:16px;width:100%;max-width:560px;padding:16px 18px;box-shadow:0 18px 48px rgba(15,23,42,.25)}
@@ -56,7 +71,7 @@
 
   const today = new Date().toISOString().slice(0, 10);
   const monthStart = today.slice(0, 7) + "-01";
-  const d = await FacilityData.load();
+  let d = await FacilityData.load();
   document.getElementById("boot").remove();
 
   const money2 = (v) => fmtMoney2(Number(v || 0));
@@ -76,10 +91,10 @@
   const winFrom = qs.get("from") || monthStart;
   const winTo = qs.get("to") || today;
 
-  const a = d.adib, sb = d.saibSummary;
+  let a = d.adib, sb = d.saibSummary;
 
   /* ---- facility cards ---- */
-  const adibCard = `
+  const adibCardHtml = () => `
     <section class="panel">
       <div class="panel-head">
         <h2>${esc(d.facility ? d.facility.bank_name : "ADIB")} — ${esc(d.facility ? d.facility.facility_name : "")}</h2>
@@ -151,16 +166,20 @@
         <td>${m.draw_date ? fmtDate(m.draw_date) : '<span class="muted small">تاريخ الاستيراد ' + fmtDate(m.created_at) + "</span>"}</td>
         <td>${m.due_date ? fmtDate(m.due_date) : "—"}</td>
         <td>${stateChip(m.status)}</td>
-        <td>${Number(m.outstanding_amount) > 0
+        <td><div class="mud-act">
+          ${Number(m.outstanding_amount) > 0
           ? `<button class="btn btn-ghost mud-pay" type="button" data-id="${esc(m.id)}" data-no="${esc(m.mudaraba_no)}" data-open="${Number(m.outstanding_amount).toFixed(2)}">سداد</button>`
-          : `<span class="muted small">—</span>`}</td>
+          : ""}
+          <button class="btn btn-ghost mud-edit" type="button" data-id="${esc(m.id)}">تعديل</button>
+          <button class="btn btn-ghost mud-del" type="button" data-id="${esc(m.id)}">مسح</button>
+        </div></td>
       </tr>`).join("");
     return `
       <div class="table-wrap">
-        <table class="table">
+        <table class="table" id="mudTable">
           <thead><tr>
             <th>النوع</th><th>رقم المضاربة</th><th>الأصل</th><th>المسدد</th><th>المتبقي</th>
-            <th>تاريخ السحب</th><th>الاستحقاق</th><th>الحالة</th><th>سداد</th>
+            <th>تاريخ السحب</th><th>الاستحقاق</th><th>الحالة</th><th>إجراءات</th>
           </tr></thead>
           <tbody>${body || '<tr><td class="empty" colspan="9">لا توجد صفوف مطابقة</td></tr>'}</tbody>
           <tfoot><tr>
@@ -191,20 +210,21 @@
     ? saibOpenList.map((m) => `<option value="${m.id}" data-open="${Number(m.outstanding_amount).toFixed(2)}">${esc(m.murabaha_no)} — متبقٍ ${money2(m.outstanding_amount)} — الاستحقاق المسجل ${fmtDate(m.due_date)}</option>`).join("")
     : `<option value="">لا توجد مرابحة قائمة</option>`;
 
+  const pfKpiHtml = () => `
+      ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `بالجنيه المصري · ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
+      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `بالجنيه المصري · أصل مسحوب وخطابات ضمان`)}
+      ${kpi("المتاح", money0(a.available + (sb.available || 0)), "بالجنيه المصري · على مستوى التسهيلين")}
+      ${kpi("تكلفة التمويل", eng2(t.totalCents), `بالجنيه المصري · من ${fmtDate(monthStart)} إلى ${fmtDate(today)}`, "kpi-rose")}
+      ${kpi("مضاربات قائمة", a.openCount, `من ${a.totalCount} مضاربة مسجلة`)}
+      ${kpi("خطابات ضمان قائمة", a.guaranteeCount, money2(a.guarantees))}`;
+
   document.getElementById("content").innerHTML = `
     ${pageHead("التسهيلات المصرفية", "التسهيلات والحدود",
       `الموقف حتى ${fmtDate(today)} · الحدود والتسهيلات في حساب واحد`,
       `<a class="btn btn-primary" href="facility-open.html">مضاربة جديدة</a>
        <a class="btn btn-ghost" href="facility-cheques.html">صرف الشيكات</a>
        <a class="btn btn-ghost" href="credit-facilities.html">تحديث</a>`)}
-    <section class="kpi-grid">
-      ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `بالجنيه المصري · ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
-      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `بالجنيه المصري · أصل مسحوب وخطابات ضمان`)}
-      ${kpi("المتاح", money0(a.available + (sb.available || 0)), "بالجنيه المصري · على مستوى التسهيلين")}
-      ${kpi("تكلفة التمويل", eng2(t.totalCents), `بالجنيه المصري · من ${fmtDate(monthStart)} إلى ${fmtDate(today)}`, "kpi-rose")}
-      ${kpi("مضاربات قائمة", a.openCount, `من ${a.totalCount} مضاربة مسجلة`)}
-      ${kpi("خطابات ضمان قائمة", a.guaranteeCount, money2(a.guarantees))}
-    </section>
+    <section class="kpi-grid" id="pfKpis">${pfKpiHtml()}</section>
     ${d.fx.other.length ? `<div class="alert">
       يوجد ${d.fx.other.length} سداد من حسابات بعملات أخرى بإجمالي ${money2(d.fx.otherTotal)} لم يُجمع مع أرقام الجنيه أعلاه:
       ${d.fx.other.map((x) => esc(x.currency + " " + x.account + " " + money2(x.amount) + " في " + fmtDate(x.date))).join(" · ")}.
@@ -219,7 +239,7 @@
       + التكاليف الإضافية المسجلة ${eng2(t.actualCostsCents)} = ${eng2(t.totalCents)}.
       والتسويات التاريخية داخلة كما سُجلت: أي شهر مسجّل فيه تسوية يُقرأ بقيمته المسجلة ولا يُعاد حسابه.
     </div>`}
-    <div class="grid-2">${adibCard}${saibCard}</div>
+    <div class="grid-2"><div id="adibHost">${adibCardHtml()}</div>${saibCard}</div>
 
     <section class="panel" id="saibOpenPanel" style="display:none">
       <div class="panel-head">
@@ -332,6 +352,145 @@
   }
   [q, typeSel, stSel].forEach((el) => el.addEventListener("input", render));
   render();
+
+  /* ---- تعديل ومسح صف من نفس الجدول ---- */
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="mp-bg" id="edBg" role="dialog" aria-modal="true" aria-labelledby="edTitle">
+      <div class="mp-box">
+        <h3 id="edTitle">تعديل مضاربة</h3>
+        <p class="mp-sub" id="edSub"></p>
+        <div class="mp-grid">
+          <label>رقم المضاربة<input id="edNo" autocomplete="off"></label>
+          <label>تاريخ الاستحقاق<input type="date" id="edDue"></label>
+          <label>القيمة<input id="edAmt" inputmode="decimal" autocomplete="off"></label>
+          <label>الحالة<select id="edSt"><option value="قائم">قائم</option><option value="مسدد">مسدد</option></select></label>
+        </div>
+        <div class="mp-live">
+          <div>المسدد (لا يتغيّر من هنا)<b id="edPaid">—</b></div>
+          <div>المتبقي بعد التعديل<b id="edOpen">—</b></div>
+        </div>
+        <div class="mp-err" id="edErr"></div>
+        <div class="mp-acts">
+          <button class="btn btn-ghost" type="button" id="edCancel">إلغاء</button>
+          <button class="btn btn-primary" type="button" id="edGo">حفظ التعديل</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="mp-bg" id="dlBg" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
+      <div class="mp-box" style="max-width:460px">
+        <h3 id="dlTitle">مسح مضاربة</h3>
+        <p class="mp-sub" id="dlSub"></p>
+        <div class="mp-err" id="dlErr"></div>
+        <div class="mp-acts">
+          <button class="btn btn-ghost" type="button" id="dlCancel">رجوع</button>
+          <button class="btn btn-primary" type="button" id="dlGo" style="background:#b91c1c;border-color:#b91c1c">مسح نهائي</button>
+        </div>
+      </div>
+    </div>`);
+
+  const edBg = document.getElementById("edBg"), dlBg = document.getElementById("dlBg");
+  const edErr = document.getElementById("edErr"), dlErr = document.getElementById("dlErr");
+  const numOf = (v) => Number(String(v == null ? "" : v).replace(/[,\s]/g, "")) || 0;
+  let edRow = null, dlRow = null;
+  const rowOf = (id) => d.mudarabas.find((x) => String(x.id) === String(id)) || null;
+
+  /* كل رقم في الصفحة يُعاد من القاعدة بعد أي تغيير: الجدول والإجماليات وكروت التسهيل */
+  async function afterChange(note) {
+    d = await FacilityData.load();
+    a = d.adib; sb = d.saibSummary;
+    render();
+    document.getElementById("pfKpis").innerHTML = pfKpiHtml();
+    document.getElementById("adibHost").innerHTML = adibCardHtml();
+    const box = document.getElementById("mudMsg");
+    if (box) box.innerHTML = note ? `<div class="alert alert-ok">${note}</div>` : "";
+  }
+
+  function edPreview() {
+    const paid = edRow ? Number(edRow.paid_amount) : 0;
+    const amt = numOf(document.getElementById("edAmt").value);
+    document.getElementById("edPaid").textContent = money2(paid);
+    document.getElementById("edOpen").textContent = money2(Math.max(0, amt - paid));
+  }
+  document.getElementById("edAmt").addEventListener("input", edPreview);
+
+  function edOpen(id) {
+    const m = rowOf(id); if (!m) return;
+    edRow = m; edErr.textContent = "";
+    document.getElementById("edSub").textContent = `${m.support_type} · الأصل ${money2(m.original_amount)} · المسدد ${money2(m.paid_amount)}`;
+    document.getElementById("edNo").value = m.mudaraba_no || "";
+    document.getElementById("edDue").value = m.due_date ? String(m.due_date).slice(0, 10) : "";
+    document.getElementById("edAmt").value = Number(m.original_amount || 0).toFixed(2);
+    document.getElementById("edSt").value = m.status === "مسدد" ? "مسدد" : "قائم";
+    edPreview();
+    edBg.classList.add("on");
+    setTimeout(() => document.getElementById("edNo").focus(), 30);
+  }
+  function dlOpen(id) {
+    const m = rowOf(id); if (!m) return;
+    dlRow = m; dlErr.textContent = "";
+    document.getElementById("dlSub").textContent = `${m.support_type} · ${m.mudaraba_no} · الأصل ${money2(m.original_amount)} · المتبقي ${money2(m.outstanding_amount)} — المسح لا يُرجع.`;
+    dlBg.classList.add("on");
+  }
+
+  document.addEventListener("click", (e) => {
+    const ed = e.target.closest ? e.target.closest(".mud-edit") : null;
+    if (ed) { edOpen(ed.dataset.id); return; }
+    const dl = e.target.closest ? e.target.closest(".mud-del") : null;
+    if (dl) dlOpen(dl.dataset.id);
+  });
+  document.getElementById("edCancel").addEventListener("click", () => edBg.classList.remove("on"));
+  document.getElementById("dlCancel").addEventListener("click", () => dlBg.classList.remove("on"));
+  edBg.addEventListener("click", (e) => { if (e.target === edBg) edBg.classList.remove("on"); });
+  dlBg.addEventListener("click", (e) => { if (e.target === dlBg) dlBg.classList.remove("on"); });
+
+  document.getElementById("edGo").addEventListener("click", async () => {
+    if (!edRow) return;
+    edErr.textContent = "";
+    const no = document.getElementById("edNo").value.trim();
+    const due = document.getElementById("edDue").value;
+    const amt = numOf(document.getElementById("edAmt").value);
+    const st = document.getElementById("edSt").value;
+    if (!no || !due || !(amt > 0)) { edErr.textContent = "رقم المضاربة والتاريخ والقيمة مطلوبة."; return; }
+    const btn = document.getElementById("edGo");
+    btn.disabled = true;
+    try {
+      const r = await rpc("facility_mudaraba_update", {
+        p_id: edRow.id, p_mudaraba_no: no, p_due_date: due, p_original_amount: amt, p_status: st
+      });
+      edBg.classList.remove("on");
+      const extra = (Number(r.bank_funding_rows) ? ` · حُدّثت حركة التمويل في البنك (${r.bank_funding_rows})` : "")
+        + (Number(r.bank_reference_rows) ? ` · ورقم المرجع في ${r.bank_reference_rows} سداد` : "");
+      await afterChange(`تم تعديل المضاربة <b>${esc(r.mudaraba_no)}</b> · الأصل ${money2(r.original_amount)} · المتبقي ${money2(r.outstanding_amount)} · ${esc(r.status)}${extra}.`);
+    } catch (err) {
+      edErr.textContent = (err && err.message) || "تعذّر حفظ التعديل.";
+    } finally { btn.disabled = false; }
+  });
+
+  document.getElementById("dlGo").addEventListener("click", async () => {
+    if (!dlRow) return;
+    dlErr.textContent = "";
+    const btn = document.getElementById("dlGo");
+    btn.disabled = true;
+    try {
+      const r = await rpc("facility_mudaraba_delete", { p_id: dlRow.id });
+      if (r && r.deleted) {
+        dlBg.classList.remove("on");
+        await afterChange(`تم مسح المضاربة <b>${esc(r.mudaraba_no)}</b>.`);
+      } else {
+        const bits = [];
+        if (Number(r.payments)) bits.push(`${r.payments} سداد`);
+        if (Number(r.cheques)) bits.push(`${r.cheques} شيك مرتبط`);
+        if (Number(r.settlements)) bits.push(`${r.settlements} تسوية تكلفة`);
+        if (Number(r.costs)) bits.push(`${r.costs} تكلفة فعلية`);
+        if (Number(r.bank_movements)) bits.push(`${r.bank_movements} حركة بنك`);
+        dlErr.textContent = `مش هتمسح: عليها ${bits.join(" · ")}. امسح المرتبط الأول، أو غيّر الحالة بدل المسح.`;
+      }
+    } catch (err) {
+      dlErr.textContent = (err && err.message) || "تعذّر المسح.";
+    } finally { btn.disabled = false; }
+  });
+
 
   /* ---- سداد المضاربة من القايمة: نفس حقول بانل صفحة المضاربة + عرض لايف للروم ---- */
   document.body.insertAdjacentHTML("beforeend", `
