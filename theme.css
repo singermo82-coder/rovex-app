@@ -102,7 +102,7 @@ body.rx {
   color: rgba(255, 255, 255, .72);
 }
 @media (max-width: 700px) {
-  .rx-topbar { padding: 0 var(--rx-s3); gap: 6px; }
+  .rx-topbar { padding: 0 var(--rx-s3) 0 0; gap: 6px; }
   .rx-user-copy { display: none; }
   /* اسم الشركة ما يتكسرش على 3 سطور في الموبايل */
   .rx-topbar .rx-brand { min-width: 0; flex-wrap: nowrap; white-space: nowrap; }
