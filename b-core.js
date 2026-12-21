@@ -1231,7 +1231,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!document.getElementById("erp-brand-css")) {
       var st = document.createElement("style");
       st.id = "erp-brand-css";
-      st.textContent = '/* ===== ROVEX ERP 02 — مونوجرام: الشعار صورة SVG مقصوصة على حدود الحبر ===== */\n.rx-logo{display:block;height:32px;width:auto;max-height:32px;flex:0 0 auto}\n.rx-logo-sm{height:28px;max-height:28px}\n.rx-logo-xs{height:24px;max-height:24px}\n.rx-logo-lg{height:auto;width:514px;max-width:100%;max-height:64px}\n@media (max-width:640px){.rx-logo{height:24px;max-height:24px}.rx-topbar .rx-themes{display:none}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:8px}}\n';
+      st.textContent = '/* ===== ROVEX ERP 02 — مونوجرام: الشعار صورة SVG مقصوصة على حدود الحبر ===== */\n.rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}\n.rx-logo-sm{height:28px;max-height:28px}\n.rx-logo-xs{height:24px;max-height:24px}\n.rx-logo-lg{height:auto;width:514px;max-width:100%;max-height:64px}\n@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar .rx-themes{display:none}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:8px}}\n';
       document.head.appendChild(st);
     }
   } catch (e) {}
