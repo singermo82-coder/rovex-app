@@ -329,10 +329,53 @@
     return p[2] + "/" + p[1] + "/" + p[0];
   }
 
+  /* ---------- 7) قرار السداد: تخصيص موجود ولا سداد جديد ----------
+     info = { unlinked_count, unlinked_total, open_balance }
+     القاعدة: لو فيه سداد غير مخصص يكفي المبلغ → لازم نسأل، وممنوع نعمل جديد لوحدنا. */
+  function decidePayment(it, info) {
+    var out = { mode: "new", ask: null, warnings: [], blocked: false, reasons: [] };
+    if (!it || it.kind !== "payment") { out.blocked = true; out.reasons.push("مش أمر سداد"); return out; }
+    if (!it.supplier) { out.blocked = true; out.reasons.push("مفيش مورد واضح"); }
+    if (!(it.amount > 0)) { out.blocked = true; out.reasons.push("مفيش مبلغ"); }
+    var inf = info || {};
+    var unlinkedCount = Number(inf.unlinked_count || 0);
+    var unlinkedTotal = Number(inf.unlinked_total || 0);
+    var openBal = Number(inf.open_balance || 0);
+
+    if (unlinkedCount > 0 && unlinkedTotal > 0.005) {
+      if (it.amount > 0 && it.amount <= unlinkedTotal + 0.005) {
+        out.mode = "ask";
+        out.ask = { question: "allocate_vs_new", unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal };
+      } else if (it.amount > 0) {
+        out.mode = "ask";
+        out.ask = { question: "allocate_vs_new_partial", unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal };
+        out.warnings.push({ code: "partial_credit", unlinked_total: unlinkedTotal });
+      }
+    }
+    if (it.amount > 0 && openBal > 0 && it.amount > openBal + 0.005) {
+      out.warnings.push({ code: "over_open_balance", open_balance: openBal });
+    }
+    return out;
+  }
+
+  /* بصمة الأمر: نفس المورد ونفس المبلغ ونفس التاريخ = نفس الأمر، ممنوع يتنفذ مرتين */
+  function fingerprint(it) {
+    if (!it) return "";
+    return [it.kind, it.supplier ? it.supplier.id : "-", Number(it.amount || 0).toFixed(2), it.date, it.chequeNo || "-", it.direction || "-"].join("|");
+  }
+
+  /* منع الإرسال المكرر في الواجهة: نفس البصمة خلال دقيقتين = مرفوض */
+  function duplicateGuard(seen, it, now, windowMs) {
+    var fp = fingerprint(it), t = seen ? seen[fp] : null;
+    var win = windowMs || 120000;
+    return { duplicate: !!t && (now - t) < win, fp: fp };
+  }
+
   var API = {
     normalize: normalize, extractNumbers: extractNumbers, evalRun: evalRun,
     parseDate: parseDate, matchEntity: matchEntity, parseCommand: parseCommand,
-    detectKind: detectKind, fmtMoney: fmtMoney, fmtDateDmy: fmtDateDmy, dice: dice
+    detectKind: detectKind, fmtMoney: fmtMoney, fmtDateDmy: fmtDateDmy, dice: dice,
+    decidePayment: decidePayment, fingerprint: fingerprint, duplicateGuard: duplicateGuard
   };
   global.AIntent = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;

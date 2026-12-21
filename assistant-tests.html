@@ -1,10 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
-<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
-<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
-
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>اختبار تحويل الكلام — ROVEX ERP</title>
-<link rel="stylesheet" href="styles.css?v=174025">
+<title>اختبار تحويل الكلام — ROVEX</title>
+<link rel="stylesheet" href="styles.css">
 <style>
   .ts-table{width:100%;border-collapse:collapse;font-size:12.5px}
   .ts-table th,.ts-table td{border-bottom:1px solid var(--g-line-soft);padding:7px 8px;text-align:right;vertical-align:top}
@@ -17,25 +14,28 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-full.js?v=174025"></script>
+<script src="b-full.js"></script>
 <script src="assistant-intent.js"></script>
 <script src="assistant-tests.js"></script>
 <script>
 boot(async () => {
   const c = document.getElementById("content");
-  const rows = ATests.runTests();
+  const parseRows = ATests.runTests();
+  const decisionRows = ATests.runDecisionTests();
+  const rows = parseRows.concat(decisionRows);
   const ok = rows.filter(r => r.pass).length;
   const g = (v) => v == null ? "—" : String(v);
   c.innerHTML = `
     ${pageHead("المساعد الصوتي", "اختبار تحويل الكلام",
       "كل جملة بتتقرأ من غير أي تدخل، والمقارنة بين المتوقع واللي طلع فعلًا", "")}
     <div class="kpi-grid kpi-grid-3">
-      ${kpi("عدد الجمل", String(rows.length), "حالات حقيقية")}
+      ${kpi("عدد الحالات", String(rows.length), parseRows.length + " تحويل كلام · " + decisionRows.length + " مسار مالي")}
       ${kpi("ناجحة", `<span style="color:#0b6f61">${ok}</span>`, "مطابقة تمامًا")}
       ${kpi("فاشلة", `<span style="color:${rows.length - ok ? "#b42318" : "#55616f"}">${rows.length - ok}</span>`, "لازم تكون صفر")}
     </div>
     <section class="panel">
       <div class="panel-head"><h2>النتائج</h2><span class="muted small">المتوقع مقابل الناتج</span></div>
+      <p class="muted small" style="margin:0 0 8px">تحويل الكلام لأرقام وتواريخ وأسماء، ثم قرار المسار المالي: تخصيص مقابل سداد جديد · أكبر من المستحق · تكرار · بلا مورد.</p>
       <div class="table-wrap">
         <table class="ts-table">
           <thead><tr><th>#</th><th>الجملة</th><th>المتوقع</th><th>اللي طلع</th><th>النتيجة</th></tr></thead>

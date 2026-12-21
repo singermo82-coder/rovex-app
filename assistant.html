@@ -1,14 +1,11 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
-<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
-<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
-
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>المساعد الصوتي — ROVEX ERP</title>
+<title>المساعد الصوتي — ROVEX</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=174025">
+<link rel="stylesheet" href="styles.css">
 <style>
   /* شاشة المساعد — أنماطها وحدها، مفيش أي تعديل على styles.css */
   .va-wrap{max-width:980px}
@@ -47,6 +44,10 @@
   .va-card.lock{border-color:#e5c07b;background:#fffdf6}
   .va-lock-msg{background:#fdf4e3;border:1px solid #f0dcb4;color:#7a5310;border-radius:12px;
     padding:11px 13px;font-size:13.5px;font-weight:600;margin-bottom:10px}
+  .va-supinfo{margin-top:10px;font-size:12.5px;color:var(--g-text-dim)}
+  .va-ask{background:#eef6ff;border:1px solid #cfe2f7;color:#1c4d7c;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7}
+  .va-supinfo-line{font-size:12.5px;color:var(--g-text-dim)}
+  .va-warn{background:#fdeff2;border:1px solid #f3d3da;color:#8d2f42;border-radius:12px;padding:9px 12px;font-size:12.5px;margin-top:6px}
   .va-stamp{font-size:11px;color:var(--g-text-mute);margin-top:14px;direction:ltr;text-align:left}
   .va-ok{background:#e9f5f1;border:1px solid #cbe7de;color:#0b6f61;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13.5px}
   .va-err{background:#fdeff2;border:1px solid #f3d3da;color:#8d2f42;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px}
@@ -63,7 +64,7 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-full.js?v=174025"></script>
+<script src="b-full.js"></script>
 <script src="assistant-intent.js"></script>
 <script>
 /* ============================================================================
@@ -192,7 +193,7 @@ boot(async (me) => {
       rpc("supplier_banks", {}).catch(() => []),
       rpc("customers_list", { p_q: "" }).catch(() => [])
     ]);
-    CTX.suppliers = (sup || []).map(s => ({ id: s.id, name: s.name, type: "supplier" }));
+    CTX.suppliers = (sup || []).map(s => ({ id: s.id, name: s.name, type: "supplier", outstanding: Number(s.outstanding || 0) }));
     CTX.banks = (banks || []).map(b => ({ id: b.id, name: b.name, currency: b.currency || "EGP" }));
     CTX.customers = (cust || []).map(x => ({ id: x.id, name: x.name, type: "customer" }));
     CTX.parties = CTX.suppliers.concat(CTX.customers);
@@ -408,11 +409,41 @@ boot(async (me) => {
         </div>
         <div class="va-lock-msg">الأوامر المالية مش مفعّلة لسه — بتتراجع. الأوامر القرائية شغالة عادي.</div>
         <div class="va-rows">${rows.join("")}</div>
+        ${it.kind === "payment" && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
         <div class="va-acts"><button class="btn btn-ghost" id="vaDismiss">فهمت</button></div>
         <div class="va-note">الأمر اتفهم زي ما هو مكتوب فوق، بس <b>مفيش أي تنفيذ ومفيش أي مبلغ اتحرك</b>. القفل ده في الكود نفسه، مش في الشاشة بس.</div>
       </div>`;
     const d = document.getElementById("vaDismiss");
     if (d) d.onclick = () => { document.getElementById("vaOut").innerHTML = ""; };
+    if (it.kind === "payment" && it.supplier) paintSupplierInfo(it);
+  }
+
+  /* ---- تاريخ المورد: تخصيص سداد موجود ولا سداد جديد؟ (قراءة فقط) ---- */
+  async function paintSupplierInfo(it) {
+    const box = document.getElementById("vaSupInfo");
+    if (!box) return;
+    try {
+      const p = await rpc("supplier_360", { p_supplier: it.supplier.id });
+      const row = CTX.suppliers.find(s => String(s.id) === String(it.supplier.id)) || {};
+      const openBal = Number(row.outstanding || 0);
+      const bookBal = Number((p && p.outstanding) || 0);
+      const unlinkedCount = Number((p && p.unlinked_payments) || 0);
+      const unlinkedTotal = Math.max(0, Math.round((openBal - bookBal) * 100) / 100);
+      const d = AIntent.decidePayment(it, { unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal, open_balance: openBal });
+      let html = "";
+      if (d.mode === "ask") {
+        html += `<div class="va-ask"><b>عنده ${unlinkedCount} سداد غير مخصص بقيمة ${AIntent.fmtMoney(unlinkedTotal, it.currency)}.</b>
+          لما الأوامر المالية تتفتح، هيسأل: «أخصّصه ولا أعمل سداد جديد؟» — ومش هيعمل جديد غير بموافقة صريحة.</div>`;
+      } else {
+        html += `<div class="va-supinfo-line">مفيش سداد غير مخصص على المورد ده — الطريق الطبيعي سداد جديد.</div>`;
+      }
+      if (d.warnings.some(w => w.code === "over_open_balance")) {
+        html += `<div class="va-warn">المبلغ أكبر من المستحق المفتوح (${AIntent.fmtMoney(openBal, it.currency)}).</div>`;
+      }
+      box.innerHTML = html;
+    } catch (e) {
+      box.innerHTML = `<div class="va-supinfo-line">تعذّر قراءة تاريخ المورد: ${esc2(e.message || "")}</div>`;
+    }
   }
 
   /* ---- القراءة: تُنفَّذ فورًا بلا كارت ---- */

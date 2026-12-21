@@ -80,6 +80,53 @@
       e: { kind: "cheque", amount: 180000, date: "2027-01-31", supplier: "النصر للبلاستيك" } }
   ];
 
+  /* حالات المسار المالي: قرار السداد (تخصيص/جديد · أكبر من المستحق · تكرار · بلا مورد) */
+  var DECISION_CASES = [
+    { id: "M1", s: "سدد ٥٠٠٠ لمصانع الشرق من بنك مصر، وعنده سداد غير مخصص ٢٠٠٠٠",
+      run: function () {
+        var it = A.parseCommand("سدد ٥٠٠٠ جنيه لمصانع الشرق من بنك مصر", CTX);
+        var d = A.decidePayment(it, { unlinked_count: 2, unlinked_total: 20000, open_balance: 30000 });
+        return { kind: it.kind, mode: d.mode, blocked: d.blocked, warns: d.warnings.map(function (w) { return w.code; }) };
+      },
+      e: { kind: "payment", mode: "ask", blocked: false, warns: [] } },
+    { id: "M2", s: "سداد أكبر من المستحق المفتوح",
+      run: function () {
+        var it = A.parseCommand("سدد ٥٠٠ ألف جنيه لمصانع الشرق من بنك مصر", CTX);
+        var d = A.decidePayment(it, { unlinked_count: 0, unlinked_total: 0, open_balance: 100000 });
+        return { kind: it.kind, mode: d.mode, blocked: d.blocked, warns: d.warnings.map(function (w) { return w.code; }) };
+      },
+      e: { kind: "payment", mode: "new", blocked: false, warns: ["over_open_balance"] } },
+    { id: "M3", s: "نفس السداد مرتين ورا بعض (٢ ثانية بينهم)",
+      run: function () {
+        var it = A.parseCommand("سدد ٥٠٠٠ جنيه لمصانع الشرق من بنك مصر", CTX);
+        var seen = {};
+        var first = A.duplicateGuard(seen, it, 1000);
+        seen[first.fp] = 1000;
+        var second = A.duplicateGuard(seen, it, 3000);
+        return { first: first.duplicate, second: second.duplicate, sameFp: first.fp === second.fp };
+      },
+      e: { first: false, second: true, sameFp: true } },
+    { id: "M4", s: "أمر سداد بلا مورد واضح",
+      run: function () {
+        var it = A.parseCommand("سدد ٣٠٠ ألف جنيه من بنك مصر", CTX);
+        var d = A.decidePayment(it, { unlinked_count: 0, unlinked_total: 0, open_balance: 0 });
+        return { kind: it.kind, supplier: it.supplier ? it.supplier.name : null, mode: d.mode, blocked: d.blocked };
+      },
+      e: { kind: "payment", supplier: null, mode: "new", blocked: true } }
+  ];
+
+  function runDecisionTests() {
+    return DECISION_CASES.map(function (c) {
+      var got = c.run(), fails = [];
+      Object.keys(c.e).forEach(function (k) {
+        var want = c.e[k], have = got[k];
+        var same = JSON.stringify(want) === JSON.stringify(have);
+        if (!same) fails.push(k + ": متوقع " + JSON.stringify(want) + " · طلع " + JSON.stringify(have));
+      });
+      return { id: c.id, sentence: c.s, expected: c.e, got: got, pass: fails.length === 0, fails: fails };
+    });
+  }
+
   function actualOf(intent) {
     return {
       kind: intent.kind,
@@ -110,12 +157,12 @@
     });
   }
 
-  var API = { CASES: CASES, CTX: CTX, runTests: runTests, actualOf: actualOf };
+  var API = { CASES: CASES, DECISION_CASES: DECISION_CASES, CTX: CTX, runTests: runTests, runDecisionTests: runDecisionTests, actualOf: actualOf };
   global.ATests = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 
   if (typeof module !== "undefined" && require.main === module) {
-    var rows = runTests();
+    var rows = runTests().concat(runDecisionTests());
     var ok = rows.filter(function (r) { return r.pass; }).length;
     console.log("عدد الحالات: " + rows.length + " · ناجحة: " + ok + " · فاشلة: " + (rows.length - ok));
     console.log("");
