@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=175240">
-<link rel="stylesheet" href="theme.css?v=175240">
+<link rel="stylesheet" href="styles.css?v=180247">
+<link rel="stylesheet" href="theme.css?v=180247">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -108,6 +108,21 @@
     .mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
     .mini span{font-size:11.5px}
     .mini b{font-size:14.5px;white-space:nowrap}
+
+    /* ٧) الشريط مش sticky على الموبايل: كان بيغطي أول بانل */
+    .rx-topbar{position:static!important}
+    /* ٨) الهيرو سطرين: العنوان + ختم في سطر */
+    .dash-hero{flex-direction:column;gap:6px;padding:10px 12px}
+    .dash-hero .sub-long{display:none}
+    .dash-hero .stamp{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10.5px;line-height:1.4;padding:4px 8px}
+    .dash-hero .stamp div{white-space:nowrap}
+    /* ٩) كروت بطول واحد */
+    .dcard{display:flex;flex-direction:column}
+    .dcard .foot{margin-top:auto;min-height:2.9em}
+    /* ١٠) الاسم تحت الصورة بمسافة متساوية */
+    .rx-topbar .rx-avatar{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important}
+    .rx-topbar .rx-avatar img{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important}
+    .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
 <script src="i18n.js?v=3fefc294"></script>
@@ -115,7 +130,7 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=175240"></script>
+<script src="b-dash.js?v=180247"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -161,7 +176,7 @@ function rxTopbar(me) {
         '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
         '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
       "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=175240" alt="ROVEX ERP" width="193" height="28"></div>' +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=180247" alt="ROVEX ERP" width="193" height="28"></div>' +
       "</div>";
   document.body.insertBefore(el, document.body.firstChild);
 
@@ -423,7 +438,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <div>
         <div class="sub">مصانع نصار للمواسير والبلاستيك</div>
         <h1>لوحة الإدارة</h1>
-        <div class="sub">كل رقم هنا مقروء من قاعدة البيانات عند تحميل الصفحة، ومعه الفترة التي يقيسها ووقت القراءة</div>
+        <div class="sub sub-long">كل رقم هنا مقروء من قاعدة البيانات عند تحميل الصفحة، ومعه الفترة التي يقيسها ووقت القراءة</div>
       </div>
       <div class="stamp">
         <div>اليوم ${fmtDate(today)}</div>
@@ -465,7 +480,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <h2>أكبر المتأخرات</h2>
         <div class="cap">رصيد مُرحّل لكل عميل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
         <table class="dt dt-3"><thead><tr><th>العميل</th><th>المندوب</th><th class="num">المتأخرات</th></tr></thead>
-        <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td data-no-i18n>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted">—</td></tr>`}</tbody></table>
+        <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td data-no-i18n>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted" style="text-align:center">مفيش استحقاقات قريبة</td></tr>`}</tbody></table>
       </section>
       <section class="dpanel">
         <h2>أكبر العملاء رصيدًا</h2>
