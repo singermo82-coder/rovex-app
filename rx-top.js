@@ -80,7 +80,7 @@
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174831" alt="ROVEX ERP" width="225" height="28"></div>' +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=175024" alt="ROVEX ERP" width="225" height="28"></div>' +
       "</div>";
     document.body.insertBefore(el, document.body.firstChild);
 
@@ -104,7 +104,7 @@
         ".rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}" +
         ".rx-logo-sm{height:28px;max-height:28px}" +
         ".rx-logo-lg{height:auto;width:514px;max-width:100%;max-height:64px}" +
-        "@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:30px;height:30px;min-width:30px;flex:0 0 30px}}" +
+        "@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:26px!important;height:26px!important;min-width:26px!important;flex:0 0 26px!important}.rx-topbar .rx-avatar img{width:26px!important;height:26px!important;max-width:26px!important;max-height:26px!important}}" +
         "@media (max-width:760px){.rx-topbar .rx-brand{flex-wrap:nowrap;min-width:0;flex:1 1 auto;overflow:hidden}.rx-topbar .rx-brand small{display:block;min-width:0;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;font-size:10.5px}.rx-topbar .rx-name{flex:0 0 auto}.rx-topbar .rx-tools{flex:0 0 auto}}" +
         "@media (max-width:480px){.rx-topbar .rx-brand small{display:none}.rx-topbar .rx-brand{flex:0 1 auto}}"
       document.head.appendChild(st);
