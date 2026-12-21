@@ -1327,7 +1327,9 @@ document.addEventListener("DOMContentLoaded", function () {
   window.__RXTOPLOAD = 1;
   try {
     var s = document.createElement("script");
-    s.src = "rx-top.js"; s.defer = true;
+    var self = document.currentScript || document.querySelector('script[src*="b-full.js"]');
+    var q = (self && self.src && self.src.indexOf("?") > -1) ? self.src.slice(self.src.indexOf("?")) : "";
+    s.src = "rx-top.js" + q; s.defer = true;
     (document.body || document.documentElement).appendChild(s);
   } catch (e) {}
 })();
