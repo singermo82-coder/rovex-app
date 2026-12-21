@@ -282,7 +282,7 @@ boot(async (me) => {
     rows.push(`<div class="va-row ${it.amount ? "" : "bad"}"><span class="k">المبلغ</span><span class="v">${it.amount ? nm(it.amount) : "ناقص — اكتبه"}</span></div>`);
     rows.push(`<div class="va-row"><span class="k">${it.kind === "cheque" ? "تاريخ الإصدار" : "التاريخ"}</span><span class="v">${dm(it.date)}</span></div>`);
     if (it.kind === "cheque") rows.push(fieldRow("الاستحقاق", dm(it.date)));
-    rows.push(`<div class="va-row ${it.bank ? "" : "bad"}"><span class="k">البنك</span><span class="v ${it.bank ? "txt" : ""}">${it.bank ? esc2(it.bank.name) : "مش متأكد — اختر من الاختيارات"}</span></div>`);
+    rows.push(`<div class="va-row ${it.bank ? "" : "bad"}"><span class="k">الحساب المصدر</span><span class="v ${it.bank ? "txt" : ""}">${it.bank ? esc2(it.bank.name) + " (" + it.currency + ")" : "مش متأكد — اختر من الاختيارات"}</span></div>`);
     if (!it.bank && it.choices.bank.length) rows.push(`<div class="va-row" style="display:block"><span class="k">الاختيارات المتاحة</span>${choiceButtons("bank", it.choices.bank)}</div>`);
     if (it.kind === "cheque") rows.push(fieldRow("رقم الشيك", it.chequeNo ? it.chequeNo : "— (اختياري)"));
     if (it.kind === "movement") {
@@ -400,7 +400,7 @@ boot(async (me) => {
     if (it.kind === "payment" || it.kind === "cheque") rows.push(fieldRow("المستفيد", party));
     rows.push(fieldRow("المبلغ", it.amount ? nm(it.amount) : "—"));
     rows.push(fieldRow("التاريخ", dm(it.date)));
-    if (it.bank) rows.push(fieldRow("البنك", esc2(it.bank.name)));
+    if (it.bank) rows.push(fieldRow("الحساب المصدر", esc2(it.bank.name) + " (" + it.currency + ")"));
     out.innerHTML = `
       <div class="va-card lock" id="vaCard">
         <div class="va-card-title">
@@ -411,6 +411,7 @@ boot(async (me) => {
         <div class="va-rows">${rows.join("")}</div>
         ${it.kind === "payment" && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
         <div class="va-acts"><button class="btn btn-ghost" id="vaDismiss">فهمت</button></div>
+        <div class="va-note">القيد الناتج: مش متاح — دالة السداد الحالية مش بترجّع قيد، ومفيش دالة تخصيص أصلًا.</div>
         <div class="va-note">الأمر اتفهم زي ما هو مكتوب فوق، بس <b>مفيش أي تنفيذ ومفيش أي مبلغ اتحرك</b>. القفل ده في الكود نفسه، مش في الشاشة بس.</div>
       </div>`;
     const d = document.getElementById("vaDismiss");
