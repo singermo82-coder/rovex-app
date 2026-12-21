@@ -75,7 +75,16 @@
     const toIso = (v) => {
       if (!v) return "";
       if (v instanceof Date) return v.toISOString().slice(0, 10);
+      /* رقم سيريال إكسل */
+      if (typeof v === "number" && v > 20000 && v < 80000) {
+        const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 86400000);
+        return d.toISOString().slice(0, 10);
+      }
       const s = norm(v);
+      if (/^\d{5}(\.\d+)?$/.test(s)) {
+        const d = new Date(Date.UTC(1899, 11, 30) + Math.round(parseFloat(s)) * 86400000);
+        return d.toISOString().slice(0, 10);
+      }
       let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
       if (m) return m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
       m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
