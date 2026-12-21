@@ -82,10 +82,10 @@
     border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff)!important;border-radius:13px}
   .sc-kpis>*:nth-child(4n+1){--kt:var(--chart-1)} .sc-kpis>*:nth-child(4n+2){--kt:var(--chart-2)}
   .sc-kpis>*:nth-child(4n+3){--kt:var(--chart-4)} .sc-kpis>*:nth-child(4n+4){--kt:var(--chart-5)}
-  .sc-counters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}
+  .sc-counters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 12px}
   .sc-ctr{border-radius:13px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
     background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff);display:flex;flex-direction:column;gap:2px}
-  .sc-ctr:nth-child(1){--kt:var(--chart-4)} .sc-ctr:nth-child(2){--kt:var(--chart-2)}
+  .sc-ctr:nth-child(1){--kt:var(--chart-4)} .sc-ctr:nth-child(2){--kt:var(--chart-1)} .sc-ctr:nth-child(3){--kt:var(--chart-2)}
   .sc-ctr .lbl{font-size:12px;font-weight:700;color:var(--rx-ink,#3a2e20);opacity:.8}
   .sc-ctr .val{font-size:24px;font-weight:800;color:var(--rx-ink,#3a2e20)}
   @media (max-width:520px){ .sc-counters{grid-template-columns:1fr} }
@@ -121,12 +121,14 @@
       (st.status === v ? "true" : "false") + '">' + label + "</button>").join("");
 
     c.innerHTML = `
-      ${pageHead("الموردين والمستحقات", "تحويل الشيكات المخططة",
+      ${pageHead("الموردين والمستحقات", "تحويل الشيكات التخطيطية إلى فعلية",
         '<span id="scSub">جارٍ التحميل…</span>',
         '<a class="btn" href="supplier-check-conversion-print.html">طباعة تقرير PDF</a>')}
+      <p class="muted small" style="margin:-4px 0 10px">التحويل بيسجّل <b>شيك فعلي معلق في البنك</b> — والسداد بيتسجل عند <b>تحصيل</b> الشيك، مش عند التحويل.</p>
       ${moduleNav("conv")}
       <div class="sc-counters">
         <div class="sc-ctr"><span class="lbl">شيكات في انتظار التحويل</span><span class="val" id="scWait">—</span></div>
+        <div class="sc-ctr"><span class="lbl">شيكات تحت التحصيل</span><span class="val" id="scColl">—</span></div>
         <div class="sc-ctr"><span class="lbl">جملة قيمها</span><span class="val" id="scWaitSum">—</span></div>
       </div>
       <section class="panel">
@@ -220,6 +222,9 @@
           const a1 = document.getElementById("scWait"), a2 = document.getElementById("scWaitSum");
           if (a1) a1.textContent = m0(arr.length);
           if (a2) a2.textContent = m2(s2);
+          const w2 = await rpc("supplier_check_conversion_v2", { p_q: st.q, p_status: "مكتوب" });
+          const a3 = document.getElementById("scColl");
+          if (a3) a3.textContent = m0(Array.isArray(w2) ? w2.length : 0);
         } catch (e) {}
       })();
       elCount.textContent = m0(rows.length) + " صف";
@@ -235,7 +240,7 @@
         return;
       }
 
-      const cols = ["المورد", "تاريخ الشيك", "القيمة", "البنك المخطط", "رقم الشيك", "الحالة", "إجراءات"];
+      const cols = ["المورد / الفاتورة", "تاريخ الشيك", "القيمة", "البنك المخطط", "رقم الشيك", "الحالة", "بيانات الشيك المطبع والتحويل أو الإلغاء"];
       const tbody = rows.map((r) => {
         const canWrite = r.status === "مخطط";
         return "<tr>" +
@@ -245,7 +250,7 @@
           "<td>" + money(r.amount) + "</td>" +
           "<td>" + esc(r.planned_bank_name || "—") + "</td>" +
           "<td>" + esc(r.check_no || "—") + "</td>" +
-          "<td>" + badge(r.status) + "</td>" +
+          "<td>" + badge(r.status === "مكتوب" ? "معلق في البنك" : r.status) + "</td>" +
           '<td><div class="sc-acts">' +
             (canWrite
               ? '<div class="sc-inline">' +
