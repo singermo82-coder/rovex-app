@@ -381,13 +381,6 @@ function shell(active, me, opts) {
         </div>
         <span class="nav-current">${esc(activeLabel)}</span>
         <nav class="nav">${links}</nav>
-        <div class="sidebar-foot">
-          <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
-            <div class="user-name">${esc(me ? me.full_name : "")}</div>
-            <div class="user-role">${roleLabel(me && me.role)}</div>
-          </a>
-          <button class="btn btn-ghost btn-sm" onclick="signOut()">خروج</button>
-        </div>
         <button class="nav-toggle" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="nav-panel">
           <span></span><span></span><span></span>
         </button>
@@ -401,13 +394,6 @@ function shell(active, me, opts) {
         <button class="nav-close" type="button" aria-label="إغلاق القائمة">×</button>
       </div>
       <div class="nav-panel-links">${links}</div>
-      <div class="nav-panel-foot">
-        <a class="user-chip" href="account.html" title="الحساب وكلمة المرور">
-          <div class="user-name">${esc(me ? me.full_name : "")}</div>
-          <div class="user-role">${roleLabel(me && me.role)}</div>
-        </a>
-        <button class="btn btn-ghost btn-sm" onclick="signOut()">خروج</button>
-      </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
   window.__me = me || null;

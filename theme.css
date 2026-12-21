@@ -410,3 +410,148 @@ body.rx3 .sidebar .btn-ghost {
   background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .20); color: #eaf5f2;
 }
 body.rx3 .sidebar .btn-ghost:hover { background: rgba(255, 255, 255, .14); color: #fff; }
+
+/* ==========================================================================
+   مفتاح الثيمات في الهيدر + السايدبار بطول الصفحة + كروت أصغر
+   ========================================================================== */
+
+/* ---------- أدوات الهيدر: اللغة + الألوان + قائمة الأفاتار ---------- */
+.rx-tools { position: relative; display: flex; align-items: center; gap: 10px; }
+.rx-lang { display: inline-flex; border: 1px solid rgba(255,255,255,.28); border-radius: 9px; overflow: hidden; }
+.rx-lang button {
+  border: 0; background: transparent; color: rgba(255,255,255,.78);
+  font: inherit; font-size: 11.5px; font-weight: 600; padding: 5px 9px; cursor: pointer; line-height: 1.3;
+}
+.rx-lang button.on { background: rgba(255,255,255,.9); color: #14201d; }
+.rx-lang button:hover { background: rgba(255,255,255,.16); }
+.rx-lang button.on:hover { background: #fff; }
+.rx-themes { display: inline-flex; align-items: center; gap: 6px; }
+.rx-sw {
+  width: 19px; height: 19px; border-radius: 50%; border: 2px solid rgba(255,255,255,.55);
+  background: var(--sw, #1f8a68); cursor: pointer; padding: 0; line-height: 0;
+  -webkit-appearance: none; appearance: none; transition: transform .12s ease, box-shadow .12s ease;
+}
+.rx-sw:hover { transform: scale(1.12); }
+.rx-sw.on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(255,255,255,.35); }
+.rx-topbar .rx-avatar {
+  border: 0; cursor: pointer; font: inherit; font-weight: 700;
+  background: rgba(255,255,255,.92); color: #123b33;
+  width: 32px; height: 32px; border-radius: 50%; display: inline-flex;
+  align-items: center; justify-content: center; font-size: 12px; letter-spacing: .3px;
+}
+.rx-topbar .rx-avatar:hover { background: #fff; }
+.rx-menu {
+  position: absolute; top: calc(100% + 10px); left: 0; min-width: 208px;
+  background: var(--rx-surface); color: var(--rx-text);
+  border: 1px solid var(--rx-line); border-radius: 14px; padding: 6px;
+  box-shadow: 0 18px 40px rgba(10, 25, 22, .22); z-index: 200;
+}
+.rx-menu[hidden] { display: none; }
+.rx-menu-head { padding: 8px 10px 9px; border-bottom: 1px solid var(--rx-line-soft); margin-bottom: 4px; }
+.rx-menu-name { font-size: 13px; font-weight: 700; }
+.rx-menu-role { font-size: 11.5px; color: var(--rx-text-mute); margin-top: 1px; }
+.rx-menu-item {
+  display: block; width: 100%; text-align: right; border: 0; background: transparent;
+  color: var(--rx-text); font: inherit; font-size: 13px; padding: 9px 10px;
+  border-radius: 9px; cursor: pointer; text-decoration: none;
+}
+.rx-menu-item:hover { background: var(--rx-brand-soft); color: var(--rx-brand-darker); text-decoration: none; }
+.rx-menu-build {
+  font-size: 10.5px; color: var(--rx-text-mute); direction: ltr; text-align: left;
+  padding: 7px 10px 3px; border-top: 1px solid var(--rx-line-soft); margin-top: 4px;
+}
+
+/* ---------- ١) أخضر واضح — مش غامق أوي ---------- */
+body.rx1 {
+  --rx-brand: #1f8a68; --rx-brand-dark: #1b7357; --rx-brand-darker: #155c46;
+  --rx-brand-soft: #e9f5f0; --rx-brand-line: #cfe8df;
+  --rx-bg: #f4f8f6; --rx-line: #e2eae6; --rx-line-soft: #eef4f1;
+  --rx-fs-kpi: 22px;
+}
+body.rx1 .rx-topbar { background: #1b7357; }
+body.rx1 .sidebar { background: #1f7f61; border-inline-end: 0; }
+body.rx1 .sidebar, body.rx1 .sidebar a, body.rx1 .sidebar .nav-module, body.rx1 .sidebar .nav-current,
+body.rx1 .sidebar .wordmark, body.rx1 .sidebar .brand-copy strong, body.rx1 .sidebar .brand-copy small,
+body.rx1 .sidebar .nav-caret { color: #f2fbf7 !important; }
+body.rx1 .sidebar .nav a:hover { background: rgba(255,255,255,.12); }
+body.rx1 .sidebar .nav a.active, body.rx1 .sidebar .nav .is-active, body.rx1 .sidebar .nav-current.on {
+  background: rgba(255,255,255,.20); color: #fff !important; box-shadow: inset 3px 0 0 #9fe8c9;
+}
+body.rx1 .btn-primary { background: #1f8a68; border-color: #1f8a68; }
+body.rx1 .btn-primary:hover { background: #17624a; border-color: #17624a; }
+body.rx1 .table thead th { background: #eef7f2; color: #155c46; }
+body.rx1 .kpi-value { color: #155c46; }
+
+/* ---------- ٢) كحلي + ذهبي/نحاسي ---------- */
+body.rx2 {
+  --rx-brand: #b8873a; --rx-brand-dark: #1c2b4a; --rx-brand-darker: #14203a;
+  --rx-brand-soft: #f7f0e2; --rx-brand-line: #e6d7ba;
+  --rx-bg: #f6f7fa; --rx-line: #e3e7ef; --rx-line-soft: #eef1f6;
+  --rx-text: #141b2b; --rx-text-dim: #46506a; --rx-text-mute: #78829a;
+  --rx-fs-kpi: 22px;
+}
+body.rx2 .rx-topbar { background: #1c2b4a; }
+body.rx2 .sidebar { background: #182645; border-inline-end: 0; }
+body.rx2 .sidebar, body.rx2 .sidebar a, body.rx2 .sidebar .nav-module, body.rx2 .sidebar .nav-current,
+body.rx2 .sidebar .wordmark, body.rx2 .sidebar .brand-copy strong, body.rx2 .sidebar .brand-copy small,
+body.rx2 .sidebar .nav-caret { color: #eef2fa !important; }
+body.rx2 .sidebar .nav a:hover { background: rgba(255,255,255,.10); }
+body.rx2 .sidebar .nav a.active, body.rx2 .sidebar .nav .is-active {
+  background: rgba(184,135,58,.28); color: #fff !important; box-shadow: inset 3px 0 0 #d9a95a;
+}
+body.rx2 .btn-primary { background: #b8873a; border-color: #b8873a; }
+body.rx2 .btn-primary:hover { background: #9c6f2b; border-color: #9c6f2b; }
+body.rx2 .table thead th { background: #f5f1e7; color: #4a3a1c; }
+body.rx2 .kpi-value { color: #1c2b4a; }
+body.rx2 .rx-avatar { background: #f0d9a8 !important; color: #2a1f0a !important; }
+
+/* ---------- ٣) فحمي + أخضر فاتح ---------- */
+body.rx3 {
+  --rx-brand: #4fbf90; --rx-brand-dark: #23272b; --rx-brand-darker: #171a1d;
+  --rx-brand-soft: #e9f6ef; --rx-brand-line: #cfe7da;
+  --rx-bg: #f5f6f6; --rx-line: #e2e5e5; --rx-line-soft: #eef0f0;
+  --rx-fs-kpi: 22px;
+}
+body.rx3 .rx-topbar { background: #23272b; }
+body.rx3 .sidebar { background: #1c2023; border-inline-end: 0; }
+body.rx3 .sidebar, body.rx3 .sidebar a, body.rx3 .sidebar .nav-module, body.rx3 .sidebar .nav-current,
+body.rx3 .sidebar .wordmark, body.rx3 .sidebar .brand-copy strong, body.rx3 .sidebar .brand-copy small,
+body.rx3 .sidebar .nav-caret { color: #eef1ef !important; }
+body.rx3 .sidebar .nav a:hover { background: rgba(255,255,255,.09); }
+body.rx3 .sidebar .nav a.active, body.rx3 .sidebar .nav .is-active {
+  background: rgba(79,191,144,.24); color: #fff !important; box-shadow: inset 3px 0 0 #4fbf90;
+}
+body.rx3 .btn-primary { background: #2f9e73; border-color: #2f9e73; }
+body.rx3 .btn-primary:hover { background: #237a58; border-color: #237a58; }
+body.rx3 .table thead th { background: #eef3f0; color: #1c2023; }
+body.rx3 .kpi-value { color: #1c2023; }
+
+/* ---------- السايدبار: القائمة بطول الصفحة، مفيش صندوق تحت ---------- */
+body.rx .shell { min-height: calc(100vh - var(--rx-header-h)); }
+body.rx .sidebar {
+  top: var(--rx-header-h);
+  height: calc(100vh - var(--rx-header-h));
+  overflow-y: auto; overflow-x: hidden;
+  gap: 14px; padding-bottom: 16px;
+}
+body.rx .sidebar > .nav { flex: 0 0 auto; min-height: 0; overflow: visible; }
+@media (max-width: 900px) {
+  body.rx .sidebar { height: auto; overflow: visible; }
+}
+
+/* ---------- كروت الأرقام أصغر: ٦ في الصف على اللاب و٢ على الموبايل ---------- */
+body.rx .kpi { padding: 10px 12px; border-radius: 12px; }
+body.rx .kpi-label { font-size: 11px; letter-spacing: 0; }
+body.rx .kpi-value { font-size: 20px; letter-spacing: -.4px; line-height: 1.25; }
+body.rx .kpi-foot { font-size: 10.5px; margin-top: 2px; line-height: 1.5; }
+body.rx .kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 1400px) { body.rx .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px)  { body.rx .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; } }
+
+body.rx .dcards { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+body.rx .dcard { padding: 10px 12px; border-radius: 12px; }
+body.rx .dcard .lbl { font-size: 11px; }
+body.rx .dcard .val { font-size: 20px; margin: 3px 0 1px; }
+body.rx .dcard .foot { font-size: 10.5px; }
+@media (max-width: 1400px) { body.rx .dcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 760px)  { body.rx .dcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

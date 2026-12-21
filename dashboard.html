@@ -11,12 +11,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=092943">
+<link rel="stylesheet" href="theme.css?v=094515">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
-  var m = (location.search.match(/[?&]theme=([123])\b/) || [])[1] || "1";
+  var q = (location.search.match(/[?&]theme=([123])\b/) || [])[1];
+  var saved = null; try { saved = localStorage.getItem("rovex_rx_theme"); } catch (e) {}
+  var m = q || saved || "1";
   window.__RX_THEME = m;
+  try { localStorage.setItem("rovex_rx_theme", m); } catch (e) {}
   function apply() { document.body.classList.add("rx", "rx" + m); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else apply();
 })();
@@ -80,13 +83,66 @@ function rxTopbar(me) {
   const name = (me && me.full_name ? String(me.full_name) : "").trim();
   const parts = name.split(/\s+/).filter(Boolean);
   const initials = (parts.length >= 2 ? parts[0][0] + " " + parts[1][0] : (parts[0] || "؟").slice(0, 2));
+  const lang = (function () { try { return localStorage.getItem("rovex_lang") || "ar"; } catch (e) { return "ar"; } })();
+  const cur = String(window.__RX_THEME || "1");
+  const sw = (k, c, t) => '<button type="button" class="rx-sw' + (cur === k ? " on" : "") +
+    '" data-rx="' + k + '" title="' + t + '" aria-label="' + t + '" style="--sw:' + c + '"></button>';
   const el = document.createElement("header");
   el.className = "rx-topbar";
-  el.innerHTML = '<div class="rx-brand">ROVEX <small>' + esc((me && me.tenant_name) || "إدارة الأعمال") + '</small></div>' +
-    '<div class="rx-user"><div class="rx-user-copy"><div class="rx-user-name">' + esc(name) + '</div>' +
-    '<div class="rx-user-role">' + esc(roleLabel(me && me.role)) + '</div></div>' +
-    '<div class="rx-avatar" title="' + esc(name) + '">' + esc(initials) + '</div></div>';
+  el.innerHTML =
+    '<div class="rx-brand">ROVEX <small>' + esc((me && me.tenant_name) || "إدارة الأعمال") + '</small></div>' +
+    '<div class="rx-tools">' +
+      '<div class="rx-lang" role="group" aria-label="اللغة">' +
+        '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
+        '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
+      "</div>" +
+      '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+        sw("1", "#1f8a68", "أخضر") + sw("2", "#1c2b4a", "كحلي") + sw("3", "#23272b", "فحمي") +
+      "</div>" +
+      '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
+        esc(name) + '">' + esc(initials) + "</button>" +
+      '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
+        '<div class="rx-menu-head"><div class="rx-menu-name">' + esc(name) + "</div>" +
+        '<div class="rx-menu-role">' + esc(roleLabel(me && me.role)) + "</div></div>" +
+        '<a class="rx-menu-item" href="account.html" role="menuitem">الحساب وكلمة المرور</a>' +
+        '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
+        '<div class="rx-menu-build" id="rxBuild">build —</div>' +
+      "</div>" +
+    "</div>";
   document.body.insertBefore(el, document.body.firstChild);
+
+  const menu = el.querySelector("#rxMenu");
+  const av = el.querySelector("#rxAvatar");
+  const toggle = (on) => {
+    menu.hidden = !on;
+    av.setAttribute("aria-expanded", on ? "true" : "false");
+  };
+  av.addEventListener("click", (e) => { e.stopPropagation(); toggle(menu.hidden); });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) toggle(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
+  el.querySelector("#rxOut").addEventListener("click", () => { if (typeof signOut === "function") signOut(); });
+
+  /* اللغة: نفس مفتاح البرنامج (rovex_lang) ونفس السلوك — إعادة تحميل */
+  el.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+    try { localStorage.setItem("rovex_lang", b.dataset.lang); } catch (e) {}
+    location.reload();
+  }));
+
+  /* الثيم: تبديل فوري + محفوظ على الجهاز */
+  el.querySelectorAll("[data-rx]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.rx;
+    document.body.classList.remove("rx1", "rx2", "rx3");
+    document.body.classList.add("rx", "rx" + k);
+    window.__RX_THEME = k;
+    try { localStorage.setItem("rovex_rx_theme", k); } catch (e) {}
+    el.querySelectorAll("[data-rx]").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+
+  /* بصمة البناء: من sw.js نفسه، مش رقم مكتوب */
+  fetch("sw.js", { cache: "no-store" }).then((r) => r.text()).then((t) => {
+    const m2 = /const BUILD = "([^"]+)"/.exec(t);
+    if (m2) el.querySelector("#rxBuild").textContent = "build " + m2[1];
+  }).catch(() => {});
 }
 
 (async () => {
