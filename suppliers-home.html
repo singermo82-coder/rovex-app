@@ -81,7 +81,7 @@
       { ic: I.wallet, t: "الأرصدة الافتتاحية", d: "إدخال جماعي منظم للأرصدة القديمة", h: "supplier-opening-balances.html" },
       { ic: I.check, t: "تحويل الشيكات إلى عملية", d: "تحويل الشيك المخطط إلى فعلي مع التأريخ والشيك", h: "supplier-check-conversion.html" }
     ];
-    const dir = await R("supplier_directory", {}).catch(() => []);
+    const dir = await rpc("supplier_directory", {}).catch(() => []);
     const supN = (dir || []).length;
     const delN = (dir || []).reduce((a, b) => a + Number(b.delivery_count || 0), 0);
     const outEgp = (dir || []).filter(r => (r.currency || r.settlement_currency || "EGP") === "EGP")
