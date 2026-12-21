@@ -1,0 +1,212 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>كشف حساب عميل — ROVEX</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<link rel="stylesheet" href="styles.css?v=154357">
+<style>
+  html,body{overflow-x:clip}
+  .cs-bar{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(2,minmax(140px,.7fr)) auto;gap:10px;align-items:end;
+    border-radius:14px;padding:14px 16px;margin-bottom:12px;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 40%,#fff);
+    background:color-mix(in srgb,var(--rx-pri,#8b6b43) 14%,#fff)}
+  .cs-bar label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--rx-ink,#3a2e20)}
+  .cs-bar select,.cs-bar input{width:100%;box-sizing:border-box;height:38px;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff);background:#fff;color:var(--rx-ink,#3a2e20)}
+  .cs-bar .go{display:flex;gap:8px;align-items:center}
+  @media (max-width:900px){ .cs-bar{grid-template-columns:1fr 1fr} .cs-bar .go{grid-column:1 / -1} }
+  .cs-quick{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 12px}
+  .cs-quick button{border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff);background:#fff;color:var(--rx-ink,#3a2e20);
+    border-radius:999px;padding:5px 12px;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+  .cs-quick button.on{background:var(--rx-pri,#8b6b43);color:#fff;border-color:var(--rx-pri,#8b6b43)}
+  .cs-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:10px}
+  @media (max-width:1240px){ .cs-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:820px){ .cs-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:480px){ .cs-cards{grid-template-columns:1fr} }
+  .cs-card{border-radius:14px;padding:13px 15px;min-width:0;
+    border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
+    background:color-mix(in srgb,var(--kt,var(--rx-pri)) 28%,#fff)}
+  .cs-card .lbl{font-size:12px;font-weight:700;color:var(--rx-ink,#3a2e20);opacity:.8}
+  .cs-card .val{font-size:16px;font-weight:800;color:var(--rx-ink,#3a2e20);margin-top:3px;white-space:nowrap;
+    direction:ltr;unicode-bidi:isolate}
+  .cs-card .q{font-size:10.5px;color:var(--rx-ink,#3a2e20);opacity:.62;margin-top:2px}
+  .cs-card:nth-child(6n+1){--kt:var(--chart-1)} .cs-card:nth-child(6n+2){--kt:var(--chart-2)}
+  .cs-card:nth-child(6n+3){--kt:var(--chart-4)} .cs-card:nth-child(6n+4){--kt:var(--chart-5)}
+  .cs-card:nth-child(6n+5){--kt:var(--chart-3)} .cs-card:nth-child(6n+6){--kt:#c9534b}
+  @media (max-width:480px){ .cs-card .val{font-size:18px;white-space:normal;word-break:break-word} }
+  @media (min-width:1500px){ .cs-card .val{font-size:19px} }
+  .cs-strip{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .cs-pill{border-radius:999px;padding:5px 12px;font-size:12px;font-weight:700;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 32%,#fff);background:color-mix(in srgb,var(--rx-pri,#8b6b43) 10%,#fff);
+    color:var(--rx-ink,#3a2e20)}
+  #csBody .num{direction:ltr;unicode-bidi:isolate}
+  .cs-tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;margin-inline-end:6px;white-space:nowrap}
+  .cs-tag.inv{background:color-mix(in srgb,var(--chart-2) 26%,#fff);border:1px solid color-mix(in srgb,var(--chart-2) 55%,#fff);color:#3a2e20}
+  .cs-tag.pay{background:color-mix(in srgb,var(--chart-4) 26%,#fff);border:1px solid color-mix(in srgb,var(--chart-4) 55%,#fff);color:#3a2e20}
+  .cs-tag.chk{background:color-mix(in srgb,var(--chart-5) 30%,#fff);border:1px solid color-mix(in srgb,var(--chart-5) 60%,#fff);color:#3a2e20}
+  .cs-notes{border-radius:12px;padding:12px 14px;margin-top:12px;font-size:12.5px;line-height:1.7;
+    background:color-mix(in srgb,#d9a13a 22%,#fff);border:1px solid color-mix(in srgb,#d9a13a 50%,#fff);color:#5a3f00}
+  .cs-warn{border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:12.5px;font-weight:700;
+    background:color-mix(in srgb,#c9534b 16%,#fff);border:1px solid color-mix(in srgb,#c9534b 42%,#fff);color:#7a1f1a}
+  .cs-empty{border-radius:14px;padding:26px;text-align:center;border:1px dashed color-mix(in srgb,var(--rx-pri,#8b6b43) 40%,#fff);background:#fff}
+  .cs-empty h2{margin:0 0 6px;font-size:16px;color:var(--rx-ink,#3a2e20)}
+</style>
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js?v=154357"></script>
+<script src="i18n.js?v=154357"></script>
+<script src="dp.js?v=154357"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const meP = rpc("me", {});
+  shell("custdash", null);
+  const me = await meP;
+  applyMe(me);
+
+  const c = document.getElementById("content");
+  const Q = new URLSearchParams(location.search);
+  const pickId = Q.get("id") || "";
+  const pickFrom = Q.get("from") || "";
+  const pickTo = Q.get("to") || "";
+  const ymd = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const tbl = (cols, rows, foot) => {
+    const head = '<div class="table-wrap"><table class="table"><thead><tr>' + cols.map(x => '<th>' + x + '</th>').join("") + '</tr></thead>';
+    if (!rows.length) return head + '<tbody><tr><td class="empty" colspan="' + cols.length + '">لا توجد بيانات</td></tr></tbody></table></div>';
+    return head + '<tbody>' + rows.join("") + '</tbody>' + (foot ? '<tfoot><tr>' + foot + '</tr></tfoot>' : '') + '</table></div>';
+  };
+
+  c.innerHTML = '<div class="skeleton">جارٍ تحميل كشف الحساب…</div>';
+  const list = await rpc("customers_list_fast", { p_q: "" }).catch(() => []);
+  const custs = (list || []).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+  const id = pickId || (custs[0] && String(custs[0].id)) || "";
+  if (!id) {
+    c.innerHTML = '<div class="cs-empty"><h2>لا يوجد عملاء بعد</h2><p class="muted" style="margin:0">أضف عميلاً أولاً من قسم العملاء.</p></div>';
+    return;
+  }
+  const opts = custs.map(r => '<option value="' + r.id + '"' + (String(r.id) === String(id) ? " selected" : "") + '>' + esc(r.name || "") + '</option>').join("");
+
+  c.innerHTML = `
+    <div id="csHead"></div>
+    <div class="cs-bar">
+      <label>العميل<select id="csCust">${opts}</select></label>
+      <label>من تاريخ<input id="csFrom" type="date" value="${esc(pickFrom)}"></label>
+      <label>إلى تاريخ<input id="csTo" type="date" value="${esc(pickTo)}"></label>
+      <div class="go">
+        <button class="btn btn-primary" id="csGo" type="button">عرض</button>
+        <a class="btn" id="csPrint" href="#">طباعة</a>
+      </div>
+    </div>
+    <div class="cs-quick">
+      <button type="button" data-r="all">كل الفترات</button>
+      <button type="button" data-r="year">السنة الحالية</button>
+      <button type="button" data-r="q">الربع الحالي</button>
+      <button type="button" data-r="month">الشهر الحالي</button>
+    </div>
+    <div id="csBody"><div class="skeleton">جارٍ تحميل الكشف…</div></div>`;
+
+  const $ = (s) => document.getElementById(s);
+  let curId = id;
+
+  const tagOf = (r) => {
+    const s = String((r.source || "") + " " + (r.kind || "") + " " + (r.descr || "")).toLowerCase();
+    if (s.indexOf("شيك") >= 0 || s.indexOf("cheque") >= 0) return '<span class="cs-tag chk">شيك</span>';
+    if (s.indexOf("تحصيل") >= 0 || s.indexOf("سداد") >= 0 || Number(r.credit) > 0) return '<span class="cs-tag pay">تحصيل</span>';
+    return '<span class="cs-tag inv">فاتورة</span>';
+  };
+
+  async function draw(from, to, activeQuick) {
+    const body = $("csBody");
+    if (body) body.innerHTML = '<div class="skeleton">جارٍ تحميل الكشف…</div>';
+    let s;
+    try {
+      s = await rpc("customer_statement", { p_customer: curId, p_from: from || null, p_to: to || null });
+    } catch (e) {
+      if (body) body.innerHTML = '<div class="cs-empty"><h2>تعذّر تحميل الكشف</h2><p class="muted" style="margin:0">' + esc(e.message || "خطأ غير معروف") + '</p></div>';
+      return;
+    }
+    if (!s || !s.customer) {
+      if (body) body.innerHTML = '<div class="cs-empty"><h2>العميل غير موجود</h2></div>';
+      return;
+    }
+    const cu = s.customer || {};
+    const rows = s.rows || [];
+    const hist = s.historical || {};
+    const open = Number(s.brought_forward || 0);
+    const deb = Number(s.debit_total || 0);
+    const cre = Number(s.credit_total || 0);
+    const close = Number(s.closing || 0);
+    const led = Number(s.ledger_balance || 0);
+    const gap = (hist.import_gap === null || hist.import_gap === undefined) ? null : Number(hist.import_gap);
+
+    const head = $("csHead");
+    if (head) {
+      head.innerHTML = pageHead("العملاء", "كشف حساب — " + (cu.name || ""),
+        "من " + (s.from ? dt(s.from) : "البداية") + " إلى " + (s.to ? dt(s.to) : "اليوم") + " · العملة " + esc(s.closing_currency || cu.account_currency || "EGP") +
+        (cu.representative ? " · المندوب " + esc(cu.representative) : ""),
+        '<a class="btn" href="customer-360.html?id=' + curId + '">ملف العميل</a>');
+    }
+    const pr = $("csPrint");
+    if (pr) pr.href = "customer-statement-print.html?id=" + encodeURIComponent(curId) + (from ? "&from=" + from : "") + (to ? "&to=" + to : "");
+
+    if (body) body.innerHTML = `
+      <section class="cs-cards">
+        <div class="cs-card"><div class="lbl">رصيد مرحّل</div><div class="val">${m2(open)}</div><div class="q">قبل أول حركة في الفترة</div></div>
+        <div class="cs-card"><div class="lbl">مدين — فواتير</div><div class="val">${m2(deb)}</div><div class="q">مبيعات داخل الفترة</div></div>
+        <div class="cs-card"><div class="lbl">دائن — تحصيل</div><div class="val">${m2(cre)}</div><div class="q">محصّل داخل الفترة</div></div>
+        <div class="cs-card"><div class="lbl">صافي الحركة</div><div class="val">${m2(deb - cre)}</div><div class="q">مدين − دائن</div></div>
+        <div class="cs-card"><div class="lbl">الرصيد الختامي</div><div class="val">${m2(close)}</div><div class="q">مرحّل + صافي الحركة</div></div>
+        <div class="cs-card"><div class="lbl">رصيد الدفتر (الأستاذ)</div><div class="val">${m2(led)}</div><div class="q">حساب 1120</div></div>
+      </section>
+      <div class="cs-strip">
+        <span class="cs-pill">عدد الحركات: <b>${m0(rows.length)}</b></span>
+        ${gap === null ? '' : '<span class="cs-pill">فرق الاستيراد التاريخي: <b>' + m2(gap) + '</b></span>'}
+        ${hist.imported ? '<span class="cs-pill">ملف مستورد حتى <b>' + dt(hist.period_to) + '</b></span>' : ''}
+        ${Number(Math.round((close - led) * 100) / 100) !== 0 ? '<span class="cs-pill">فرق الكشف عن الأستاذ: <b>' + m2(close - led) + '</b></span>' : '<span class="cs-pill">الكشف مطابق للأستاذ ✓</span>'}
+      </div>
+      ${s.closing_status === 'under_review' ? '<div class="cs-warn">' + esc(s.closing_note || 'الرصيد الختامي قيد المراجعة.') + '</div>' : ''}
+      ${rows.length ? tbl(["التاريخ", "البيان", "مدين", "دائن", "الرصيد"],
+        rows.map(r => '<tr><td class="num" style="white-space:nowrap">' + dt(r.d) + '</td>' +
+          '<td><span class="st-desc">' + tagOf(r) + esc(r.descr || "") + (r.doc ? ' <span class="muted small">(' + esc(r.doc) + ')</span>' : '') + '</span></td>' +
+          '<td class="num">' + (Number(r.debit) ? m2(r.debit) : '<span class="muted">—</span>') + '</td>' +
+          '<td class="num">' + (Number(r.credit) ? m2(r.credit) : '<span class="muted">—</span>') + '</td>' +
+          '<td class="num"><b>' + m2(r.balance) + '</b></td></tr>'),
+        '<th>الإجمالي</th><th></th><th class="num">' + m2(deb) + '</th><th class="num">' + m2(cre) + '</th><th class="num">' + m2(close) + '</th>')
+        : '<div class="cs-empty"><h2>لا حركة في الفترة المحددة</h2><p class="muted" style="margin:0">وسّع الفترة أو اضغط «كل الفترات».</p></div>'}
+      <div class="cs-notes">
+        <b>طريقة الحساب:</b> الفاتورة مدين يوم صدورها · التحصيل دائن يوم تسجيله · الشيك تحت التحصيل سطر لوحده وبيتحسب دائن عند تحصيله.
+        الرصيد الختامي = الرصيد المرحّل + المدين − الدائن، و<b>رصيد الدفتر</b> هو رصيد الأستاذ العام على حساب العملاء (1120).
+        ${s.printed_at ? ' · طُبع ' + esc(s.printed_at) : ''}
+      </div>`;
+
+    document.querySelectorAll(".cs-quick button").forEach(b => b.classList.toggle("on", b.dataset.r === activeQuick));
+    const url = new URL(location.href);
+    url.searchParams.set("id", curId);
+    if (from) url.searchParams.set("from", from); else url.searchParams.delete("from");
+    if (to) url.searchParams.set("to", to); else url.searchParams.delete("to");
+    try { history.replaceState(null, "", url.toString()); } catch (e) {}
+  }
+
+  $("csGo").addEventListener("click", () => draw($("csFrom").value, $("csTo").value, ""));
+  $("csCust").addEventListener("change", (e) => { curId = e.target.value; draw($("csFrom").value, $("csTo").value, ""); });
+  document.querySelectorAll(".cs-quick button").forEach(b => {
+    b.addEventListener("click", () => {
+      const r = b.dataset.r, now = new Date();
+      let f = "", to = "";
+      if (r === "year") { f = now.getFullYear() + "-01-01"; to = ymd(now); }
+      else if (r === "month") { f = now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-01"; to = ymd(now); }
+      else if (r === "q") { const qm = Math.floor(now.getMonth() / 3) * 3; f = now.getFullYear() + "-" + String(qm + 1).padStart(2, "0") + "-01"; to = ymd(now); }
+      if ($("csFrom")) $("csFrom").value = f;
+      if ($("csTo")) $("csTo").value = to;
+      draw(f, to, r);
+    });
+  });
+
+  await draw(pickFrom, pickTo, "");
+})();
+</script><script src="report-alert.js?v=154357"></script>
+</body></html>
