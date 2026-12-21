@@ -971,3 +971,10 @@ body.rx .panel > div[class]:not([class*="chart"]):not([class*="kpi"]):not([class
   font-weight: 700 !important;
   display: inline-block !important;
 }
+
+/* جداول عريضة على الموبايل: الجدول نفسه بيتزحلق بدل ما الصفحة كلها تتزحلق */
+@media (max-width: 640px) {
+  .hr-table { display: block; overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+  .hr-table thead tr, .hr-table tbody tr { display: table; width: 100%; table-layout: fixed; }
+  .hr-table thead th, .hr-table tbody td { overflow-wrap: anywhere; }
+}

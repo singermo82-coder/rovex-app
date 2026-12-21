@@ -371,7 +371,7 @@ function activeLabelFor(active) {
       if (l.href === here || l.key === active) return l.label;
     }
   }
-  return ((document.title || "").split("—")[0].split("-")[0].trim()) || "";
+  return ((document.title || "").split("—")[0].split("·")[0].split("-")[0].trim()) || "";
 }
 
 /* شريط تنقل داخل قسم العملاء — يفضل ظاهر في كل صفحات القسم */
