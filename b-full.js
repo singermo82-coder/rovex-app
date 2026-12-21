@@ -1167,9 +1167,12 @@ function banksShell(active, me) {
   }
 }
 
-function head(eyebrow, title, sub, actions) {
+function head(eyebrow, title, sub, actions, headline) {
+  const hn = (headline && headline.value !== undefined && headline.value !== null && String(headline.value).trim() !== "")
+    ? `<div style="margin:10px 0 2px"><span style="display:block;font-size:11.5px;font-weight:800;letter-spacing:.08em;opacity:.78">${esc(headline.label || "")}</span><b style="font-size:clamp(24px,7.5vw,34px);font-weight:800;letter-spacing:-.6px;direction:ltr;display:inline-block;line-height:1.25">${esc(String(headline.value))}</b></div>`
+    : "";
   return `<div class="page-head">
-    <div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1>
+    <div><div class="eyebrow">${esc(eyebrow)}</div><h1>${esc(title)}</h1>${hn}
       <p class="muted">${sub || ""}</p></div>
     <div class="page-head-side">${actions || ""}</div>
   </div>`;
