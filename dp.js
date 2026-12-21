@@ -63,7 +63,9 @@
     ".dp-lnk{border:0;background:transparent;color:#0a3f38;font:inherit;font-size:12px;cursor:pointer;",
     "padding:3px 6px;border-radius:6px}",
     ".dp-lnk:hover{background:#eef5f2}",
-    "@media print{.dp-btn{display:none!important}.dp-pop{display:none!important}}"
+    "@media print{.dp-btn{display:none!important}.dp-pop{display:none!important}}",
+    ".dp-cap{display:inline-block;font-size:11.5px;color:#5b6b66;font-variant-numeric:tabular-nums;",
+    "margin-inline-start:6px;white-space:nowrap;letter-spacing:.2px}"
   ].join("");
 
   function boot() {
@@ -113,6 +115,19 @@
     btn.setAttribute("aria-label", "فتح التقويم");
     btn.setAttribute("title", "التقويم");
     btn.innerHTML = ICON;
+    // التاريخ المقروء بصيغة يوم/شهر/سنة جانب الحقل (الحقل نفسه بيفضل ISO)
+    var cap = document.createElement("span");
+    cap.className = "dp-cap";
+    cap.setAttribute("data-dp-cap", "1");
+    var fmtCap = function () {
+      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(el.value || "").trim());
+      cap.textContent = m ? (m[3] + "/" + m[2] + "/" + m[1]) : "";
+    };
+    fmtCap();
+    el.addEventListener("input", fmtCap);
+    el.addEventListener("change", fmtCap);
+    host.appendChild(cap);
+
     btn.addEventListener("click", function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
