@@ -9,8 +9,9 @@
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .sp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
-  @media (max-width:1000px){ .sp-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  .sp-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  @media (max-width:1180px){ .sp-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:860px){ .sp-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:520px){ .sp-cards{grid-template-columns:1fr} }
   .sp-card{border-radius:14px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
     background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff)}
@@ -56,6 +57,11 @@
     const s = p.supplier || {};
     const banks = await rpc("supplier_banks", {}).catch(() => []);
     const plans = await rpc("supplier_check_plans_list", { p_supplier: id }).catch(() => []);
+    const dir = await rpc("supplier_directory", {}).catch(() => []);
+    const dirRow = (dir || []).find(d => String(d.id) === String(id)) || {};
+    const openBal = Number(dirRow.outstanding || 0);          /* مجموع متبقيات الفواتير المفتوحة */
+    const bookBal = Number(p.outstanding || 0);              /* رصيد كشف الحساب: توريدات − سدادات */
+    const gap = Math.round((openBal - bookBal) * 100) / 100;  /* سدادات مسجلة لم تُرحّل على فواتير */
     const due = (await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []))
       .filter(r => String(r.supplier_id) === String(id) && Number(r.remaining) > 0.005);
     const cur = (p.supplier_currency || "EGP");
@@ -72,12 +78,15 @@
 
       <section class="sp-cards">
         <div class="sp-card"><div class="lbl">إجمالي التوريدات</div><div class="val">${m2(p.total)}</div><div class="q">api.supplier_360()</div></div>
-        <div class="sp-card"><div class="lbl">الرصيد القائم</div><div class="val">${m2(p.outstanding)}</div><div class="q">api.supplier_360()</div></div>
+        <div class="sp-card"><div class="lbl">إجمالي المستحق (فواتير مفتوحة)</div><div class="val">${m2(openBal)}</div>
+          <div class="q">api.supplier_directory() · مجموع المتبقي على كل فاتورة</div></div>
+        <div class="sp-card"><div class="lbl">الرصيد المحاسبي (كشف الحساب)</div><div class="val">${m2(bookBal)}</div>
+          <div class="q">api.supplier_360() · إجمالي التوريدات − إجمالي السدادات</div></div>
         <div class="sp-card"><div class="lbl">عملة السداد</div><div class="val">${esc(cur)}</div><div class="q">api.supplier_360()</div></div>
         <div class="sp-card"><div class="lbl">طريقة الدفع</div><div class="val" style="font-size:16px">${esc(s.payment_method || "—")}</div><div class="q">suppliers.payment_method</div></div>
       </section>
 
-      ${unlinkedN > 0 ? '<div class="warn">تحذير: فيه ' + m0(unlinkedN) + ' سداد غير مربوط بفاتورة — لازم تربطها أو ترحّلها على الفواتير المفتوحة.</div>' : ''}
+      ${unlinkedN > 0 ? '<div class="warn">تحذير: فيه ' + m0(unlinkedN) + ' سداد مسجّل بلا ربط بفاتورة. الفرق بين المستحق الفعلي والرصيد المحاسبي = ' + m2(gap) + ' — يعني ' + m2(gap) + ' اتدفعت ولسه ما اترحّلتش على الفواتير المفتوحة.</div>' : ''}
 
       <section class="frm" id="payForm">
         <h2>تسجيل سداد للمورد</h2>
