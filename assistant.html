@@ -92,7 +92,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-0.10-double-guard";
+const ASSISTANT_BUILD = "va-1.1-new-only";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
@@ -109,7 +109,7 @@ const ALLOC_RPC = {
     return res.journal_entry_id || res.entry_id || res.p_entry || null;
   }
 };
-const MONEY_WRITES_ENABLED = false;
+const MONEY_WRITES_ENABLED = true;   /* اتفتح بقرار main بعد: RPCs متجرّبة · idempotency سيرفر · حارس دبل-كليك · تسمية الكارت */
 const WRITE_KINDS = { payment: 1, cheque: 1, movement: 1 };
 function moneyLocked(kind) { return !MONEY_WRITES_ENABLED && !!WRITE_KINDS[kind]; }
 async function writeRpc(kind, fn, args) {
@@ -314,6 +314,9 @@ boot(async (me) => {
       rows.push(`<div class="va-row ${it.direction ? "" : "bad"}"><span class="k">الاتجاه</span><span class="v ${it.direction ? "" : ""}">${dirTxt}</span></div>`);
       rows.push(`<div class="va-row"><span class="k">البيان</span><span class="v txt">${esc2(it.description || "حركة بنكية")}</span></div>`);
     }
+    if (it.kind === "payment") {
+      rows.push(`<div class="va-row"><span class="k">نوع العملية</span><span class="v txt">سداد جديد</span></div>`);
+    }
     rows.push(fieldRow("العملة", it.currency));
 
     const missingAmount = !it.amount;
@@ -330,6 +333,7 @@ boot(async (me) => {
           <span class="chip ${blocked ? "chip-warn" : "chip-teal"}">${blocked ? "محتاج استكمال" : "جاهز للتأكيد"}</span>
         </div>
         <div class="va-rows">${rows.join("")}</div>
+        ${(it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
         ${missingAmount ? `<label class="va-field">المبلغ (جنيه)<input id="vaAmount" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></label>` : ""}
         ${it.kind === "movement" && !it.direction ? `<div class="va-choices"><button class="va-ch" data-dir="in">داخل (+)</button><button class="va-ch" data-dir="out">صادر (−)</button></div>` : ""}
         <div class="va-acts">
@@ -367,6 +371,15 @@ boot(async (me) => {
       out_el.innerHTML = `<div class="va-ok">اتلغى — مفيش أي حاجة اتنفذت.</div>`;
     };
     document.getElementById("vaConfirm").onclick = execute;
+    if ((it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier) paintSupplierInfo(it);
+  }
+
+  /* الزرار بيتفتح بس لما كل حقل مطلوب يتحدد — مفيش تنفيذ بقيمة تخمينية */
+  function refreshConfirm() {
+    const it = INTENT, b = document.getElementById("vaConfirm");
+    if (!b || !it) return;
+    const ok = it.amount > 0 && it.bank && it.supplier && !(it.kind === "movement" && !it.direction);
+    b.disabled = !ok;
   }
 
   /* ---- التنفيذ: نفس RPC الشاشات ---- */
@@ -388,23 +401,12 @@ boot(async (me) => {
     SENT[g.fp] = Date.now();
     btn.disabled = true; btn.textContent = "جارٍ التنفيذ…";
     try {
-      if (it.kind === "payment" && it.mode === "allocate") {
-        if (!ALLOC_RPC.ready) throw new Error("التخصيص لسه مش متاح — دالة السيرفر بتتبني.");
-        const res = await writeRpc("payment", ALLOC_RPC.name, ALLOC_RPC.params(it.paymentId, it.allocations, AIntent.fingerprint(it)));
-        const entry = ALLOC_RPC.entryId(res);
-        out_el.innerHTML = `<div class="va-ok"><b>تم التخصيص.</b><br>
-          ${nm(it.amount)} من سداد موجود لـ${esc2(it.supplier.name)}.<br>
-          ${entry ? "القيد الأصلي: <b>" + esc2(String(entry)) + "</b>" : "القيد الأصلي مش موجود."}</div>`;
-        document.getElementById("vaStatus").textContent = "تم التنفيذ.";
-        return;
-      }
       if (it.kind === "payment") {
-        it._idemKey = it._idemKey || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (String(Date.now()) + Math.random().toString(16).slice(2)));
         const res = await writeRpc("payment", "supplier_payment_multi", {
           p_supplier: it.supplier.id, p_date: it.date, p_amount: it.amount,
           p_bank: it.bank.id, p_currency: it.currency, p_reference: "",
           p_notes: "من المساعد الصوتي", p_allocations: [],
-          p_idempotency_key: it._idemKey
+          p_idempotency_key: g.fp          /* نفس مفتاح البصمة — السيرفر بيرفض التكرار */
         });
         it.lastEntry = ALLOC_RPC.entryId(res);
         out_el.innerHTML = `<div class="va-ok"><b>تم تسجيل السداد.</b><br>
@@ -494,7 +496,7 @@ boot(async (me) => {
         unallocatable_count: nonAllocRows.length, open_balance: openBal
       });
       let html = "";
-      const payRows = allocRows.map(p => `<div class="va-pay" data-pay="${esc2(p.payment_id)}">
+      const payInfo = allocRows.map(p => `<div class="va-pay info">
             <span class="va-tag pay">سداد</span>
             <b>${AIntent.fmtMoney(p.amount, it.currency)}</b>
             <span class="muted small">${dm(p.payment_date || "")}${p.reference ? " · " + esc2(p.reference) : ""}${p.method ? " · " + esc2(p.method) : ""}</span>
@@ -506,14 +508,11 @@ boot(async (me) => {
           </div>`).join("");
 
       if (allocRows.length) {
-        const q = it.kind === "cheque"
-          ? "أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
-          : "أخصّصه ولا أعمل سداد جديد؟";
-        html += `<div class="va-ask"><b>عنده ${allocRows.length} سداد غير مخصص. اختر واحد:</b>
-          <div class="va-paylist">${payRows}</div>
+        html += `<div class="va-ask"><b>عنده ${allocRows.length} سداد غير مخصص بإجمالي ${AIntent.fmtMoney(allocTotal, it.currency)} — التخصيص من شاشة المورد، مش من هنا.</b>
+          <div class="va-paylist">${payInfo}</div>
           ${nonAllocRows.length ? `<div class="va-paylist">${chqRows}</div>` : ""}
-          <div style="margin-top:8px">${q}</div>
-          <div class="muted small">مفيش تنفيذ دلوقتي — الأوامر المالية مقفولة.</div></div>`;
+          <div class="va-acts"><a class="btn btn-ghost btn-sm" href="supplier-360.html?id=${encodeURIComponent(it.supplier.id)}">افتح ملف المورد</a></div>
+          <div class="muted small">اللي هيتنفذ من الكارت ده: سداد جديد${it.kind === "cheque" ? " / الشيك" : ""}.</div></div>`;
       } else if (nonAllocRows.length) {
         const t = nonAllocRows.reduce((s, p) => s + Number(p.amount || 0), 0);
         const chqN = nonAllocRows.filter(p => p.source_type === "facility_check").length;
@@ -521,9 +520,11 @@ boot(async (me) => {
           ${chqN === nonAllocRows.length ? "دي مش سدادات — تخصيصها مش من هنا؛ تتعدّل من شاشة الشيكات." : "مش قابلة للتخصيص من هنا."}
           <div class="va-paylist">${chqRows}</div>
           <div style="margin-top:8px"><a class="btn btn-ghost btn-sm" href="supplier-future-checks.html">افتح شاشة الشيكات</a></div></div>`;
+        if (it.kind === "payment" && it.mode === undefined) it.mode = "new";
       } else if (list === null) {
         html += `<div class="va-supinfo-line">تعذّرت قراءة السدادات غير المخصصة — مش هسأل تخصيص من غيرها.</div>`;
       } else {
+        if (it.kind === "payment" && it.mode === undefined) it.mode = "new";
         html += `<div class="va-supinfo-line">مفيش سداد غير مخصص على المورد ده — الطريق الطبيعي سداد جديد.</div>`;
       }
       if (d.warnings.some(w => w.code === "over_open_balance")) {
@@ -533,13 +534,7 @@ boot(async (me) => {
         html += `<div class="va-supinfo-line">رصيد كشف الحساب ${AIntent.fmtMoney(Math.abs(bookBal), it.currency)} <b>دائن</b> — يعني مدفوع أكتر من المفوتر.</div>`;
       }
       box.innerHTML = html;
-      box.querySelectorAll("[data-pay]").forEach(el => {
-        el.onclick = () => {
-          box.querySelectorAll("[data-pay]").forEach(x => x.classList.remove("is-picked"));
-          el.classList.add("is-picked");
-          it.paymentId = el.getAttribute("data-pay");
-        };
-      });
+      refreshConfirm();
     } catch (e) {
       box.innerHTML = `<div class="va-supinfo-line">تعذّر قراءة تاريخ المورد: ${esc2(e.message || "")}</div>`;
     }
