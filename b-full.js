@@ -211,7 +211,7 @@ const NAV_MODULES = [
           { href: "customers-dashboard.html", key: "custdash", label: "داش بورد العملاء" },
           { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "period-compare.html", key: "periodcmp", label: "المقارنات الزمنية" },
-          { href: "statement.html", key: "statement", label: "كشف الحساب" },
+          { href: "statement.html", key: "statement", label: "كشف حساب عميل" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
       { label: "الفواتير", links: [
           { href: "invoices.html", key: "invoices", label: "الفواتير" },

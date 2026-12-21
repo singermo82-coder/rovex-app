@@ -25,7 +25,7 @@ const NAV_MODULES = [
   { type: "module", key: "customers", label: "العملاء", sections: [
       { label: "بيانات العملاء", links: [
           { href: "customers.html", key: "customers", label: "العملاء" },
-          { href: "statement.html", key: "statement", label: "كشف الحساب" },
+          { href: "statement.html", key: "statement", label: "كشف حساب عميل" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" } ] },
       { label: "الفواتير", links: [
           { href: "invoices.html", key: "invoices", label: "الفواتير" },

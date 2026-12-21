@@ -222,7 +222,7 @@ const NAV_MODULES = [
           { href: "customers-dashboard.html", key: "custdash", label: "داش بورد العملاء" },
           { href: "customers.html", key: "customers", label: "كل العملاء" },
           { href: "period-compare.html", key: "periodcmp", label: "المقارنات الزمنية" },
-          { href: "statement.html", key: "statement", label: "كشف الحساب" },
+          { href: "statement.html", key: "statement", label: "كشف حساب عميل" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" },
           { href: "grade-criteria.html", key: "gradecrit", label: "معايير التقييم" },
           { href: "rep-grades.html", key: "repgrades", label: "تقييم المناديب" } ] },
@@ -385,7 +385,7 @@ function activeLabelFor(active) {
 const CUSTOMERS_BAR = [
   ["customers-dashboard.html", "custdash", "داش بورد"],
   ["customers.html", "customers", "كل العملاء"],
-  ["statement.html", "statement", "كشف حساب"],
+  ["statement.html", "statement", "كشف حساب عميل"],
   ["customer-360.html", "c360", "ملف العميل"],
   ["collections.html", "collections", "التحصيلات"],
   ["upcoming-dues.html", "upcoming", "الاستحقاقات"],
