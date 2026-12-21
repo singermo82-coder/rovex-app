@@ -1057,6 +1057,7 @@ document.addEventListener("DOMContentLoaded", function () {
 (function () {
   try {
     Object.assign(RPC_CACHE_TTL, {
+      my_avatar: 300000,
       dashboard_bundle: 300000, dashboard_bundle_fast: 120000, customer_grade: 300000, customer_grades: 300000, customer_grades_fast: 60000, customer_credit_proposals_fast: 60000, customers_list_fast: 30000, rep_grades_fast: 60000, cashflow_bundle_fast: 60000,
       customer_credit_proposals: 300000, weekly_overdue: 300000,
       overdue_weeks_summary: 300000, collections_day: 300000, invoices_list: 300000,

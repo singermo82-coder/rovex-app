@@ -51,6 +51,7 @@ async function signIn(email, password) { return authRequest("/auth/v1/token?gran
    القراءة فقط (لا الكتابة) في sessionStorage، لكل جلسة على حدة، بمدة صلاحية
    قصيرة. أي عملية كتابة ناجحة تُفرّغ الذاكرة كلها حتى لا يُقرأ رقم قديم بعد حفظ. */
 const RPC_CACHE_TTL = {
+  my_avatar: 300000,        // صورة البروفايل: ثابتة تقريبًا، وتتفرّغ مع أي كتابة
   me: 900000,               // العضوية والدور: أي كتابة تُفرّغ الذاكرة كلها
   me_permissions: 900000,
   banks_reference: 900000,  // البنوك وأنواع الحركة: مرجع شبه ثابت
