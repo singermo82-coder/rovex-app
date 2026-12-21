@@ -703,7 +703,8 @@ body.rx .dash-hero .stamp b, body.rx .dash-hero .stamp strong { color: var(--rx-
 
 /* ===== صورة المستخدم (أفاتار) ===== */
 /* الدايره: 44 على اللاب · 38 على الموبايل · حلقة بيضا + ظل عشان تفصل عن الهيدر */
-.rx-avatar{inline-size:44px;block-size:44px;width:44px;height:44px;aspect-ratio:1/1;
+/* لازم specificity أعلى من .rx-topbar .rx-avatar (سطر ٤٣٦) — كانت هي اللي بتخليها ٤٤×٣٢ */
+body.rx .rx-topbar .rx-avatar{inline-size:44px;block-size:44px;width:44px;height:44px;aspect-ratio:1/1;
   flex:0 0 44px;border-radius:50%;overflow:hidden;position:relative;
   display:grid;place-items:center;padding:0;line-height:1;background:#fff;
   box-shadow:0 0 0 2px #fff, 0 1px 3px rgba(0,0,0,.18)}
@@ -712,7 +713,7 @@ body.rx .dash-hero .stamp b, body.rx .dash-hero .stamp strong { color: var(--rx-
 .rx-avatar span{display:block;line-height:1;font-weight:700;font-size:15px}
 .rx-avatar [hidden],.rx-av-prev [hidden]{display:none!important}   /* واحد منهم بس يظهر */
 @media (max-width:760px){
-  .rx-avatar{inline-size:38px;block-size:38px;width:38px;height:38px;aspect-ratio:1/1;flex:0 0 38px}
+  body.rx .rx-topbar .rx-avatar{inline-size:38px;block-size:38px;width:38px;height:38px;aspect-ratio:1/1;flex:0 0 38px}
   .rx-avatar span{font-size:13px}
 }
 .rx-avbox{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--rx-line,#e3e7ee)}
