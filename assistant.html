@@ -84,7 +84,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-0.2-locked";
+const ASSISTANT_BUILD = "va-0.5-credit-aware";
 const MONEY_WRITES_ENABLED = false;
 const WRITE_KINDS = { payment: 1, cheque: 1, movement: 1 };
 function moneyLocked(kind) { return !MONEY_WRITES_ENABLED && !!WRITE_KINDS[kind]; }
