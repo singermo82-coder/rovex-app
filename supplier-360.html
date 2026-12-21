@@ -77,7 +77,7 @@
         <div class="sp-card"><div class="lbl">طريقة الدفع</div><div class="val" style="font-size:16px">${esc(s.payment_method || "—")}</div><div class="q">suppliers.payment_method</div></div>
       </section>
 
-      ${unlinkedN > 0 ? '<div class="warn">تحذير: فيه ' + m0(unlinkedN) + ' سداد غير مربوط بفاتورة بقيمة ' + m2(p.unlinked_total || 0) + ' — لازم تربطها أو ترحّلها على الفواتير المفتوحة.</div>' : ''}
+      ${unlinkedN > 0 ? '<div class="warn">تحذير: فيه ' + m0(unlinkedN) + ' سداد غير مربوط بفاتورة — لازم تربطها أو ترحّلها على الفواتير المفتوحة.</div>' : ''}
 
       <section class="frm" id="payForm">
         <h2>تسجيل سداد للمورد</h2>
@@ -162,7 +162,7 @@
       const rem = Number(r.remaining) || 0;
       return '<tr data-id="' + r.id + '" data-rem="' + rem + '">' +
         '<td>' + dt(r.supply_date || r.due_date) + '</td>' +
-        '<td><b>' + esc(r.invoice_no || ("توريد #" + String(r.id).slice(0, 8))) + '</b></td>' +
+        '<td><b>' + (r.invoice_no ? esc(r.invoice_no) : 'بدون رقم · #' + String(r.id).slice(0, 8)) + '</b></td>' +
         '<td>' + money(r.amount) + '</td><td>' + money(r.paid_amount) + '</td>' +
         '<td style="font-weight:800">' + money(rem) + '</td>' +
         '<td><input class="pa2" type="number" min="0" step="0.01" max="' + rem + '" value="0"></td></tr>';
