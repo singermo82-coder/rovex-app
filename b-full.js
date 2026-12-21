@@ -401,6 +401,9 @@ function shell(active, me, opts) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  /* الشريط الأصفر لازم يفضل فوق: بعض الصفحات بتبني الهيكل بعد ما الشريط يتحط، فيقع تحته */
+  var _tb = document.querySelector(".rx-topbar");
+  if (_tb && _tb.parentNode === document.body && document.body.firstElementChild !== _tb) document.body.insertBefore(_tb, document.body.firstChild);
   window.__me = me || null;
   wireNavModules();
   wireNavPanel();
@@ -1106,6 +1109,9 @@ function banksShell(active, me) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  /* الشريط الأصفر لازم يفضل فوق: بعض الصفحات بتبني الهيكل بعد ما الشريط يتحط، فيقع تحته */
+  var _tb = document.querySelector(".rx-topbar");
+  if (_tb && _tb.parentNode === document.body && document.body.firstElementChild !== _tb) document.body.insertBefore(_tb, document.body.firstChild);
   /* نفس سلوك شريط ui.js على التابلت والموبايل: زر قائمة ولوحة منسدلة */
   (function wireBanksNav(){
     const toggle = document.querySelector(".nav-toggle");

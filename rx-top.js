@@ -48,7 +48,7 @@
     var el = document.createElement("header");
     el.className = "rx-topbar";
     el.innerHTML =
-      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=173826" alt="ROVEX ERP" width="225" height="28"> <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174025" alt="ROVEX ERP" width="225" height="28"> <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
       '<div class="rx-tools">' +
         '<div class="rx-lang" role="group" aria-label="اللغة">' +
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
