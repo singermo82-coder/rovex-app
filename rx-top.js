@@ -29,7 +29,7 @@
   function css() {
     if (document.querySelector('link[data-rxcss]')) return;
     var l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = "theme.css"; l.setAttribute("data-rxcss", "1");
+    l.rel = "stylesheet"; l.href = "theme.css?v=181619"; l.setAttribute("data-rxcss", "1");
     document.head.appendChild(l);
   }
 
