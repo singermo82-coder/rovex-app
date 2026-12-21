@@ -1,0 +1,127 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دليل العملاء — ROVEX</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<link rel="stylesheet" href="styles.css?v=115054">
+<style>
+  html,body{overflow-x:clip}
+  .cd-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:10px}
+  @media (max-width:980px){ .cd-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:480px){ .cd-cards{grid-template-columns:1fr} }
+  .cd-card{border-radius:14px;padding:13px 15px;min-width:0;
+    border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
+    background:color-mix(in srgb,var(--kt,var(--rx-pri)) 28%,#fff)}
+  .cd-card .lbl{font-size:12px;font-weight:700;color:var(--rx-ink,#3a2e20);opacity:.8}
+  .cd-card .val{font-size:17px;font-weight:800;color:var(--rx-ink,#3a2e20);margin-top:3px;white-space:nowrap;
+    direction:ltr;unicode-bidi:isolate}
+  .cd-card .q{font-size:10.5px;color:var(--rx-ink,#3a2e20);opacity:.62;margin-top:2px}
+  .cd-card:nth-child(4n+1){--kt:var(--chart-1)} .cd-card:nth-child(4n+2){--kt:#c9534b}
+  .cd-card:nth-child(4n+3){--kt:var(--chart-2)} .cd-card:nth-child(4n+4){--kt:var(--chart-4)}
+  @media (max-width:480px){ .cd-card .val{font-size:18px;white-space:normal;word-break:break-word} }
+  .cd-bar{display:grid;grid-template-columns:minmax(200px,1.6fr) minmax(150px,.8fr) minmax(150px,.8fr);gap:10px;align-items:end;
+    border-radius:14px;padding:13px 15px;margin-bottom:12px;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 40%,#fff);
+    background:color-mix(in srgb,var(--rx-pri,#8b6b43) 14%,#fff)}
+  .cd-bar label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--rx-ink,#3a2e20)}
+  .cd-bar select,.cd-bar input{width:100%;box-sizing:border-box;height:38px;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff);background:#fff;color:var(--rx-ink,#3a2e20)}
+  @media (max-width:760px){ .cd-bar{grid-template-columns:1fr 1fr} .cd-bar label:first-child{grid-column:1 / -1} }
+  #cdBody .num{direction:ltr;unicode-bidi:isolate}
+  #cdBody tbody tr{cursor:pointer}
+  #cdBody tbody tr:hover td{background:color-mix(in srgb,var(--rx-pri,#8b6b43) 7%,#fff)}
+  tr.late td{background:color-mix(in srgb,#c9534b 7%,#fff)}
+  .cd-tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:10.5px;font-weight:800;white-space:nowrap}
+  .cd-tag.late{background:color-mix(in srgb,#c9534b 24%,#fff);border:1px solid color-mix(in srgb,#c9534b 52%,#fff);color:#7a1f1a}
+  .cd-tag.ok{background:color-mix(in srgb,var(--chart-2) 24%,#fff);border:1px solid color-mix(in srgb,var(--chart-2) 52%,#fff);color:#3a2e20}
+  .cd-empty{border-radius:14px;padding:26px;text-align:center;border:1px dashed color-mix(in srgb,var(--rx-pri,#8b6b43) 40%,#fff);background:#fff}
+  .cd-empty h2{margin:0 0 6px;font-size:16px;color:var(--rx-ink,#3a2e20)}
+</style>
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js?v=115054"></script>
+<script src="i18n.js?v=115054"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const meP = rpc("me", {});
+  shell("custdash", null);
+  const me = await meP;
+  applyMe(me);
+  const c = document.getElementById("content");
+  {
+    c.innerHTML = '<div class="skeleton">جارٍ تحميل دليل العملاء…</div>';
+    const rows = await rpc("customers_list_fast", { p_q: "" }).catch(() => []);
+    const all = (rows || []).slice();
+    const sumBy = (a, k) => Math.round(a.reduce((x, y) => x + Number(y[k] || 0), 0) * 100) / 100;
+    const withOpen = all.filter(r => Number(r.open) > 0.005);
+    const late = all.filter(r => Number(r.overdue) > 0.005);
+    const noRecent = all.filter(r => !r.last_collection);
+    const reps = [...new Set(all.map(r => String(r.representative || "").trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b, "ar"));
+
+    c.innerHTML = `
+      ${pageHead("العملاء", "دليل العملاء",
+        "كل العملاء وأرصدتهم ومتابعتهم · " + m0(all.length) + " عميل",
+        '<a class="btn" href="customers-dashboard.html">لوحة العملاء</a>')}
+
+      <section class="cd-cards">
+        <div class="cd-card"><div class="lbl">عدد العملاء</div><div class="val">${m0(all.length)}</div><div class="q">عليهم مستحق: ${m0(withOpen.length)}</div></div>
+        <div class="cd-card"><div class="lbl">إجمالي المستحق</div><div class="val">${m2(sumBy(withOpen, "open"))}</div><div class="q">فواتير مفتوحة</div></div>
+        <div class="cd-card"><div class="lbl">المتأخر</div><div class="val">${m2(sumBy(late, "overdue"))}</div><div class="q">${m0(late.length)} عميل متأخر</div></div>
+        <div class="cd-card"><div class="lbl">بلا تحصيل مسجّل</div><div class="val">${m0(noRecent.length)}</div><div class="q">عميل لم يُسجّل له تحصيل</div></div>
+      </section>
+
+      <div class="cd-bar">
+        <label>بحث بالاسم أو المندوب<input id="cdQ" placeholder="اكتب للتصفية"></label>
+        <label>المندوب<select id="cdRep"><option value="">كل المندوبين</option>${reps.map(r => '<option value="' + esc(r) + '">' + esc(r) + '</option>').join("")}</select></label>
+        <label>الحالة<select id="cdSt"><option value="">الكل</option><option value="late">متأخر</option><option value="open">عليه مستحق</option><option value="clear">مسدد</option></select></label>
+      </div>
+
+      <div id="cdBody"></div>`;
+
+    const $ = (s) => document.getElementById(s);
+    function paint() {
+      const q = ($("cdQ").value || "").trim().toLowerCase();
+      const rep = $("cdRep").value, st = $("cdSt").value;
+      let list = all.slice();
+      if (q) list = list.filter(r => (String(r.name || "") + " " + String(r.representative || "")).toLowerCase().includes(q));
+      if (rep) list = list.filter(r => String(r.representative || "").trim() === rep);
+      if (st === "late") list = list.filter(r => Number(r.overdue) > 0.005);
+      else if (st === "open") list = list.filter(r => Number(r.open) > 0.005);
+      else if (st === "clear") list = list.filter(r => Number(r.open) <= 0.005);
+      list.sort((a, b) => Number(b.overdue || 0) - Number(a.overdue || 0) || String(a.name || "").localeCompare(String(b.name || ""), "ar"));
+
+      const body = $("cdBody");
+      if (!body) return;
+      body.innerHTML = list.length ? table(["العميل", "المندوب", "الحد الائتماني", "المستحق", "المتأخر", "آخر تحصيل", "الحالة"],
+        list.map(r => '<tr data-id="' + r.id + '"' + (Number(r.overdue) > 0.005 ? ' class="late"' : '') + '>' +
+          '<td><b>' + esc(r.name || "") + '</b></td>' +
+          '<td>' + esc(r.representative || "—") + '</td>' +
+          '<td class="num">' + (Number(r.credit_limit) ? m2(r.credit_limit) : '<span class="muted">—</span>') + '</td>' +
+          '<td class="num">' + m2(r.open) + '</td>' +
+          '<td class="num"><b>' + m2(r.overdue) + '</b></td>' +
+          '<td class="num">' + (r.last_collection ? dt(r.last_collection) : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (Number(r.overdue) > 0.005 ? '<span class="cd-tag late">متأخر</span>' :
+            (Number(r.open) > 0.005 ? '<span class="cd-tag ok">مستحق</span>' : '<span class="cd-tag ok">مسدد</span>')) + '</td></tr>'),
+        '<th>الإجمالي</th><th></th><th></th><th class="num">' + m2(Math.round(list.reduce((x, y) => x + Number(y.open || 0), 0) * 100) / 100) +
+        '</th><th class="num">' + m2(Math.round(list.reduce((x, y) => x + Number(y.overdue || 0), 0) * 100) / 100) + '</th><th></th><th></th>')
+        : '<div class="cd-empty"><h2>مفيش عملاء مطابقين</h2><p class="muted" style="margin:0">جرّب تشيل الفلاتر أو تغيّر البحث.</p></div>';
+
+      body.querySelectorAll("tbody tr[data-id]").forEach(tr => tr.addEventListener("click", () => {
+        location.href = "customer-360.html?id=" + encodeURIComponent(tr.dataset.id);
+      }));
+    }
+
+    $("cdQ").addEventListener("input", paint);
+    $("cdRep").addEventListener("change", paint);
+    $("cdSt").addEventListener("change", paint);
+    paint();
+  }
+})();
+</script><script src="report-alert.js?v=115054"></script>
+</body></html>
