@@ -11,6 +11,7 @@
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="dp.js"></script>
 <script src="supplier.js"></script>
 <script>
 
@@ -38,14 +39,51 @@
       c.innerHTML = `
         ${pageHead("الموردين والمستحقات", "التوريدات وفواتير الموردين",
           m0(f.length) + " مستند · المتبقي " + m2(rem),
-          '<a class="btn btn-primary" href="supplier-deliveries-print.html">طباعة</a>' +
-          '<a class="btn" href="suppliers.html">الرئيسية</a>')}
+          '<a class="btn" href="supplier-deliveries-print.html">تصدير PDF</a>' +
+          '<a class="btn" href="supplier-invoice-import.html">سحب فواتير من Excel</a>' +
+          '<a class="btn" href="supplier-check-conversion.html">تحويل الشيكات إلى فعلية</a>')}
         ${moduleNav("del")}
         <section class="kpi-grid">
           ${kpi("عدد المستندات", m0(f.length), "بعد التصفية")}
           ${kpi("إجمالي التوريدات", m2(tot), "قيمة الفواتير")}
           ${kpi("المسدد", m2(tot - rem), "من واقع السداد")}
           ${kpi("المتبقي", m2(rem), "ما زال مفتوحًا", "kpi-rose")}
+        </section>
+        <section class="panel" id="addPanel" style="margin-bottom:12px">
+          <div class="panel-head"><h2>إضافة توريد / فاتورة</h2>
+            <span class="muted small">الاستحقاق بيتحسب تلقائي = تاريخ التوريد + مدة ائتمان المورد</span></div>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">المورد
+              <input id="fSup" list="supList" placeholder="اكتب أول حرف من اسم المورد" autocomplete="off">
+              <datalist id="supList">${(dir||[]).map(d=>'<option value="'+esc(d.name)+'" data-id="'+d.id+'" data-cur="'+esc(d.currency||d.settlement_currency||"EGP")+'" data-days="'+(d.credit_days||0)+'"></option>').join("")}</datalist>
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">نوع التوريد
+              <input id="fType" placeholder="مواد خام / خدمات"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">عملة الفاتورة
+              <input id="fCur" value="EGP" readonly></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">القيمة
+              <input id="fAmt" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">تاريخ التوريد
+              <input id="fSupply" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">رقم الفاتورة
+              <input id="fInv" placeholder="رقم فاتورة المورد"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">تاريخ الفاتورة
+              <input id="fInvDate" type="date"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">البنك / الخزينة المتوقعة
+              <select id="fBank"><option value="">بدون</option></select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">مصدر الصرف للسداد
+              <select id="fFin"><option value="normal">عادي</option><option value="facility">تسهيل ائتماني</option></select></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">عدد دفعات السداد
+              <input id="fInst" type="number" min="1" max="12" step="1" value="1"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">الاستحقاق (اختياري)
+              <input id="fDue" type="date"></label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">ملاحظات
+              <input id="fNotes" placeholder="اختياري"></label>
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:flex-end">
+            <span class="muted small" id="fMsg"></span>
+            <button class="btn btn-primary" id="fAdd" type="button">إضافة</button>
+          </div>
         </section>
         <section class="panel">
           <div class="filters">
@@ -66,6 +104,52 @@
       c.querySelectorAll("[data-st]").forEach(b => b.addEventListener("click", () => { st = b.dataset.st; draw(); }));
     }
     draw();
+
+    /* ===== فورم إضافة التوريد ===== */
+    (async () => {
+      const banks = await rpc("supplier_banks", {}).catch(() => []);
+      const sb = document.getElementById("fBank");
+      if (sb) sb.innerHTML = '<option value="">بدون</option>' + (banks||[]).map(b =>
+        '<option value="' + b.id + '">' + esc(b.name) + ' — ' + esc(b.currency) + '</option>').join("");
+      const supEl = document.getElementById("fSup"), curEl = document.getElementById("fCur");
+      const findSup = () => (dir || []).find(d => d.name === supEl.value.trim());
+      supEl.addEventListener("input", () => {
+        const d = findSup();
+        if (d) { curEl.value = (d.currency || d.settlement_currency || "EGP").toUpperCase(); curEl.readOnly = true; }
+        else { curEl.readOnly = false; }
+      });
+      document.getElementById("fAdd").addEventListener("click", async () => {
+        const msg = document.getElementById("fMsg"), btn = document.getElementById("fAdd");
+        const d = findSup();
+        const setm = (t, c) => { msg.textContent = t; msg.style.color = c; };
+        if (!d) return setm("اختر المورد من القائمة.", "#b42318");
+        const amt = parseFloat(document.getElementById("fAmt").value || 0);
+        if (!isFinite(amt) || amt <= 0) return setm("أدخل قيمة التوريد.", "#b42318");
+        const sd = document.getElementById("fSupply").value;
+        if (!sd) return setm("أدخل تاريخ التوريد.", "#b42318");
+        btn.disabled = true; btn.textContent = "جارٍ الإضافة…";
+        try {
+          const dueEl = document.getElementById("fDue").value || null;
+          const id = await rpc("supplier_delivery_create", {
+            p_supplier: d.id, p_supply_date: sd, p_due_date: dueEl, p_amount: amt,
+            p_invoice_no: document.getElementById("fInv").value.trim(),
+            p_currency: (document.getElementById("fCur").value || "EGP").toUpperCase(),
+            p_notes: document.getElementById("fNotes").value.trim(),
+            p_bank: document.getElementById("fBank").value || null,
+            p_financing: document.getElementById("fFin").value || "normal"
+          });
+          setm("تمت الإضافة ✓", "#11823c");
+          const inst = parseInt(document.getElementById("fInst").value || 1, 10);
+          setTimeout(() => {
+            if (inst > 1 && id) location.href = "supplier-delivery-installments.html?id=" + id;
+            else location.reload();
+          }, 800);
+        } catch (e) {
+          setm((e && (e.message || e.details)) || "تعذّرت الإضافة.", "#b42318");
+          btn.disabled = false; btn.textContent = "إضافة";
+        }
+      });
+    })();
   });
 })();
 
