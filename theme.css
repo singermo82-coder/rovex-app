@@ -927,3 +927,20 @@ body.rx .dcards > .dcard.c-teal .val, body.rx .dcards > .dcard.c-green .val { co
 body.rx .dcards > .dcard.c-rose .val { color: #8f2430 !important; }
 body.rx .dcards > .dcard.c-amber .val, body.rx .dcards > .dcard.c-blue .val,
 body.rx .dcards > .dcard.c-slate .val, body.rx .dcards > .dcard.c-violet .val { color: var(--rx-ink) !important; }
+
+/* ===== اللوحات الكبيرة متلوّنة كمان (spread ≥ 12) ===== */
+body.rx .dsec > *:nth-child(5n+1), body.rx .panel:nth-of-type(5n+1), body.rx .card:nth-of-type(5n+1) { --ptint: var(--chart-1); }
+body.rx .dsec > *:nth-child(5n+2), body.rx .panel:nth-of-type(5n+2), body.rx .card:nth-of-type(5n+2) { --ptint: var(--chart-2); }
+body.rx .dsec > *:nth-child(5n+3), body.rx .panel:nth-of-type(5n+3), body.rx .card:nth-of-type(5n+3) { --ptint: var(--chart-3); }
+body.rx .dsec > *:nth-child(5n+4), body.rx .panel:nth-of-type(5n+4), body.rx .card:nth-of-type(5n+4) { --ptint: var(--chart-4); }
+body.rx .dsec > *:nth-child(5n+5), body.rx .panel:nth-of-type(5n+5), body.rx .card:nth-of-type(5n+5) { --ptint: var(--chart-5); }
+body.rx .dsec > *, body.rx .panel, body.rx .card {
+  background: color-mix(in srgb, var(--ptint, var(--chart-1)) 15%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--ptint, var(--chart-1)) 30%, #fff) !important;
+}
+/* الصفوف جوه الجداول تفضل بيضا */
+body.rx table tbody tr, body.rx table.dt tbody tr { background: #fff !important; }
+
+/* الهيرو: كريمي أفتح من الهيدر — مفيش التحام */
+body.rx .dash-hero { background: color-mix(in srgb, var(--rx-hdr) 45%, #fff) !important; }
+body.rx3 .dash-hero { background: #fbf4da !important; }
