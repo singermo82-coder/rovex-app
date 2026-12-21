@@ -878,3 +878,52 @@ body.rx3 .rx-topbar { background: var(--rx-hdr) !important; color: #3a2e20 !impo
 body.rx3 .rx-topbar .rx-lang { border-color: #cbbb6e; }
 body.rx3 .rx-topbar .rx-lang button.on { background: var(--rx-hdr-pill) !important; color: #fff !important; }
 body.rx3 .rx-topbar .rx-avatar { box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0,0,0,.22); }
+
+/* ===== الكارت يقول نفس اللي الرقم بيقوله (تنت ٣٠٪) ===== */
+body.rx {
+  --tint-green: #1d7558;
+  --tint-red:   #a12c3a;
+  --tint-honey: #d9a13a;
+  --tint-cream: #cbb083;
+  --tint-taupe: #b9a489;
+  --tint-sand:  #c9ae85;
+}
+/* داخل/موجب = عائلة أخضر · خارج/سالب = عائلة أحمر */
+body.rx .dcards > .dcard.c-teal, body.rx .dcards > .dcard.c-green {
+  --tint: var(--tint-green);
+  background: color-mix(in srgb, var(--tint-green) 30%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-green) 45%, #fff) !important;
+  border-inline-start: 4px solid var(--tint-green) !important;
+}
+body.rx .dcards > .dcard.c-rose {
+  --tint: var(--tint-red);
+  background: color-mix(in srgb, var(--tint-red) 30%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-red) 45%, #fff) !important;
+  border-inline-start: 4px solid var(--tint-red) !important;
+}
+/* الصافي/الإقفال/النقد/أدنى رصيد = محايد دافي بالتناوب */
+body.rx .dcards > .dcard.c-amber {
+  background: color-mix(in srgb, var(--tint-honey) 30%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-honey) 45%, #fff) !important;
+  border-inline-start: 4px solid var(--tint-honey) !important;
+}
+body.rx .dcards > .dcard.c-blue {
+  background: color-mix(in srgb, var(--tint-cream) 30%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-cream) 45%, #fff) !important;
+  border-inline-start: 4px solid var(--tint-cream) !important;
+}
+body.rx .dcards > .dcard.c-slate {
+  background: color-mix(in srgb, var(--tint-taupe) 30%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-taupe) 45%, #fff) !important;
+  border-inline-start: 4px solid var(--tint-taupe) !important;
+}
+body.rx .dcards > .dcard.c-violet, body.rx .dcards > .dcard.c-gold {
+  background: color-mix(in srgb, var(--tint-sand) 30%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint-sand) 45%, #fff) !important;
+  border-inline-start: 4px solid var(--tint-sand) !important;
+}
+/* الرقم بلون الكارت — مفيش أخضر جوه أحمر ولا العكس */
+body.rx .dcards > .dcard.c-teal .val, body.rx .dcards > .dcard.c-green .val { color: #14603f !important; }
+body.rx .dcards > .dcard.c-rose .val { color: #8f2430 !important; }
+body.rx .dcards > .dcard.c-amber .val, body.rx .dcards > .dcard.c-blue .val,
+body.rx .dcards > .dcard.c-slate .val, body.rx .dcards > .dcard.c-violet .val { color: var(--rx-ink) !important; }
