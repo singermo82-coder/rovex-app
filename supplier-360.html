@@ -4,196 +4,258 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css"></head><body>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .sp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  @media (max-width:1000px){ .sp-cards{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:520px){ .sp-cards{grid-template-columns:1fr} }
+  .sp-card{border-radius:14px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
+    background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff)}
+  .sp-card .lbl{font-size:12px;color:var(--rx-ink,#3a2e20);opacity:.78}
+  .sp-card .val{font-size:22px;font-weight:800;color:var(--rx-ink,#3a2e20);margin-top:2px}
+  .sp-card .q{font-size:10.5px;color:var(--rx-ink,#3a2e20);opacity:.6}
+  .sp-card:nth-child(4n+1){--kt:var(--chart-1)} .sp-card:nth-child(4n+2){--kt:var(--chart-2)}
+  .sp-card:nth-child(4n+3){--kt:var(--chart-4)} .sp-card:nth-child(4n+4){--kt:var(--chart-5)}
+  .warn{border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:13px;font-weight:700;
+    background:color-mix(in srgb,#d9a13a 34%,#fff);border:1px solid color-mix(in srgb,#d9a13a 62%,#fff);color:#5a3f00}
+  .frm{border-radius:14px;padding:16px;border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 44%,#fff);
+    background:color-mix(in srgb,var(--rx-pri,#8b6b43) 18%,#fff);margin-bottom:12px}
+  .frm h2{font-size:15px;margin:0 0 2px;color:var(--rx-ink,#3a2e20)}
+  .frm .sub{font-size:11.5px;color:var(--rx-ink,#3a2e20);opacity:.72;margin-bottom:10px}
+  .frm .row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .frm .row.r3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .frm label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--rx-ink,#3a2e20)}
+  .frm input,.frm select{width:100%;box-sizing:border-box;height:38px;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff);background:#fff;color:var(--rx-ink,#3a2e20)}
+  .frm input[type=number]{text-align:center}
+  .dpw{position:relative;display:block}
+  .alloc{width:100%;border-collapse:collapse;table-layout:fixed}
+  .alloc th{font-size:11.5px;padding:7px 6px;background:color-mix(in srgb,var(--rx-pri,#8b6b43) 16%,#fff);
+    border-bottom:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 32%,#fff);color:var(--rx-ink,#3a2e20)}
+  .alloc td{padding:6px;border-bottom:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 20%,#fff);font-size:12.5px}
+  .alloc input{width:100%;box-sizing:border-box;height:32px;border-radius:7px;border:1px solid #cfd8d4;text-align:center;font:inherit}
+  .sumline{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin:10px 0 4px;font-size:13px;font-weight:800;color:var(--rx-ink,#3a2e20)}
+  .acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:10px}
+  @media (max-width:700px){ .frm .row,.frm .row.r3{grid-template-columns:repeat(2,minmax(0,1fr))} }
+</style>
+</head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
+<script src="dp.js"></script>
 <script src="supplier.js"></script>
 <script>
-/* متوسط أيام السداد: رقم حقيقي، أو غياب ظاهر مع سببه — ولا صفر على الشاشة أبدًا */
-function avgDaysLine(p) {
-  const avg = Number(p.avg_payment_days || 0);
-  const unlinked = Number(p.unlinked_payments || 0);
-  if (avg > 0) return `متوسط أيام السداد ${m2(avg)} يومًا`;
-  if (unlinked > 0) {
-    const w = unlinked === 1 ? "سداد واحد" : (unlinked === 2 ? "سدادان" : (unlinked <= 10 ? unlinked + " سدادات" : unlinked + " سدادًا"));
-    return `متوسط أيام السداد — · ${w} بلا رابط توريد`;
-  }
-  return `متوسط أيام السداد — (لا يوجد سداد مرتبط بتوريد لقياسه)`;
-}
-</script>
-<script>const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
-const R = (name, args, ms) => __deadline(rpc(name, args), ms);
-
-
 (async () => {
   await boot("suppliers", async (c) => {
     const id = new URLSearchParams(location.search).get("id");
-    /* COLD_OPEN_GUARD: no id in the link means the report has nothing to report on */
     if (!id) { location.replace("suppliers-directory.html"); return; }
-    const p = await R("supplier_360", { p_supplier: id });
+    const p = await rpc("supplier_360", { p_supplier: id });
     const s = p.supplier || {};
-    const st = await R("supplier_statement", { p_supplier: id });
+    const banks = await rpc("supplier_banks", {}).catch(() => []);
+    const plans = await rpc("supplier_check_plans_list", { p_supplier: id }).catch(() => []);
+    const due = (await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []))
+      .filter(r => String(r.supplier_id) === String(id) && Number(r.remaining) > 0.005);
+    const cur = (p.supplier_currency || "EGP");
+    const unlinkedN = Number(p.unlinked_payments || 0);
+
+    const bankOpts = (banks || []).map(b => '<option value="' + b.id + '">' + esc(b.name) + ' — ' + esc(b.currency) + '</option>').join("");
+
     c.innerHTML = `
       ${pageHead("الموردين والمستحقات", s.name,
-        "رصيد المورد حتى اليوم · " + esc(p.supplier_currency) + " · أيام سداد " + m0(s.credit_days),
-        '<a class="btn btn-primary" href="supplier-payment-multi.html?id=' + s.id + '">تسجيل سداد</a>' +
+        "رصيد المورد حتى اليوم · " + esc(cur) + " · أيام سداد " + m0(s.credit_days),
+        '<a class="btn btn-primary" href="#payForm">تسجيل سداد</a>' +
         '<a class="btn" href="supplier-statement.html?id=' + s.id + '">كشف الحساب</a>' +
         '<a class="btn" href="supplier-360-print.html?id=' + s.id + '">طباعة</a>')}
-      <p class="muted small">${esc(p.account_alert)}</p>
-      <section class="kpi-grid">
-        ${kpi("الرصيد المستحق", m2(p.outstanding), "من كشف الحساب", Number(p.outstanding) > 0 ? "kpi-rose" : "")}
-        ${kpi("متأخر", m2(p.overdue), "قبل تاريخ الاستحقاق")}
-        ${kpi("خلال 30 يوم", m2(p.next30), "استحقاقات قريبة")}
-        ${kpi("مدفوع من بداية السنة", m2(p.paid_ytd), "سداد فعلي")}
-        ${kpi("تغطية الشيكات", pct(p.check_coverage), "شيكات قائمة مقابل المستحق")}
-        ${kpi("غير مغطى", m2(p.uncovered), "مستحق بلا شيك")}
+
+      <section class="sp-cards">
+        <div class="sp-card"><div class="lbl">إجمالي التوريدات</div><div class="val">${m2(p.total)}</div><div class="q">api.supplier_360()</div></div>
+        <div class="sp-card"><div class="lbl">الرصيد القائم</div><div class="val">${m2(p.outstanding)}</div><div class="q">api.supplier_360()</div></div>
+        <div class="sp-card"><div class="lbl">عملة السداد</div><div class="val">${esc(cur)}</div><div class="q">api.supplier_360()</div></div>
+        <div class="sp-card"><div class="lbl">طريقة الدفع</div><div class="val" style="font-size:16px">${esc(s.payment_method || "—")}</div><div class="q">suppliers.payment_method</div></div>
       </section>
-      <section class="panel" id="payPanel" style="margin-bottom:12px">
-        <div class="panel-head"><h2>تسجيل سداد للمورد</h2>
-          <span class="muted small">سداد واحد موزّع على عدة فواتير من أي بنك أو خزينة</span></div>
-        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">تاريخ السداد
-            <input type="date" id="pd" value="${new Date().toISOString().slice(0,10)}"></label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">البنك / الخزينة
-            <select id="pb"><option value="">اختر الحساب الدافع</option></select></label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">إجمالي السداد
-            <input id="pa" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+
+      ${unlinkedN > 0 ? '<div class="warn">تحذير: فيه ' + m0(unlinkedN) + ' سداد غير مربوط بفاتورة بقيمة ' + m2(p.unlinked_total || 0) + ' — لازم تربطها أو ترحّلها على الفواتير المفتوحة.</div>' : ''}
+
+      <section class="frm" id="payForm">
+        <h2>تسجيل سداد للمورد</h2>
+        <div class="sub">سداد واحد يتوزّع على فواتير متعددة · التوزيع يدوي بالكامل</div>
+        <div class="row">
+          <label>تاريخ السداد<span class="dpw"><input id="pd" type="date" value="${new Date().toISOString().slice(0,10)}"></span></label>
+          <label>البنك / الخزينة<select id="pb"><option value="">اختر الحساب الدافع</option>${bankOpts}</select></label>
+          <label>إجمالي السداد<input id="pa" type="number" min="0.01" step="0.01" placeholder="0.00"></label>
+          <label>رقم مرجع / شيك<input id="pr" placeholder="اختياري"></label>
         </div>
-        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">رقم مرجع / شيك
-            <input id="pr" placeholder="اختياري"></label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">ملاحظات
-            <input id="pn" placeholder="اختياري"></label>
+        <div class="row r3" style="margin-top:10px">
+          <label>ملاحظات<input id="pn" placeholder="اختياري"></label>
+          <label>العملة<input id="pc" value="${esc(cur)}" readonly></label>
+          <label>عدد الفواتير المفتوحة<input value="${m0(due.length)}" readonly></label>
         </div>
-        <div style="margin:10px 0 6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
-          <b>التوزيع: <span id="pt">0.00</span> <span id="pc"></span></b>
-          <span id="ps" style="font-size:12.5px;font-weight:700"></span>
+        <div class="sumline">
+          <span>التوزيع: <span id="pt">0.00</span> ${esc(cur)}</span>
+          <button class="btn btn-sm" id="pfill" type="button">وزّع على الأقدم أولاً</button>
+          <span id="ps"></span>
         </div>
         <div style="overflow:auto">
-          <table class="alloc2" style="width:100%;border-collapse:collapse;table-layout:fixed">
-            <thead><tr>
-              <th style="width:12%">التاريخ</th><th style="width:26%">الفاتورة</th><th style="width:16%">قيمة الفاتورة</th>
-              <th style="width:16%">المسدد سابقًا</th><th style="width:15%">المتاح</th><th style="width:15%">المسدد الآن</th>
-            </tr></thead>
+          <table class="alloc">
+            <thead><tr><th style="width:12%">التاريخ</th><th style="width:26%">الفاتورة</th><th style="width:16%">قيمة الفاتورة</th>
+              <th style="width:16%">المسدد سابقًا</th><th style="width:15%">المتاح</th><th style="width:15%">المسدد الآن</th></tr></thead>
             <tbody id="prows"></tbody>
           </table>
         </div>
-        <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;align-items:center">
-          <span class="muted small" id="pmsg"></span>
-          <button class="btn btn-primary" id="psave" type="button">حفظ السداد</button>
+        <div class="acts"><span class="muted small" id="pmsg"></span>
+          <button class="btn btn-primary" id="psave" type="button">حفظ السداد</button></div>
+      </section>
+
+      <section class="frm" id="chqForm">
+        <h2>تسجيل شيك تخطيطي</h2>
+        <div class="sub">الشيك المخطط بيحدد تاريخ ومبلغ وبنك التحصيل على فاتورة مفتوحة</div>
+        <div class="row">
+          <label>الفاتورة<select id="cf"><option value="">اختر الفاتورة</option>${(plans||[]).map(pl =>
+            '<option value="' + pl.id + '" data-amt="' + (pl.amount || 0) + '">' + esc(pl.invoice_no || "بدون رقم") +
+            ' · ' + esc(pl.status || "") + ' · ' + m2(pl.amount) + '</option>').join("")}</select></label>
+          <label>التاريخ التخطيطي<span class="dpw"><input id="cd" type="date"></span></label>
+          <label>المبلغ<input id="ca" type="number" min="0.01" step="0.01" placeholder="0.00"></label>
+          <label>البنك<select id="cb"><option value="">بدون</option>${bankOpts}</select></label>
+        </div>
+        <div class="row r3" style="margin-top:10px">
+          <label>مصدر الصرف<select id="cs"><option value="normal">عادي</option><option value="facility">تسهيل ائتماني</option></select></label>
+          <label>ملاحظات<input id="cn" placeholder="اختياري"></label>
+          <label>&nbsp;<button class="btn btn-primary" id="csave" type="button" style="height:38px">إضافة شيك تخطيطي</button></label>
+        </div>
+        <div class="acts"><span class="muted small" id="cmsg"></span></div>
+      </section>
+
+      <section class="panel" style="margin-bottom:12px">
+        <div class="panel-head"><h2>الشيكات</h2><span class="muted small">${m0((plans||[]).length)} شيك مخطط · ${m0((p.check_rows||[]).length)} حركة شيك</span></div>
+        <div style="overflow:auto">
+          <table class="alloc">
+            <thead><tr><th>الفاتورة</th><th>التاريخ التخطيطي</th><th>المبلغ</th><th>البنك</th><th>المصدر</th><th>الحالة</th><th>رقم الشيك</th></tr></thead>
+            <tbody>${(plans||[]).length ? (plans||[]).map(pl => '<tr><td>' + esc(pl.invoice_no || "—") + '</td><td>' + dt(pl.planned_date) +
+              '</td><td>' + money(pl.amount) + '</td><td>' + esc(pl.bank_name || "—") + '</td><td>' +
+              esc(pl.financing_source === 'facility' ? 'تسهيل ائتماني' : 'عادي') + '</td><td>' + badge(pl.status) +
+              '</td><td>' + esc(pl.check_no || "—") + '</td></tr>').join("")
+              : '<tr><td colspan="7" style="text-align:center;padding:14px">لا توجد شيكات مخططة لهذا المورد.</td></tr>'}</tbody>
+          </table>
         </div>
       </section>
+
       <div class="grid-2">
         <section class="panel">
           <div class="panel-head"><h2>استحقاقات قادمة</h2><span class="muted small">أقرب 8 فواتير</span></div>
           ${table(["الفاتورة", "التوريد", "الاستحقاق", "المتبقي", "الحالة"],
-            (p.due_rows || []).map(r => '<tr><td>' + esc(r.invoice_no || "—") + '</td>' +
-              '<td>' + dt(r.supply_date) + '</td><td>' + dt(r.due_date) + '</td>' +
-              '<td>' + money(r.remaining) + '</td><td>' + badge(r.state) + '</td></tr>'))}
+            (p.due_rows || []).map(r => '<tr><td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.supply_date) +
+              '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.remaining) + '</td><td>' + badge(r.state) + '</td></tr>'))}
         </section>
-        <section class="panel">
-          <div class="panel-head"><h2>الشيكات</h2><span class="muted small">أقرب 12 شيكًا</span></div>
-          ${table(["التاريخ", "النوع", "البنك", "رقم الشيك", "القيمة"],
-            (p.check_rows || []).map(r => '<tr><td>' + dt(r.date) + '</td>' +
-              '<td>' + badge(r.kind) + '</td><td>' + esc(r.bank_name || "—") + '</td>' +
-              '<td>' + esc(r.check_no || "—") + '</td><td>' + money(r.amount) + '</td></tr>'))}
-        </section>
-      </div>
-      <div class="grid-2">
         <section class="panel">
           <div class="panel-head"><h2>آخر الحركة</h2><span class="muted small">آخر نشاط ${dt(p.last_activity)}</span></div>
           ${table(["التاريخ", "البيان", "المبلغ"], (p.recent || []).map(r =>
             '<tr><td>' + dt(r.date) + '</td><td>' + esc(r.description) + '</td><td>' + money(r.amount) + '</td></tr>'))}
         </section>
-        <section class="panel">
-          <div class="panel-head"><h2>أكبر الفواتير المفتوحة</h2></div>
-          ${table(["الفاتورة", "الاستحقاق", "المتبقي"], (p.top_invoices || []).map(r =>
-            '<tr><td>' + esc(r.invoice_no || "—") + '</td><td>' + dt(r.due_date) + '</td><td>' + money(r.remaining) + '</td></tr>'))}
-          <div class="notes">${avgDaysLine(p)} · عدد الفواتير ${m0(p.delivery_count)} · عدد السدادات ${m0(p.payment_count)}.
-            إجمالي التوريدات ${m2(p.total)} · إجمالي المسدد ${m2(p.paid_total)}.</div>
-        </section>
       </div>`;
 
-    /* ===== لوحة السداد داخل ملف المورد ===== */
-    (async () => {
-      const due = await R("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []);
-      const banks = await R("supplier_banks", {}).catch(() => []);
-      const rows = (due || []).filter(r => String(r.supplier_id) === String(id) && Number(r.remaining) > 0.005);
-      const pb = document.getElementById("pb");
-      if (pb) pb.innerHTML = '<option value="">اختر الحساب الدافع</option>' + (banks || []).map(b =>
-        '<option value="' + b.id + '">' + esc(b.name) + ' — ' + esc(b.currency) + '</option>').join("");
-      const cur = rows.length ? (rows[0].currency || "EGP") : (p.supplier_currency || "EGP");
-      const pcEl = document.getElementById("pc"); if (pcEl) pcEl.textContent = cur;
-      const tb = document.getElementById("prows");
-      if (tb) {
-        tb.innerHTML = rows.length ? rows.map(r => {
-          const rem = Number(r.remaining) || 0;
-          return '<tr data-id="' + r.id + '" style="border-bottom:1px solid var(--rx-line,#e7dcc9)">' +
-            '<td style="padding:7px 6px;font-size:12.5px">' + dt(r.supply_date || r.due_date) + '</td>' +
-            '<td style="padding:7px 6px;font-size:12.5px"><b>' + esc(r.invoice_no || ("توريد #" + String(r.id).slice(0, 8))) + '</b></td>' +
-            '<td style="padding:7px 6px;font-size:12.5px">' + money(r.amount) + '</td>' +
-            '<td style="padding:7px 6px;font-size:12.5px">' + money(r.paid_amount) + '</td>' +
-            '<td style="padding:7px 6px;font-size:12.5px;font-weight:800">' + money(rem) + '</td>' +
-            '<td style="padding:7px 6px"><input class="pa2" type="number" min="0" step="0.01" max="' + rem + '" value="0" style="width:100%;padding:6px;border:1px solid var(--rx-line,#cfd8d4);border-radius:7px;text-align:center"></td>' +
-            '</tr>';
-        }).join("") : '<tr><td colspan="6" style="padding:14px;text-align:center">لا توجد فواتير مفتوحة — الحفظ سيكون دفعة على الحساب.</td></tr>';
-      }
-      const sum = () => {
-        let s2 = 0;
-        document.querySelectorAll("#prows input.pa2").forEach(i => {
-          let v = parseFloat(i.value || 0); if (!isFinite(v) || v < 0) v = 0;
-          const mx = parseFloat(i.getAttribute("max") || 0);
-          if (mx > 0 && v > mx) { v = mx; i.value = mx.toFixed(2); }
-          s2 += v;
-        });
-        return s2;
-      };
-      const paint = () => {
-        const s2 = sum(), t = parseFloat((document.getElementById("pa") || {}).value || 0);
-        const st = document.getElementById("pt"); if (st) st.textContent = s2.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const sEl = document.getElementById("ps"); if (!sEl) return;
-        if (!isFinite(t) || t <= 0) { sEl.textContent = "أدخل إجمالي السداد."; sEl.style.color = "var(--rx-text-mute,#7b6a50)"; return; }
-        const d = Math.round((s2 - t) * 100) / 100;
-        if (Math.abs(d) <= 0.01) { sEl.textContent = "✓ التوزيع يساوي إجمالي السداد"; sEl.style.color = "#11823c"; }
-        else if (d < 0) { sEl.textContent = "المتبقي للتوزيع: " + Math.abs(d).toFixed(2); sEl.style.color = "#9a6b00"; }
-        else { sEl.textContent = "التوزيع أكبر من إجمالي السداد بمقدار: " + d.toFixed(2); sEl.style.color = "#b42318"; }
-      };
-      document.querySelectorAll("#prows input.pa2").forEach(i => i.addEventListener("input", paint));
-      const paEl = document.getElementById("pa"); if (paEl) paEl.addEventListener("input", paint);
-      const btn = document.getElementById("psave");
-      if (btn) btn.addEventListener("click", async () => {
-        const msg = document.getElementById("pmsg");
-        const t = parseFloat(paEl.value || 0);
-        if (!isFinite(t) || t <= 0) { msg.textContent = "أدخل إجمالي السداد أولًا."; msg.style.color = "#b42318"; return; }
-        const allocs = []; let s3 = 0;
-        document.querySelectorAll("#prows tr[data-id]").forEach(tr => {
-          const v = Math.round(parseFloat((tr.querySelector("input.pa2") || {}).value || 0) * 100) / 100;
-          if (v > 0) { allocs.push({ delivery_id: tr.getAttribute("data-id"), amount: v }); s3 += v; }
-        });
-        if (allocs.length && Math.abs(s3 - t) > 0.01) { msg.textContent = "التوزيع " + s3.toFixed(2) + " لا يساوي الإجمالي " + t.toFixed(2); msg.style.color = "#b42318"; return; }
-        btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
-        try {
-          await rpc("supplier_payment_multi", {
-            p_supplier: id, p_date: document.getElementById("pd").value, p_amount: t,
-            p_bank: document.getElementById("pb").value || null, p_currency: cur,
-            p_reference: document.getElementById("pr").value, p_notes: document.getElementById("pn").value,
-            p_allocations: allocs
-          });
-          msg.textContent = "تم حفظ السداد ✓"; msg.style.color = "#11823c";
-          setTimeout(() => location.reload(), 900);
-        } catch (e) {
-          msg.textContent = (e && (e.message || e.details)) || "تعذّر الحفظ."; msg.style.color = "#b42318";
-          btn.disabled = false; btn.textContent = "حفظ السداد";
-        }
+    /* ===== توزيع السداد ===== */
+    const tb = document.getElementById("prows");
+    tb.innerHTML = due.length ? due.map(r => {
+      const rem = Number(r.remaining) || 0;
+      return '<tr data-id="' + r.id + '" data-rem="' + rem + '">' +
+        '<td>' + dt(r.supply_date || r.due_date) + '</td>' +
+        '<td><b>' + esc(r.invoice_no || ("توريد #" + String(r.id).slice(0, 8))) + '</b></td>' +
+        '<td>' + money(r.amount) + '</td><td>' + money(r.paid_amount) + '</td>' +
+        '<td style="font-weight:800">' + money(rem) + '</td>' +
+        '<td><input class="pa2" type="number" min="0" step="0.01" max="' + rem + '" value="0"></td></tr>';
+    }).join("") : '<tr><td colspan="6" style="text-align:center;padding:14px">لا توجد فواتير مفتوحة — الحفظ سيكون دفعة على الحساب.</td></tr>';
+
+    const sumAlloc = () => {
+      let sum = 0;
+      document.querySelectorAll("#prows input.pa2").forEach(i => {
+        let v = parseFloat(i.value || 0); if (!isFinite(v) || v < 0) v = 0;
+        const mx = parseFloat(i.getAttribute("max") || 0);
+        if (mx > 0 && v > mx) { v = mx; i.value = mx.toFixed(2); }
+        sum += v;
+      });
+      return Math.round(sum * 100) / 100;
+    };
+    const paint = () => {
+      const sum = sumAlloc(), tot = parseFloat(document.getElementById("pa").value || 0);
+      document.getElementById("pt").textContent = sum.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const el = document.getElementById("ps");
+      if (!isFinite(tot) || tot <= 0) { el.textContent = "أدخل إجمالي السداد."; el.style.color = "var(--rx-text-mute,#7b6a50)"; return; }
+      const d = Math.round((sum - tot) * 100) / 100;
+      if (Math.abs(d) <= 0.01) { el.textContent = "✓ التوزيع يساوي إجمالي السداد"; el.style.color = "#11823c"; }
+      else if (d < 0) { el.textContent = "المتبقي للتوزيع: " + Math.abs(d).toFixed(2); el.style.color = "#9a6b00"; }
+      else { el.textContent = "التوزيع أكبر من الإجمالي بـ " + d.toFixed(2); el.style.color = "#b42318"; }
+    };
+    document.querySelectorAll("#prows input.pa2").forEach(i => i.addEventListener("input", paint));
+    document.getElementById("pa").addEventListener("input", paint);
+    document.getElementById("pfill").addEventListener("click", () => {
+      let left = parseFloat(document.getElementById("pa").value || 0);
+      if (!isFinite(left) || left <= 0) { document.getElementById("pmsg").textContent = "أدخل إجمالي السداد الأول."; return; }
+      document.querySelectorAll("#prows tr[data-id]").forEach(tr => {
+        const inp = tr.querySelector("input.pa2"), rem = parseFloat(tr.getAttribute("data-rem") || 0);
+        const take = Math.min(left, rem);
+        inp.value = take > 0 ? take.toFixed(2) : "0";
+        left = Math.round((left - take) * 100) / 100;
       });
       paint();
-    })();
+    });
+    document.getElementById("psave").addEventListener("click", async () => {
+      const msg = document.getElementById("pmsg"), btn = document.getElementById("psave");
+      const tot = parseFloat(document.getElementById("pa").value || 0);
+      if (!isFinite(tot) || tot <= 0) { msg.textContent = "أدخل إجمالي السداد أولًا."; msg.style.color = "#b42318"; return; }
+      const allocs = []; let sum = 0;
+      document.querySelectorAll("#prows tr[data-id]").forEach(tr => {
+        const v = Math.round(parseFloat((tr.querySelector("input.pa2") || {}).value || 0) * 100) / 100;
+        if (v > 0) { allocs.push({ delivery_id: tr.getAttribute("data-id"), amount: v }); sum += v; }
+      });
+      if (allocs.length && Math.abs(sum - tot) > 0.01) { msg.textContent = "التوزيع " + sum.toFixed(2) + " لا يساوي الإجمالي " + tot.toFixed(2); msg.style.color = "#b42318"; return; }
+      if (!document.getElementById("pb").value) { msg.textContent = "اختر البنك أو الخزينة."; msg.style.color = "#b42318"; return; }
+      btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
+      try {
+        await rpc("supplier_payment_multi", {
+          p_supplier: id, p_date: document.getElementById("pd").value, p_amount: tot,
+          p_bank: document.getElementById("pb").value, p_currency: cur,
+          p_reference: document.getElementById("pr").value, p_notes: document.getElementById("pn").value,
+          p_allocations: allocs
+        });
+        msg.textContent = "تم حفظ السداد ✓"; msg.style.color = "#11823c";
+        setTimeout(() => location.reload(), 900);
+      } catch (e) {
+        msg.textContent = (e && (e.message || e.details)) || "تعذّر الحفظ."; msg.style.color = "#b42318";
+        btn.disabled = false; btn.textContent = "حفظ السداد";
+      }
+    });
+
+    /* ===== الشيك التخطيطي ===== */
+    const cf = document.getElementById("cf");
+    cf.addEventListener("change", () => {
+      const o = cf.selectedOptions[0];
+      if (o && o.dataset.amt) document.getElementById("ca").value = Number(o.dataset.amt).toFixed(2);
+    });
+    document.getElementById("csave").addEventListener("click", async () => {
+      const msg = document.getElementById("cmsg"), btn = document.getElementById("csave");
+      const planId = cf.value, d = document.getElementById("cd").value, amt = parseFloat(document.getElementById("ca").value || 0);
+      if (!planId) { msg.textContent = "اختر الفاتورة."; msg.style.color = "#b42318"; return; }
+      if (!d) { msg.textContent = "أدخل التاريخ التخطيطي."; msg.style.color = "#b42318"; return; }
+      if (!isFinite(amt) || amt <= 0) { msg.textContent = "أدخل مبلغ الشيك."; msg.style.color = "#b42318"; return; }
+      btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
+      try {
+        await rpc("supplier_check_plan_update", {
+          p_id: planId, p_date: d, p_amount: amt,
+          p_bank: document.getElementById("cb").value || null,
+          p_check_no: null
+        });
+        msg.textContent = "تم حفظ الشيك التخطيطي ✓"; msg.style.color = "#11823c";
+        setTimeout(() => location.reload(), 900);
+      } catch (e) {
+        msg.textContent = (e && (e.message || e.details)) || "تعذّر الحفظ."; msg.style.color = "#b42318";
+        btn.disabled = false; btn.textContent = "إضافة شيك تخطيطي";
+      }
+    });
+    paint();
   });
 })();
-
-</script><script src="report-alert.js"></script>
+</script>
 </body></html>
