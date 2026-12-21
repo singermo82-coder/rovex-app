@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=154357">
+<link rel="stylesheet" href="styles.css?v=154540">
 <style>
   html,body{overflow-x:clip}
   .cs-bar{display:grid;grid-template-columns:minmax(220px,1.5fr) repeat(2,minmax(140px,.7fr)) auto;gap:10px;align-items:end;
@@ -57,9 +57,9 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=154357"></script>
-<script src="i18n.js?v=154357"></script>
-<script src="dp.js?v=154357"></script>
+<script src="b-core.js?v=154540"></script>
+<script src="i18n.js?v=154540"></script>
+<script src="dp.js?v=154540"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -83,7 +83,9 @@
   c.innerHTML = '<div class="skeleton">جارٍ تحميل كشف الحساب…</div>';
   const list = await rpc("customers_list_fast", { p_q: "" }).catch(() => []);
   const custs = (list || []).slice().sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ar"));
-  const id = pickId || (custs[0] && String(custs[0].id)) || "";
+  /* الافتراضي: أكبر عميل عليه مستحق — عشان الشاشة تفتح على كشف فيه حركة مش على عميل فاضي */
+  const byOpen = custs.slice().sort((a, b) => Number(b.open || 0) - Number(a.open || 0));
+  const id = pickId || (byOpen[0] && String(byOpen[0].id)) || (custs[0] && String(custs[0].id)) || "";
   if (!id) {
     c.innerHTML = '<div class="cs-empty"><h2>لا يوجد عملاء بعد</h2><p class="muted" style="margin:0">أضف عميلاً أولاً من قسم العملاء.</p></div>';
     return;
@@ -208,5 +210,5 @@
 
   await draw(pickFrom, pickTo, "");
 })();
-</script><script src="report-alert.js?v=154357"></script>
+</script><script src="report-alert.js?v=154540"></script>
 </body></html>
