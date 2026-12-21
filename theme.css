@@ -79,7 +79,7 @@ body.rx {
 .rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}
 .rx-logo-sm{height:28px;max-height:28px}
 .rx-logo-lg{height:auto;width:514px;max-width:100%;max-height:64px}
-@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:30px;height:30px;min-width:30px;flex:0 0 30px}}
+@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:30px;height:30px;min-width:30px;flex:0 0 30px}.rx-topbar .rx-user{flex-direction:column;gap:0}.rx-topbar .rx-user-name{font-size:11px;line-height:1.15;max-width:74px;overflow:hidden;text-overflow:ellipsis}}
 .rx-topbar .rx-brand small {
   font-weight: 500; font-size: var(--rx-fs-xs);
   color: rgba(255, 255, 255, .72);
@@ -425,6 +425,8 @@ body.rx3 .sidebar .btn-ghost:hover { background: rgba(255, 255, 255, .14); color
 
 /* ---------- أدوات الهيدر: اللغة + الألوان + قائمة الأفاتار ---------- */
 .rx-tools { position: relative; display: flex; align-items: center; gap: 10px; }
+.rx-topbar .rx-user { position: relative; display: flex; align-items: center; gap: 6px; }
+.rx-topbar .rx-user-name { font-size: 12.5px; font-weight: 600; color: #fff; white-space: nowrap; line-height: 1.1; }
 .rx-lang { display: inline-flex; border: 1px solid rgba(255,255,255,.28); border-radius: 9px; overflow: hidden; }
 .rx-lang button {
   border: 0; background: transparent; color: rgba(255,255,255,.78);
@@ -449,7 +451,7 @@ body.rx3 .sidebar .btn-ghost:hover { background: rgba(255, 255, 255, .14); color
 }
 .rx-topbar .rx-avatar:hover { background: #fff; }
 .rx-menu {
-  position: absolute; top: calc(100% + 10px); left: 0; min-width: 208px;
+  position: absolute; top: calc(100% + 10px); left: auto; right: 0; min-width: 208px;
   background: var(--rx-surface); color: var(--rx-text);
   border: 1px solid var(--rx-line); border-radius: 14px; padding: 6px;
   box-shadow: 0 18px 40px rgba(10, 25, 22, .22); z-index: 200;

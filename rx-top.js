@@ -51,7 +51,8 @@
       '<div class="rx-tools">' +
         
         
-        '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
+        '<div class="rx-user">' +
+      '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
           ESC(name) + '" style="width:36px;height:36px;min-width:36px;flex:0 0 36px;overflow:hidden;border-radius:50%;padding:0">' +
           '<img id="rxAvImg" alt="" hidden style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;border-radius:50%;display:block"><span id="rxAvIni">' + ESC(initials) + "</span></button>" +
         '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
@@ -70,14 +71,16 @@
           '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
           '<div class="rx-menu-build" id="rxBuild">build —</div>' +
         "</div>" +
-'<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+          '<span class="rx-user-name">' + ESC((me.full_name || "")) + "</span>" +
+        '</div>' +
+      '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
           sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
         "</div>" +
 '<div class="rx-lang" role="group" aria-label="اللغة">' +
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174608" alt="ROVEX ERP" width="225" height="28"></div>' +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174831" alt="ROVEX ERP" width="225" height="28"></div>' +
       "</div>";
     document.body.insertBefore(el, document.body.firstChild);
 

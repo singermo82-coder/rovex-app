@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=174612">
-<link rel="stylesheet" href="theme.css?v=174612">
+<link rel="stylesheet" href="styles.css?v=174831">
+<link rel="stylesheet" href="theme.css?v=174831">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -115,7 +115,7 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=174612"></script>
+<script src="b-dash.js?v=174831"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -133,7 +133,8 @@ function rxTopbar(me) {
     '<div class="rx-tools">' +
       
       
-      '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
+      '<div class="rx-user">' +
+    '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
         esc(name) + '"><img id="rxAvImg" alt="" hidden><span id="rxAvIni">' + esc(initials) + "</span></button>" +
       '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
         '<div class="rx-menu-head"><div class="rx-menu-name">' + esc(name) + "</div>" +
@@ -151,14 +152,16 @@ function rxTopbar(me) {
         '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
         '<div class="rx-menu-build" id="rxBuild">build —</div>' +
       "</div>" +
-'<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+          '<span class="rx-user-name">' + esc(name) + '</span>' +
+        '</div>' +
+    '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
         sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
       "</div>" +
 '<div class="rx-lang" role="group" aria-label="اللغة">' +
         '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
         '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
       "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174608" alt="ROVEX ERP" width="225" height="28"></div>' +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174831" alt="ROVEX ERP" width="225" height="28"></div>' +
       "</div>";
   document.body.insertBefore(el, document.body.firstChild);
 
