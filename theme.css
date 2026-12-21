@@ -586,14 +586,16 @@ body.rx2 {
   --rx-fs-kpi: 20px;
 }
 body.rx3 {
-  --rx-hdr: #f0e7d8; --rx-side: #f6f0e5; --rx-ink: #42372a;
-  --rx-pri: #8a6a3c; --rx-pri-dark: #715530;
-  --rx-card-h: #f8f3ea; --rx-table-h: #ece1cf; --rx-hdr-line: #ddcdb4;
-  --rx-brand: #8a6a3c; --rx-brand-dark: #715530; --rx-brand-darker: #42372a;
-  --rx-brand-soft: #f7f0e3; --rx-brand-line: #e3d6bf;
-  --rx-bg: #fbf8f3; --rx-surface: #ffffff; --rx-surface-2: #fdfbf7;
-  --rx-line: #eae2d5; --rx-line-soft: #f4eee4;
-  --rx-text: #42372a; --rx-text-dim: #5f5240; --rx-text-mute: #7d6f5a;
+  /* رَملي حقيقي — الهيدر أغمق ١٢ درجة، والصفحة نفسها دافية مش بيضا */
+  --rx-hdr: #e4d3b8; --rx-side: #f3ebdd; --rx-ink: #3a2e20;
+  --rx-pri: #8b6b43; --rx-pri-dark: #6f5433;
+  --rx-card-h: #efe4d0; --rx-table-h: #f6efe2; --rx-hdr-line: #d2be9e;
+  --rx-brand: #8b6b43; --rx-brand-dark: #6f5433; --rx-brand-darker: #3a2e20;
+  --rx-brand-soft: #f3eadb; --rx-brand-line: #dccbb0;
+  --rx-bg: #faf5ec; --rx-surface: #ffffff; --rx-surface-2: #fdfaf4;
+  --rx-line: #e7dcc9; --rx-line-soft: #f2eadb;
+  --rx-text: #3a2e20; --rx-text-dim: #5c4c36; --rx-text-mute: #7b6a50;
+  --rx-accent-soft: #c9ae85;
   --rx-fs-kpi: 20px;
 }
 
@@ -714,3 +716,28 @@ body.rx .dash-hero .stamp b, body.rx .dash-hero .stamp strong { color: var(--rx-
 .rx-mini-btn.ghost{background:transparent;color:var(--rx-ink,#1c2b45);border-color:var(--rx-line,#cfd8e6)}
 .rx-av-msg{font-size:11px;line-height:1.35;color:var(--rx-mute,#5b6b82)}
 .rx-av-msg.bad{color:#b4232a}
+
+
+/* ===== بالِت الرسومات لكل ثيم — صفر ألوان ثابتة في أي رسم ===== */
+body.rx1 { --chart-1:#2f4f86; --chart-2:#5b86c4; --chart-3:#8fa7c9; --chart-4:#6b5ca8; --chart-5:#3d6f7f; }
+body.rx2 { --chart-1:#1d7558; --chart-2:#2f9f8a; --chart-3:#7d9440; --chart-4:#58b795; --chart-5:#3f7d6a; }
+body.rx3 { --chart-1:#c4785a; --chart-2:#9a8c5e; --chart-3:#d9c29a; --chart-4:#8b6b43; --chart-5:#b8865b; }
+body.rx .bars .b i { background: linear-gradient(180deg, var(--chart-2), var(--chart-1)) !important; }
+body.rx .bars .b.alt i { background: linear-gradient(180deg, var(--chart-4), var(--chart-5)) !important; }
+body.rx .f1 { background: var(--chart-1) !important; }
+body.rx .f2 { background: var(--chart-2) !important; }
+body.rx .f3 { background: var(--chart-4) !important; }
+body.rx .f4 { background: var(--chart-5) !important; }
+body.rx .dcard.c-teal   { border-top-color: var(--chart-1) !important; }
+body.rx .dcard.c-violet { border-top-color: var(--chart-4) !important; }
+body.rx .dcard.c-amber  { border-top-color: var(--chart-2) !important; }
+body.rx .dcard.c-rose   { border-top-color: var(--chart-1) !important; }
+body.rx .dcard.c-blue   { border-top-color: var(--chart-2) !important; }
+body.rx .dcard.c-green  { border-top-color: var(--chart-1) !important; }
+body.rx .dcard.c-slate  { border-top-color: var(--chart-3) !important; }
+body.rx .dcard.c-gold   { border-top-color: var(--chart-5) !important; }
+/* الرسومات المرسومة بـ SVG: أي fill/stroke صريح ياخد لون الثيم */
+body.rx svg .c1, body.rx .ring-1 { stroke: var(--chart-1) !important; }
+body.rx svg .c2, body.rx .ring-2 { stroke: var(--chart-2) !important; }
+body.rx svg .c3, body.rx .ring-3 { stroke: var(--chart-3) !important; }
+body.rx svg .c4, body.rx .ring-4 { stroke: var(--chart-4) !important; }
