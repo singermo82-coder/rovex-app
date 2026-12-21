@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=112345">
 <style>
   .imp-hero{border-radius:16px;padding:22px 24px;margin-bottom:14px;
     background:linear-gradient(135deg,color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff),color-mix(in srgb,var(--rx-pri,#8b6b43) 20%,#fff));
@@ -39,10 +39,10 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js"></script>
-<script src="i18n.js?v=3fefc294"></script>
-<script src="dp.js"></script>
-<script src="supplier.js?v=111830"></script>
+<script src="b-core.js?v=112345"></script>
+<script src="i18n.js?v=112345"></script>
+<script src="dp.js?v=112345"></script>
+<script src="supplier.js?v=112345"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script>
 (async () => {
@@ -52,11 +52,10 @@
     const seen = {};  /* بصمات الملفات المرفوعة قبل كده في نفس الجلسة */
 
     c.innerHTML = `
-      <section class="imp-hero">
-        <div class="eyebrow">INVOICE IMPORT</div>
-        <h1>سحب فواتير الموردين من Excel</h1>
-        <p>اسحب الملف → تظهر معاينة فورية بالصفوف اللي هتتضاف والمكرر والناقص → بعد التأكيد اضغط «استيراد». الملف بيُقرأ في المتصفح، مفيش رفع للسيرفر قبل الحفظ.</p>
-      </section>
+      ${pageHead("الموردين والمستحقات", "سحب فواتير الموردين من Excel",
+        '<b style="letter-spacing:.14em;font-size:11px">INVOICE IMPORT</b><br>' +
+        'اسحب الملف → تظهر معاينة فورية بالصفوف اللي هتتضاف والمكرر والناقص → بعد التأكيد اضغط «استيراد». الملف بيُقرأ في المتصفح، مفيش رفع للسيرفر قبل الحفظ.',
+        '<a class="btn" href="supplier-deliveries.html">التوريدات</a>')}
 
       <div class="drop">
         <b>اسحب ملف Excel أو CSV هنا، أو اختر ملف</b>
@@ -170,7 +169,8 @@
                 const cls = st.status === "new" ? "st-new" : (st.status === "duplicate" ? "st-dup" : "st-bad");
                 const label = st.status === "new" ? "جديد" : (st.status === "duplicate" ? "موجود بالفعل" : "ناقص");
                 return '<tr><td>' + esc(r.supplier_name || "—") + '</td><td>' + esc(r.invoice_no || "—") + '</td>' +
-                  '<td>' + (r.amount === null ? "—" : m2(r.amount)) + '</td><td>' + (r.supply_date || "—") + '</td>' +
+                  '<td>' + (r.amount === null ? "—" : m2(r.amount)) + '</td>' +
+                  '<td><input class="pvdate" data-i="' + i + '" type="date" value="' + (r.supply_date || "") + '" style="height:30px;border-radius:7px;border:1px solid #cfd8d4;padding:0 6px;font:inherit;font-size:12px"></td>' +
                   '<td>' + esc(r.currency || "") + '</td>' +
                   '<td><span class="st ' + cls + '">' + label + '</span> <span class="muted small">' + esc(st.reason || "") + '</span></td></tr>';
               }).join("")}</tbody>
@@ -181,6 +181,19 @@
             <button class="btn btn-primary" id="impGo" type="button" ${counts.new ? "" : "disabled"}>استيراد ${m0(counts.new)} صف جديد</button>
           </div>
         </section>`;
+
+      body.querySelectorAll(".pvdate").forEach(inp => inp.addEventListener("change", async () => {
+        const i = parseInt(inp.getAttribute("data-i"), 10);
+        head[i].supply_date = inp.value;
+        const rr = await rpc("supplier_delivery_check_duplicates", { p_supplier: null, p_rows: head }).catch(() => null);
+        if (rr && rr.rows) { byRow[i + 1] = rr.rows[i]; }
+        const c2 = { new: 0, duplicate: 0, invalid: 0 };
+        head.forEach((x, k) => { const st = (byRow[k + 1] || {}).status || "invalid"; c2[st] = (c2[st] || 0) + 1; });
+        const vals = body.querySelectorAll(".sumc .val");
+        if (vals.length === 4) { vals[0].textContent = m0(c2.new); vals[1].textContent = m0(c2.duplicate); vals[2].textContent = m0(c2.invalid); }
+        const g2 = document.getElementById("impGo");
+        if (g2) { g2.textContent = "استيراد " + m0(c2.new) + " صف جديد"; g2.disabled = !c2.new; }
+      }));
 
       const go = document.getElementById("impGo");
       if (go) go.addEventListener("click", async () => {
