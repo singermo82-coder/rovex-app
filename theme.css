@@ -824,3 +824,7 @@ body.rx .dsec > *, body.rx .panel, body.rx .card {
   background: color-mix(in srgb, var(--tint, var(--chart-1)) 5%, #fff) !important;
   border: 1px solid color-mix(in srgb, var(--tint, var(--chart-1)) 20%, #fff) !important;
 }
+
+/* أرقام الكروت: الموجب أخضر الثيم والسالب أحمره — مفيش أخضر نعناعي ثابت */
+body.rx .dcard.c-teal .val, body.rx .dcard.c-green .val { color: var(--pos) !important; }
+body.rx .dcard.c-rose .val { color: var(--neg) !important; }
