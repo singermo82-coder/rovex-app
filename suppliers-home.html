@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
 <style>
-  .mod-hero{position:relative;overflow:hidden;border-radius:16px;padding:26px 24px;margin-bottom:18px;
+  .mod-hero{position:relative;overflow:hidden;border-radius:16px;padding:34px 26px;margin-bottom:18px;
     background:linear-gradient(135deg,color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff) 0%,color-mix(in srgb,var(--rx-pri,#8b6b43) 20%,#fff) 55%,color-mix(in srgb,var(--rx-pri,#8b6b43) 27%,#fff) 100%);
     border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 44%,#fff);
     display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
@@ -21,11 +21,11 @@
   .mod-hero p{margin:0;color:var(--rx-ink,#3a2e20);font-size:14px;font-weight:600}
   .mod-sec{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
   .mod-sec h2{font-size:16px;margin:0;color:var(--rx-ink,#3a2e20)}
-  .mod-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .mod-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
   @media (max-width:1200px){ .mod-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
   @media (max-width:900px){ .mod-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
   @media (max-width:600px){ .mod-grid{grid-template-columns:1fr} }
-  .mod-card{position:relative;border-radius:14px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;
+  .mod-card{position:relative;min-height:174px;border-radius:14px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:8px;
     border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 52%,#fff);
     background:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 34%,#fff);text-decoration:none;color:inherit;
     transition:transform .12s ease, box-shadow .12s ease}
@@ -33,8 +33,8 @@
   .mod-card .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
     background:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 16%,#fff);color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 62%,#000);
     border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 46%,#fff)}
-  .mod-card h3{margin:0;font-size:14.5px;color:var(--rx-ink,#3a2e20)}
-  .mod-card p{margin:0;font-size:12.5px;line-height:1.6;color:var(--rx-ink,#3a2e20);opacity:.86;flex:1}
+  .mod-card h3{margin:0;font-size:15.5px;color:var(--rx-ink,#3a2e20)}
+  .mod-card p{margin:0;font-size:12.5px;line-height:1.75;color:var(--rx-ink,#3a2e20);opacity:.86;flex:1}
   .mod-card .open{font-size:12.5px;font-weight:800;color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 72%,#000);
     display:flex;align-items:center;gap:6px}
   .mod-card .upd{font-size:11px;color:var(--rx-text-mute,#7b6a50)}
@@ -42,7 +42,7 @@
   .mod-card:nth-child(4n+2){--tint:var(--chart-2)}
   .mod-card:nth-child(4n+3){--tint:var(--chart-4)}
   .mod-card:nth-child(4n+4){--tint:var(--chart-5)}
-  .mod-foot{margin-top:14px;border-radius:14px;padding:14px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  .mod-foot{margin-top:16px;border-radius:14px;padding:18px 18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;
     border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 40%,#fff);
     background:color-mix(in srgb,var(--rx-pri,#8b6b43) 22%,#fff)}
   .mod-foot .fitem{display:flex;flex-direction:column;gap:2px;padding-inline-end:18px;border-inline-end:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 30%,#fff)}
