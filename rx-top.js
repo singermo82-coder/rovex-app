@@ -80,8 +80,9 @@
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=181048" alt="ROVEX ERP" width="193" height="28"></div>' +
-      "</div>";
+      "</div>" +
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=181233" alt="ROVEX ERP" width="193" height="28"></div>';
+
     document.body.insertBefore(el, document.body.firstChild);
 
     /* حماية الشريط العلوي: الحجم والتثبيت جوّه الماركب نفسه، فمش بيتأثر لو ملف الستايل اتأخر أو فشل تحميله */
