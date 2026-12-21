@@ -47,6 +47,10 @@
   .va-paylist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
   .va-pay{display:flex;justify-content:space-between;gap:10px;align-items:baseline;background:#fff;
     border:1px solid #cfe2f7;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:12.5px}
+  .va-tag{font-size:10.5px;font-weight:700;border-radius:6px;padding:1px 6px;flex:0 0 auto}
+  .va-tag.pay{background:#e4f1ee;color:#0b6f61}
+  .va-tag.chq{background:#fdf4e3;color:#7a5310}
+  .va-pay.chq{cursor:default;background:#fffdf6;border-color:#f0dcb4}
   .va-pay.is-picked{border-color:#0f8b7a;box-shadow:inset 0 0 0 1px #0f8b7a;background:#f2faf8}
   .va-supinfo{margin-top:10px;font-size:12.5px;color:var(--g-text-dim)}
   .va-ask{background:#eef6ff;border:1px solid #cfe2f7;color:#1c4d7c;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7}
@@ -88,7 +92,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-0.8-rpc-truth";
+const ASSISTANT_BUILD = "va-0.10-double-guard";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
@@ -366,11 +370,22 @@ boot(async (me) => {
   }
 
   /* ---- التنفيذ: نفس RPC الشاشات ---- */
+  /* بصمات الأوامر اللي اتبعتت في الجلسة دي — منع الإرسال المكرر */
+  const SENT = {};
+
   async function execute() {
     const it = INTENT;
     const out_el = document.getElementById("vaOut");
     if (moneyLocked(it.kind)) { renderLocked(out_el); return; }   /* قفل في الكود قبل أي RPC */
     const btn = document.getElementById("vaConfirm");
+    /* منع الضغط المزدوج: البصمة تتسجل قبل أي await، فنداء تاني بيلاقيها ويرجع */
+    const g = AIntent.duplicateGuard(SENT, it, Date.now(), 120000);
+    if (g.duplicate) {
+      out_el.innerHTML = `<div class="va-err">الأمر ده اتبعت قبل كده من دقيقتين — مش هيتنفذ تاني.
+        <br><span class="small">لو مش متأكد، افتح شاشة السداد وشوف الحركة قبل أي محاولة جديدة.</span></div>`;
+      return;
+    }
+    SENT[g.fp] = Date.now();
     btn.disabled = true; btn.textContent = "جارٍ التنفيذ…";
     try {
       if (it.kind === "payment" && it.mode === "allocate") {
@@ -417,6 +432,7 @@ boot(async (me) => {
     } catch (e) {
       out_el.innerHTML = `<div class="va-err"><b>ماحصلش تنفيذ.</b> ${esc2(e && e.message ? e.message : "تعذّر التنفيذ.")}
         <br><span class="small">الكارت باقي زي ما هو — تقدر تعدّل أو تلغي.</span></div>` + out_el.innerHTML;
+      delete SENT[AIntent.fingerprint(it)];   /* فشل = مسموح يعيد، النجاح بس هو اللي يقفل البصمة */
       const b2 = document.getElementById("vaConfirm");
       if (b2) { b2.disabled = false; b2.textContent = "تأكيد التنفيذ"; }
     }
@@ -476,21 +492,33 @@ boot(async (me) => {
         unallocatable_count: nonAllocRows.length, open_balance: openBal
       });
       let html = "";
-      if (allocRows.length) {
-        const rows = allocRows.map(p => `<div class="va-pay" data-pay="${esc2(p.payment_id)}">
+      const payRows = allocRows.map(p => `<div class="va-pay" data-pay="${esc2(p.payment_id)}">
+            <span class="va-tag pay">سداد</span>
             <b>${AIntent.fmtMoney(p.amount, it.currency)}</b>
             <span class="muted small">${dm(p.payment_date || "")}${p.reference ? " · " + esc2(p.reference) : ""}${p.method ? " · " + esc2(p.method) : ""}</span>
           </div>`).join("");
+      const chqRows = nonAllocRows.map(p => `<div class="va-pay chq">
+            <span class="va-tag chq">شيك</span>
+            <b>${AIntent.fmtMoney(p.amount, it.currency)}</b>
+            <span class="muted small">${p.reference ? "رقم " + esc2(p.reference) + " · " : ""}معلّق — لازم يتعدّل من شاشة الشيكات</span>
+          </div>`).join("");
+
+      if (allocRows.length) {
         const q = it.kind === "cheque"
-          ? "عنده سداد غير مخصص — أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
-          : "عنده سداد غير مخصص — أخصّصه ولا أعمل سداد جديد؟";
-        html += `<div class="va-ask"><b>عنده ${allocRows.length} سداد غير مخصص قابل للتخصيص. اختر واحد:</b>
-          <div class="va-paylist">${rows}</div>
+          ? "أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
+          : "أخصّصه ولا أعمل سداد جديد؟";
+        html += `<div class="va-ask"><b>عنده ${allocRows.length} سداد غير مخصص. اختر واحد:</b>
+          <div class="va-paylist">${payRows}</div>
+          ${nonAllocRows.length ? `<div class="va-paylist">${chqRows}</div>` : ""}
           <div style="margin-top:8px">${q}</div>
           <div class="muted small">مفيش تنفيذ دلوقتي — الأوامر المالية مقفولة.</div></div>`;
       } else if (nonAllocRows.length) {
         const t = nonAllocRows.reduce((s, p) => s + Number(p.amount || 0), 0);
-        html += `<div class="va-supinfo-line">عنده ${nonAllocRows.length} سداد بإجمالي ${AIntent.fmtMoney(t, it.currency)} بس <b>مش قابل للتخصيص</b> (مرآة شيك) — مفيش سؤال تخصيص هنا.</div>`;
+        const chqN = nonAllocRows.filter(p => p.source_type === "facility_check").length;
+        html += `<div class="va-ask"><b>عنده ${nonAllocRows.length} ${chqN === nonAllocRows.length ? "شيك معلّق" : "سداد غير مخصص"} بإجمالي ${AIntent.fmtMoney(t, it.currency)}.</b>
+          ${chqN === nonAllocRows.length ? "دي مش سدادات — تخصيصها مش من هنا؛ تتعدّل من شاشة الشيكات." : "مش قابلة للتخصيص من هنا."}
+          <div class="va-paylist">${chqRows}</div>
+          <div style="margin-top:8px"><a class="btn btn-ghost btn-sm" href="supplier-future-checks.html">افتح شاشة الشيكات</a></div></div>`;
       } else if (list === null) {
         html += `<div class="va-supinfo-line">تعذّرت قراءة السدادات غير المخصصة — مش هسأل تخصيص من غيرها.</div>`;
       } else {
