@@ -1204,6 +1204,20 @@ function boot(fn) {
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
 window.ROVEX_BUILD = "101246b";
+/* ختم البناء في الفوتر يقرأ رقم البناء الحقيقي من sw.js — نفس الرقم اللي بيتغيّر مع كل رفع */
+(function () {
+  function paint(v) {
+    window.ROVEX_BUILD = v;
+    var el = document.querySelector(".build-tag");
+    if (el) el.textContent = "build " + v;
+  }
+  try {
+    fetch("sw.js", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
+      var m = /const\s+BUILD\s*=\s*"([^"]+)"/.exec(t || "");
+      if (m && m[1]) paint(m[1]);
+    }).catch(function () {});
+  } catch (e) {}
+})();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
 }

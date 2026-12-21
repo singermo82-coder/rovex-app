@@ -105,7 +105,8 @@ const FacilityData = (() => {
     // Usage: drawn principal and guarantees are counted separately, because a
     // letter of guarantee consumes the limit without being money drawn.
     const open = (m) => num(m.original_amount) - num(m.paid_amount);
-    const adibOpen = out.mudarabas.filter((m) => num(m.outstanding_amount) > 0 || m.status === "قائم");
+    /* الملغي خارج الحساب: الصف يفضل في السجل، لكنه ما يحجزش من الحد ولا يدخل الإجماليات */
+    const adibOpen = out.mudarabas.filter((m) => m.status !== "ملغي" && (num(m.outstanding_amount) > 0 || m.status === "قائم"));
     out.adib = {
       limit: num(out.facility && out.facility.limit_amount),
       parentLimit: num(out.facility && out.facility.parent_limit),
@@ -113,7 +114,7 @@ const FacilityData = (() => {
       semi: sum(adibOpen.filter((m) => m.support_type !== "Clean"), open),
       drawn: sum(adibOpen, open),
       openCount: adibOpen.length,
-      totalCount: out.mudarabas.length,
+      totalCount: out.mudarabas.filter((m) => m.status !== "ملغي").length,
       guarantees: sum(out.guarantees.filter((g) => g.status === "قائم" || g.status === "محجوز"),
         (g) => num(g.original_amount) - num(g.settled_amount)),
       guaranteeCount: out.guarantees.filter((g) => g.status === "قائم" || g.status === "محجوز").length

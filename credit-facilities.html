@@ -98,7 +98,7 @@
   const bar = (pct, cls) => `<div class="track"><div class="fill ${cls || ""}" style="width:${Math.max(0, Math.min(100, pct))}%"></div></div>`;
   const stateChip = (st) => st === "مسدد"
     ? `<span class="chip chip-teal">مسدد</span>`
-    : `<span class="chip chip-warn">قائم</span>`;
+    : (st === "ملغي" ? `<span class="chip">ملغي</span>` : `<span class="chip chip-warn">قائم</span>`);
 
   // The cost engine is the one matched to the old system, run on these rows.
   const E = await import("./facility-engine.mjs");
@@ -189,7 +189,9 @@
           ? `<button class="btn btn-ghost mud-pay" type="button" data-id="${esc(m.id)}" data-no="${esc(m.mudaraba_no)}" data-open="${Number(m.outstanding_amount).toFixed(2)}">سداد</button>`
           : ""}
           <button class="btn btn-ghost mud-edit" type="button" data-id="${esc(m.id)}">تعديل</button>
-          <button class="btn btn-ghost mud-del" type="button" data-id="${esc(m.id)}">مسح</button>
+          ${m.status === "ملغي"
+            ? `<button class="btn btn-ghost mud-restore" type="button" data-id="${esc(m.id)}">إرجاع</button>`
+            : `<button class="btn btn-ghost mud-del" type="button" data-id="${esc(m.id)}">إلغاء</button>`}
         </div></td>
       </tr>`).join("");
     return `
@@ -225,7 +227,9 @@
       <div class="mud-act" style="margin-top:8px">
         ${Number(m.outstanding_amount) > 0 ? `<button class="btn btn-ghost mud-pay" type="button" data-id="${esc(m.id)}" data-no="${esc(m.mudaraba_no)}" data-open="${Number(m.outstanding_amount).toFixed(2)}">سداد</button>` : ""}
         <button class="btn btn-ghost mud-edit" type="button" data-id="${esc(m.id)}">تعديل</button>
-        <button class="btn btn-ghost mud-del" type="button" data-id="${esc(m.id)}">مسح</button>
+        ${m.status === "ملغي"
+          ? `<button class="btn btn-ghost mud-restore" type="button" data-id="${esc(m.id)}">إرجاع</button>`
+          : `<button class="btn btn-ghost mud-del" type="button" data-id="${esc(m.id)}">إلغاء</button>`}
       </div>
     </div>`).join("")}</div>`;
 
@@ -386,7 +390,7 @@
       <div class="filters">
         <input id="q" type="search" placeholder="ابحث برقم المضاربة">
         <select id="type" class="ctl-input" style="flex:0 0 190px"><option value="">كل الأنواع</option>${types.map((x) => `<option>${esc(x)}</option>`).join("")}</select>
-        <select id="st" class="ctl-input" style="flex:0 0 150px"><option value="">الكل</option><option value="قائم">قائم</option><option value="مسدد">مسدد</option></select>
+        <select id="st" class="ctl-input" style="flex:0 0 170px"><option value="">الحالي (بلا الملغي)</option><option value="قائم">قائم</option><option value="مسدد">مسدد</option><option value="ملغي">ملغي — للإرجاع</option></select>
       </div>
       <div id="mudMsg"></div>
       <div id="mud-host"></div>
@@ -402,7 +406,7 @@
     const rows = d.mudarabas
       .filter((m) => !term || String(m.mudaraba_no).indexOf(term) >= 0)
       .filter((m) => !typeSel.value || m.support_type === typeSel.value)
-      .filter((m) => !stSel.value || m.status === stSel.value)
+      .filter((m) => stSel.value ? m.status === stSel.value : m.status !== "ملغي")
       .sort((x, y) => (x.status === y.status
         ? String(x.due_date || "").localeCompare(String(y.due_date || ""))
         : (x.status === "قائم" ? -1 : 1)));
@@ -437,12 +441,12 @@
 
     <div class="mp-bg" id="dlBg" role="dialog" aria-modal="true" aria-labelledby="dlTitle">
       <div class="mp-box" style="max-width:460px">
-        <h3 id="dlTitle">مسح مضاربة</h3>
+        <h3 id="dlTitle">إلغاء مضاربة</h3>
         <p class="mp-sub" id="dlSub"></p>
         <div class="mp-err" id="dlErr"></div>
         <div class="mp-acts">
           <button class="btn btn-ghost" type="button" id="dlCancel">رجوع</button>
-          <button class="btn btn-primary" type="button" id="dlGo" style="background:#b91c1c;border-color:#b91c1c">مسح نهائي</button>
+          <button class="btn btn-primary" type="button" id="dlGo" style="background:#b45309;border-color:#b45309">إلغاء الصف</button>
         </div>
       </div>
     </div>`);
@@ -487,7 +491,7 @@
   function dlOpen(id) {
     const m = rowOf(id); if (!m) return;
     dlRow = m; dlErr.textContent = "";
-    document.getElementById("dlSub").textContent = `${m.support_type} · ${m.mudaraba_no} · الأصل ${money2(m.original_amount)} · المتبقي ${money2(m.outstanding_amount)} — المسح لا يُرجع.`;
+    document.getElementById("dlSub").textContent = `${m.support_type} · ${m.mudaraba_no} · الأصل ${money2(m.original_amount)} · المتبقي ${money2(m.outstanding_amount)} — الصف يفضل في السجل، وكل السداد والشيكات وحركة البنك تفضل مربوطة. يخرج من القائمة ومن الإجماليات، وتقدر ترجّعه من فلتر «ملغي».`;
     dlBg.classList.add("on");
   }
 
@@ -525,25 +529,32 @@
     } finally { btn.disabled = false; }
   });
 
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest ? e.target.closest(".mud-restore") : null;
+    if (!b) return;
+    b.disabled = true;
+    try {
+      const r = await rpc("facility_mudaraba_restore", { p_id: b.dataset.id });
+      await afterChange(`تم إرجاع المضاربة <b>${esc(r.mudaraba_no)}</b> — حالتها دلوقتي ${esc(r.status)}.`);
+    } catch (err) {
+      const box = document.getElementById("mudMsg");
+      if (box) box.innerHTML = `<div class="alert">${esc(err && err.message || "تعذّر الإرجاع.")}</div>`;
+    } finally { b.disabled = false; }
+  });
+
   document.getElementById("dlGo").addEventListener("click", async () => {
     if (!dlRow) return;
     dlErr.textContent = "";
     const btn = document.getElementById("dlGo");
     btn.disabled = true;
     try {
-      const r = await rpc("facility_mudaraba_delete", { p_id: dlRow.id });
-      if (r && r.deleted) {
-        dlBg.classList.remove("on");
-        await afterChange(`تم مسح المضاربة <b>${esc(r.mudaraba_no)}</b>.`);
-      } else {
-        const bits = [];
-        if (Number(r.payments)) bits.push(`${r.payments} سداد`);
-        if (Number(r.cheques)) bits.push(`${r.cheques} شيك مرتبط`);
-        if (Number(r.settlements)) bits.push(`${r.settlements} تسوية تكلفة`);
-        if (Number(r.costs)) bits.push(`${r.costs} تكلفة فعلية`);
-        if (Number(r.bank_movements)) bits.push(`${r.bank_movements} حركة بنك`);
-        dlErr.textContent = `مش هتمسح: عليها ${bits.join(" · ")}. امسح المرتبط الأول، أو غيّر الحالة بدل المسح.`;
-      }
+      const r = await rpc("facility_mudaraba_cancel", { p_id: dlRow.id });
+      dlBg.classList.remove("on");
+      const kept = [];
+      if (Number(r.payments)) kept.push(`${r.payments} سداد`);
+      if (Number(r.cheques)) kept.push(`${r.cheques} شيك`);
+      if (Number(r.bank_movements)) kept.push(`${r.bank_movements} حركة بنك`);
+      await afterChange(`تم إلغاء المضاربة <b>${esc(r.mudaraba_no)}</b> — خرجت من القائمة والإجماليات${kept.length ? `، وفضلت مربوطة بـ ${kept.join(" · ")}` : ""}. ترجّعها من فلتر «ملغي».`);
     } catch (err) {
       dlErr.textContent = (err && err.message) || "تعذّر المسح.";
     } finally { btn.disabled = false; }
