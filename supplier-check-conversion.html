@@ -78,6 +78,13 @@
     .sc-bar{gap:7px}
     .sc-search{flex:1 1 100%}
   }
+.sc-counters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}
+  .sc-ctr{border-radius:13px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
+    background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff);display:flex;flex-direction:column;gap:2px}
+  .sc-ctr:nth-child(1){--kt:var(--chart-4)} .sc-ctr:nth-child(2){--kt:var(--chart-2)}
+  .sc-ctr .lbl{font-size:12px;font-weight:700;color:var(--rx-ink,#3a2e20);opacity:.8}
+  .sc-ctr .val{font-size:24px;font-weight:800;color:var(--rx-ink,#3a2e20)}
+  @media (max-width:520px){ .sc-counters{grid-template-columns:1fr} }
 </style>
 <script src="dp.js?v=1"></script>
 </head><body>
@@ -98,7 +105,7 @@
       ["مسلم", "مسلم"],
       ["", "الكل"]
     ];
-    const st = { q: "", status: "مخطط", rows: [], banks: [], busy: false };
+    const st = { q: "", status: "", rows: [], banks: [], busy: false };  /* يفتح على «الكل» */
 
     const tabsHtml = () => TABS.map(([v, label]) =>
       '<button type="button" class="sc-tab" data-status="' + v + '" aria-pressed="' +
@@ -107,8 +114,12 @@
     c.innerHTML = `
       ${pageHead("الموردين والمستحقات", "تحويل الشيكات المخططة",
         '<span id="scSub">جارٍ التحميل…</span>',
-        '<a class="btn" href="supplier-check-conversion-print.html">طباعة</a>')}
+        '<a class="btn" href="supplier-check-conversion-print.html">طباعة تقرير PDF</a>')}
       ${moduleNav("conv")}
+      <div class="sc-counters">
+        <div class="sc-ctr"><span class="lbl">شيكات في انتظار التحويل</span><span class="val" id="scWait">—</span></div>
+        <div class="sc-ctr"><span class="lbl">جملة قيمها</span><span class="val" id="scWaitSum">—</span></div>
+      </div>
       <section class="panel">
         <div class="sc-kpis" id="scKpis"></div>
         <div class="sc-bar">
@@ -192,13 +203,26 @@
         kpi("عدد الموردين", m0(sups.size), "موردين مختلفين في القائمة");
 
       elSub.textContent = m0(rows.length) + " شيك · " + m2(total);
+      (async () => {
+        try {
+          const w = await rpc("supplier_check_conversion_v2", { p_q: st.q, p_status: "مخطط" });
+          const arr = Array.isArray(w) ? w : [];
+          const s2 = arr.reduce((a, b) => a + num(b.amount), 0);
+          const a1 = document.getElementById("scWait"), a2 = document.getElementById("scWaitSum");
+          if (a1) a1.textContent = m0(arr.length);
+          if (a2) a2.textContent = m2(s2);
+        } catch (e) {}
+      })();
       elCount.textContent = m0(rows.length) + " صف";
       elClear.hidden = !st.q;
 
       if (!rows.length) {
         elTable.innerHTML = "";
-        elCards.innerHTML = '<div class="sc-empty">مفيش شيكات مطابقة' +
-          (st.q ? ' للبحث «' + esc(st.q) + '»' : " في الحالة دي") + ".</div>";
+        elCards.innerHTML = '<div class="sc-empty">' +
+          (st.status === "مخطط" && !st.q
+            ? "مفيش شيكات مخطططة دلوقتي — أي شيك تخطيطي جديد من ملف المورد هيظهر هنا." +
+              '<div style="margin-top:10px"><a class="btn btn-primary" href="suppliers-directory.html">افتح ملف مورد</a></div>'
+            : "مفيش شيكات مطابقة" + (st.q ? ' للبحث «' + esc(st.q) + '»' : " في الحالة دي") + ".") + "</div>";
         return;
       }
 
