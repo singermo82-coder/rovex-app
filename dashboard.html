@@ -14,7 +14,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=171328">
+<link rel="stylesheet" href="theme.css?v=171452">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -31,6 +31,7 @@
   /* علامة ERP — الصفحة دي مش بتحمّل b-core، فالأنماط هنا */
   .rx-logo{display:block;height:32px;width:auto;max-height:32px;flex:0 0 auto}
   .rx-logo-sm{height:28px;max-height:28px}
+  @media (max-width:640px){.rx-logo{height:24px;max-height:24px}.rx-topbar .rx-themes{display:none}.rx-topbar .rx-tools{gap:8px}}
   .erp-mark{display:inline-block;unicode-bidi:isolate;direction:ltr;background:none;border:0;padding:0;margin:0;color:inherit;font-weight:inherit;font-size:1em;letter-spacing:normal;line-height:inherit;white-space:nowrap}
   .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61);color:#fff;border-radius:18px;padding:18px 20px;
     display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -129,7 +130,7 @@ function rxTopbar(me) {
   const el = document.createElement("header");
   el.className = "rx-topbar";
   el.innerHTML =
-    '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=171328" alt="ROVEX ERP" width="257" height="32"> <small>' + esc((me && me.tenant_name) || "إدارة الأعمال") + '</small></div>' +
+    '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=171452" alt="ROVEX ERP" width="257" height="32"> <small>' + esc((me && me.tenant_name) || "إدارة الأعمال") + '</small></div>' +
     '<div class="rx-tools">' +
       '<div class="rx-lang" role="group" aria-label="اللغة">' +
         '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +

@@ -76,6 +76,10 @@ body.rx {
   display: flex; align-items: center; gap: var(--rx-s2);
   font-weight: 700; font-size: var(--rx-fs-lg); letter-spacing: .5px;
 }
+.rx-logo{display:block;height:32px;width:auto;max-height:32px;flex:0 0 auto}
+.rx-logo-sm{height:28px;max-height:28px}
+.rx-logo-lg{height:64px;max-height:64px;width:auto}
+@media (max-width:640px){.rx-logo{height:24px;max-height:24px}.rx-topbar .rx-themes{display:none}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:8px}}
 .rx-topbar .rx-brand small {
   font-weight: 500; font-size: var(--rx-fs-xs);
   color: rgba(255, 255, 255, .72);
