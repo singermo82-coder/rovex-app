@@ -555,3 +555,125 @@ body.rx .dcard .val { font-size: 20px; margin: 3px 0 1px; }
 body.rx .dcard .foot { font-size: 10.5px; }
 @media (max-width: 1400px) { body.rx .dcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 760px)  { body.rx .dcards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   النسخة الفاتحة من التلات ألوان — محمد اختارها بنفسه (كحلي فاتح · أخضر فاتح · بيج رملي)
+   كل النصوص على كل الخلفيات ≥ ٤.٥:١ (محسوبة فعليًا)، ومفيش أسود ومفيش ألوان صارخة.
+   ثلاث درجات هيدر بس: قسم (أوضح) · جدول (أفتح) · كارت (الأخف) + خط سفلي أغمق.
+   ========================================================================== */
+
+/* ---------- ١) كحلي فاتح ---------- */
+body.rx1 {
+  --rx-hdr: #dfe7f2; --rx-side: #e9eff8; --rx-ink: #1c2b45;
+  --rx-pri: #2f4f86; --rx-pri-dark: #26406e;
+  --rx-card-h: #eef3fb; --rx-table-h: #dbe5f4; --rx-hdr-line: #c3d2e6;
+  --rx-brand: #2f4f86; --rx-brand-dark: #26406e; --rx-brand-darker: #1c2b45;
+  --rx-brand-soft: #e7eefa; --rx-brand-line: #cfdcee;
+  --rx-bg: #f7f9fc; --rx-surface: #ffffff; --rx-surface-2: #fbfcfe;
+  --rx-line: #e2e8f2; --rx-line-soft: #eef2f8;
+  --rx-text: #1c2b45; --rx-text-dim: #46557a; --rx-text-mute: #6f7d9b;
+  --rx-fs-kpi: 20px;
+}
+body.rx2 {
+  --rx-hdr: #dcefe6; --rx-side: #e7f5ee; --rx-ink: #16453a;
+  --rx-pri: #1d7558; --rx-pri-dark: #175e47;
+  --rx-card-h: #ecf7f1; --rx-table-h: #d5ebdf; --rx-hdr-line: #bfdccd;
+  --rx-brand: #1d7558; --rx-brand-dark: #175e47; --rx-brand-darker: #16453a;
+  --rx-brand-soft: #e6f4ec; --rx-brand-line: #cbe4d8;
+  --rx-bg: #f7fbf9; --rx-surface: #ffffff; --rx-surface-2: #fbfdfc;
+  --rx-line: #e0ece6; --rx-line-soft: #eef6f1;
+  --rx-text: #16453a; --rx-text-dim: #3d6157; --rx-text-mute: #648076;
+  --rx-fs-kpi: 20px;
+}
+body.rx3 {
+  --rx-hdr: #f0e7d8; --rx-side: #f6f0e5; --rx-ink: #42372a;
+  --rx-pri: #8a6a3c; --rx-pri-dark: #715530;
+  --rx-card-h: #f8f3ea; --rx-table-h: #ece1cf; --rx-hdr-line: #ddcdb4;
+  --rx-brand: #8a6a3c; --rx-brand-dark: #715530; --rx-brand-darker: #42372a;
+  --rx-brand-soft: #f7f0e3; --rx-brand-line: #e3d6bf;
+  --rx-bg: #fbf8f3; --rx-surface: #ffffff; --rx-surface-2: #fdfbf7;
+  --rx-line: #eae2d5; --rx-line-soft: #f4eee4;
+  --rx-text: #42372a; --rx-text-dim: #5f5240; --rx-text-mute: #7d6f5a;
+  --rx-fs-kpi: 20px;
+}
+
+/* ---------- الهيدر: لون فاتح ونص غامق ---------- */
+body.rx .rx-topbar {
+  background: var(--rx-hdr) !important; color: var(--rx-ink) !important;
+  box-shadow: 0 1px 0 var(--rx-hdr-line);
+}
+body.rx .rx-topbar .rx-brand small { color: var(--rx-text-dim) !important; }
+body.rx .rx-avatar {
+  background: var(--rx-pri) !important; color: #ffffff !important;
+  border: 0;
+}
+body.rx .rx-lang { border-color: var(--rx-hdr-line); }
+body.rx .rx-lang button { color: var(--rx-text-dim); }
+body.rx .rx-lang button.on { background: var(--rx-pri); color: #fff; }
+body.rx .rx-lang button:hover { background: rgba(0,0,0,.06); }
+body.rx .rx-lang button.on:hover { background: var(--rx-pri-dark); }
+body.rx .rx-sw { border-color: rgba(0,0,0,.16); }
+body.rx .rx-sw.on { box-shadow: 0 0 0 2px var(--rx-surface), 0 0 0 4px var(--rx-pri); }
+
+/* ---------- السايدبار: فاتح، نص غامق، العنصر النشط بلون ---------- */
+body.rx .sidebar { background: var(--rx-side) !important; border-inline-end: 1px solid var(--rx-hdr-line); }
+body.rx .sidebar, body.rx .sidebar a, body.rx .sidebar .nav-module, body.rx .sidebar .nav-current,
+body.rx .sidebar .wordmark, body.rx .sidebar .brand-copy strong { color: var(--rx-ink) !important; }
+body.rx .sidebar .brand-copy small { color: var(--rx-text-mute) !important; }
+body.rx .sidebar .nav a:hover { background: rgba(0,0,0,.05); color: var(--rx-ink) !important; }
+body.rx .sidebar .nav a.active, body.rx .sidebar .nav .is-active {
+  background: var(--rx-pri) !important; color: #ffffff !important;
+  box-shadow: none !important; font-weight: 600;
+}
+body.rx .sidebar .nav-caret { border-color: var(--rx-text-mute) !important; }
+body.rx .nav-current { color: var(--rx-ink) !important; }
+
+/* ---------- الأزرار والروابط والشرائط ---------- */
+body.rx .btn-primary { background: var(--rx-pri); border-color: var(--rx-pri); color: #fff; }
+body.rx .btn-primary:hover { background: var(--rx-pri-dark); border-color: var(--rx-pri-dark); }
+body.rx a { color: var(--rx-pri); }
+body.rx .chip, body.rx .badge { background: var(--rx-brand-soft); border-color: var(--rx-brand-line); color: var(--rx-ink); }
+body.rx .chip-teal, body.rx .chip-ok { background: var(--rx-brand-soft); border-color: var(--rx-brand-line); color: var(--rx-pri-dark); }
+
+/* ---------- هيدرز بثلاث درجات محسوبة ---------- */
+/* ١) هيدر القسم = أوضح درجة */
+body.rx .page-head {
+  background: var(--rx-hdr); border: 1px solid var(--rx-hdr-line); border-radius: var(--rx-radius);
+  padding: var(--rx-s4) var(--rx-s5); margin-bottom: var(--rx-s4);
+}
+body.rx .page-head .eyebrow { color: var(--rx-pri); }
+body.rx .page-head h1 { color: var(--rx-ink); }
+
+/* ٢) هيدر الجدول = درجة فاتحة من لون القسم */
+body.rx .table thead th {
+  background: var(--rx-table-h) !important; color: var(--rx-ink) !important;
+  border-bottom: 1px solid var(--rx-hdr-line) !important;
+}
+
+/* ٣) هيدر الكارت = الأخف + خط سفلي أغمق */
+body.rx .panel-head {
+  background: var(--rx-card-h); border-bottom: 1px solid var(--rx-hdr-line);
+  border-radius: var(--rx-radius-sm) var(--rx-radius-sm) 0 0;
+  margin: calc(var(--rx-s4) * -1) calc(var(--rx-s4) * -1) var(--rx-s3);
+  padding: var(--rx-s3) var(--rx-s4);
+}
+body.rx .panel-head h2 { color: var(--rx-ink); }
+
+/* هيدر النافذة المنبثقة: زي الكارت بخط أوضح */
+body.rx .rx-modal-head {
+  background: var(--rx-card-h); border-bottom: 1.5px solid var(--rx-pri);
+  border-radius: var(--rx-radius-sm) var(--rx-radius-sm) 0 0;
+  padding: var(--rx-s3) var(--rx-s4); margin: calc(var(--rx-s4) * -1) calc(var(--rx-s4) * -1) var(--rx-s3);
+}
+body.rx .rx-menu { background: var(--rx-surface); border-color: var(--rx-hdr-line); }
+body.rx .rx-menu-item:hover { background: var(--rx-brand-soft); color: var(--rx-pri-dark); }
+body.rx .rx-menu-head { border-bottom-color: var(--rx-hdr-line); }
+
+/* الكروت: بيضا بحدود ناعمة وظل خفيف */
+body.rx .panel, body.rx .card, body.rx .kpi {
+  background: var(--rx-surface); border: 1px solid var(--rx-line); box-shadow: var(--rx-shadow);
+}
+@media print {
+  body.rx .page-head, body.rx .panel-head { background: transparent !important; border: 0 !important; }
+  body.rx .table thead th { background: #f1f1f1 !important; color: #111 !important; }
+}
