@@ -359,15 +359,18 @@ function navMarkup(active) {
 
 function activeLabelFor(active) {
   const here = currentPage();
+  let found = "";
   for (const m of NAV_MODULES) {
-    if (m.type === "link") { if (m.href === here || m.key === active) return m.label; continue; }
+    if (m.type === "link") { if (m.href === here || m.key === active) { found = m.label; break; } continue; }
     for (const s of m.sections) for (const l of s.links) {
-      if (l.href === here || l.key === active) return l.label;
+      if (l.href === here || l.key === active) { found = l.label; break; }
     }
+    if (found) break;
   }
-  const fallback = ((document.title || "").split("—")[0].split("·")[0].split("-")[0].trim()) || "";
-  if (fallback) return fallback;
-  return "";
+  const fromTitle = ((document.title || "").split("—")[0].split("·")[0].split("-")[0].trim()) || "";
+  /* «الرئيسية» اسم عام لا يوصف صفحة بعينها: استخدم عنوان الصفحة لو متاح */
+  if (found && found !== "الرئيسية") return found;
+  return fromTitle || found || "";
 }
 
 function shell(active, me, opts) {
