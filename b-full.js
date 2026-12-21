@@ -204,6 +204,7 @@ const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const NAV_MODULES = [
+  { type: "link", href: "assistant.html", key: "assistant", label: "🎙 المساعد الصوتي" },
   { type: "link", href: "dashboard.html", key: "dash", label: "لوحة الإدارة" },
   { type: "link", href: "position.html", key: "position", label: "الموقف المالي" },
   { type: "module", key: "customers", label: "العملاء", href: "customers-dashboard.html", sections: [
