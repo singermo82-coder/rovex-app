@@ -30,19 +30,25 @@
   var msg = document.getElementById("msg"), done = document.getElementById("done"),
       go = document.getElementById("go"), step = document.getElementById("step");
   var lines = [];
+  /* المسح محصور في ROVEX بس: نفس الـorigin فيه تطبيقات تانية (مثل basra-game)،
+     وممنوع نلمس الـservice workers أو الكاش اللي بتاعها. */
+  var APP_PATH = "/rovex-app/";
+  var CACHE_PREFIX = "rovex-";
   try {
     if ("serviceWorker" in navigator) {
-      var regs = await navigator.serviceWorker.getRegistrations();
-      for (var i = 0; i < regs.length; i++) { await regs[i].unregister(); }
-      lines.push("اتشال " + regs.length + " service worker");
+      var all = await navigator.serviceWorker.getRegistrations();
+      var mine = all.filter(function (r) { return String(r.scope || "").indexOf(APP_PATH) !== -1; });
+      for (var i = 0; i < mine.length; i++) { await mine[i].unregister(); }
+      lines.push("اتشال " + mine.length + " service worker بتاع ROVEX (اتساب " + (all.length - mine.length) + " لغيره)");
     }
     if (window.caches) {
       var keys = await caches.keys();
-      for (var j = 0; j < keys.length; j++) { await caches.delete(keys[j]); }
-      lines.push("اتمسح " + keys.length + " كاش");
+      var ours = keys.filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0; });
+      for (var j = 0; j < ours.length; j++) { await caches.delete(ours[j]); }
+      lines.push("اتمسح " + ours.length + " كاش بتاع ROVEX (اتساب " + (keys.length - ours.length) + " لغيره)");
     }
     step.textContent = lines.join(" · ");
-    msg.textContent = "خلاص، النسخة القديمة اتشالت من الجهاز.";
+    msg.textContent = "خلاص، نسخة ROVEX القديمة اتشالت من الجهاز. تطبيقاتك التانية ما اتلمستش.";
     done.style.display = "block";
     go.style.display = "inline-block";
     setTimeout(function () { location.replace("dashboard.html?fresh=" + Date.now()); }, 2500);
