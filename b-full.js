@@ -1236,7 +1236,7 @@ window.ROVEX_BUILD = "101246b";
   } catch (e) {}
 })();
 if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { try { reg.update(); } catch (e) {} document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { reg.update(); } catch (e) {} } }); }).catch(function () {}); });
 }
 document.addEventListener("DOMContentLoaded", function () {
   setTimeout(function () {

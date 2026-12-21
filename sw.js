@@ -3,7 +3,7 @@
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا.
    إضافة هذه النسخة: استقبال Web Push وعرض الإشعار والانتقال للصفحة الصح عند الضغط. */
-const BUILD = "192227";
+const BUILD = "201717";
 const SHELL_CACHE = "rovex-shell-" + BUILD;
 const META_CACHE = "rovex-meta-" + BUILD;
 const PRECACHE = [
@@ -54,7 +54,11 @@ self.addEventListener("fetch", (event) => {
        السبب: مع «الكاش أولًا» يرى المستخدم نسخة النشر السابقة مرة كاملة بعد كل نشر،
        ولو كان النشر إصلاحًا فهو لا يراه ويظن أن الإصلاح لم يحدث. */
     try {
-      const res = await fetch(new Request(req.url, { cache: "no-cache", credentials: "same-origin" }));
+      /* الصفحات (HTML) بتتطلب دائمًا من الشبكة بلا كاش HTTP: GitHub Pages بيرسل
+         max-age=600 على الصفحات، فبدون reload ممكن ترجع صفحة عمرها ١٠ دقايق
+         وفيها رقم بناء قديم في وسم السكربت. */
+      const isHtml = req.mode === "navigate" || /\.html$/i.test(url.pathname) || url.pathname.endsWith("/");
+      const res = await fetch(new Request(req.url, { cache: isHtml ? "reload" : "no-cache", credentials: "same-origin" }));
       if (res && res.ok) cache.put(key, res.clone());
       return res;
     } catch (e) {
