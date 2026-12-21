@@ -44,6 +44,10 @@
   .va-card.lock{border-color:#e5c07b;background:#fffdf6}
   .va-lock-msg{background:#fdf4e3;border:1px solid #f0dcb4;color:#7a5310;border-radius:12px;
     padding:11px 13px;font-size:13.5px;font-weight:600;margin-bottom:10px}
+  .va-paylist{display:flex;flex-direction:column;gap:4px;margin-top:8px}
+  .va-pay{display:flex;justify-content:space-between;gap:10px;align-items:baseline;background:#fff;
+    border:1px solid #cfe2f7;border-radius:10px;padding:7px 10px;cursor:pointer;font-size:12.5px}
+  .va-pay.is-picked{border-color:#0f8b7a;box-shadow:inset 0 0 0 1px #0f8b7a;background:#f2faf8}
   .va-supinfo{margin-top:10px;font-size:12.5px;color:var(--g-text-dim)}
   .va-ask{background:#eef6ff;border:1px solid #cfe2f7;color:#1c4d7c;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7}
   .va-supinfo-line{font-size:12.5px;color:var(--g-text-dim)}
@@ -84,7 +88,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-0.6-chain";
+const ASSISTANT_BUILD = "va-0.7-unallocated-list";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
@@ -458,12 +462,35 @@ boot(async (me) => {
       const bookBal = Number((p && p.outstanding) || 0);
       const unlinkedCount = Number((p && p.unlinked_payments) || 0);
       const unlinkedTotal = Math.max(0, Math.round(-bookBal * 100) / 100);
+      /* قايمة السدادات غير المخصصة — دالة الشامبيون. لو مش موجودة لسه، بنرجع للسؤال العام. */
+      let list = null;
+      try {
+        const r = await rpc("supplier_unallocated_payments", { p_supplier: it.supplier.id });
+        if (Array.isArray(r)) list = r;
+        else if (r && Array.isArray(r.rows)) list = r.rows;
+      } catch (e) { list = null; }
+
       const d = AIntent.decidePayment(it, { unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal, open_balance: openBal });
       let html = "";
-      if (d.mode === "ask") {
+      if (list && list.length) {
+        const rows = list.map(p => `<div class="va-pay" data-pay="${esc2(p.payment_id)}">
+            <b>${AIntent.fmtMoney(p.amount, it.currency)}</b>
+            <span class="muted small">${dm(p.payment_date || "")}${p.reference ? " · " + esc2(p.reference) : ""}${p.method ? " · " + esc2(p.method) : ""}</span>
+          </div>`).join("");
+        const q = it.kind === "cheque"
+          ? "عنده سداد غير مخصص — أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
+          : "عنده سداد غير مخصص — أخصّصه ولا أعمل سداد جديد؟";
+        html += `<div class="va-ask"><b>عنده ${list.length} سداد غير مخصص. اختر واحد:</b>
+          <div class="va-paylist">${rows}</div>
+          <div style="margin-top:8px">${q}</div>
+          <div class="muted small">مفيش تنفيذ دلوقتي — الأوامر المالية مقفولة.</div></div>`;
+      } else if (d.mode === "ask") {
         const credit = unlinkedTotal > 0.005 ? `بقيمة ${AIntent.fmtMoney(unlinkedTotal, it.currency)}` : "(الرصيد الدائن صفر)";
+        const q = it.kind === "cheque"
+          ? "أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
+          : "أخصّصه ولا أعمل سداد جديد؟";
         html += `<div class="va-ask"><b>عنده ${unlinkedCount} سداد غير مخصص ${credit}.</b>
-          لما الأوامر المالية تتفتح، هيسأل: «أخصّصه ولا أعمل سداد جديد؟» — ومش هيعمل جديد غير بموافقة صريحة.</div>`;
+          لما الأوامر المالية تتفتح، هيسأل: «${q}» — ومش هيعمل جديد غير بموافقة صريحة.</div>`;
       } else {
         html += `<div class="va-supinfo-line">مفيش سداد غير مخصص على المورد ده — الطريق الطبيعي سداد جديد.</div>`;
       }
@@ -474,6 +501,13 @@ boot(async (me) => {
         html += `<div class="va-supinfo-line">رصيد كشف الحساب ${AIntent.fmtMoney(Math.abs(bookBal), it.currency)} <b>دائن</b> — يعني مدفوع أكتر من المفوتر.</div>`;
       }
       box.innerHTML = html;
+      box.querySelectorAll("[data-pay]").forEach(el => {
+        el.onclick = () => {
+          box.querySelectorAll("[data-pay]").forEach(x => x.classList.remove("is-picked"));
+          el.classList.add("is-picked");
+          it.paymentId = el.getAttribute("data-pay");
+        };
+      });
     } catch (e) {
       box.innerHTML = `<div class="va-supinfo-line">تعذّر قراءة تاريخ المورد: ${esc2(e.message || "")}</div>`;
     }
