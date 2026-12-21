@@ -1352,3 +1352,33 @@ function applyMe(me) {
     (document.body || document.documentElement).appendChild(s);
   } catch (e) {}
 })();
+
+/* ===== تنبيه «فيه نسخة جديدة»: محمد بيفتح التطبيق من الشاشة الرئيسية ومش بيعمل refresh ===== */
+(function () {
+  if (!("serviceWorker" in navigator)) return;
+  var shown = false;
+  function show() {
+    if (shown || document.getElementById("rx-upd")) return;
+    shown = true;
+    var d = document.createElement("div");
+    d.id = "rx-upd";
+    d.setAttribute("dir", "rtl");
+    d.style.cssText = "position:fixed;inset-inline:0;bottom:0;z-index:9999;display:flex;gap:12px;align-items:center;justify-content:center;background:#17191B;color:#fff;font:700 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:10px 14px;box-shadow:0 -6px 18px rgba(0,0,0,.25)";
+    d.innerHTML = '<span>فيه نسخة جديدة من البرنامج</span><button type="button" id="rx-upd-btn" style="background:#0F8B7A;color:#fff;border:0;border-radius:8px;padding:7px 16px;font:inherit;cursor:pointer">حدّث الآن</button>';
+    document.body.appendChild(d);
+    var b = d.querySelector("#rx-upd-btn");
+    b.onclick = function () { b.textContent = "بنحدّث…"; location.reload(); };
+  }
+  navigator.serviceWorker.addEventListener("controllerchange", show);
+  navigator.serviceWorker.ready.then(function (reg) {
+    if (reg.waiting) show();
+    reg.addEventListener("updatefound", function () {
+      var w = reg.installing;
+      if (!w) return;
+      w.addEventListener("statechange", function () {
+        if (w.state === "installed" && navigator.serviceWorker.controller) show();
+      });
+    });
+    setTimeout(function () { try { reg.update(); } catch (e) {} }, 2500);
+  }).catch(function () {});
+})();
