@@ -106,6 +106,13 @@
         return { first: first.duplicate, second: second.duplicate, sameFp: first.fp === second.fp };
       },
       e: { first: false, second: true, sameFp: true } },
+    { id: "M5", s: "عنده سداد غير مخصص بس الرصيد الدائن صفر",
+      run: function () {
+        var it = A.parseCommand("سدد ٥٠٠٠ جنيه لمصانع الشرق من بنك مصر", CTX);
+        var d = A.decidePayment(it, { unlinked_count: 1, unlinked_total: 0, open_balance: 50000 });
+        return { kind: it.kind, mode: d.mode, blocked: d.blocked };
+      },
+      e: { kind: "payment", mode: "ask", blocked: false } },
     { id: "M4", s: "أمر سداد بلا مورد واضح",
       run: function () {
         var it = A.parseCommand("سدد ٣٠٠ ألف جنيه من بنك مصر", CTX);

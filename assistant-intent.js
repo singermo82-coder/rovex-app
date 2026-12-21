@@ -342,13 +342,14 @@
     var unlinkedTotal = Number(inf.unlinked_total || 0);
     var openBal = Number(inf.open_balance || 0);
 
-    if (unlinkedCount > 0 && unlinkedTotal > 0.005) {
-      if (it.amount > 0 && it.amount <= unlinkedTotal + 0.005) {
-        out.mode = "ask";
-        out.ask = { question: "allocate_vs_new", unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal };
-      } else if (it.amount > 0) {
-        out.mode = "ask";
-        out.ask = { question: "allocate_vs_new_partial", unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal };
+    /* أي سداد غير مخصص موجود = لازم نسأل. مش من حق الأسستنت يقرر لوحده. */
+    if (unlinkedCount > 0) {
+      out.mode = "ask";
+      out.ask = {
+        question: it.amount > 0 && it.amount <= unlinkedTotal + 0.005 ? "allocate_vs_new" : "allocate_vs_new_partial",
+        unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal
+      };
+      if (it.amount > 0 && unlinkedTotal > 0.005 && it.amount > unlinkedTotal + 0.005) {
         out.warnings.push({ code: "partial_credit", unlinked_total: unlinkedTotal });
       }
     }

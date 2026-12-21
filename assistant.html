@@ -424,21 +424,26 @@ boot(async (me) => {
     if (!box) return;
     try {
       const p = await rpc("supplier_360", { p_supplier: it.supplier.id });
-      const row = CTX.suppliers.find(s => String(s.id) === String(it.supplier.id)) || {};
-      const openBal = Number(row.outstanding || 0);
+      /* uncovered = متبقيات الفواتير المفتوحة · outstanding = رصيد كشف الحساب.
+         الرصيد الدائن (سالب) = فلوس اتدفعت ولسه مترحّلتش على فواتير. */
+      const openBal = Number((p && p.uncovered) || 0);
       const bookBal = Number((p && p.outstanding) || 0);
       const unlinkedCount = Number((p && p.unlinked_payments) || 0);
-      const unlinkedTotal = Math.max(0, Math.round((openBal - bookBal) * 100) / 100);
+      const unlinkedTotal = Math.max(0, Math.round(-bookBal * 100) / 100);
       const d = AIntent.decidePayment(it, { unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal, open_balance: openBal });
       let html = "";
       if (d.mode === "ask") {
-        html += `<div class="va-ask"><b>عنده ${unlinkedCount} سداد غير مخصص بقيمة ${AIntent.fmtMoney(unlinkedTotal, it.currency)}.</b>
+        const credit = unlinkedTotal > 0.005 ? `بقيمة ${AIntent.fmtMoney(unlinkedTotal, it.currency)}` : "(الرصيد الدائن صفر)";
+        html += `<div class="va-ask"><b>عنده ${unlinkedCount} سداد غير مخصص ${credit}.</b>
           لما الأوامر المالية تتفتح، هيسأل: «أخصّصه ولا أعمل سداد جديد؟» — ومش هيعمل جديد غير بموافقة صريحة.</div>`;
       } else {
         html += `<div class="va-supinfo-line">مفيش سداد غير مخصص على المورد ده — الطريق الطبيعي سداد جديد.</div>`;
       }
       if (d.warnings.some(w => w.code === "over_open_balance")) {
         html += `<div class="va-warn">المبلغ أكبر من المستحق المفتوح (${AIntent.fmtMoney(openBal, it.currency)}).</div>`;
+      }
+      if (bookBal < -0.005) {
+        html += `<div class="va-supinfo-line">رصيد كشف الحساب ${AIntent.fmtMoney(Math.abs(bookBal), it.currency)} <b>دائن</b> — يعني مدفوع أكتر من المفوتر.</div>`;
       }
       box.innerHTML = html;
     } catch (e) {
