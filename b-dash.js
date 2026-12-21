@@ -1149,6 +1149,7 @@ function applyMe(me) {
   window.__me = me;
   var tenant = me.tenant_name || "إدارة الأعمال";
   Array.prototype.forEach.call(document.querySelectorAll(".brand-copy small"), function (el) { el.textContent = tenant; });
+  Array.prototype.forEach.call(document.querySelectorAll(".brand-name, .np-name"), function (el) { el.textContent = tenant; });
   var name = me.full_name || "";
   Array.prototype.forEach.call(document.querySelectorAll(".user-chip .user-name"), function (el) { el.textContent = name; });
   var role = (typeof roleLabel === "function") ? roleLabel(me.role) : ({ owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me.role] || "");

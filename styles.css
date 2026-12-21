@@ -199,7 +199,8 @@ h2{font-size:16px}
   .user-chip{padding:6px 9px}
   .brand-copy{display:block}
   .brand-copy small{display:block;font-size:11px}
-  .brand-name{font-size:11px;white-space:nowrap;max-width:190px}
+  .sidebar .brand{flex:0 0 auto;gap:6px}
+  .brand-name{font-size:11px;line-height:1.25;white-space:nowrap}
   .brand-copy strong{font-size:12.5px;letter-spacing:.06em}
   .brand-mark{width:44px;height:44px;font-size:15px;border-radius:12px}
   .sidebar{gap:10px;padding:10px 12px}
@@ -220,7 +221,7 @@ h2{font-size:16px}
 }
 @media (max-width:520px){
   .brand-copy{display:block}
-  .brand-name{font-size:10.5px;max-width:150px}
+  .brand-name{font-size:11px}
   .sidebar{gap:8px;padding:9px 10px}
   .inline-form{flex-wrap:wrap;width:100%}
   .inline-form input{flex:1 1 118px;min-width:118px}
