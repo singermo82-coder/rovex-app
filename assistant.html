@@ -182,7 +182,7 @@ boot(async (me) => {
       </section>
 
       <div id="vaOut"></div>
-      <div class="va-stamp">${ASSISTANT_BUILD} · الأوامر المالية مقفولة</div>
+      <div class="va-stamp">${ASSISTANT_BUILD} · ${MONEY_WRITES_ENABLED ? "الأوامر المالية مفتوحة" : "الأوامر المالية مقفولة"}</div>
     </div>`;
 
   /* ---- الإعدادات ---- */

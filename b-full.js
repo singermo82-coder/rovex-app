@@ -1065,7 +1065,7 @@ function banksShell(active, me) {
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
   const here = (location.pathname.split("/").pop() || "index.html");
-  const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || "البنوك والخزينة";
+  const curLabel = ((MOD_TABS.find((t) => t[0] === here) || [])[2]) || ((document.title || "").split("—")[0].split("-")[0].trim()) || "الرئيسية";
   /* صفحات المحاسبة ليست «البنوك»: القسم المضيء لها هو الحسابات العامة */
   const ACCT_TABS = ["accounts.html", "expenses.html", "budget.html", "ledger.html", "opening.html", "before-close.html", "closing.html", "assets.html"];
   const inAcct = ACCT_TABS.indexOf(here) >= 0;
