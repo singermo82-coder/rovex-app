@@ -299,7 +299,8 @@ h2{font-size:16px}
   .sidebar{overflow:visible;flex-wrap:nowrap}
   .sidebar>.nav,.sidebar>.sidebar-foot{display:none}
   /* الشريط التاني: بلوك واحد على اليمين — اللوجو والاسم، وتحته عنوان الصفحة */
-  .sidebar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand tg" "title tg";align-items:center;column-gap:8px;row-gap:3px}
+  .sidebar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand tg" "title tg";align-items:center;column-gap:8px;row-gap:1px;padding:6px 10px 8px}
+  .sidebar .brand .brand-mark{width:34px;height:34px;border-radius:10px}
   .sidebar .brand{grid-area:brand;justify-self:start;flex-wrap:nowrap;min-width:0}
   .sidebar .nav-toggle{grid-area:tg;align-self:center;justify-self:start}
   .nav-current{grid-area:title;justify-self:start;display:inline-block;padding:3px 10px;border-radius:8px;background:rgba(15,139,122,.16);font-size:13px;font-weight:700;color:var(--g-text);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
