@@ -762,3 +762,31 @@ body.rx .dcard.c-amber  { border-inline-start-color: var(--chart-5) !important; 
 body.rx .dcard.c-gold   { border-inline-start-color: var(--chart-5) !important; }
 body.rx .dcard.c-slate  { border-inline-start-color: var(--chart-3) !important; }
 body.rx .dcard.c-violet { border-inline-start-color: var(--chart-4) !important; }
+
+/* ===== توحيد تلوين كروت الأرقام: المعنى يحدد العائلة، والثيم يحدد الدرجة ===== */
+body.rx { --pos: #1d7558; --neg: #a12c3a; }
+body.rx3 { --pos: #4f7a44; }          /* أخضر زيتوني دافي يناسب الرملي */
+body.rx .dcard.c-teal, body.rx .dcard.c-green {
+  background: color-mix(in srgb, var(--pos) 12%, #fff) !important;
+  border-top-color: var(--pos) !important; border-inline-start-color: var(--pos) !important;
+  border-color: color-mix(in srgb, var(--pos) 26%, #fff) !important;
+}
+body.rx .dcard.c-rose {
+  background: color-mix(in srgb, var(--neg) 11%, #fff) !important;
+  border-top-color: var(--neg) !important; border-inline-start-color: var(--neg) !important;
+  border-color: color-mix(in srgb, var(--neg) 24%, #fff) !important;
+}
+body.rx .dcard.c-amber, body.rx .dcard.c-blue, body.rx .dcard.c-gold {
+  background: color-mix(in srgb, var(--chart-1) 12%, #fff) !important;
+  border-top-color: var(--chart-1) !important; border-inline-start-color: var(--chart-1) !important;
+  border-color: color-mix(in srgb, var(--chart-1) 24%, #fff) !important;
+}
+body.rx .dcard.c-slate, body.rx .dcard.c-violet {
+  background: color-mix(in srgb, var(--chart-2) 12%, #fff) !important;
+  border-top-color: var(--chart-2) !important; border-inline-start-color: var(--chart-2) !important;
+  border-color: color-mix(in srgb, var(--chart-2) 24%, #fff) !important;
+}
+/* شريط تمرير السايدبار أرفع ومش باين */
+body.rx .sidebar::-webkit-scrollbar { width: 6px; }
+body.rx .sidebar::-webkit-scrollbar-thumb { background: rgba(0,0,0,.12); border-radius: 6px; }
+body.rx .sidebar::-webkit-scrollbar-track { background: transparent; }
