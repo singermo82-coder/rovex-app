@@ -396,3 +396,17 @@ body.rx3 .dcard.c-green { border-inline-start-color: #12603a; }
 body.rx3 .dpanel { border-radius: 12px; }
 body.rx3 table.dt th { background: #eef6f4; color: #0e2a2a; }
 body.rx3 .bars .b i { background: linear-gradient(180deg, #12a08a, #0e2a2a); }
+
+/* rx3: السايدبار الغامق لازم يبقى مقروء — نص فاتح على غامق */
+body.rx3 .sidebar, body.rx3 .sidebar .nav a, body.rx3 .sidebar .nav-module,
+body.rx3 .sidebar .nav-current, body.rx3 .sidebar .user-name, body.rx3 .sidebar .wordmark {
+  color: #e9f4f1 !important;
+}
+body.rx3 .sidebar .brand-copy small, body.rx3 .sidebar .user-role,
+body.rx3 .sidebar .build-tag { color: #a9c8c2 !important; }
+body.rx3 .sidebar .nav-caret { border-color: #a9c8c2; }
+body.rx3 .sidebar .user-chip { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); }
+body.rx3 .sidebar .btn-ghost {
+  background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .20); color: #eaf5f2;
+}
+body.rx3 .sidebar .btn-ghost:hover { background: rgba(255, 255, 255, .14); color: #fff; }
