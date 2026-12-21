@@ -1,0 +1,421 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>المساعد الصوتي — ROVEX</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* شاشة المساعد — أنماطها وحدها، مفيش أي تعديل على styles.css */
+  .va-wrap{max-width:980px}
+  .va-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+  .va-name{display:flex;align-items:center;gap:10px}
+  .va-dot{width:38px;height:38px;border-radius:12px;background:var(--g-teal);color:#fff;display:grid;place-items:center;font-weight:700}
+  .va-mic{width:92px;height:92px;border-radius:50%;border:0;background:var(--g-teal);color:#fff;
+    font-size:30px;display:grid;place-items:center;cursor:pointer;font-family:inherit;
+    box-shadow:0 0 0 0 rgba(15,139,122,.45);transition:box-shadow .2s}
+  .va-mic.on{animation:va-pulse 1.4s infinite}
+  .va-mic[disabled]{background:#9fb3ae;cursor:not-allowed}
+  @keyframes va-pulse{0%{box-shadow:0 0 0 0 rgba(15,139,122,.45)}70%{box-shadow:0 0 0 18px rgba(15,139,122,0)}100%{box-shadow:0 0 0 0 rgba(15,139,122,0)}}
+  .va-listen{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .va-status{font-size:13px;color:var(--g-text-dim);min-height:20px}
+  .va-heard{font-size:16px;font-weight:600;line-height:1.6}
+  .va-examples{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .va-ex{border:1px dashed var(--g-line);background:var(--g-panel-2);border-radius:999px;padding:5px 11px;
+    font-size:12px;color:var(--g-text-dim);cursor:pointer;font-family:inherit}
+  .va-ex:hover{border-color:#9fd3c9;color:var(--g-text)}
+  .va-card{border:1px solid var(--g-line);border-radius:16px;background:var(--g-panel);padding:14px 16px;margin-top:14px}
+  .va-card.warn{border-color:#f0c98a;background:#fffdf7}
+  .va-card-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .va-card-title h3{font-size:15px;margin:0}
+  .va-rows{display:flex;flex-direction:column;gap:1px;background:var(--g-line-soft);border-radius:12px;overflow:hidden}
+  .va-row{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--g-panel);padding:9px 12px}
+  .va-row .k{font-size:12.5px;color:var(--g-text-dim)}
+  .va-row .v{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed;text-align:left}
+  .va-row .v.txt{direction:rtl;text-align:right;font-weight:600;font-size:13.5px}
+  .va-row.bad .v{color:var(--g-rose);font-weight:600;font-size:13px}
+  .va-choices{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px}
+  .va-ch{border:1px solid var(--g-line);background:#fff;border-radius:10px;padding:7px 11px;font-size:12.5px;
+    font-family:inherit;cursor:pointer;color:var(--g-text)}
+  .va-ch[aria-pressed="true"]{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
+  .va-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .va-note{font-size:11.5px;color:var(--g-text-mute);margin-top:8px}
+  .va-ok{background:#e9f5f1;border:1px solid #cbe7de;color:#0b6f61;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13.5px}
+  .va-err{background:#fdeff2;border:1px solid #f3d3da;color:#8d2f42;border-radius:12px;padding:12px 14px;margin-top:14px;font-size:13px}
+  .va-field{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--g-text-dim);font-weight:600;margin-top:6px}
+  .va-field input,.va-field select{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--g-line);
+    border-radius:10px;background:#fff;color:var(--g-text)}
+  .va-set{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin-top:8px}
+  @media (max-width:760px){
+    .va-mic{width:80px;height:80px;font-size:26px}
+    .va-row{padding:8px 10px}
+    .va-row .v{font-size:14px}
+  }
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-full.js"></script>
+<script src="assistant-intent.js"></script>
+<script>
+/* ============================================================================
+   المساعد الصوتي — ROVEX
+   كلام → نية → كارت تأكيد بكل الحقول بالأرقام → تأكيد → تنفيذ بنفس RPC الشاشات.
+   قاعدة صارمة: أي أمر بيحرّك فلوس (سداد/شيك/حركة) لا يُنفَّذ إلا بضغطة «تأكيد التنفيذ».
+   الأوامر القرائية (كشف حساب/متأخرات) تُنفَّذ فورًا.
+   ========================================================================== */
+const NAME_KEY = "rovex_assistant_name";
+const DEFAULT_NAME = "المساعد";          /* الاسم النهائي يختاره محمد من الإعدادات */
+
+let CTX = { suppliers: [], banks: [], customers: [], parties: [], today: new Date().toISOString().slice(0, 10) };
+let INTENT = null;
+let LISTENING = false;
+let RECOG = null;
+
+function assistantName() {
+  try { return localStorage.getItem(NAME_KEY) || DEFAULT_NAME; } catch (e) { return DEFAULT_NAME; }
+}
+function setAssistantName(v) {
+  try { v ? localStorage.setItem(NAME_KEY, v) : localStorage.removeItem(NAME_KEY); } catch (e) {}
+}
+function nm(v) { return AIntent.fmtMoney(v, INTENT && INTENT.currency); }
+function dm(v) { return AIntent.fmtDateDmy(v); }
+function esc2(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+boot(async (me) => {
+  const c = document.getElementById("content");
+  c.innerHTML = `
+    <div class="va-wrap">
+      <div class="va-head">
+        <div class="va-name">
+          <div class="va-dot">🎙</div>
+          <div>
+            <h1 style="font-size:20px;margin:0" id="vaTitle">${esc2(assistantName())}</h1>
+            <div class="muted small">المساعد الصوتي · ROVEX · ${esc2((me && me.tenant_name) || "")}</div>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="vaGear" title="اسم المساعد">⚙︎ الإعدادات</button>
+      </div>
+      <div id="vaSettings" hidden class="panel" style="margin-top:10px">
+        <div class="panel-head"><h2>اسم المساعد</h2></div>
+        <p class="muted small" style="margin:0">الاسم بيتحفظ على الجهاز ده. غيّره لأي اسم تحبه.</p>
+        <div class="va-set">
+          <label class="va-field" style="flex:1 1 220px">الاسم
+            <input id="vaNameInput" value="${esc2(assistantName())}" placeholder="${DEFAULT_NAME}">
+          </label>
+          <button class="btn btn-primary" id="vaNameSave">حفظ الاسم</button>
+        </div>
+      </div>
+
+      <section class="panel" style="margin-top:14px">
+        <div class="va-listen">
+          <button class="va-mic" id="vaMic" aria-label="اتكلم">🎙</button>
+          <div style="flex:1 1 260px;min-width:0">
+            <div class="va-status" id="vaStatus">اضغط الميكروفون واتكلم… أو اكتب الأمر تحت.</div>
+            <div class="va-heard" id="vaHeard"></div>
+          </div>
+        </div>
+        <div class="va-examples" id="vaExamples"></div>
+        <div class="form" style="margin-top:12px">
+          <label>الأمر
+            <textarea id="vaText" rows="2" placeholder="مثال: سدد مليون جنيه للسد العالي بتاريخ ١٥/١٢/٢٠٢٦ من البنك الأهلي"></textarea>
+          </label>
+          <div class="form-actions">
+            <button class="btn btn-primary" id="vaRun">افهم الأمر</button>
+            <span class="muted small" id="vaHint">لن يُحفظ أي شيء قبل التأكيد.</span>
+          </div>
+        </div>
+      </section>
+
+      <div id="vaOut"></div>
+    </div>`;
+
+  /* ---- الإعدادات ---- */
+  document.getElementById("vaGear").onclick = () => {
+    const p = document.getElementById("vaSettings");
+    p.hidden = !p.hidden;
+  };
+  document.getElementById("vaNameSave").onclick = () => {
+    const v = document.getElementById("vaNameInput").value.trim();
+    setAssistantName(v);
+    document.getElementById("vaTitle").textContent = v || DEFAULT_NAME;
+    document.getElementById("vaSettings").hidden = true;
+  };
+
+  /* ---- أمثلة سريعة ---- */
+  const examples = [
+    "سدد مليون جنيه للسد العالي بتاريخ ١٥/١٢/٢٠٢٦ من البنك الأهلي",
+    "اصرف شيك للنصر للبلاستيك بمبلغ ٥٠ ألف جنيه من بنك مصر",
+    "سجل حركة إيداع ٢٥ ألف جنيه في البنك الأهلي",
+    "وريني المتأخرات"
+  ];
+  document.getElementById("vaExamples").innerHTML = examples.map(e =>
+    `<button class="va-ex" data-ex="${esc2(e)}">${esc2(e)}</button>`).join("");
+  document.querySelectorAll(".va-ex").forEach(b => {
+    b.onclick = () => { document.getElementById("vaText").value = b.getAttribute("data-ex"); parseNow(); };
+  });
+
+  /* ---- قراءة قوائم المطابقة مرة واحدة ---- */
+  try {
+    const [sup, banks, cust] = await Promise.all([
+      rpc("supplier_directory", {}).catch(() => []),
+      rpc("supplier_banks", {}).catch(() => []),
+      rpc("customers_list", { p_q: "" }).catch(() => [])
+    ]);
+    CTX.suppliers = (sup || []).map(s => ({ id: s.id, name: s.name, type: "supplier" }));
+    CTX.banks = (banks || []).map(b => ({ id: b.id, name: b.name, currency: b.currency || "EGP" }));
+    CTX.customers = (cust || []).map(x => ({ id: x.id, name: x.name, type: "customer" }));
+    CTX.parties = CTX.suppliers.concat(CTX.customers);
+  } catch (e) {}
+
+  /* ---- التعرف على الكلام ---- */
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const mic = document.getElementById("vaMic");
+  const status = document.getElementById("vaStatus");
+  if (!SR) {
+    mic.disabled = true;
+    status.textContent = "المتصفح ده مش بيدعم التعرف على الكلام. استخدم Safari على الآيفون، أو اكتب الأمر في الخانة تحت.";
+  } else {
+    RECOG = new SR();
+    RECOG.lang = "ar-EG";
+    RECOG.interimResults = true;
+    RECOG.continuous = false;
+    RECOG.onstart = () => { LISTENING = true; mic.classList.add("on"); status.textContent = "بسمعك…"; };
+    RECOG.onend = () => { LISTENING = false; mic.classList.remove("on"); };
+    RECOG.onerror = (e) => {
+      LISTENING = false; mic.classList.remove("on");
+      const m = e && e.error;
+      status.textContent = m === "not-allowed" ? "محتاج إذن الميكروفون من إعدادات المتصفح."
+        : m === "no-speech" ? "مسمعتش حاجة. جرّب تاني أو اكتب الأمر."
+        : m === "network" ? "التعرف على الكلام محتاج إنترنت. اكتب الأمر بدل الكلام."
+        : "تعذّر التعرف على الكلام. اكتب الأمر بدل الكلام.";
+    };
+    RECOG.onresult = (e) => {
+      let txt = "";
+      for (let i = 0; i < e.results.length; i++) txt += e.results[i][0].transcript;
+      document.getElementById("vaText").value = txt;
+      document.getElementById("vaHeard").textContent = "«" + txt + "»";
+      if (e.results[e.results.length - 1].isFinal) { status.textContent = "فهمت الأمر."; parseNow(); }
+    };
+    mic.onclick = () => {
+      if (LISTENING) { try { RECOG.stop(); } catch (e) {} return; }
+      document.getElementById("vaHeard").textContent = "";
+      try { RECOG.start(); } catch (e) { status.textContent = "الميكروفون مش متاح دلوقتي. اكتب الأمر."; }
+    };
+  }
+
+  document.getElementById("vaRun").onclick = parseNow;
+  document.getElementById("vaText").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); parseNow(); }
+  });
+
+  /* ---- الفهم ---- */
+  function parseNow() {
+    const txt = document.getElementById("vaText").value.trim();
+    const out = document.getElementById("vaOut");
+    if (!txt) { out.innerHTML = `<div class="va-err">اكتب الأمر أو اتكلم الأول.</div>`; return; }
+    document.getElementById("vaHeard").textContent = "«" + txt + "»";
+    const t0 = performance.now();
+    INTENT = AIntent.parseCommand(txt, CTX);
+    const ms = Math.round(performance.now() - t0);
+    document.getElementById("vaStatus").textContent = "اتفهم في " + ms + " مللي ثانية.";
+    if (INTENT.kind === "unknown") {
+      out.innerHTML = `<div class="va-err">مش فاهم الأمر. جرّب: «سدد مبلغ لمورد من بنك»، «اصرف شيك»، «سجّل حركة»، «وريني المتأخرات».</div>`;
+      return;
+    }
+    if (INTENT.kind === "overdue") return runOverdue(out);
+    if (INTENT.kind === "statement") return runStatement(out);
+    renderCard(out);
+  }
+
+  /* ---- كارت التأكيد ---- */
+  function fieldRow(label, value, cls) {
+    return `<div class="va-row ${cls || ""}"><span class="k">${label}</span><span class="v ${cls === "bad" ? "" : ""}">${value}</span></div>`;
+  }
+  function choiceButtons(kind, list) {
+    return `<div class="va-choices">` + list.map((c, i) =>
+      `<button class="va-ch" data-pick="${kind}" data-i="${i}" aria-pressed="false">${esc2(c.name || c.item.name)}</button>`).join("") + `</div>`;
+  }
+
+  function renderCard(out) {
+    const it = INTENT;
+    const title = it.kind === "payment" ? "سداد لمورد" : it.kind === "cheque" ? "صرف شيك" : "حركة بنكية";
+    const party = it.supplier;
+    const rows = [];
+
+    if (it.kind === "payment" || it.kind === "cheque") {
+      rows.push(`<div class="va-row ${party ? "" : "bad"}"><span class="k">${it.kind === "cheque" ? "المستفيد" : "المورد"}</span><span class="v ${party ? "txt" : ""}">${party ? esc2(party.name) : "مش متأكد — اختر من الاختيارات"}</span></div>`);
+      if (!party && it.choices.supplier.length) rows.push(`<div class="va-row" style="display:block"><span class="k">الاختيارات المتاحة</span>${choiceButtons("supplier", it.choices.supplier)}</div>`);
+    }
+    rows.push(`<div class="va-row ${it.amount ? "" : "bad"}"><span class="k">المبلغ</span><span class="v">${it.amount ? nm(it.amount) : "ناقص — اكتبه"}</span></div>`);
+    rows.push(`<div class="va-row"><span class="k">${it.kind === "cheque" ? "تاريخ الإصدار" : "التاريخ"}</span><span class="v">${dm(it.date)}</span></div>`);
+    if (it.kind === "cheque") rows.push(fieldRow("الاستحقاق", dm(it.date)));
+    rows.push(`<div class="va-row ${it.bank ? "" : "bad"}"><span class="k">البنك</span><span class="v ${it.bank ? "txt" : ""}">${it.bank ? esc2(it.bank.name) : "مش متأكد — اختر من الاختيارات"}</span></div>`);
+    if (!it.bank && it.choices.bank.length) rows.push(`<div class="va-row" style="display:block"><span class="k">الاختيارات المتاحة</span>${choiceButtons("bank", it.choices.bank)}</div>`);
+    if (it.kind === "cheque") rows.push(fieldRow("رقم الشيك", it.chequeNo ? it.chequeNo : "— (اختياري)"));
+    if (it.kind === "movement") {
+      const dirTxt = it.direction === "in" ? "داخل (+)" : it.direction === "out" ? "صادر (−)" : "مش متقال — اختر";
+      rows.push(`<div class="va-row ${it.direction ? "" : "bad"}"><span class="k">الاتجاه</span><span class="v ${it.direction ? "" : ""}">${dirTxt}</span></div>`);
+      rows.push(`<div class="va-row"><span class="k">البيان</span><span class="v txt">${esc2(it.description || "حركة بنكية")}</span></div>`);
+    }
+    rows.push(fieldRow("العملة", it.currency));
+
+    const missingAmount = !it.amount;
+    const missingParty = (it.kind === "payment" || it.kind === "cheque") && !party;
+    const missingBank = !it.bank;
+    const missingDir = it.kind === "movement" && !it.direction;
+    const blocked = missingAmount || missingParty || missingBank || missingDir;
+
+    const out_el = document.getElementById("vaOut");
+    out_el.innerHTML = `
+      <div class="va-card ${blocked ? "warn" : ""}" id="vaCard">
+        <div class="va-card-title">
+          <h3>${title}</h3>
+          <span class="chip ${blocked ? "chip-warn" : "chip-teal"}">${blocked ? "محتاج استكمال" : "جاهز للتأكيد"}</span>
+        </div>
+        <div class="va-rows">${rows.join("")}</div>
+        ${missingAmount ? `<label class="va-field">المبلغ (جنيه)<input id="vaAmount" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></label>` : ""}
+        ${it.kind === "movement" && !it.direction ? `<div class="va-choices"><button class="va-ch" data-dir="in">داخل (+)</button><button class="va-ch" data-dir="out">صادر (−)</button></div>` : ""}
+        <div class="va-acts">
+          <button class="btn btn-primary" id="vaConfirm" ${blocked ? "disabled" : ""}>تأكيد التنفيذ</button>
+          <button class="btn btn-ghost" id="vaEdit">تعديل الأمر</button>
+          <button class="btn btn-ghost" id="vaCancel">إلغاء</button>
+        </div>
+        <div class="va-note">مفيش أي حاجة اتنفذت. التنفيذ بيحصل بعد ضغط «تأكيد التنفيذ» بس، وبنفس الـRPC اللي الشاشات بتستخدمه.</div>
+      </div>`;
+
+    out_el.querySelectorAll("[data-pick]").forEach(b => {
+      b.onclick = () => {
+        const kind = b.getAttribute("data-pick"), i = +b.getAttribute("data-i");
+        const pick = kind === "supplier" ? INTENT.choices.supplier[i].item : INTENT.choices.bank[i].item;
+        if (kind === "supplier") { INTENT.supplier = pick; INTENT.partyType = pick.type || "supplier"; }
+        else INTENT.bank = pick;
+        INTENT.missing = INTENT.missing.filter(m => m !== kind);
+        renderCard();
+      };
+    });
+    out_el.querySelectorAll("[data-dir]").forEach(b => {
+      b.onclick = () => { INTENT.direction = b.getAttribute("data-dir"); renderCard(); };
+    });
+    const amtInput = document.getElementById("vaAmount");
+    if (amtInput) amtInput.onchange = () => {
+      const v = Number(amtInput.value || 0);
+      if (v > 0) { INTENT.amount = Math.round(v * 100) / 100; renderCard(); }
+    };
+    document.getElementById("vaEdit").onclick = () => {
+      document.getElementById("vaText").focus();
+      document.getElementById("vaStatus").textContent = "عدّل الجملة أو اكتب الأمر من جديد ثم «افهم الأمر».";
+    };
+    document.getElementById("vaCancel").onclick = () => {
+      INTENT = null;
+      out_el.innerHTML = `<div class="va-ok">اتلغى — مفيش أي حاجة اتنفذت.</div>`;
+    };
+    document.getElementById("vaConfirm").onclick = execute;
+  }
+
+  /* ---- التنفيذ: نفس RPC الشاشات ---- */
+  async function execute() {
+    const it = INTENT;
+    const btn = document.getElementById("vaConfirm");
+    const out_el = document.getElementById("vaOut");
+    btn.disabled = true; btn.textContent = "جارٍ التنفيذ…";
+    try {
+      if (it.kind === "payment") {
+        await rpc("supplier_payment_multi", {
+          p_supplier: it.supplier.id, p_date: it.date, p_amount: it.amount,
+          p_bank: it.bank.id, p_currency: it.currency, p_reference: "",
+          p_notes: "من المساعد الصوتي", p_allocations: []
+        });
+        out_el.innerHTML = `<div class="va-ok"><b>تم تسجيل السداد.</b><br>
+          ${nm(it.amount)} لـ${esc2(it.supplier.name)} بتاريخ ${dm(it.date)} من ${esc2(it.bank.name)}.<br>
+          <a href="supplier-360.html?id=${encodeURIComponent(it.supplier.id)}">افتح ملف المورد</a></div>`;
+      } else if (it.kind === "cheque") {
+        await rpc("bank_check_save", {
+          p_bank: it.bank.id, p_issue_date: new Date().toISOString().slice(0, 10), p_due_date: it.date,
+          p_amount: it.amount, p_check_no: it.chequeNo || "", p_supplier: it.partyType === "customer" ? null : it.supplier.id,
+          p_beneficiary: it.supplier.name, p_notes: "من المساعد الصوتي"
+        });
+        out_el.innerHTML = `<div class="va-ok"><b>تم تسجيل الشيك.</b><br>
+          ${nm(it.amount)} لـ${esc2(it.supplier.name)} استحقاق ${dm(it.date)} من ${esc2(it.bank.name)}.<br>
+          <a href="supplier-future-checks.html">افتح الشيكات المستقبلية</a></div>`;
+      } else if (it.kind === "movement") {
+        await rpc("bank_transaction_save", {
+          p_date: it.date, p_bank: it.bank.id, p_direction: it.direction, p_amount: it.amount,
+          p_description: it.description || "حركة بنكية", p_txn_type: null,
+          p_value_date: it.date, p_reference: "", p_notes: "من المساعد الصوتي"
+        });
+        out_el.innerHTML = `<div class="va-ok"><b>تم تسجيل الحركة.</b><br>
+          ${it.direction === "in" ? "إيداع" : "صرف"} ${nm(it.amount)} في ${esc2(it.bank.name)} بتاريخ ${dm(it.date)}.<br>
+          <a href="bank-daily-entry.html?date=${it.date}">افتح الإدخال اليومي</a></div>`;
+      }
+      document.getElementById("vaStatus").textContent = "تم التنفيذ.";
+      document.getElementById("vaText").value = "";
+    } catch (e) {
+      out_el.innerHTML = `<div class="va-err"><b>ماحصلش تنفيذ.</b> ${esc2(e && e.message ? e.message : "تعذّر التنفيذ.")}
+        <br><span class="small">الكارت باقي زي ما هو — تقدر تعدّل أو تلغي.</span></div>` + out_el.innerHTML;
+      const b2 = document.getElementById("vaConfirm");
+      if (b2) { b2.disabled = false; b2.textContent = "تأكيد التنفيذ"; }
+    }
+  }
+
+  /* ---- القراءة: تُنفَّذ فورًا بلا كارت ---- */
+  async function runOverdue(out) {
+    out.innerHTML = `<div class="va-card"><div class="va-card-title"><h3>المتأخرات</h3><span class="chip chip-teal">قراءة فقط</span></div>
+      <div class="muted small">بجيب الأرقام…</div></div>`;
+    try {
+      const res = await rpc("overdue_weeks_summary", { p_as_of: CTX.today });
+      const rows = (res && res.rows) || [];
+      const weeks = rows.reduce((s, r) => s + Number(r.weeks_overdue || 0), 0);
+      const top = rows.slice().sort((a, b) => Number(b.weeks_overdue || 0) - Number(a.weeks_overdue || 0)).slice(0, 3);
+      out.innerHTML = `<div class="va-card">
+        <div class="va-card-title"><h3>المتأخرات حتى ${dm(CTX.today)}</h3><span class="chip chip-teal">قراءة فقط</span></div>
+        <div class="va-rows">
+          <div class="va-row"><span class="k">عملاء عليهم تأخير</span><span class="v">${rows.length}</span></div>
+          <div class="va-row"><span class="k">إجمالي أسابيع التأخير</span><span class="v">${weeks}</span></div>
+          ${top.map(r => `<div class="va-row"><span class="k">${esc2(r.customer_name || r.name || r.customer || "عميل")}</span><span class="v">${Number(r.weeks_overdue || 0)} أسبوع</span></div>`).join("")}
+        </div>
+        <div class="va-acts"><a class="btn btn-ghost" href="delay-weeks.html?d=${CTX.today}">التفاصيل الكاملة</a></div>
+      </div>`;
+    } catch (e) {
+      out.innerHTML = `<div class="va-err">تعذّر قراءة المتأخرات: ${esc2(e.message || "")}</div>`;
+    }
+  }
+
+  async function runStatement(out) {
+    const it = INTENT;
+    if (!it.customer) {
+      const choices = (it.choices.customer || []).map(c => c.item);
+      out.innerHTML = `<div class="va-card warn">
+        <div class="va-card-title"><h3>كشف حساب</h3><span class="chip chip-warn">محتاج العميل</span></div>
+        <div class="va-rows"><div class="va-row bad"><span class="k">العميل</span><span class="v">مش متأكد مين</span></div></div>
+        ${choices.length ? `<div class="va-choices">` + choices.map(c => `<button class="va-ch" data-cust="${esc2(c.id)}">${esc2(c.name)}</button>`).join("") + `</div>` : `<div class="muted small">اكتب اسم العميل في الأمر.</div>`}
+      </div>`;
+      out.querySelectorAll("[data-cust]").forEach(b => {
+        b.onclick = () => {
+          const id = b.getAttribute("data-cust");
+          INTENT.customer = (it.choices.customer.find(c => String(c.item.id) === String(id)) || {}).item;
+          runStatement(out);
+        };
+      });
+      return;
+    }
+    out.innerHTML = `<div class="va-card"><div class="muted small">بجيب كشف الحساب…</div></div>`;
+    try {
+      const from = CTX.today.slice(0, 4) + "-01-01";
+      const st = await rpc("customer_statement", { p_customer: it.customer.id, p_from: from, p_to: CTX.today });
+      out.innerHTML = `<div class="va-card">
+        <div class="va-card-title"><h3>كشف حساب — ${esc2(it.customer.name)}</h3><span class="chip chip-teal">قراءة فقط</span></div>
+        <div class="va-rows">
+          <div class="va-row"><span class="k">الرصيد المستحق</span><span class="v">${AIntent.fmtMoney(st.closing, st.customer && st.customer.account_currency)}</span></div>
+          <div class="va-row"><span class="k">مدين / دائن</span><span class="v">${AIntent.fmtMoney(st.debit_total)} / ${AIntent.fmtMoney(st.credit_total)}</span></div>
+        </div>
+        <div class="va-acts"><a class="btn btn-ghost" href="statement.html?id=${encodeURIComponent(it.customer.id)}&from=${from}&to=${CTX.today}">افتح الكشف كامل</a></div>
+      </div>`;
+    } catch (e) {
+      out.innerHTML = `<div class="va-err">تعذّر قراءة الكشف: ${esc2(e.message || "")}</div>`;
+    }
+  }
+});
+</script>
+</body></html>
