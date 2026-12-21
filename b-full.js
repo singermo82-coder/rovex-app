@@ -1318,3 +1318,15 @@ document.addEventListener("DOMContentLoaded", function () {
   apply(stored());
   document.addEventListener("DOMContentLoaded", function () { setTimeout(mount, 1000); });
 })();
+
+
+/* ===== الشريط العلوي الموحّد + الثيم على كل الشاشات ===== */
+(function () {
+  if (window.__RXTOPLOAD) return;
+  window.__RXTOPLOAD = 1;
+  try {
+    var s = document.createElement("script");
+    s.src = "rx-top.js"; s.defer = true;
+    (document.body || document.documentElement).appendChild(s);
+  } catch (e) {}
+})();

@@ -1,0 +1,177 @@
+/* ROVEX — الشريط العلوي الموحّد لكل الشاشات (BUILD 100404)
+   يُحمّل من b-core / b-full / b-acct / b-dash. لو الصفحة راسماه بنفسها، ميفعلش حاجة. */
+(function () {
+  "use strict";
+  if (window.__RXTOP) return;
+  window.__RXTOP = 1;
+
+  var ESC = (typeof window.esc === "function") ? window.esc : function (s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+  var ROLES = { owner: "مالك", admin: "مدير", manager: "مدير", accountant: "محاسب", user: "مستخدم", viewer: "مطّلع" };
+  function roleLabel(r) {
+    if (typeof window.roleLabel === "function" && window.roleLabel !== roleLabel) { try { return window.roleLabel(r); } catch (e) {} }
+    return ROLES[r] || r || "";
+  }
+  function theme() { try { return localStorage.getItem("rovex_rx_theme") || "1"; } catch (e) { return "1"; } }
+  function lang() { try { return localStorage.getItem("rovex_lang") || "ar"; } catch (e) { return "ar"; } }
+
+  /* الثيم قبل الرسم — عشان مفيش وميض */
+  (function applyTheme() {
+    var k = theme();
+    document.body.classList.remove("rx1", "rx2", "rx3");
+    document.body.classList.add("rx", "rx" + k);
+    window.__RX_THEME = k;
+  })();
+
+  function css() {
+    if (document.querySelector('link[data-rxcss]')) return;
+    var l = document.createElement("link");
+    l.rel = "stylesheet"; l.href = "theme.css"; l.setAttribute("data-rxcss", "1");
+    document.head.appendChild(l);
+  }
+
+  function build(me) {
+    if (document.querySelector(".rx-topbar")) return;
+    if (!me || !me.member) return;
+    if (document.body.classList.contains("print") || /[?&]print/i.test(location.search)) return;
+    var name = (me.full_name ? String(me.full_name) : "").trim();
+    var parts = name.split(/\s+/).filter(Boolean);
+    var initials = (parts.length >= 2 ? parts[0][0] + " " + parts[1][0] : (parts[0] || "؟").slice(0, 2));
+    var cur = theme();
+    var sw = function (k, c, t) {
+      return '<button type="button" class="rx-sw' + (cur === k ? " on" : "") + '" data-rx="' + k +
+        '" title="' + t + '" aria-label="' + t + '" style="--sw:' + c + '"></button>';
+    };
+    var el = document.createElement("header");
+    el.className = "rx-topbar";
+    el.innerHTML =
+      '<div class="rx-brand">ROVEX <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
+      '<div class="rx-tools">' +
+        '<div class="rx-lang" role="group" aria-label="اللغة">' +
+          '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
+          '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
+        "</div>" +
+        '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+          sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
+        "</div>" +
+        '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
+          ESC(name) + '"><img id="rxAvImg" alt="" hidden><span id="rxAvIni">' + ESC(initials) + "</span></button>" +
+        '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
+          '<div class="rx-menu-head"><div class="rx-menu-name">' + ESC(name) + "</div>" +
+          '<div class="rx-menu-role">' + ESC(roleLabel(me.role)) + "</div></div>" +
+          '<div class="rx-avbox">' +
+            '<div class="rx-av-prev" id="rxPrev"><span id="rxPrevIni">' + ESC(initials) + '</span><img id="rxPrevImg" alt="" hidden></div>' +
+            '<div class="rx-av-col">' +
+              '<button type="button" class="rx-mini-btn" id="rxPick">اختيار صورة…</button>' +
+              '<button type="button" class="rx-mini-btn ghost" id="rxDel">إزالة الصورة</button>' +
+              '<div class="rx-av-msg" id="rxAvMsg"></div>' +
+            "</div>" +
+            '<input type="file" id="rxFile" accept="image/jpeg,image/png,image/webp" hidden>' +
+          "</div>" +
+          '<a class="rx-menu-item" href="account.html" role="menuitem">الحساب وكلمة المرور</a>' +
+          '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
+          '<div class="rx-menu-build" id="rxBuild">build —</div>' +
+        "</div>" +
+      "</div>";
+    document.body.insertBefore(el, document.body.firstChild);
+
+    var menu = el.querySelector("#rxMenu"), av = el.querySelector("#rxAvatar");
+    var toggle = function (on) { menu.hidden = !on; av.setAttribute("aria-expanded", on ? "true" : "false"); };
+    av.addEventListener("click", function (e) { e.stopPropagation(); toggle(menu.hidden); });
+    document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target)) toggle(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") toggle(false); });
+    el.querySelector("#rxOut").addEventListener("click", function () { if (typeof signOut === "function") signOut(); });
+
+    el.querySelectorAll("[data-lang]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        try { localStorage.setItem("rovex_lang", b.dataset.lang); } catch (e) {}
+        location.reload();
+      });
+    });
+    el.querySelectorAll("[data-rx]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var k = b.dataset.rx;
+        document.body.classList.remove("rx1", "rx2", "rx3");
+        document.body.classList.add("rx", "rx" + k);
+        window.__RX_THEME = k;
+        try { localStorage.setItem("rovex_rx_theme", k); } catch (e) {}
+        el.querySelectorAll("[data-rx]").forEach(function (x) { x.classList.toggle("on", x === b); });
+      });
+    });
+
+    fetch("sw.js", { cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
+      var m2 = /const BUILD = "([^"]+)"/.exec(t);
+      if (m2) el.querySelector("#rxBuild").textContent = "build " + m2[1];
+    }).catch(function () {});
+
+    /* ===== صورة المستخدم ===== */
+    var avImg = el.querySelector("#rxAvImg"), avIni = el.querySelector("#rxAvIni");
+    var prevImg = el.querySelector("#rxPrevImg"), prevIni = el.querySelector("#rxPrevIni");
+    var fileIn = el.querySelector("#rxFile"), msg = el.querySelector("#rxAvMsg");
+    var say = function (t, bad) { msg.textContent = t || ""; msg.className = "rx-av-msg" + (bad ? " bad" : ""); };
+    var setAv = function (data) {
+      if (!data) {
+        avImg.hidden = true; avIni.hidden = false;
+        prevImg.hidden = true; prevIni.hidden = false;
+        return;
+      }
+      avImg.src = data; avImg.hidden = false; avIni.hidden = true;
+      prevImg.src = data; prevImg.hidden = false; prevIni.hidden = true;
+    };
+    avImg.addEventListener("error", function () { setAv(null); });
+    prevImg.addEventListener("error", function () { setAv(null); });
+    el.querySelector("#rxPick").addEventListener("click", function () { fileIn.value = ""; fileIn.click(); });
+    fileIn.addEventListener("change", function () {
+      var f = fileIn.files && fileIn.files[0]; if (!f) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { say("الصيغة غير مدعومة — jpg أو png أو webp فقط.", true); return; }
+      if (f.size > 5 * 1024 * 1024) { say("الصورة أكبر من ٥ ميجا — اختر صورة أصغر.", true); return; }
+      say("جارٍ التجهيز…");
+      var fr = new FileReader();
+      fr.onload = function () {
+        var im = new Image();
+        im.onload = function () {
+          var S = 256, c = document.createElement("canvas");
+          c.width = S; c.height = S;
+          var x = c.getContext("2d");
+          var side = Math.min(im.width, im.height);
+          x.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, S, S);
+          var out = c.toDataURL("image/webp", 0.9);
+          if (out.indexOf("data:image/webp") !== 0) out = c.toDataURL("image/jpeg", 0.9);
+          prevImg.src = out; prevImg.hidden = false; prevIni.hidden = true;
+          say("معاينة جاهزة — جارٍ الحفظ…");
+          rpc("my_avatar_set", { p_data: out }).then(function () { setAv(out); say("تم حفظ الصورة ✓"); })
+            .catch(function (e) { say((e && e.message) || "تعذّر الحفظ — جرّب صورة أصغر.", true); });
+        };
+        im.onerror = function () { say("تعذّر قراءة الصورة.", true); };
+        im.src = fr.result;
+      };
+      fr.onerror = function () { say("تعذّر قراءة الملف.", true); };
+      fr.readAsDataURL(f);
+    });
+    el.querySelector("#rxDel").addEventListener("click", function () {
+      rpc("my_avatar_clear", {}).then(function () { setAv(null); say("تمت الإزالة — رجعنا للحرفين."); })
+        .catch(function () { say("تعذّرت الإزالة.", true); });
+    });
+    rpc("my_avatar", {}).then(function (v) { if (v && v.avatar) setAv(v.avatar); }).catch(function () {});
+  }
+
+  function boot() {
+    css();
+    /* صندوق الاسم/خروج في السايدبار بيتشال — الخروج واللغة بقوا في قائمة الأفاتار */
+    var hideFoot = function () {
+      document.querySelectorAll(".sidebar-foot, .sidebar .user-chip").forEach(function (n) { n.style.display = "none"; });
+    };
+    hideFoot();
+    setTimeout(hideFoot, 800);
+    setTimeout(hideFoot, 2500);
+    if (typeof window.rpc !== "function") return;
+    if (typeof window.rxTopbar === "function") { /* الصفحة بترسمه بنفسها */ }
+    window.rpc("me", {}).then(function (me) { build(me); }).catch(function () {});
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  else boot();
+})();
