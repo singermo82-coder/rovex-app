@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=191520"><link rel="stylesheet" href="banks.css?v=191520">
+<link rel="stylesheet" href="styles.css?v=191526"><link rel="stylesheet" href="banks.css?v=191526">
 <style>
   #content{max-width:100%;overflow-x:hidden}
   .hub{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
@@ -77,7 +77,8 @@ boot(async () => {
 
   document.getElementById("content").innerHTML = `
     ${head("الحسابات العامة", "الحسابات الختامية",
-      `السنة المالية ${fy} · ${period}`, `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`)}
+      `السنة المالية ${fy} · ${period}`, `<a class="btn btn-ghost" href="ledger.html?date=${date}">الأستاذ العام</a>`,
+      isR.ok ? { label: "صافي الربح للفترة (ج.م)", value: fmt2(is.net) } : { label: "صافي الربح للفترة (ج.م)", value: "—" })}
     ${warnBar}
 
     <div class="panel"><form class="form stmt-bar" method="get">
@@ -92,7 +93,7 @@ boot(async () => {
         <div class="period">كما في ${dmy(to)}</div>
         <div class="big">${fmt2(bs.total_assets)}</div>
         <div class="sub">إجمالي الأصول · الفرق ${fmt2(bs.difference)}<br>
-          التزامات ${fmt2(bs.total_liabilities)} · حقوق ${fmt2(bs.total_equity)} · صافي الربح ${fmt2(bs.net_profit)}</div>
+          التزامات ${fmt2(bs.total_liabilities)} · حقوق ${fmt2(bs.total_equity)}</div>
         <div class="basis"><b>الأساس:</b> ${esc(bs.basis_note || "")}</div>
         <div class="acts"><a class="btn btn-ghost" href="print-balance-sheet.html?as_of=${to}">طباعة</a></div></div>
 
@@ -125,7 +126,7 @@ boot(async () => {
       <div class="card"><h3>ميزان المراجعة</h3>
         <div class="period">الفترة ${period}</div>
         <div class="big txt">${Math.abs(tbDiff) < 0.005 ? "المدين = الدائن" : "الفرق " + fmt2(tbDiff)}</div>
-        <div class="sub">الفرق ${fmt2(tbDiff)} على ${tbRows} حسابًا${Math.abs(tbDiff) < 0.005 ? " — الميزان متوازن" : " — يجب أن يكون صفرًا"}</div>
+        <div class="sub">على ${tbRows} حسابًا${Math.abs(tbDiff) < 0.005 ? " — الميزان متوازن" : " — يجب أن يكون صفرًا"}</div>
         <div class="basis"><b>الأساس:</b> من الدفتر، كل الحسابات التي عليها حركة في الفترة</div>
         <div class="acts"><a class="btn btn-ghost" href="print-trial-balance.html?${qs}">طباعة</a>
           <a class="btn btn-ghost" href="ledger.html?date=${date}">الشاشة</a></div></div>
@@ -136,5 +137,5 @@ boot(async () => {
       إجمالي الربح ${fmt2(is.gross)}.</div></div>` : ""}`;
 });
 </script>
-<script src="dp.js?v=191520"></script>
+<script src="dp.js?v=191526"></script>
 </body></html>
