@@ -960,3 +960,14 @@ body.rx .panel > div[class]:not([class*="chart"]):not([class*="kpi"]):not([class
   background-color: color-mix(in srgb, var(--rx-pri) 6%, #fff) !important;
   border-color: color-mix(in srgb, var(--rx-pri) 20%, #fff) !important;
 }
+
+/* شريط «لوحة الإدارة» تحت الاسم: أخضر ثابت باين على التلات ثيمات (طلب محمد) */
+.sidebar .nav-current, body.rx1 .sidebar .nav-current, body.rx2 .sidebar .nav-current, body.rx3 .sidebar .nav-current {
+  background: rgba(18, 160, 138, .35) !important;
+  color: #0b3b34 !important;
+  border: 1px solid rgba(18, 160, 138, .60) !important;
+  padding: 2px 10px !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+  display: inline-block !important;
+}
