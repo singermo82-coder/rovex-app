@@ -50,7 +50,7 @@
 
     const body = (rows || []).map(r => {
       const fm = r.first_movement ? String(r.first_movement).slice(0, 10) : null;
-      return '<tr data-sup="' + r.id + '" data-fm="' + (fm || "") + '">' +
+      return '<tr data-sup="' + r.id + '" data-fm="' + (fm || "") + '" data-odate="' + (r.opening_date || "") + '" data-init="' + (r.amount === null || r.amount === undefined ? "" : Number(r.amount).toFixed(2)) + '">' +
         '<td><a href="supplier-360.html?id=' + r.id + '" style="font-weight:800">' + esc(r.name) + '</a></td>' +
         '<td>' + esc(r.settlement_currency || "EGP") + '</td>' +
         '<td><input class="oba" type="number" step="0.01" placeholder="اتركه فارغًا إن لم تدخل رصيدًا" value="' +
@@ -121,17 +121,26 @@
       const picked = [];
       document.querySelectorAll("tr[data-sup]").forEach(tr => {
         const amtEl = tr.querySelector(".oba"), noteEl = tr.querySelector(".obn");
-        if (!amtEl || amtEl.value.trim() === "") return;
-        const v = parseFloat(amtEl.value);
+        if (!amtEl) return;
+        const raw = amtEl.value.trim();
+        const init = tr.getAttribute("data-init") || "";
+        const oldDate = tr.getAttribute("data-odate") || "";
+        if (raw === init) return;                       /* متغيّرش → مايتحفظش */
+        if (raw === "") return;
+        const v = parseFloat(raw);
         if (!isFinite(v)) return;
-        picked.push({ supplier_id: tr.getAttribute("data-sup"), amount: v, notes: noteEl ? noteEl.value.trim() : "" });
+        picked.push({
+          supplier_id: tr.getAttribute("data-sup"), amount: v,
+          notes: noteEl ? noteEl.value.trim() : "",
+          date: oldDate || cutV                        /* حدّث نفس الرصيد بدل ما تضيف واحد جديد */
+        });
       });
-      if (!picked.length) { setm("مفيش أرصدة مدخلة تحفظ.", "#b42318"); return; }
+      if (!picked.length) { setm("مفيش تغييرات تحفظ — عدّل رصيد الأول.", "#b42318"); return; }
       save.disabled = true; const was = save.textContent; save.textContent = "جارٍ الحفظ…";
       let ok = 0, fail = 0;
       for (const p of picked) {
         try {
-          await rpc("supplier_opening_balance_set", { p_supplier: p.supplier_id, p_date: cutV, p_amount: p.amount, p_notes: p.notes });
+          await rpc("supplier_opening_balance_set", { p_supplier: p.supplier_id, p_date: p.date, p_amount: p.amount, p_notes: p.notes });
           ok++;
         } catch (e) { fail++; }
       }
