@@ -50,6 +50,9 @@
 <script src="supplier.js"></script>
 <script>
 (async () => {
+  /* مكان واحد للريديركت بعد الحفظ — يتغيّر من هنا أو من ?next= */
+  const RX_NEXT = new URLSearchParams(location.search).get("next") || "supplier-check-conversion.html";
+  const rxNext = (why) => { try { location.href = RX_NEXT; } catch (e) { location.reload(); } };
   await boot("suppliers", async (c) => {
     const id = new URLSearchParams(location.search).get("id");
     if (!id) { location.replace("suppliers-directory.html"); return; }
@@ -142,7 +145,7 @@
         <div style="overflow:auto">
           <table class="alloc">
             <thead><tr><th>الفاتورة</th><th>التاريخ التخطيطي</th><th>المبلغ</th><th>البنك</th><th>المصدر</th><th>الحالة</th><th>رقم الشيك</th></tr></thead>
-            <tbody>${(plans||[]).length ? (plans||[]).map(pl => '<tr><td>' + esc(pl.invoice_no || "—") + '</td><td>' + dt(pl.planned_date) +
+            <tbody>${(plans||[]).length ? (plans||[]).map(pl => '<tr><td>' + (pl.invoice_no ? esc(pl.invoice_no) : (pl.due_date ? 'استحقاق ' + dt(pl.due_date) : 'توريد #' + String(pl.delivery_id || '').slice(0, 8))) + '</td><td>' + dt(pl.planned_date) +
               '</td><td>' + money(pl.amount) + '</td><td>' + esc(pl.bank_name || "—") + '</td><td>' +
               esc(pl.financing_source === 'facility' ? 'تسهيل ائتماني' : 'عادي') + '</td><td>' + badge(pl.status) +
               '</td><td>' + esc(pl.check_no || "—") + '</td></tr>').join("")
@@ -230,7 +233,7 @@
           p_allocations: allocs
         });
         msg.textContent = "تم حفظ السداد ✓"; msg.style.color = "#11823c";
-        setTimeout(() => location.reload(), 900);
+        setTimeout(() => rxNext("payment"), 900);
       } catch (e) {
         msg.textContent = (e && (e.message || e.details)) || "تعذّر الحفظ."; msg.style.color = "#b42318";
         btn.disabled = false; btn.textContent = "حفظ السداد";
@@ -257,7 +260,7 @@
           p_check_no: null
         });
         msg.textContent = "تم حفظ الشيك التخطيطي ✓"; msg.style.color = "#11823c";
-        setTimeout(() => location.reload(), 900);
+        setTimeout(() => rxNext("check"), 900);
       } catch (e) {
         msg.textContent = (e && (e.message || e.details)) || "تعذّر الحفظ."; msg.style.color = "#b42318";
         btn.disabled = false; btn.textContent = "إضافة شيك تخطيطي";
