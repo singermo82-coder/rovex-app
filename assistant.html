@@ -399,10 +399,12 @@ boot(async (me) => {
         return;
       }
       if (it.kind === "payment") {
+        it._idemKey = it._idemKey || ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (String(Date.now()) + Math.random().toString(16).slice(2)));
         const res = await writeRpc("payment", "supplier_payment_multi", {
           p_supplier: it.supplier.id, p_date: it.date, p_amount: it.amount,
           p_bank: it.bank.id, p_currency: it.currency, p_reference: "",
-          p_notes: "من المساعد الصوتي", p_allocations: []
+          p_notes: "من المساعد الصوتي", p_allocations: [],
+          p_idempotency_key: it._idemKey
         });
         it.lastEntry = ALLOC_RPC.entryId(res);
         out_el.innerHTML = `<div class="va-ok"><b>تم تسجيل السداد.</b><br>
