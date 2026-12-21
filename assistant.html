@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=175240">
+<link rel="stylesheet" href="styles.css">
 <style>
   /* شاشة المساعد — أنماطها وحدها، مفيش أي تعديل على styles.css */
   .va-wrap{max-width:980px}
@@ -64,7 +64,7 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-full.js?v=175240"></script>
+<script src="b-full.js"></script>
 <script src="assistant-intent.js"></script>
 <script>
 /* ============================================================================
@@ -84,7 +84,23 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-0.5-credit-aware";
+const ASSISTANT_BUILD = "va-0.6-chain";
+
+/* ====== التخصيص: مكان واحد للاسم والمعاملات ======
+   الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
+   المعاملات اختلف يتعدّل هنا بس. المفروض ترجّع رقم القيد. */
+const ALLOC_RPC = {
+  name: "supplier_payment_allocate",
+  ready: false,
+  params: function (paymentId, allocations, key) {
+    return { p_payment: paymentId, p_allocations: allocations || [], p_idempotency_key: key };
+  },
+  entryId: function (res) {
+    if (!res) return null;
+    if (typeof res === "string") return res;
+    return res.journal_entry_id || res.entry_id || res.p_entry || null;
+  }
+};
 const MONEY_WRITES_ENABLED = false;
 const WRITE_KINDS = { payment: 1, cheque: 1, movement: 1 };
 function moneyLocked(kind) { return !MONEY_WRITES_ENABLED && !!WRITE_KINDS[kind]; }
@@ -353,12 +369,23 @@ boot(async (me) => {
     const btn = document.getElementById("vaConfirm");
     btn.disabled = true; btn.textContent = "جارٍ التنفيذ…";
     try {
+      if (it.kind === "payment" && it.mode === "allocate") {
+        if (!ALLOC_RPC.ready) throw new Error("التخصيص لسه مش متاح — دالة السيرفر بتتبني.");
+        const res = await writeRpc("payment", ALLOC_RPC.name, ALLOC_RPC.params(it.paymentId, it.allocations, AIntent.fingerprint(it)));
+        const entry = ALLOC_RPC.entryId(res);
+        out_el.innerHTML = `<div class="va-ok"><b>تم التخصيص.</b><br>
+          ${nm(it.amount)} من سداد موجود لـ${esc2(it.supplier.name)}.<br>
+          ${entry ? "رقم القيد: <b>" + esc2(String(entry)) + "</b>" : "الدالة مرجعتش رقم قيد."}</div>`;
+        document.getElementById("vaStatus").textContent = "تم التنفيذ.";
+        return;
+      }
       if (it.kind === "payment") {
-        await writeRpc("payment", "supplier_payment_multi", {
+        const res = await writeRpc("payment", "supplier_payment_multi", {
           p_supplier: it.supplier.id, p_date: it.date, p_amount: it.amount,
           p_bank: it.bank.id, p_currency: it.currency, p_reference: "",
           p_notes: "من المساعد الصوتي", p_allocations: []
         });
+        it.lastEntry = ALLOC_RPC.entryId(res);
         out_el.innerHTML = `<div class="va-ok"><b>تم تسجيل السداد.</b><br>
           ${nm(it.amount)} لـ${esc2(it.supplier.name)} بتاريخ ${dm(it.date)} من ${esc2(it.bank.name)}.<br>
           <a href="supplier-360.html?id=${encodeURIComponent(it.supplier.id)}">افتح ملف المورد</a></div>`;
@@ -409,14 +436,14 @@ boot(async (me) => {
         </div>
         <div class="va-lock-msg">الأوامر المالية مش مفعّلة لسه — بتتراجع. الأوامر القرائية شغالة عادي.</div>
         <div class="va-rows">${rows.join("")}</div>
-        ${it.kind === "payment" && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
+        ${(it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
         <div class="va-acts"><button class="btn btn-ghost" id="vaDismiss">فهمت</button></div>
         <div class="va-note">القيد الناتج: مش متاح — دالة السداد الحالية مش بترجّع قيد، ومفيش دالة تخصيص أصلًا.</div>
         <div class="va-note">الأمر اتفهم زي ما هو مكتوب فوق، بس <b>مفيش أي تنفيذ ومفيش أي مبلغ اتحرك</b>. القفل ده في الكود نفسه، مش في الشاشة بس.</div>
       </div>`;
     const d = document.getElementById("vaDismiss");
     if (d) d.onclick = () => { document.getElementById("vaOut").innerHTML = ""; };
-    if (it.kind === "payment" && it.supplier) paintSupplierInfo(it);
+    if ((it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier) paintSupplierInfo(it);
   }
 
   /* ---- تاريخ المورد: تخصيص سداد موجود ولا سداد جديد؟ (قراءة فقط) ---- */
