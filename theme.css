@@ -677,3 +677,24 @@ body.rx .panel, body.rx .card, body.rx .kpi {
   body.rx .page-head, body.rx .panel-head { background: transparent !important; border: 0 !important; }
   body.rx .table thead th { background: #f1f1f1 !important; color: #111 !important; }
 }
+
+/* ---------- تصحيحات: نص السايدبار في الثيمات الفاتحة + هيدر القسم في لوحة الإدارة ---------- */
+body.rx .sidebar .nav a, body.rx .sidebar .nav a span,
+body.rx .sidebar .nav-module, body.rx .sidebar .nav-module span,
+body.rx .sidebar .nav-current { color: var(--rx-ink) !important; }
+body.rx .sidebar .nav a:hover, body.rx .sidebar .nav a:hover span { color: var(--rx-ink) !important; }
+body.rx .sidebar .nav a.active, body.rx .sidebar .nav a.active span,
+body.rx .sidebar .nav .is-active, body.rx .sidebar .nav .is-active span { color: #ffffff !important; }
+body.rx .sidebar .nav-module .nav-caret { border-color: var(--rx-text-mute) !important; }
+
+/* هيدر القسم في لوحة الإدارة: كان أخضر غامق، بقى أوضح درجة من عائلة الثيم */
+body.rx .dash-hero {
+  background: var(--rx-hdr) !important; background-image: none !important;
+  color: var(--rx-ink) !important; border: 1px solid var(--rx-hdr-line);
+  box-shadow: none !important;
+}
+body.rx .dash-hero h1 { color: var(--rx-ink) !important; }
+body.rx .dash-hero .sub { color: var(--rx-text-dim) !important; opacity: 1; }
+body.rx .dash-hero .eyebrow { color: var(--rx-pri) !important; }
+body.rx .dash-hero .stamp { background: var(--rx-card-h) !important; color: var(--rx-ink) !important; border: 1px solid var(--rx-hdr-line); }
+body.rx .dash-hero .stamp b, body.rx .dash-hero .stamp strong { color: var(--rx-ink) !important; }
