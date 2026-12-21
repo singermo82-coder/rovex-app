@@ -157,6 +157,11 @@ h2{font-size:16px}
 .auth-body{background:var(--g-bg)}
 .auth-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:44px 18px}
 .auth-head{display:flex;align-items:center;gap:14px;width:min(440px,100%)}
+/* شعار الدخول بمقاس المواصفة: 64px ارتفاع / 514px عرض على الشاشات الواسعة */
+@media (min-width:900px){
+  .auth-head{width:min(560px,100%)}
+  .auth-head .rx-logo-lg{width:514px;max-width:none;max-height:64px}
+}
 .auth-head-copy h1{font-size:26px;letter-spacing:-.8px}
 .auth-head-copy p{margin:2px 0 0;font-size:13px;max-width:330px}
 .auth-card{background:var(--g-panel);border:1px solid var(--g-line);border-radius:22px;padding:26px 26px 22px;width:min(440px,100%)}
