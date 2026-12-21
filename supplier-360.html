@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=113308">
+<link rel="stylesheet" href="styles.css?v=145204">
 <style>
   .sp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
   @media (max-width:980px){ .sp-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -52,10 +52,10 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=113308"></script>
-<script src="i18n.js?v=113308"></script>
-<script src="dp.js?v=113308"></script>
-<script src="supplier.js?v=113308"></script>
+<script src="b-core.js?v=145204"></script>
+<script src="i18n.js?v=145204"></script>
+<script src="dp.js?v=145204"></script>
+<script src="supplier.js?v=145204"></script>
 <script>
 (async () => {
   /* مكان واحد للريديركت بعد الحفظ — يتغيّر من هنا أو من ?next= */
@@ -148,7 +148,7 @@
           <label>البنك<select id="cb"><option value="">بدون</option>${bankOpts}</select></label>
         </div>
         <div class="row r3" style="margin-top:10px">
-          <label>مصدر الصرف<select id="cs"><option value="normal">عادي</option><option value="facility">تسهيل ائتماني</option></select></label>
+          <label>مصدر الصرف<select id="cs"><option value="normal">عادي</option><option value="adib_facility">تسهيل ائتماني</option></select></label>
           <label>ملاحظات<input id="cn" placeholder="اختياري"></label>
           <label>&nbsp;<button class="btn btn-primary" id="csave" type="button" style="height:38px">إضافة شيك تخطيطي</button></label>
         </div>
@@ -162,7 +162,7 @@
             <thead><tr><th>الفاتورة</th><th>التاريخ التخطيطي</th><th>المبلغ</th><th>البنك</th><th>المصدر</th><th>الحالة</th><th>رقم الشيك</th></tr></thead>
             <tbody>${(plans||[]).length ? (plans||[]).map(pl => '<tr><td>' + (pl.invoice_no ? esc(pl.invoice_no) : (pl.due_date ? 'استحقاق ' + dt(pl.due_date) : 'توريد #' + String(pl.delivery_id || '').slice(0, 8))) + '</td><td>' + dt(pl.planned_date) +
               '</td><td>' + money(pl.amount) + '</td><td>' + esc(pl.bank_name || "—") + '</td><td>' +
-              esc(pl.financing_source === 'facility' ? 'تسهيل ائتماني' : 'عادي') + '</td><td>' + badge(pl.status) +
+              esc((pl.financing_source === 'adib_facility' || pl.financing_source === 'facility') ? 'تسهيل ائتماني' : 'عادي') + '</td><td>' + badge(pl.status) +
               '</td><td>' + esc(pl.check_no || "—") + '</td></tr>').join("")
               : '<tr><td colspan="7" style="text-align:center;padding:14px">لا توجد شيكات مخططة لهذا المورد.</td></tr>'}</tbody>
           </table>
