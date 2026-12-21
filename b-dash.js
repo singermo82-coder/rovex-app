@@ -365,7 +365,9 @@ function activeLabelFor(active) {
       if (l.href === here || l.key === active) return l.label;
     }
   }
-  return ((document.title || "").split("—")[0].split("·")[0].split("-")[0].trim()) || "";
+  const fallback = ((document.title || "").split("—")[0].split("·")[0].split("-")[0].trim()) || "";
+  if (fallback) return fallback;
+  return "";
 }
 
 function shell(active, me, opts) {
