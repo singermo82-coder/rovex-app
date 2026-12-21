@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=180633">
-<link rel="stylesheet" href="theme.css?v=180633">
+<link rel="stylesheet" href="styles.css?v=180857">
+<link rel="stylesheet" href="theme.css?v=180857">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -31,7 +31,7 @@
   /* علامة ERP — الصفحة دي مش بتحمّل b-core، فالأنماط هنا */
   .rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}
   .rx-logo-sm{height:28px;max-height:28px}
-  @media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:26px!important;height:26px!important;min-width:26px!important;flex:0 0 26px!important}.rx-topbar .rx-avatar img{width:26px!important;height:26px!important;max-width:26px!important;max-height:26px!important}}
+  @media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px 0 0}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:26px!important;height:26px!important;min-width:26px!important;flex:0 0 26px!important}.rx-topbar .rx-avatar img{width:26px!important;height:26px!important;max-width:26px!important;max-height:26px!important}}
   .erp-mark{display:inline-block;unicode-bidi:isolate;direction:ltr;background:none;border:0;padding:0;margin:0;color:inherit;font-weight:inherit;font-size:1em;letter-spacing:normal;line-height:inherit;white-space:nowrap}
   .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61);color:#fff;border-radius:18px;padding:18px 20px;
     display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -130,7 +130,7 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=180633"></script>
+<script src="b-dash.js?v=180857"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -176,7 +176,7 @@ function rxTopbar(me) {
         '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
         '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
       "</div>" +
-            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=180633" alt="ROVEX ERP" width="193" height="28"></div>' +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=180857" alt="ROVEX ERP" width="193" height="28"></div>' +
       "</div>";
   document.body.insertBefore(el, document.body.firstChild);
 
