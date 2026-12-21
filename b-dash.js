@@ -359,18 +359,20 @@ function navMarkup(active) {
 
 function activeLabelFor(active) {
   const here = currentPage();
-  let found = "";
+  const flat = [];
   for (const m of NAV_MODULES) {
-    if (m.type === "link") { if (m.href === here || m.key === active) { found = m.label; break; } continue; }
-    for (const s of m.sections) for (const l of s.links) {
-      if (l.href === here || l.key === active) { found = l.label; break; }
-    }
-    if (found) break;
+    if (m.type === "link") flat.push(m);
+    else for (const s of m.sections) for (const l of s.links) flat.push(l);
   }
+  /* 1) الصفحة نفسها موجودة في القوائم: اسمها هو الصح */
+  const byHref = flat.find((l) => l.href === here);
+  if (byHref && byHref.label && byHref.label !== "الرئيسية") return byHref.label;
+  /* 2) عنوان الصفحة نفسه */
   const fromTitle = ((document.title || "").split("—")[0].split("·")[0].split("-")[0].trim()) || "";
-  /* «الرئيسية» اسم عام لا يوصف صفحة بعينها: استخدم عنوان الصفحة لو متاح */
-  if (found && found !== "الرئيسية") return found;
-  return fromTitle || found || "";
+  if (fromTitle) return fromTitle;
+  /* 3) أخيرًا اسم القسم المفتوح */
+  const byKey = flat.find((l) => l.key === active);
+  return (byKey && byKey.label) || "";
 }
 
 function shell(active, me, opts) {
