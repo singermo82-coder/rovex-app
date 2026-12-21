@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=190556">
-<link rel="stylesheet" href="banks.css?v=190556">
+<link rel="stylesheet" href="styles.css?v=191520">
+<link rel="stylesheet" href="banks.css?v=191520">
 <script src="i18n.js?v=3fefc294"></script>
 </head>
 <body data-tab="report">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=190556"></script>
+<script src="b-full.js?v=191520"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -125,13 +125,13 @@ boot(async () => {
       <div class="muted small">${dayName(date)} ${dmy(date)}</div>
     </div>
 
+    <!-- أربعة أرقام مستقلة فقط: الرصيد في الهيرو، و«متاح بعد 7» = الرصيد − الشيكات،
+         فمش بيتكرروا هنا (قاعدة: مفيش رقمين متطابقين أو واحد محسوب من التاني في نفس الشاشة). -->
     <div class="kpi-grid">
       ${kpi("إجمالي الافتتاحي (ج.م)", fmt2(egpTot.opening_egp), "بسعر تاريخ التقرير")}
       ${kpi("إجمالي الداخل (ج.م)", fmt2(egpTot.incoming_egp), "كل حركة بسعر تاريخها")}
       ${kpi("إجمالي الخارج (ج.م)", fmt2(egpTot.outgoing_egp), "كل حركة بسعر تاريخها")}
-      ${kpi("إجمالي الرصيد (ج.م)", fmt2(egpTot.balance_egp), rateLine || "—", Number(egpTot.balance_egp) < 0 ? "kpi-rose" : "")}
       ${kpi("شيكات خلال 7 أيام (ج.م)", fmt2(chq.next7_egp), "محجوزة من السيولة، لا تُخصم")}
-      ${kpi("متاح بعد 7 أيام", fmt2(safe7Total), "بعد خصم الشيكات", safe7Total < 0 ? "kpi-rose" : "")}
     </div>
 
     ${(egp.stale_rates || []).length ? `<p class="muted small">سعر قديم: ${egp.stale_rates.map(r => `${esc(r.currency)} من ${dmy(r.rate_date)} (${r.rate_age_days} يومًا)`).join(" · ")}. الأرقام بالجنيه محسوبة بهذا السعر حتى يُسجَّل سعر أحدث.</p>` : ""}
@@ -140,15 +140,6 @@ boot(async () => {
 
     ${panel("حركة الحسابات", `
       <div class="bank-cards">${cards || `<div class="empty">لا توجد حسابات نشطة.</div>`}</div>
-      <div class="bc-totals">
-        <div><span class="lbl">إجمالي الافتتاحي (ج.م)</span><span class="val">${fmt2(egpTot.opening_egp)}</span></div>
-        <div><span class="lbl">إجمالي الداخل (ج.م)</span><span class="val pos">${fmt2(egpTot.incoming_egp)}</span></div>
-        <div><span class="lbl">إجمالي الخارج (ج.م)</span><span class="val neg">${fmt2(egpTot.outgoing_egp)}</span></div>
-        <div><span class="lbl">إجمالي الرصيد (ج.م)</span><span class="val">${fmt2(egpTot.balance_egp)}</span></div>
-        <div><span class="lbl">شيكات 7 أيام (ج.م)</span><span class="val">${fmt2(chq.next7_egp)}</span></div>
-        <div><span class="lbl">متاح بعد 7</span><span class="val ${safe7Total < 0 ? "neg" : ""}">${fmt2(safe7Total)}</span></div>
-      </div>
-
       <div class="table-wrap" style="margin-top:12px"><table class="table bank-table">
         <thead><tr><th>العملة</th><th class="num">الرصيد بالعملة</th><th class="num">السعر</th>
           <th>تاريخ السعر</th><th class="num">الرصيد بالجنيه</th></tr></thead>
@@ -260,6 +251,6 @@ boot(async () => {
 });
 </script>
 <script src="report-alert.js"></script>
-<script src="dp.js?v=191504"></script>
+<script src="dp.js?v=191520"></script>
 </body>
 </html>
