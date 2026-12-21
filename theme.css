@@ -698,3 +698,19 @@ body.rx .dash-hero .sub { color: var(--rx-text-dim) !important; opacity: 1; }
 body.rx .dash-hero .eyebrow { color: var(--rx-pri) !important; }
 body.rx .dash-hero .stamp { background: var(--rx-card-h) !important; color: var(--rx-ink) !important; border: 1px solid var(--rx-hdr-line); }
 body.rx .dash-hero .stamp b, body.rx .dash-hero .stamp strong { color: var(--rx-ink) !important; }
+
+/* ===== صورة المستخدم (أفاتار) ===== */
+.rx-avatar{overflow:hidden;position:relative}
+.rx-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.rx-avatar span{display:block;line-height:1}
+.rx-avbox{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--rx-line,#e3e7ee)}
+.rx-av-prev{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:0 0 46px;
+  display:flex;align-items:center;justify-content:center;background:var(--rx-pri,#2f4f86);color:#fff;
+  font-size:15px;font-weight:700;border:2px solid var(--rx-hdr,#dfe7f2)}
+.rx-av-prev img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.rx-av-col{display:flex;flex-direction:column;gap:5px;flex:1 1 auto;min-width:0}
+.rx-mini-btn{font:inherit;font-size:12px;padding:5px 9px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--rx-pri,#2f4f86);background:var(--rx-pri,#2f4f86);color:#fff;text-align:center}
+.rx-mini-btn.ghost{background:transparent;color:var(--rx-ink,#1c2b45);border-color:var(--rx-line,#cfd8e6)}
+.rx-av-msg{font-size:11px;line-height:1.35;color:var(--rx-mute,#5b6b82)}
+.rx-av-msg.bad{color:#b4232a}
