@@ -110,6 +110,9 @@ function moduleNav(active) {
   var st = document.createElement("style");
   st.id = "mn-css";
   st.textContent = [
+    "@media (max-width:760px){.mn{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}",
+    "@media (max-width:760px){.mn::-webkit-scrollbar{display:none}}",
+    "@media (max-width:760px){.mn-more{position:sticky;inset-inline-end:0;background:var(--g-panel,#fff);box-shadow:-8px 0 10px -6px rgba(0,0,0,.18)}}",
     ".mn{position:relative;display:flex;align-items:center;gap:2px;height:44px;",
     "border-bottom:1px solid var(--g-line);margin:0 0 14px;overflow:visible}",
     ".mn-a{display:inline-flex;align-items:center;height:100%;padding:0 10px;font-size:12.5px;",
@@ -144,6 +147,18 @@ function moduleNav(active) {
     "}"
   ].join("");
   document.head.appendChild(st);
+  /* توسيط التاب الحالي على الموبايل بعد ما الشريط يتحقن */
+  (function centerActive(){
+    var tries = 0;
+    var t = setInterval(function(){
+      tries++;
+      var on = document.querySelector(".mn-a.on");
+      if (on && on.scrollIntoView) {
+        try { on.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) { on.scrollIntoView(); }
+        clearInterval(t);
+      } else if (tries > 20) { clearInterval(t); }
+    }, 150);
+  })();
   /* فتح/قفل «المزيد» */
   document.addEventListener("click", function (e) {
     var btn = e.target && e.target.closest ? e.target.closest(".mn-btn") : null;
