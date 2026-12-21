@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=094515">
+<link rel="stylesheet" href="theme.css?v=094701">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -30,11 +30,11 @@
   .dash-hero h1{font-size:22px;margin:2px 0 4px}
   .dash-hero .sub{opacity:.85;font-size:12.5px}
   .dash-hero .stamp{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.7}
-  .dcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin-bottom:14px}
-  .dcard{border-radius:14px;padding:12px 14px;border:1px solid transparent;min-width:0}
-  .dcard .lbl{font-size:12px;font-weight:600;opacity:.85}
-  .dcard .val{font-size:24px;font-weight:700;margin:4px 0 2px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
-  .dcard .foot{font-size:11px;opacity:.8;line-height:1.5}
+  .dcards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .dcard{border-radius:12px;padding:9px 11px;border:1px solid transparent;min-width:0}
+  .dcard .lbl{font-size:11px;font-weight:600;opacity:.85}
+  .dcard .val{font-size:19px;font-weight:700;margin:3px 0 1px;letter-spacing:-.3px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+  .dcard .foot{font-size:10.5px;opacity:.8;line-height:1.5}
   .c-teal{background:#e8f5f2;border-color:#c9e6df;color:#0b5c50}
   .c-blue{background:#e9f0fb;border-color:#cfdcf5;color:#1d3f7a}
   .c-violet{background:#efeafb;border-color:#ddd3f4;color:#3f2f7a}
@@ -63,8 +63,10 @@
   table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
   table.dt th,table.dt td{padding:6px 8px;border-bottom:1px solid var(--g-line-soft);text-align:right}
   table.dt td.num,table.dt th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+  @media (max-width:1400px){ .dcards{grid-template-columns:repeat(3,minmax(0,1fr))} }
   @media (max-width:760px){
-    .dcard .val{font-size:20px}
+    .dcards{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .dcard .val{font-size:18px}
     .dash-hero{padding:14px}
     .dsec{grid-template-columns:1fr}
     table.dt{font-size:12px}
