@@ -88,7 +88,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-0.7-unallocated-list";
+const ASSISTANT_BUILD = "va-0.8-rpc-truth";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
@@ -379,7 +379,7 @@ boot(async (me) => {
         const entry = ALLOC_RPC.entryId(res);
         out_el.innerHTML = `<div class="va-ok"><b>تم التخصيص.</b><br>
           ${nm(it.amount)} من سداد موجود لـ${esc2(it.supplier.name)}.<br>
-          ${entry ? "رقم القيد: <b>" + esc2(String(entry)) + "</b>" : "الدالة مرجعتش رقم قيد."}</div>`;
+          ${entry ? "القيد الأصلي: <b>" + esc2(String(entry)) + "</b>" : "القيد الأصلي مش موجود."}</div>`;
         document.getElementById("vaStatus").textContent = "تم التنفيذ.";
         return;
       }
@@ -442,7 +442,7 @@ boot(async (me) => {
         <div class="va-rows">${rows.join("")}</div>
         ${(it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
         <div class="va-acts"><button class="btn btn-ghost" id="vaDismiss">فهمت</button></div>
-        <div class="va-note">القيد الناتج: مش متاح — دالة السداد الحالية مش بترجّع قيد، ومفيش دالة تخصيص أصلًا.</div>
+        <div class="va-note">القيد: التخصيص مش بيعمل قيد جديد — بيعرض «القيد الأصلي» للسداد الموجود. الأوامر المالية مقفولة دلوقتي.</div>
         <div class="va-note">الأمر اتفهم زي ما هو مكتوب فوق، بس <b>مفيش أي تنفيذ ومفيش أي مبلغ اتحرك</b>. القفل ده في الكود نفسه، مش في الشاشة بس.</div>
       </div>`;
     const d = document.getElementById("vaDismiss");
@@ -462,35 +462,37 @@ boot(async (me) => {
       const bookBal = Number((p && p.outstanding) || 0);
       const unlinkedCount = Number((p && p.unlinked_payments) || 0);
       const unlinkedTotal = Math.max(0, Math.round(-bookBal * 100) / 100);
-      /* قايمة السدادات غير المخصصة — دالة الشامبيون. لو مش موجودة لسه، بنرجع للسؤال العام. */
+      /* المصدر الوحيد للحكم: supplier_unallocated_payments. أي رقم تاني (رصيد دائن أو عدّاد) ممنوع. */
       let list = null;
       try {
         const r = await rpc("supplier_unallocated_payments", { p_supplier: it.supplier.id });
-        if (Array.isArray(r)) list = r;
-        else if (r && Array.isArray(r.rows)) list = r.rows;
+        list = Array.isArray(r) ? r : (r && Array.isArray(r.rows) ? r.rows : []);
       } catch (e) { list = null; }
-
-      const d = AIntent.decidePayment(it, { unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal, open_balance: openBal });
+      const allocRows = (list || []).filter(p => p.allocatable !== false);
+      const nonAllocRows = (list || []).filter(p => p.allocatable === false);
+      const allocTotal = allocRows.reduce((s, p) => s + Number(p.amount || 0), 0);
+      const d = AIntent.decidePayment(it, {
+        allocatable_count: allocRows.length, allocatable_total: allocTotal,
+        unallocatable_count: nonAllocRows.length, open_balance: openBal
+      });
       let html = "";
-      if (list && list.length) {
-        const rows = list.map(p => `<div class="va-pay" data-pay="${esc2(p.payment_id)}">
+      if (allocRows.length) {
+        const rows = allocRows.map(p => `<div class="va-pay" data-pay="${esc2(p.payment_id)}">
             <b>${AIntent.fmtMoney(p.amount, it.currency)}</b>
             <span class="muted small">${dm(p.payment_date || "")}${p.reference ? " · " + esc2(p.reference) : ""}${p.method ? " · " + esc2(p.method) : ""}</span>
           </div>`).join("");
         const q = it.kind === "cheque"
           ? "عنده سداد غير مخصص — أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
           : "عنده سداد غير مخصص — أخصّصه ولا أعمل سداد جديد؟";
-        html += `<div class="va-ask"><b>عنده ${list.length} سداد غير مخصص. اختر واحد:</b>
+        html += `<div class="va-ask"><b>عنده ${allocRows.length} سداد غير مخصص قابل للتخصيص. اختر واحد:</b>
           <div class="va-paylist">${rows}</div>
           <div style="margin-top:8px">${q}</div>
           <div class="muted small">مفيش تنفيذ دلوقتي — الأوامر المالية مقفولة.</div></div>`;
-      } else if (d.mode === "ask") {
-        const credit = unlinkedTotal > 0.005 ? `بقيمة ${AIntent.fmtMoney(unlinkedTotal, it.currency)}` : "(الرصيد الدائن صفر)";
-        const q = it.kind === "cheque"
-          ? "أخصّصه وأسجّل الشيك، ولا أسجّل الشيك بس؟"
-          : "أخصّصه ولا أعمل سداد جديد؟";
-        html += `<div class="va-ask"><b>عنده ${unlinkedCount} سداد غير مخصص ${credit}.</b>
-          لما الأوامر المالية تتفتح، هيسأل: «${q}» — ومش هيعمل جديد غير بموافقة صريحة.</div>`;
+      } else if (nonAllocRows.length) {
+        const t = nonAllocRows.reduce((s, p) => s + Number(p.amount || 0), 0);
+        html += `<div class="va-supinfo-line">عنده ${nonAllocRows.length} سداد بإجمالي ${AIntent.fmtMoney(t, it.currency)} بس <b>مش قابل للتخصيص</b> (مرآة شيك) — مفيش سؤال تخصيص هنا.</div>`;
+      } else if (list === null) {
+        html += `<div class="va-supinfo-line">تعذّرت قراءة السدادات غير المخصصة — مش هسأل تخصيص من غيرها.</div>`;
       } else {
         html += `<div class="va-supinfo-line">مفيش سداد غير مخصص على المورد ده — الطريق الطبيعي سداد جديد.</div>`;
       }

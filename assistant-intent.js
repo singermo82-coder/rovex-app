@@ -342,16 +342,21 @@
     var unlinkedTotal = Number(inf.unlinked_total || 0);
     var openBal = Number(inf.open_balance || 0);
 
-    /* أي سداد غير مخصص موجود = لازم نسأل. مش من حق الأسستنت يقرر لوحده. */
-    if (unlinkedCount > 0) {
+    /* المصدر الوحيد للحكم: supplier_unallocated_payments والصفوف القابلة للتخصيص بس.
+       ممنوع نستنتج «سداد غير مخصص» من رصيد كشف الحساب أو من عدّاد. */
+    var allocCount = Number(inf.allocatable_count || 0);
+    var allocTotal = Number(inf.allocatable_total || 0);
+    if (allocCount > 0) {
       out.mode = "ask";
       out.ask = {
-        question: it.amount > 0 && it.amount <= unlinkedTotal + 0.005 ? "allocate_vs_new" : "allocate_vs_new_partial",
-        unlinked_count: unlinkedCount, unlinked_total: unlinkedTotal
+        question: it.amount > 0 && it.amount <= allocTotal + 0.005 ? "allocate_vs_new" : "allocate_vs_new_partial",
+        allocatable_count: allocCount, allocatable_total: allocTotal
       };
-      if (it.amount > 0 && unlinkedTotal > 0.005 && it.amount > unlinkedTotal + 0.005) {
-        out.warnings.push({ code: "partial_credit", unlinked_total: unlinkedTotal });
+      if (it.amount > 0 && allocTotal > 0.005 && it.amount > allocTotal + 0.005) {
+        out.warnings.push({ code: "partial_credit", allocatable_total: allocTotal });
       }
+    } else if (Number(inf.unallocatable_count || 0) > 0) {
+      out.warnings.push({ code: "only_unallocatable", unallocatable_count: Number(inf.unallocatable_count) });
     }
     if (it.amount > 0 && openBal > 0 && it.amount > openBal + 0.005) {
       out.warnings.push({ code: "over_open_balance", open_balance: openBal });
