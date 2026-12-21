@@ -58,7 +58,8 @@
           sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
         "</div>" +
         '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
-          ESC(name) + '"><img id="rxAvImg" alt="" hidden><span id="rxAvIni">' + ESC(initials) + "</span></button>" +
+          ESC(name) + '" style="width:36px;height:36px;min-width:36px;flex:0 0 36px;overflow:hidden;border-radius:50%;padding:0">' +
+          '<img id="rxAvImg" alt="" hidden style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;border-radius:50%;display:block"><span id="rxAvIni">' + ESC(initials) + "</span></button>" +
         '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
           '<div class="rx-menu-head"><div class="rx-menu-name">' + ESC(name) + "</div>" +
           '<div class="rx-menu-role">' + ESC(roleLabel(me.role)) + "</div></div>" +
@@ -77,6 +78,23 @@
         "</div>" +
       "</div>";
     document.body.insertBefore(el, document.body.firstChild);
+
+    /* حماية الشريط العلوي: الحجم والتثبيت جوّه الماركب نفسه، فمش بيتأثر لو ملف الستايل اتأخر أو فشل تحميله */
+    (function rxTopGuard() {
+      if (document.getElementById("rx-top-guard")) return;
+      var st = document.createElement("style");
+      st.id = "rx-top-guard";
+      st.textContent =
+        ".rx-topbar{position:sticky;top:0;z-index:60}" +
+        ".rx-topbar .rx-avatar{width:36px;height:36px;min-width:36px;flex:0 0 36px;overflow:hidden;border-radius:50%;padding:0}" +
+        ".rx-topbar .rx-avatar img{width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;border-radius:50%;display:block}" +
+        ".rx-av-prev img{max-width:72px;max-height:72px;object-fit:cover;border-radius:50%}" +
+        "@media (max-width:760px){.rx-topbar{position:sticky;top:0}}" +
+        /* الكروت: الأرقام ما تطلعش برّه الصندوق على أي عرض */
+        ".kpi,.kpi-grid>*{min-width:0}" +
+        ".kpi .kpi-value{overflow-wrap:anywhere;word-break:break-word}";
+      document.head.appendChild(st);
+    })();
 
     var menu = el.querySelector("#rxMenu"), av = el.querySelector("#rxAvatar");
     var toggle = function (on) { menu.hidden = !on; av.setAttribute("aria-expanded", on ? "true" : "false"); };
