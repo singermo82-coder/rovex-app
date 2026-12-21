@@ -828,3 +828,53 @@ body.rx .dsec > *, body.rx .panel, body.rx .card {
 /* أرقام الكروت: الموجب أخضر الثيم والسالب أحمره — مفيش أخضر نعناعي ثابت */
 body.rx .dcard.c-teal .val, body.rx .dcard.c-green .val { color: var(--pos) !important; }
 body.rx .dcard.c-rose .val { color: var(--neg) !important; }
+
+/* ===== كروت الأرقام: اللون بالترتيب من البالِت، والمعنى على الرقم ===== */
+body.rx .dcards > .dcard:nth-child(5n+1) { --tint: var(--chart-1); }
+body.rx .dcards > .dcard:nth-child(5n+2) { --tint: var(--chart-2); }
+body.rx .dcards > .dcard:nth-child(5n+3) { --tint: var(--chart-3); }
+body.rx .dcards > .dcard:nth-child(5n+4) { --tint: var(--chart-4); }
+body.rx .dcards > .dcard:nth-child(5n+5) { --tint: var(--chart-5); }
+body.rx .dcards > .dcard {
+  position: relative;
+  background: color-mix(in srgb, var(--tint, var(--chart-1)) 16%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint, var(--chart-1)) 32%, #fff) !important;
+  border-inline-start: 4px solid var(--tint, var(--chart-1)) !important;
+}
+body.rx .dcards > .dcard .val.pos, body.rx .dcards > .dcard.c-teal .val { color: var(--pos) !important; }
+body.rx .dcards > .dcard .val.neg, body.rx .dcards > .dcard.c-rose .val { color: var(--neg) !important; }
+
+/* هيدر الجدول: لون الجدول من الثيم مش تنت الكارت */
+body.rx table thead th, body.rx .table thead th, body.rx table.dt th, body.rx table.dt thead th {
+  background: var(--rx-table-h) !important;
+  color: var(--rx-ink) !important;
+  border-bottom: 1px solid var(--rx-hdr-line) !important;
+}
+
+/* عناوين أقسام السايدبار بلون الثيم الهادي */
+body.rx .nav-section-label, body.rx .sidebar .nav-section-label { color: var(--rx-muted) !important; }
+
+/* صندوق الملاحظات/المعيار — مفيش رمادي بارد */
+body.rx .note, body.rx .card-note, body.rx .hint-box, body.rx .muted-box, body.rx [class*="slate"] {
+  background: color-mix(in srgb, var(--rx-pri) 7%, #fff) !important;
+  border-color: color-mix(in srgb, var(--rx-pri) 22%, #fff) !important;
+  color: var(--rx-ink) !important;
+}
+
+/* سكرول بار: thumb واحد رفيع، مفيش track */
+body.rx .sidebar { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--rx-pri) 35%, transparent) transparent; }
+body.rx .sidebar::-webkit-scrollbar { width: 6px; background: transparent; }
+body.rx .sidebar::-webkit-scrollbar-track { background: transparent; }
+body.rx .sidebar::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rx-pri) 35%, transparent); border-radius: 99px; }
+body.rx .sidebar::-webkit-scrollbar-button { display: none; height: 0; }
+
+/* ===== الثيم الرملي: هيدر أصفر كناري هادي ===== */
+body.rx3 {
+  --rx-hdr: #efe4a6;
+  --rx-hdr-line: #d9c97c;
+  --rx-hdr-pill: #6b4f2e;
+}
+body.rx3 .rx-topbar { background: var(--rx-hdr) !important; color: #3a2e20 !important; }
+body.rx3 .rx-topbar .rx-lang { border-color: #cbbb6e; }
+body.rx3 .rx-topbar .rx-lang button.on { background: var(--rx-hdr-pill) !important; color: #fff !important; }
+body.rx3 .rx-topbar .rx-avatar { box-shadow: 0 0 0 2px #fff, 0 1px 3px rgba(0,0,0,.22); }
