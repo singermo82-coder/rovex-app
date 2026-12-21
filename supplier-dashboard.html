@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=113942">
+<link rel="stylesheet" href="styles.css?v=114112">
 <style>
   .db-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:10px}
   @media (max-width:1240px){ .db-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -50,9 +50,9 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=113942"></script>
-<script src="i18n.js?v=113942"></script>
-<script src="supplier.js?v=113942"></script>
+<script src="b-core.js?v=114112"></script>
+<script src="i18n.js?v=114112"></script>
+<script src="supplier.js?v=114112"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -64,7 +64,7 @@
     const peakS = Math.max.apply(null, (d.by_supplier || []).map(y => Number(y.amount) || 0).concat([1]));
     const peakM = Math.max.apply(null, (d.monthly || []).map(y => Number(y.paid) || 0).concat([1]));
     const topSup = (d.by_supplier || []).slice(0, 8);
-    const nSup = (d.by_supplier || []).length;
+    const nSup = new Set(openRows.map(r => String(r.supplier_id))).size;
     const lateSup = new Set(openRows.filter(r => r.state === "متأخر").map(r => r.supplier_id)).size;
     const next5 = openRows.slice().sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).slice(0, 6);
     const fillCls = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-5)", "var(--chart-3)"];
@@ -137,5 +137,5 @@
       </div>`;
   });
 })();
-</script><script src="report-alert.js?v=113942"></script>
+</script><script src="report-alert.js?v=114112"></script>
 </body></html>
