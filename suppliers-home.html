@@ -1,0 +1,98 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قسم الموردين والمشتريات — ROVEX</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f8b7a">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .mod-hero{border-radius:16px;padding:26px 24px;margin-bottom:18px;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--rx-pri,#8b6b43) 16%,#fff),color-mix(in srgb,var(--rx-pri,#8b6b43) 6%,#fff));
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 26%,#fff);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+  .mod-hero .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:var(--rx-text-mute,#7b6a50);text-transform:uppercase}
+  .mod-hero h1{margin:6px 0 6px;font-size:26px;color:var(--rx-ink,#3a2e20)}
+  .mod-hero p{margin:0;color:var(--rx-text-dim,#5c4c36);font-size:14px}
+  .mod-sec{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+  .mod-sec h2{font-size:16px;margin:0;color:var(--rx-ink,#3a2e20)}
+  .mod-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  @media (max-width:1200px){ .mod-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }
+  @media (max-width:900px){ .mod-grid{grid-template-columns:repeat(2,minmax(0,1fr))} }
+  @media (max-width:600px){ .mod-grid{grid-template-columns:1fr} }
+  .mod-card{position:relative;border-radius:14px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:8px;
+    border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 32%,#fff);
+    background:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 16%,#fff);text-decoration:none;color:inherit;
+    transition:transform .12s ease, box-shadow .12s ease}
+  .mod-card:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(0,0,0,.08)}
+  .mod-card .ic{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;
+    background:#fff;color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 78%,#000);
+    border:1px solid color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 30%,#fff)}
+  .mod-card h3{margin:0;font-size:14.5px;color:var(--rx-ink,#3a2e20)}
+  .mod-card p{margin:0;font-size:12.5px;line-height:1.6;color:var(--rx-text-dim,#5c4c36);flex:1}
+  .mod-card .open{font-size:12.5px;font-weight:800;color:color-mix(in srgb,var(--tint,var(--rx-pri,#8b6b43)) 72%,#000);
+    display:flex;align-items:center;gap:6px}
+  .mod-card .upd{font-size:11px;color:var(--rx-text-mute,#7b6a50)}
+  .mod-card:nth-child(4n+1){--tint:var(--chart-1)}
+  .mod-card:nth-child(4n+2){--tint:var(--chart-2)}
+  .mod-card:nth-child(4n+3){--tint:var(--chart-4)}
+  .mod-card:nth-child(4n+4){--tint:var(--chart-5)}
+</style>
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js"></script>
+<script src="i18n.js?v=3fefc294"></script>
+<script src="supplier.js"></script>
+<script>
+(async () => {
+  await boot("suppliers", async (c) => {
+    const I = {
+      dash: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+      book: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M8 7h8M8 11h6"/></svg>',
+      file: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+      user: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg>',
+      truck: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="17" cy="18" r="1.6"/></svg>',
+      cal: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+      wallet: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="17" cy="14.5" r="1.2"/></svg>',
+      check: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 12l3 3 5-6"/></svg>'
+    };
+    const cards = [
+      { ic: I.dash, t: "داش بورد الموردين", d: "ملخص الموردين والاستحاقات وموقف التوريد", h: "supplier-dashboard.html" },
+      { ic: I.book, t: "دليل الموردين", d: "بيانات المورد والاتصال وأوامر التوريد", h: "suppliers-directory.html" },
+      { ic: I.file, t: "كشف حساب المورد", d: "عرض الرصيد الافتتاحي والفواتير والمدفوعات والشيكات وحركة الرصيد لكل مورد", h: "supplier-statement.html" },
+      { ic: I.user, t: "Supplier 360°", d: "ملف موحد للمورد: الرصيد، الفواتير، السداد، الشيكات، الاستحاقات، والورق", h: "supplier-360.html" },
+      { ic: I.truck, t: "التوريدات والفواتير", d: "تسجيل ومتابعة التوريدات وحساب الاستحاقات", h: "supplier-deliveries.html" },
+      { ic: I.cal, t: "جدول الاستحاقات", d: "المتأخر والمستحق والقادم لكل مورد", h: "supplier-due-schedule.html" },
+      { ic: I.wallet, t: "الأرصدة الافتتاحية", d: "إدخال جماعي منظم للأرصدة القديمة", h: "supplier-opening-balances.html" },
+      { ic: I.check, t: "تحويل الشيكات إلى عملية", d: "تحويل الشيك المخطط إلى فعلي مع التأريخ والشيك", h: "supplier-check-conversion.html" }
+    ];
+    c.innerHTML = `
+      <div class="mod-hero">
+        <div>
+          <div class="eyebrow">ACCOUNTS PAYABLE</div>
+          <h1>قسم الموردين والمشتريات</h1>
+          <p>البيانات والاستحاقات والشيكات والتدفقات المالية في مساحة عمل واحدة</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn" href="index.html">الصفحة الرئيسية</a>
+          <a class="btn btn-primary" href="supplier-payment-multi.html">تسجيل سداد</a>
+        </div>
+      </div>
+      <div class="mod-sec">
+        <h2>التشغيل والمتابعة</h2>
+        <span class="muted small">إدارة المورد من التوريد حتى السداد</span>
+      </div>
+      <div class="mod-grid">
+        ${cards.map(k => `
+          <a class="mod-card" href="${k.h}">
+            <div class="ic">${k.ic}</div>
+            <h3>${esc(k.t)}</h3>
+            <p>${esc(k.d)}</p>
+            <div class="open">فتح <span aria-hidden="true">←</span></div>
+          </a>`).join("")}
+      </div>`;
+  });
+})();
+</script>
+</body></html>
