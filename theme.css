@@ -788,5 +788,39 @@ body.rx .dcard.c-slate, body.rx .dcard.c-violet {
 }
 /* شريط تمرير السايدبار أرفع ومش باين */
 body.rx .sidebar::-webkit-scrollbar { width: 6px; }
-body.rx .sidebar::-webkit-scrollbar-thumb { background: rgba(0,0,0,.12); border-radius: 6px; }
+body.rx .sidebar::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--rx-pri) 35%, transparent); border-radius: 99px; }
+body.rx .sidebar { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--rx-pri) 35%, transparent) transparent; }
 body.rx .sidebar::-webkit-scrollbar-track { background: transparent; }
+
+
+/* ===== كل الكروت والألواح بلون هادي مش أبيض — والمعنى قبل الديكور ===== */
+body.rx1 { --rx-muted: #6b7c9e; }
+body.rx2 { --rx-muted: #4f7d6a; }
+body.rx3 { --rx-muted: #9a8c5e; }
+
+/* لينكات السايدبار الفرعية بلون الثيم الهادي */
+body.rx .sidebar .nav-sub a, body.rx .sidebar .nav-subitem, body.rx .sidebar .nav a.sub,
+body.rx .sidebar .nav .nav-child, body.rx .sidebar .sub-link { color: var(--rx-muted) !important; }
+
+/* هيدر أي جدول = درجة من لون القسم، والنص غامق */
+body.rx table thead th, body.rx .table thead th, body.rx table.dt th, body.rx table.dt thead th {
+  background: color-mix(in srgb, var(--chart-1) 9%, #fff) !important;
+  color: var(--rx-ink) !important;
+  border-bottom: 1px solid color-mix(in srgb, var(--chart-1) 26%, #fff) !important;
+}
+/* الصفوف تفضل بيضا — القراءة أهم من اللون */
+body.rx table tbody tr, body.rx table.dt tbody tr { background: #fff !important; }
+body.rx table tbody tr:nth-child(even), body.rx table.dt tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--chart-1) 3%, #fff) !important;
+}
+
+/* تنت هادي ٥٪ للألواح والكروت الكبيرة، بيدور على بالِت الثيم */
+body.rx .dsec > *:nth-child(5n+1), body.rx .panel:nth-of-type(5n+1), body.rx .card:nth-of-type(5n+1) { --tint: var(--chart-1); }
+body.rx .dsec > *:nth-child(5n+2), body.rx .panel:nth-of-type(5n+2), body.rx .card:nth-of-type(5n+2) { --tint: var(--chart-2); }
+body.rx .dsec > *:nth-child(5n+3), body.rx .panel:nth-of-type(5n+3), body.rx .card:nth-of-type(5n+3) { --tint: var(--chart-3); }
+body.rx .dsec > *:nth-child(5n+4), body.rx .panel:nth-of-type(5n+4), body.rx .card:nth-of-type(5n+4) { --tint: var(--chart-4); }
+body.rx .dsec > *:nth-child(5n+5), body.rx .panel:nth-of-type(5n+5), body.rx .card:nth-of-type(5n+5) { --tint: var(--chart-5); }
+body.rx .dsec > *, body.rx .panel, body.rx .card {
+  background: color-mix(in srgb, var(--tint, var(--chart-1)) 5%, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--tint, var(--chart-1)) 20%, #fff) !important;
+}
