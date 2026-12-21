@@ -40,7 +40,7 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
     c.innerHTML = `
       ${pageHead("الموردين والمستحقات", s.name,
         "رصيد المورد حتى اليوم · " + esc(p.supplier_currency) + " · أيام سداد " + m0(s.credit_days),
-        '<a class="btn btn-primary" href="supplier-payment-form.html?id=' + s.id + '">تسجيل سداد</a>' +
+        '<a class="btn btn-primary" href="supplier-payment-multi.html?id=' + s.id + '">تسجيل سداد</a>' +
         '<a class="btn" href="supplier-statement.html?id=' + s.id + '">كشف الحساب</a>' +
         '<a class="btn" href="supplier-360-print.html?id=' + s.id + '">طباعة</a>')}
       <p class="muted small">${esc(p.account_alert)}</p>
@@ -51,6 +51,41 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
         ${kpi("مدفوع من بداية السنة", m2(p.paid_ytd), "سداد فعلي")}
         ${kpi("تغطية الشيكات", pct(p.check_coverage), "شيكات قائمة مقابل المستحق")}
         ${kpi("غير مغطى", m2(p.uncovered), "مستحق بلا شيك")}
+      </section>
+      <section class="panel" id="payPanel" style="margin-bottom:12px">
+        <div class="panel-head"><h2>تسجيل سداد للمورد</h2>
+          <span class="muted small">سداد واحد موزّع على عدة فواتير من أي بنك أو خزينة</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">تاريخ السداد
+            <input type="date" id="pd" value="${new Date().toISOString().slice(0,10)}"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">البنك / الخزينة
+            <select id="pb"><option value="">اختر الحساب الدافع</option></select></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">إجمالي السداد
+            <input id="pa" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">رقم مرجع / شيك
+            <input id="pr" placeholder="اختياري"></label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">ملاحظات
+            <input id="pn" placeholder="اختياري"></label>
+        </div>
+        <div style="margin:10px 0 6px;display:flex;gap:12px;flex-wrap:wrap;align-items:center">
+          <b>التوزيع: <span id="pt">0.00</span> <span id="pc"></span></b>
+          <span id="ps" style="font-size:12.5px;font-weight:700"></span>
+        </div>
+        <div style="overflow:auto">
+          <table class="alloc2" style="width:100%;border-collapse:collapse;table-layout:fixed">
+            <thead><tr>
+              <th style="width:12%">التاريخ</th><th style="width:26%">الفاتورة</th><th style="width:16%">قيمة الفاتورة</th>
+              <th style="width:16%">المسدد سابقًا</th><th style="width:15%">المتاح</th><th style="width:15%">المسدد الآن</th>
+            </tr></thead>
+            <tbody id="prows"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px;display:flex;gap:8px;justify-content:flex-end;align-items:center">
+          <span class="muted small" id="pmsg"></span>
+          <button class="btn btn-primary" id="psave" type="button">حفظ السداد</button>
+        </div>
       </section>
       <div class="grid-2">
         <section class="panel">
@@ -82,6 +117,81 @@ const R = (name, args, ms) => __deadline(rpc(name, args), ms);
             إجمالي التوريدات ${m2(p.total)} · إجمالي المسدد ${m2(p.paid_total)}.</div>
         </section>
       </div>`;
+
+    /* ===== لوحة السداد داخل ملف المورد ===== */
+    (async () => {
+      const due = await R("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []);
+      const banks = await R("supplier_banks", {}).catch(() => []);
+      const rows = (due || []).filter(r => String(r.supplier_id) === String(id) && Number(r.remaining) > 0.005);
+      const pb = document.getElementById("pb");
+      if (pb) pb.innerHTML = '<option value="">اختر الحساب الدافع</option>' + (banks || []).map(b =>
+        '<option value="' + b.id + '">' + esc(b.name) + ' — ' + esc(b.currency) + '</option>').join("");
+      const cur = rows.length ? (rows[0].currency || "EGP") : (p.supplier_currency || "EGP");
+      const pcEl = document.getElementById("pc"); if (pcEl) pcEl.textContent = cur;
+      const tb = document.getElementById("prows");
+      if (tb) {
+        tb.innerHTML = rows.length ? rows.map(r => {
+          const rem = Number(r.remaining) || 0;
+          return '<tr data-id="' + r.id + '" style="border-bottom:1px solid var(--rx-line,#e7dcc9)">' +
+            '<td style="padding:7px 6px;font-size:12.5px">' + dt(r.supply_date || r.due_date) + '</td>' +
+            '<td style="padding:7px 6px;font-size:12.5px"><b>' + esc(r.invoice_no || ("توريد #" + String(r.id).slice(0, 8))) + '</b></td>' +
+            '<td style="padding:7px 6px;font-size:12.5px">' + money(r.amount) + '</td>' +
+            '<td style="padding:7px 6px;font-size:12.5px">' + money(r.paid_amount) + '</td>' +
+            '<td style="padding:7px 6px;font-size:12.5px;font-weight:800">' + money(rem) + '</td>' +
+            '<td style="padding:7px 6px"><input class="pa2" type="number" min="0" step="0.01" max="' + rem + '" value="0" style="width:100%;padding:6px;border:1px solid var(--rx-line,#cfd8d4);border-radius:7px;text-align:center"></td>' +
+            '</tr>';
+        }).join("") : '<tr><td colspan="6" style="padding:14px;text-align:center">لا توجد فواتير مفتوحة — الحفظ سيكون دفعة على الحساب.</td></tr>';
+      }
+      const sum = () => {
+        let s2 = 0;
+        document.querySelectorAll("#prows input.pa2").forEach(i => {
+          let v = parseFloat(i.value || 0); if (!isFinite(v) || v < 0) v = 0;
+          const mx = parseFloat(i.getAttribute("max") || 0);
+          if (mx > 0 && v > mx) { v = mx; i.value = mx.toFixed(2); }
+          s2 += v;
+        });
+        return s2;
+      };
+      const paint = () => {
+        const s2 = sum(), t = parseFloat((document.getElementById("pa") || {}).value || 0);
+        const st = document.getElementById("pt"); if (st) st.textContent = s2.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const sEl = document.getElementById("ps"); if (!sEl) return;
+        if (!isFinite(t) || t <= 0) { sEl.textContent = "أدخل إجمالي السداد."; sEl.style.color = "var(--rx-text-mute,#7b6a50)"; return; }
+        const d = Math.round((s2 - t) * 100) / 100;
+        if (Math.abs(d) <= 0.01) { sEl.textContent = "✓ التوزيع يساوي إجمالي السداد"; sEl.style.color = "#11823c"; }
+        else if (d < 0) { sEl.textContent = "المتبقي للتوزيع: " + Math.abs(d).toFixed(2); sEl.style.color = "#9a6b00"; }
+        else { sEl.textContent = "التوزيع أكبر من إجمالي السداد بمقدار: " + d.toFixed(2); sEl.style.color = "#b42318"; }
+      };
+      document.querySelectorAll("#prows input.pa2").forEach(i => i.addEventListener("input", paint));
+      const paEl = document.getElementById("pa"); if (paEl) paEl.addEventListener("input", paint);
+      const btn = document.getElementById("psave");
+      if (btn) btn.addEventListener("click", async () => {
+        const msg = document.getElementById("pmsg");
+        const t = parseFloat(paEl.value || 0);
+        if (!isFinite(t) || t <= 0) { msg.textContent = "أدخل إجمالي السداد أولًا."; msg.style.color = "#b42318"; return; }
+        const allocs = []; let s3 = 0;
+        document.querySelectorAll("#prows tr[data-id]").forEach(tr => {
+          const v = Math.round(parseFloat((tr.querySelector("input.pa2") || {}).value || 0) * 100) / 100;
+          if (v > 0) { allocs.push({ delivery_id: tr.getAttribute("data-id"), amount: v }); s3 += v; }
+        });
+        if (allocs.length && Math.abs(s3 - t) > 0.01) { msg.textContent = "التوزيع " + s3.toFixed(2) + " لا يساوي الإجمالي " + t.toFixed(2); msg.style.color = "#b42318"; return; }
+        btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
+        try {
+          await rpc("supplier_payment_multi", {
+            p_supplier: id, p_date: document.getElementById("pd").value, p_amount: t,
+            p_bank: document.getElementById("pb").value || null, p_currency: cur,
+            p_reference: document.getElementById("pr").value, p_notes: document.getElementById("pn").value,
+            p_allocations: allocs
+          });
+          msg.textContent = "تم حفظ السداد ✓"; msg.style.color = "#11823c";
+          setTimeout(() => location.reload(), 900);
+        } catch (e) {
+          msg.textContent = (e && (e.message || e.details)) || "تعذّر الحفظ."; msg.style.color = "#b42318";
+          btn.disabled = false; btn.textContent = "حفظ السداد";
+        }
+      });
+      paint();
+    })();
   });
 })();
 
