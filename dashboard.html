@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=174025">
-<link rel="stylesheet" href="theme.css?v=174025">
+<link rel="stylesheet" href="styles.css?v=174612">
+<link rel="stylesheet" href="theme.css?v=174612">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -31,7 +31,7 @@
   /* علامة ERP — الصفحة دي مش بتحمّل b-core، فالأنماط هنا */
   .rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}
   .rx-logo-sm{height:28px;max-height:28px}
-  @media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar .rx-themes{display:none}.rx-topbar .rx-tools{gap:8px}}
+  @media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:30px;height:30px;min-width:30px;flex:0 0 30px}}
   .erp-mark{display:inline-block;unicode-bidi:isolate;direction:ltr;background:none;border:0;padding:0;margin:0;color:inherit;font-weight:inherit;font-size:1em;letter-spacing:normal;line-height:inherit;white-space:nowrap}
   .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61);color:#fff;border-radius:18px;padding:18px 20px;
     display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
@@ -115,7 +115,7 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=174025"></script>
+<script src="b-dash.js?v=174612"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -130,15 +130,9 @@ function rxTopbar(me) {
   const el = document.createElement("header");
   el.className = "rx-topbar";
   el.innerHTML =
-    '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174025" alt="ROVEX ERP" width="225" height="28"> <small>' + esc((me && me.tenant_name) || "إدارة الأعمال") + '</small></div>' +
     '<div class="rx-tools">' +
-      '<div class="rx-lang" role="group" aria-label="اللغة">' +
-        '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
-        '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
-      "</div>" +
-      '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
-        sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
-      "</div>" +
+      
+      
       '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
         esc(name) + '"><img id="rxAvImg" alt="" hidden><span id="rxAvIni">' + esc(initials) + "</span></button>" +
       '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
@@ -157,7 +151,15 @@ function rxTopbar(me) {
         '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
         '<div class="rx-menu-build" id="rxBuild">build —</div>' +
       "</div>" +
-    "</div>";
+'<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+        sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
+      "</div>" +
+'<div class="rx-lang" role="group" aria-label="اللغة">' +
+        '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
+        '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
+      "</div>" +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174608" alt="ROVEX ERP" width="225" height="28"></div>' +
+      "</div>";
   document.body.insertBefore(el, document.body.firstChild);
 
   /* كروت الأرقام: الشاشة بترسم مجموعتين (٤ + ٤). بنضمهم في شبكة واحدة

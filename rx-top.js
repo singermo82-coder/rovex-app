@@ -48,15 +48,9 @@
     var el = document.createElement("header");
     el.className = "rx-topbar";
     el.innerHTML =
-      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174025" alt="ROVEX ERP" width="225" height="28"> <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
       '<div class="rx-tools">' +
-        '<div class="rx-lang" role="group" aria-label="اللغة">' +
-          '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
-          '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
-        "</div>" +
-        '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
-          sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
-        "</div>" +
+        
+        
         '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
           ESC(name) + '" style="width:36px;height:36px;min-width:36px;flex:0 0 36px;overflow:hidden;border-radius:50%;padding:0">' +
           '<img id="rxAvImg" alt="" hidden style="width:36px;height:36px;max-width:36px;max-height:36px;object-fit:cover;border-radius:50%;display:block"><span id="rxAvIni">' + ESC(initials) + "</span></button>" +
@@ -76,6 +70,14 @@
           '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
           '<div class="rx-menu-build" id="rxBuild">build —</div>' +
         "</div>" +
+'<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+          sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
+        "</div>" +
+'<div class="rx-lang" role="group" aria-label="اللغة">' +
+          '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
+          '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
+        "</div>" +
+            '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=174608" alt="ROVEX ERP" width="225" height="28"></div>' +
       "</div>";
     document.body.insertBefore(el, document.body.firstChild);
 
@@ -99,7 +101,7 @@
         ".rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}" +
         ".rx-logo-sm{height:28px;max-height:28px}" +
         ".rx-logo-lg{height:auto;width:514px;max-width:100%;max-height:64px}" +
-        "@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar .rx-themes{display:none}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:8px}}" +
+        "@media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px}.rx-topbar .rx-brand{gap:6px}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:30px;height:30px;min-width:30px;flex:0 0 30px}}" +
         "@media (max-width:760px){.rx-topbar .rx-brand{flex-wrap:nowrap;min-width:0;flex:1 1 auto;overflow:hidden}.rx-topbar .rx-brand small{display:block;min-width:0;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;font-size:10.5px}.rx-topbar .rx-name{flex:0 0 auto}.rx-topbar .rx-tools{flex:0 0 auto}}" +
         "@media (max-width:480px){.rx-topbar .rx-brand small{display:none}.rx-topbar .rx-brand{flex:0 1 auto}}"
       document.head.appendChild(st);
