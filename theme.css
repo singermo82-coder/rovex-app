@@ -317,3 +317,82 @@ body.rx3 .panel-head h2 { color: #0e2a2a; }
 /* الشريط العلوي بياخد مساحته من الشيل، فما يعملش سكرول زيادة */
 body.rx .shell { min-height: calc(100vh - var(--rx-header-h)); }
 body.rx .sidebar { top: var(--rx-header-h); }
+
+/* ==========================================================================
+   تفريق النماذج على مكوّنات لوحة الإدارة (.dash-hero / .dcard / .dpanel / table.dt)
+   ========================================================================== */
+
+/* ---- ١) مؤسسي هادي: مسطّح، حدود رقيقة، لون دلالي كخط علوي فقط ---- */
+body.rx1 .dash-hero {
+  background: #0a3f38; background-image: none; border-radius: 12px;
+  padding: 20px 22px; box-shadow: none;
+}
+body.rx1 .dash-hero h1 { font-size: 20px; font-weight: 700; }
+body.rx1 .dcards { gap: 12px; }
+body.rx1 .dcard {
+  background: #fff; color: var(--rx-text);
+  border: 1px solid var(--rx-line); border-top: 3px solid var(--rx-brand);
+  border-radius: 10px; padding: 16px 18px; box-shadow: none;
+}
+body.rx1 .dcard .lbl { color: var(--rx-text-mute); opacity: 1; font-size: 12px; }
+body.rx1 .dcard .val { font-size: 24px; color: var(--rx-text); margin: 6px 0 4px; }
+body.rx1 .dcard .foot { color: var(--rx-text-mute); opacity: 1; }
+body.rx1 .dcard.c-teal { border-top-color: #0f8b7a; }
+body.rx1 .dcard.c-blue { border-top-color: #1d3f7a; }
+body.rx1 .dcard.c-violet { border-top-color: #5a5fc0; }
+body.rx1 .dcard.c-amber { border-top-color: #d9a13a; }
+body.rx1 .dcard.c-rose { border-top-color: #c0505f; }
+body.rx1 .dcard.c-slate { border-top-color: #64748b; }
+body.rx1 .dcard.c-green { border-top-color: #12603a; }
+body.rx1 .dpanel { border-radius: 10px; box-shadow: none; }
+body.rx1 table.dt th { background: #f4f8f6; color: #0a3f38; font-weight: 700; }
+
+/* ---- ٢) حديث دافئ: كريمي، زوايا كبيرة، الأرقام بطل ---- */
+body.rx2 .dash-hero {
+  background: #fffdf8; background-image: none; color: var(--rx-text);
+  border: 1px solid #eee4d3; border-radius: 24px; padding: 22px 24px;
+  box-shadow: 0 2px 8px rgba(120, 96, 52, .06);
+}
+body.rx2 .dash-hero h1 { color: #0f6f5c; font-size: 24px; }
+body.rx2 .dash-hero .sub, body.rx2 .dash-hero .stamp { color: #7a6f5b; opacity: 1; }
+body.rx2 .dash-hero .stamp { background: #f6efe2; border-radius: 16px; }
+body.rx2 .dcards { gap: 14px; }
+body.rx2 .dcard { border-radius: 22px; padding: 18px 20px; border-width: 1px; }
+body.rx2 .dcard .val { font-size: 32px; letter-spacing: -1px; }
+body.rx2 .dcard .lbl { font-size: 12.5px; }
+body.rx2 .dcard.c-teal { background: #eef7f3; border-color: #d6e9e1; color: #0f6f5c; }
+body.rx2 .dcard.c-blue { background: #f0f2f8; border-color: #dde2ee; color: #33456b; }
+body.rx2 .dcard.c-violet { background: #f3f0fa; border-color: #e3dcf2; color: #4a3a7a; }
+body.rx2 .dcard.c-amber { background: #fdf5e8; border-color: #f0e2c9; color: #7a5312; }
+body.rx2 .dcard.c-rose { background: #fcf0ee; border-color: #f0d9d4; color: #8a2020; }
+body.rx2 .dcard.c-slate { background: #f5f2ec; border-color: #e7e0d4; color: #4a4436; }
+body.rx2 .dcard.c-green { background: #eef7f0; border-color: #d7e9db; color: #12603a; }
+body.rx2 .dpanel { border-radius: 22px; border-color: #eee4d3; box-shadow: 0 2px 8px rgba(120, 96, 52, .05); }
+body.rx2 table.dt th { background: #f6efe2; color: #6b5f48; }
+body.rx2 table.dt tbody tr:nth-child(even) { background: #fdfaf3; }
+
+/* ---- ٣) داشبورد داكن الطرف: هيدر غامق، بطاقات بيضاء بلمسة لون ---- */
+body.rx3 .dash-hero {
+  background: #0e2a2a; background-image: none; border-radius: 14px; padding: 18px 20px;
+}
+body.rx3 .dash-hero h1 { font-size: 21px; }
+body.rx3 .dcard {
+  background: #fff; color: var(--rx-text);
+  border: 1px solid var(--rx-line); border-inline-start: 4px solid var(--rx-brand);
+  border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(8, 30, 30, .06);
+}
+body.rx3 .dcard .lbl { color: var(--rx-text-mute); opacity: 1; }
+body.rx3 .dcard .val { font-size: 28px; }
+body.rx3 .dcard .foot { color: var(--rx-text-mute); opacity: 1; }
+body.rx3 .dcard.c-teal { border-inline-start-color: #12a08a; }
+body.rx3 .dcard.c-teal .val { color: #0f7d6b; }
+body.rx3 .dcard.c-blue { border-inline-start-color: #2f5aa8; }
+body.rx3 .dcard.c-violet { border-inline-start-color: #6b52c9; }
+body.rx3 .dcard.c-amber { border-inline-start-color: #d9a13a; }
+body.rx3 .dcard.c-rose { border-inline-start-color: #c0505f; }
+body.rx3 .dcard.c-rose .val { color: #a12c3a; }
+body.rx3 .dcard.c-slate { border-inline-start-color: #64748b; }
+body.rx3 .dcard.c-green { border-inline-start-color: #12603a; }
+body.rx3 .dpanel { border-radius: 12px; }
+body.rx3 table.dt th { background: #eef6f4; color: #0e2a2a; }
+body.rx3 .bars .b i { background: linear-gradient(180deg, #12a08a, #0e2a2a); }
