@@ -1,62 +1,199 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>استيراد فواتير الموردين — ROVEX</title>
+<title>سحب فواتير الموردين من Excel — ROVEX</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css"></head><body>
+<link rel="stylesheet" href="styles.css">
+<style>
+  .imp-hero{border-radius:16px;padding:22px 24px;margin-bottom:14px;
+    background:linear-gradient(135deg,color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff),color-mix(in srgb,var(--rx-pri,#8b6b43) 20%,#fff));
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 44%,#fff)}
+  .imp-hero .eyebrow{font-size:11px;letter-spacing:.16em;font-weight:800;color:color-mix(in srgb,var(--rx-ink,#3a2e20) 78%,#fff)}
+  .imp-hero h1{margin:6px 0 6px;font-size:24px;color:var(--rx-ink,#3a2e20)}
+  .imp-hero p{margin:0;font-size:13.5px;font-weight:600;color:var(--rx-ink,#3a2e20);line-height:1.8;max-width:880px}
+  .drop{border-radius:14px;padding:22px;text-align:center;margin-bottom:12px;
+    border:2px dashed color-mix(in srgb,var(--rx-pri,#8b6b43) 45%,#fff);
+    background:color-mix(in srgb,var(--rx-pri,#8b6b43) 14%,#fff)}
+  .drop b{display:block;font-size:15px;color:var(--rx-ink,#3a2e20);margin-bottom:6px}
+  .drop .hint{font-size:12px;color:var(--rx-ink,#3a2e20);opacity:.7}
+  .sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}
+  .sumc{border-radius:13px;padding:12px 14px;border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff);
+    background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff)}
+  .sumc .lbl{font-size:12px;font-weight:700;color:var(--rx-ink,#3a2e20);opacity:.8}
+  .sumc .val{font-size:22px;font-weight:800;color:var(--rx-ink,#3a2e20)}
+  .sumc:nth-child(1){--kt:var(--chart-1)} .sumc:nth-child(2){--kt:var(--chart-2)}
+  .sumc:nth-child(3){--kt:var(--chart-4)} .sumc:nth-child(4){--kt:var(--chart-5)}
+  table.pv{width:100%;border-collapse:collapse;table-layout:fixed}
+  table.pv th{font-size:11.5px;padding:8px 6px;background:color-mix(in srgb,var(--rx-pri,#8b6b43) 16%,#fff);
+    border-bottom:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 32%,#fff);color:var(--rx-ink,#3a2e20)}
+  table.pv td{padding:6px;border-bottom:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 18%,#fff);font-size:12.5px}
+  .st{font-size:11.5px;font-weight:800;border-radius:7px;padding:2px 8px;display:inline-block}
+  .st-new{background:color-mix(in srgb,#1d7558 26%,#fff);color:#0d4a36}
+  .st-dup{background:color-mix(in srgb,#d9a13a 34%,#fff);color:#5a3f00}
+  .st-bad{background:color-mix(in srgb,#a12c3a 24%,#fff);color:#7a1b26}
+  @media (max-width:700px){ .sum{grid-template-columns:repeat(2,minmax(0,1fr))} }
+</style>
+</head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
-<script src="supplier.js"></script>
+<script src="dp.js"></script>
+<script src="supplier.js?v=111830"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
 <script>
-
 (async () => {
   await boot("suppliers", async (c) => {
-    const log = await rpc("supplier_import_log", {});
-    const inserted = log.reduce((a, b) => a + Number(b.inserted_count || 0), 0);
-    const dup = log.reduce((a, b) => a + Number(b.duplicate_count || 0), 0);
-    const unmatched = log.reduce((a, b) => a + Number(b.unmatched_count || 0), 0);
-    const amount = log.reduce((a, b) => a + Number(b.total_amount || 0), 0);
+    const dir = await rpc("supplier_directory", {}).catch(() => []);
+    const supList = (dir || []).map(s => '<option value="' + s.id + '">' + esc(s.name) + '</option>').join("");
+    const seen = {};  /* بصمات الملفات المرفوعة قبل كده في نفس الجلسة */
+
     c.innerHTML = `
-      ${pageHead("الموردين والمستحقات", "استيراد فواتير الموردين",
-        m0(log.length) + " عملية استيراد مسجلة",
-        '<a class="btn" href="supplier-deliveries.html">التوريدات</a>')}
-      ${moduleNav("imp")}
-      <section class="kpi-grid">
-        ${kpi("فواتير مضافة", m0(inserted), "عبر كل الملفات")}
-        ${kpi("مكررة", m0(dup), "رُفضت لأنها موجودة")}
-        ${kpi("بدون مورد", m0(unmatched), "تحتاج مراجعة", "kpi-rose")}
-        ${kpi("إجمالي القيمة", m2(amount), "قيمة ما أُضيف")}
+      <section class="imp-hero">
+        <div class="eyebrow">INVOICE IMPORT</div>
+        <h1>سحب فواتير الموردين من Excel</h1>
+        <p>اسحب الملف → تظهر معاينة فورية بالصفوف اللي هتتضاف والمكرر والناقص → بعد التأكيد اضغط «استيراد». الملف بيُقرأ في المتصفح، مفيش رفع للسيرفر قبل الحفظ.</p>
       </section>
-      <div class="grid-2">
+
+      <div class="drop">
+        <b>اسحب ملف Excel أو CSV هنا، أو اختر ملف</b>
+        <div class="hint">الصفوف المتوقعة: المورد · رقم الفاتورة · القيمة · تاريخ التوريد · العملة (اختياري) · ملاحظات (اختياري)</div>
+        <div style="margin-top:10px"><input id="impFile" type="file" accept=".xlsx,.xls,.csv"></div>
+        <div class="hint" id="impInfo" style="margin-top:8px"></div>
+      </div>
+
+      <div id="impBody"></div>`;
+
+    const info = document.getElementById("impInfo");
+    const body = document.getElementById("impBody");
+    const fileEl = document.getElementById("impFile");
+
+    const norm = (s) => String(s === null || s === undefined ? "" : s).trim();
+    const toIso = (v) => {
+      if (!v) return "";
+      if (v instanceof Date) return v.toISOString().slice(0, 10);
+      const s = norm(v);
+      let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (m) return m[1] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[3]).padStart(2, "0");
+      m = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (m) return m[3] + "-" + String(m[2]).padStart(2, "0") + "-" + String(m[1]).padStart(2, "0");
+      return "";
+    };
+    const pick = (row, names) => {
+      for (const n of names) {
+        for (const k of Object.keys(row)) if (norm(k).replace(/\s+/g, " ").includes(n)) return row[k];
+      }
+      return "";
+    };
+
+    async function hashOf(buf) {
+      try {
+        const d = await crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(d)).slice(0, 8).map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (e) { return String(buf.byteLength); }
+    }
+
+    if (fileEl) fileEl.addEventListener("change", async () => {
+      const f = fileEl.files && fileEl.files[0];
+      if (!f) return;
+      if (!window.XLSX) { info.textContent = "مكتبة قراءة الإكسل لسه بتحمّل — جرّب تاني بعد ثانية."; return; }
+      info.textContent = "جارٍ قراءة " + f.name + " …";
+      const buf = await f.arrayBuffer();
+      const h = await hashOf(buf);
+      let rows = [];
+      try {
+        const wb = XLSX.read(buf, { type: "array", cellDates: true });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(ws, { defval: "", raw: false });
+      } catch (e) {
+        info.textContent = "تعذّر قراءة الملف: " + (e && e.message);
+        return;
+      }
+      const parsed = rows.map(r => {
+        const supName = norm(pick(r, ["المورد", "supplier", "اسم المورد"]));
+        const sup = (dir || []).find(s => norm(s.name) === supName) ||
+                    (dir || []).find(s => supName && norm(s.name).includes(supName));
+        const amtRaw = norm(pick(r, ["القيمة", "المبلغ", "amount", "قيمة"]));
+        const amt = parseFloat(String(amtRaw).replace(/[,\s]/g, ""));
+        return {
+          supplier_id: sup ? sup.id : null,
+          supplier_name: supName,
+          invoice_no: norm(pick(r, ["رقم الفاتورة", "الفاتورة", "invoice"])),
+          amount: isFinite(amt) ? amt : null,
+          supply_date: toIso(pick(r, ["تاريخ التوريد", "التوريد", "supply"])),
+          currency: norm(pick(r, ["العملة", "currency"])) || (sup ? (sup.settlement_currency || "EGP") : "EGP"),
+          notes: norm(pick(r, ["ملاحظات", "notes"]))
+        };
+      });
+      const head = parsed.slice(0, 200);
+      const res = await rpc("supplier_delivery_check_duplicates", { p_supplier: null, p_rows: head }).catch(() => null);
+      const byRow = {};
+      if (res && res.rows) res.rows.forEach(x => { byRow[x.row] = x; });
+      const counts = { new: 0, duplicate: 0, invalid: 0 };
+      head.forEach((r, i) => { const st = (byRow[i + 1] || {}).status || "invalid"; counts[st] = (counts[st] || 0) + 1; });
+
+      const seenBefore = seen[h];
+      info.textContent = f.name + " · " + head.length + " صف · بصمة " + h + (seenBefore ? " · ⚠ نفس الملف اترفع قبل كده في " + seenBefore : "");
+
+      body.innerHTML = `
+        <div class="sum">
+          <div class="sumc"><div class="lbl">جديد</div><div class="val">${m0(counts.new)}</div></div>
+          <div class="sumc"><div class="lbl">موجود بالفعل</div><div class="val">${m0(counts.duplicate)}</div></div>
+          <div class="sumc"><div class="lbl">ناقص بيانات</div><div class="val">${m0(counts.invalid)}</div></div>
+          <div class="sumc"><div class="lbl">إجمالي الصفوف</div><div class="val">${m0(head.length)}</div></div>
+        </div>
         <section class="panel">
-          <div class="panel-head"><h2>ملف جديد</h2></div>
-          <form class="form" id="impForm">
-            <label>ملف Excel<input type="file" id="file" accept=".xlsx,.xls,.csv"></label>
-            <div class="notes">الاستيراد يعرض معاينة قبل الحفظ: عدد السطور، المكرر، ومن لم يُطابق اسمه موردًا.
-              المطابقة بالاسم ثم الاسم البديل ثم الاسم المطبَّع.</div>
-            <div class="form-actions"><button class="btn btn-primary" type="submit">معاينة</button>
-              <span class="muted small" id="hint"></span></div>
-          </form>
-        </section>
-        <section class="panel">
-          <div class="panel-head"><h2>سجل الاستيراد</h2></div>
-          ${table(["التاريخ", "الملف", "مضاف", "مكرر", "بدون مورد", "القيمة"],
-            log.map(l => '<tr><td>' + dt(l.imported_at) + '</td><td>' + esc(l.source_file) + '</td>' +
-              '<td class="num">' + m0(l.inserted_count) + '</td><td class="num">' + m0(l.duplicate_count) + '</td>' +
-              '<td class="num">' + m0(l.unmatched_count) + '</td><td>' + money(l.total_amount) + '</td></tr>'))}
-        </section>
-      </div>`;
-    document.getElementById("impForm").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const f = document.getElementById("file").files[0];
-      document.getElementById("hint").textContent = f ? "جارٍ تجهيز المعاينة لـ " + f.name : "اختر ملفًا أولًا.";
+          <div class="panel-head"><h2>معاينة قبل الحفظ</h2>
+            <span class="muted small">${seenBefore ? "الملف مرفوع قبل كده — راجع التكرار" : "أول ٢٠٠ صف"}</span></div>
+          <div style="overflow:auto">
+            <table class="pv">
+              <thead><tr><th style="width:26%">المورد</th><th style="width:14%">رقم الفاتورة</th>
+                <th style="width:12%">القيمة</th><th style="width:14%">تاريخ التوريد</th>
+                <th style="width:8%">العملة</th><th style="width:26%">الحالة</th></tr></thead>
+              <tbody>${head.map((r, i) => {
+                const st = (byRow[i + 1] || {});
+                const cls = st.status === "new" ? "st-new" : (st.status === "duplicate" ? "st-dup" : "st-bad");
+                const label = st.status === "new" ? "جديد" : (st.status === "duplicate" ? "موجود بالفعل" : "ناقص");
+                return '<tr><td>' + esc(r.supplier_name || "—") + '</td><td>' + esc(r.invoice_no || "—") + '</td>' +
+                  '<td>' + (r.amount === null ? "—" : m2(r.amount)) + '</td><td>' + (r.supply_date || "—") + '</td>' +
+                  '<td>' + esc(r.currency || "") + '</td>' +
+                  '<td><span class="st ' + cls + '">' + label + '</span> <span class="muted small">' + esc(st.reason || "") + '</span></td></tr>';
+              }).join("")}</tbody>
+            </table>
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:12px">
+            <span class="muted small" id="impMsg"></span>
+            <button class="btn btn-primary" id="impGo" type="button" ${counts.new ? "" : "disabled"}>استيراد ${m0(counts.new)} صف جديد</button>
+          </div>
+        </section>`;
+
+      const go = document.getElementById("impGo");
+      if (go) go.addEventListener("click", async () => {
+        const msg = document.getElementById("impMsg");
+        go.disabled = true; const was = go.textContent; go.textContent = "جارٍ الاستيراد…";
+        let ok = 0, skipped = 0, failed = 0;
+        for (let i = 0; i < head.length; i++) {
+          const r = head[i], st = (byRow[i + 1] || {}).status;
+          if (st !== "new") { skipped++; continue; }
+          try {
+            await rpc("supplier_delivery_create", {
+              p_supplier: r.supplier_id, p_supply_date: r.supply_date, p_due_date: null,
+              p_amount: r.amount, p_invoice_no: r.invoice_no, p_currency: r.currency,
+              p_notes: r.notes, p_bank: null, p_financing: "normal"
+            });
+            ok++;
+          } catch (e) { failed++; }
+        }
+        seen[h] = new Date().toLocaleString("ar-EG");
+        go.textContent = was; go.disabled = false;
+        msg.textContent = "اتضاف " + ok + " فاتورة · اتجاهل " + skipped + (failed ? " · فشل " + failed : "");
+        msg.style.color = failed ? "#b42318" : "#11823c";
+      });
     });
   });
 })();
-
-</script></body></html>
+</script>
+</body></html>

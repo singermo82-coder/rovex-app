@@ -39,7 +39,7 @@
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
 <script src="dp.js"></script>
-<script src="supplier.js"></script>
+<script src="supplier.js?v=111830"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -67,12 +67,10 @@
     }).join("");
 
     c.innerHTML = `
-      <section class="ob-hero">
-        <div class="eyebrow">SAFE OPENING BALANCES</div>
-        <h1>الأرصدة الافتتاحية للموردين</h1>
-        <p>أدخل الرصيد المتبقي فقط عند تاريخ القطع. الحركات المسجلة بعد التاريخ تُستبعد تلقائيًا، ولا تعدّل الفواتير أو السدادات القديمة.</p>
-        <div style="margin-top:12px"><a class="btn" href="suppliers-home.html">قسم الموردين</a></div>
-      </section>
+      ${pageHead("الموردين والمستحقات", "الأرصدة الافتتاحية للموردين",
+        '<b style="letter-spacing:.14em;font-size:11px">SAFE OPENING BALANCES</b><br>' +
+        'أدخل الرصيد المتبقي فقط عند تاريخ القطع. الحركات المسجلة بعد التاريخ تُستبعد تلقائيًا، ولا تعدّل الفواتير أو السدادات القديمة.',
+        '<a class="btn" href="suppliers-home.html">قسم الموردين</a>')}
 
       <div class="rules"><b>قواعد الحماية:</b> تاريخ القطع هو نهاية اليوم المحاسبي؛ أي فواتير أو سدادات في هذا اليوم أو قبله تُعتبر ضمن الرصيد الافتتاحي ولا يُعاد احتسابها. الشيكات المخططة لا تُخصم من الرصيد، والشيكات الفعلية تظهر كتغطية منفصلة حتى لا يحدث خصم مزدوج.</div>
 
