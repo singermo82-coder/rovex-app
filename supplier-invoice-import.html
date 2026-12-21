@@ -105,7 +105,10 @@
       const h = await hashOf(buf);
       let rows = [];
       try {
-        const wb = XLSX.read(buf, { type: "array", cellDates: true });
+        const isCsv = /\.csv$/i.test(f.name);
+        const wb = isCsv
+          ? XLSX.read(new TextDecoder("utf-8").decode(buf), { type: "string", cellDates: true })
+          : XLSX.read(buf, { type: "array", cellDates: true, codepage: 65001 });
         const ws = wb.Sheets[wb.SheetNames[0]];
         rows = XLSX.utils.sheet_to_json(ws, { defval: "", raw: false });
       } catch (e) {
