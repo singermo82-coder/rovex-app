@@ -48,7 +48,7 @@
     var el = document.createElement("header");
     el.className = "rx-topbar";
     el.innerHTML =
-      '<div class="rx-brand"><span class="rx-name">ROVEX<span class="erp-mark">ERP</span></span> <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=171328" alt="ROVEX ERP" width="257" height="32"> <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
       '<div class="rx-tools">' +
         '<div class="rx-lang" role="group" aria-label="اللغة">' +
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
@@ -96,6 +96,9 @@
         ".rx-name,.wordmark{display:inline-flex;flex-direction:row;align-items:baseline;gap:.34em;white-space:nowrap;unicode-bidi:isolate;line-height:inherit}" +
         ".erp-mark{display:inline-block;unicode-bidi:isolate;direction:ltr;background:none;border:0;padding:0;margin:0;color:inherit;font-weight:inherit;font-size:1em;letter-spacing:normal;line-height:inherit;white-space:nowrap;opacity:1}" +
         ".lockup-h{display:inline-flex;flex-direction:row;align-items:baseline;gap:.34em;white-space:nowrap}" +
+        ".rx-logo{display:block;height:32px;width:auto;max-height:32px;flex:0 0 auto}" +
+        ".rx-logo-sm{height:28px;max-height:28px}" +
+        ".rx-logo-lg{height:64px;max-height:64px;width:auto}" +
         "@media (max-width:760px){.rx-topbar .rx-brand{flex-wrap:nowrap;min-width:0;flex:1 1 auto;overflow:hidden}.rx-topbar .rx-brand small{display:block;min-width:0;max-width:34vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;font-size:10.5px}.rx-topbar .rx-name{flex:0 0 auto}.rx-topbar .rx-tools{flex:0 0 auto}}" +
         "@media (max-width:480px){.rx-topbar .rx-brand small{display:none}.rx-topbar .rx-brand{flex:0 1 auto}}"
       document.head.appendChild(st);
