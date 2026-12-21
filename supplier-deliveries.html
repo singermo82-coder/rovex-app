@@ -7,7 +7,27 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css"></head><body>
+<link rel="stylesheet" href="styles.css"><style>
+  .dpw{position:relative;display:block}
+  .dpw input{width:100%}
+  #addPanel{background:color-mix(in srgb,var(--rx-pri,#8b6b43) 18%,#fff)!important;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 44%,#fff)!important}
+  #addPanel label{color:var(--rx-ink,#3a2e20);font-weight:700}
+  #addPanel input,#addPanel select{width:100%;box-sizing:border-box;height:38px;border-radius:9px;
+    border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 34%,#fff);background:#fff;padding:0 10px;font:inherit;font-size:13px;color:var(--rx-ink,#3a2e20)}
+  #addPanel input[type=number]{text-align:center}
+  .supw{position:relative;display:block}
+  .supw input{padding-inline-start:32px!important}
+  .supw .mag{position:absolute;inset-inline-start:9px;top:50%;transform:translateY(-50%);opacity:.55;pointer-events:none}
+  .kpi-grid>.kpi,.kpi-grid>*{background:color-mix(in srgb,var(--kt,var(--rx-pri)) 30%,#fff)!important;
+    border:1px solid color-mix(in srgb,var(--kt,var(--rx-pri)) 50%,#fff)!important;border-radius:13px}
+  .kpi-grid>*:nth-child(4n+1){--kt:var(--chart-1)}
+  .kpi-grid>*:nth-child(4n+2){--kt:var(--chart-2)}
+  .kpi-grid>*:nth-child(4n+3){--kt:var(--chart-4)}
+  .kpi-grid>*:nth-child(4n+4){--kt:var(--chart-5)}
+  @media (max-width:700px){ #addPanel>div{grid-template-columns:repeat(2,minmax(0,1fr))!important} }
+</style>
+</head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
@@ -54,7 +74,7 @@
             <span class="muted small">الاستحقاق بيتحسب تلقائي = تاريخ التوريد + مدة ائتمان المورد</span></div>
           <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">المورد
-              <input id="fSup" list="supList" placeholder="اكتب أول حرف من اسم المورد" autocomplete="off">
+              <span class="supw"><svg class="mag" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="fSup" list="supList" placeholder="ابحث باسم المورد" autocomplete="off"></span>
               <datalist id="supList">${(dir||[]).map(d=>'<option value="'+esc(d.name)+'" data-id="'+d.id+'" data-cur="'+esc(d.currency||d.settlement_currency||"EGP")+'" data-days="'+(d.credit_days||0)+'"></option>').join("")}</datalist>
             </label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">نوع التوريد
@@ -64,11 +84,11 @@
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">القيمة
               <input id="fAmt" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">تاريخ التوريد
-              <input id="fSupply" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
+              <span class="dpw"><input id="fSupply" type="date" value="${new Date().toISOString().slice(0,10)}"></span></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">رقم الفاتورة
               <input id="fInv" placeholder="رقم فاتورة المورد"></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">تاريخ الفاتورة
-              <input id="fInvDate" type="date"></label>
+              <span class="dpw"><input id="fInvDate" type="date"></span></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">البنك / الخزينة المتوقعة
               <select id="fBank"><option value="">بدون</option></select></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">مصدر الصرف للسداد
@@ -76,7 +96,7 @@
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">عدد دفعات السداد
               <input id="fInst" type="number" min="1" max="12" step="1" value="1"></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">الاستحقاق (اختياري)
-              <input id="fDue" type="date"></label>
+              <span class="dpw"><input id="fDue" type="date"></span></label>
             <label style="display:flex;flex-direction:column;gap:4px;font-size:12.5px">ملاحظات
               <input id="fNotes" placeholder="اختياري"></label>
           </div>
