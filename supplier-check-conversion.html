@@ -1,54 +1,416 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تحويل الشيكات — ROVEX</title>
+<title>تحويل الشيكات المخططة — ROVEX</title>
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css"></head><body>
+<link rel="stylesheet" href="styles.css">
+<style>
+  /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
+  .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .sc-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px;
+    padding-top:14px;border-top:1px solid var(--g-line-soft)}
+  .sc-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .sc-tab{border:1px solid var(--g-line);background:var(--g-panel);color:var(--g-text-dim);
+    border-radius:10px;padding:6px 11px;font-size:12.5px;font-weight:600;cursor:pointer;
+    font-family:inherit;line-height:1.2}
+  .sc-tab:hover{border-color:#9fd3c9;color:var(--g-text)}
+  .sc-tab[aria-pressed="true"]{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
+  .sc-tab .n{opacity:.72;font-size:11px;margin-inline-start:4px;font-variant-numeric:tabular-nums}
+  .sc-search{position:relative;flex:1 1 260px;min-width:190px}
+  .sc-search input{width:100%;padding:9px 34px 9px 11px;border:1px solid var(--g-line);border-radius:10px;
+    font-family:inherit;font-size:13px;background:var(--g-panel);color:var(--g-text)}
+  .sc-search input:focus{outline:2px solid var(--g-teal);outline-offset:-1px;border-color:var(--g-teal)}
+  .sc-search .ico{position:absolute;inset-inline-start:10px;top:50%;transform:translateY(-50%);
+    color:var(--g-text-mute);font-size:14px;pointer-events:none}
+  .sc-clear{border:0;background:transparent;color:var(--g-text-mute);font-family:inherit;font-size:12px;
+    cursor:pointer;padding:6px 4px;text-decoration:underline}
+  .sc-clear:hover{color:var(--g-text)}
+  .sc-table{table-layout:auto;width:100%}
+  .sc-table th,.sc-table td{vertical-align:middle;padding:8px 7px;font-size:12.5px}
+  .sc-table .sup{font-weight:600}
+  .sc-table .inv{display:block;color:var(--g-text-mute);font-size:11px;margin-top:2px}
+  .sc-acts{display:flex;gap:4px;flex-wrap:wrap}
+  .sc-acts .btn{padding:4px 8px;font-size:11.5px;border-radius:8px;line-height:1.35}
+  .sc-empty{padding:26px 10px;text-align:center;color:var(--g-text-mute);font-size:13px}
+  /* بطاقات الموبايل */
+  .sc-card{background:var(--g-panel);border:1px solid var(--g-line);border-radius:14px;padding:11px 12px}
+  .sc-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+  .sc-card-sup{font-weight:600;font-size:13.5px;line-height:1.35}
+  .sc-card-inv{color:var(--g-text-mute);font-size:11px;margin-top:2px}
+  .sc-card-mid{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    margin-top:9px;padding-top:9px;border-top:1px solid var(--g-line-soft)}
+  .sc-card-mid .amt{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;
+    direction:ltr;unicode-bidi:embed;text-align:right}
+  .sc-card-meta{color:var(--g-text-dim);font-size:11.5px;line-height:1.7;text-align:left}
+  .sc-card-acts{display:flex;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid var(--g-line-soft)}
+  .sc-card-acts .btn{flex:1;padding:7px 6px;font-size:12px;justify-content:center;text-align:center}
+  /* نافذة */
+  .sc-modal{position:fixed;inset:0;z-index:200;background:rgba(15,23,32,.45);
+    display:flex;align-items:center;justify-content:center;padding:16px}
+  .sc-modal[hidden]{display:none}
+  .sc-box{background:var(--g-panel);border-radius:16px;width:min(460px,100%);max-height:92vh;overflow:auto;
+    padding:16px 18px 18px;box-shadow:0 24px 60px rgba(15,23,32,.3)}
+  .sc-box h3{margin:0 0 3px;font-size:16px}
+  .sc-box .sub{color:var(--g-text-mute);font-size:12px;margin-bottom:14px}
+  .sc-f{display:flex;flex-direction:column;gap:10px}
+  .sc-f label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--g-text-dim);font-weight:600}
+  .sc-f input,.sc-f select{padding:9px 11px;border:1px solid var(--g-line);border-radius:10px;
+    font-family:inherit;font-size:13px;background:var(--g-panel);color:var(--g-text);width:100%}
+  .sc-f input:focus,.sc-f select:focus{outline:2px solid var(--g-teal);outline-offset:-1px}
+  .sc-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sc-err{background:#fbeaea;border:1px solid #f3d2d2;color:#8a2020;border-radius:10px;
+    padding:8px 10px;font-size:12.5px;margin-top:10px}
+  .sc-err[hidden]{display:none}
+  .sc-box-foot{display:flex;gap:8px;justify-content:flex-start;margin-top:16px}
+  .sc-box-foot .btn{min-width:96px;justify-content:center}
+  .sc-toast{position:fixed;inset-inline:0;bottom:18px;display:flex;justify-content:center;z-index:300;pointer-events:none}
+  .sc-toast div{background:#0b5f54;color:#fff;border-radius:12px;padding:10px 16px;font-size:13px;
+    box-shadow:0 10px 28px rgba(15,23,32,.28);max-width:90vw}
+  .sc-toast div.bad{background:#8a2020}
+  @media (max-width:1100px){ .sc-kpis{grid-template-columns:repeat(2,1fr)} }
+  @media (max-width:760px){
+    .sc-row2{grid-template-columns:1fr}
+    .sc-kpis{grid-template-columns:repeat(2,1fr);gap:8px}
+    .sc-bar{gap:7px}
+    .sc-search{flex:1 1 100%}
+  }
+</style>
+<script src="dp.js?v=1"></script>
+</head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script src="b-core.js"></script>
 <script src="i18n.js?v=3fefc294"></script>
 <script src="supplier.js"></script>
 <script>
-
 (async () => {
   await boot("suppliers", async (c) => {
-    const plans = await rpc("supplier_check_conversion", {});
-    const banks = await rpc("supplier_banks", {});
-    const total = plans.reduce((a, b) => a + Number(b.amount || 0), 0);
+    /* ------------------------------------------------------------------ */
+    /* الحالة: البحث والحالة المختارة هما اللي بيحددا الصفوف اللي تتحمّل    */
+    /* ------------------------------------------------------------------ */
+    const TABS = [
+      ["مخطط", "مخطط"],
+      ["مكتوب", "مكتوب"],
+      ["ملغي", "ملغي"],
+      ["مسلم", "مسلم"],
+      ["", "الكل"]
+    ];
+    const st = { q: "", status: "مخطط", rows: [], banks: [], busy: false };
+
+    const tabsHtml = () => TABS.map(([v, label]) =>
+      '<button type="button" class="sc-tab" data-status="' + v + '" aria-pressed="' +
+      (st.status === v ? "true" : "false") + '">' + label + "</button>").join("");
+
     c.innerHTML = `
       ${pageHead("الموردين والمستحقات", "تحويل الشيكات المخططة",
-        m0(plans.length) + " شيك مخطط · " + m2(total),
+        '<span id="scSub">جارٍ التحميل…</span>',
         '<a class="btn" href="supplier-check-conversion-print.html">طباعة</a>')}
       ${moduleNav("conv")}
       <section class="panel">
-        <div class="panel-head"><h2>شيكات جاهزة للكتابة</h2>
-          <span class="muted small">اختر البنك واكتب رقم الشيك ثم حوّله</span></div>
-        <p class="scroll-hint">اسحب الجدول أفقيًا</p>
-        ${table(["المورد", "الفاتورة", "تاريخ الشيك", "القيمة", "البنك المخطط", "رقم الشيك", "البنك", ""],
-          plans.slice(0, 40).map(p => '<tr><td>' + esc(p.supplier_name) + '</td><td>' + esc(p.invoice_no || "—") +
-            '</td><td>' + dt(p.planned_date) + '</td><td>' + money(p.amount) + '</td>' +
-            '<td>' + esc(p.planned_bank_name || "—") + '</td>' +
-            '<td><input class="inline" style="width:110px" placeholder="رقم الشيك" data-plan="' + p.id + '"></td>' +
-            '<td><select data-bank="' + p.id + '" style="min-width:150px">' + banks.map(b =>
-              '<option value="' + b.id + '">' + esc(b.name) + '</option>').join("") + '</select></td>' +
-            '<td><button class="btn btn-sm btn-primary" data-write="' + p.id + '">تحويل</button></td></tr>'),
-          '<th>الإجمالي</th><th></th><th></th><th>' + m2(total) + '</th><th></th><th></th><th></th><th></th>')}
-        <div class="notes">التحويل ينشئ الشيك المصرفي الفعلي ويربط الخطة به (status مكتوب). لا يمكن تحويل خطة ملغاة،
-          ورقم مستخدم في بنك آخر يُرفض.</div>
-      </section>`;
-    c.querySelectorAll("[data-write]").forEach(btn => btn.addEventListener("click", async () => {
-      const id = btn.dataset.write;
-      const no = c.querySelector('[data-plan="' + id + '"]').value.trim();
-      const bank = c.querySelector('[data-bank="' + id + '"]').value;
-      if (!no) { btn.textContent = "اكتب الرقم"; return; }
-      await rpc("supplier_check_plan_write", { p_plan: id, p_bank: bank, p_check_no: no });
-      btn.textContent = "تم"; btn.disabled = true;
-    }));
+        <div class="sc-kpis" id="scKpis"></div>
+        <div class="sc-bar">
+          <div class="sc-search">
+            <span class="ico">⌕</span>
+            <input id="scQ" type="search" autocomplete="off"
+              placeholder="ابحث: مورد · فاتورة · رقم شيك · بنك · ملاحظة">
+          </div>
+          <div class="sc-tabs" id="scTabs">${tabsHtml()}</div>
+          <button type="button" class="sc-clear" id="scClear" hidden>مسح البحث</button>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>الشيكات</h2>
+          <span class="muted small" id="scCount"></span>
+        </div>
+        <div id="scTable"></div>
+        <div class="card-list" id="scCards"></div>
+        <div class="notes">التحويل ينشئ الشيك المصرفي الفعلي ويربط الخطة به. الخطة الملغاة لا تُحوّل،
+          وتُرجَع أولًا لو محتاجة تتعدّل. الشيك اللي اتحوّل بالفعل تعديله وإلغاؤه من شاشة الشيكات المستقبلية.</div>
+      </section>
+      <div class="sc-modal" id="scModal" hidden>
+        <div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="scModalTitle">
+          <h3 id="scModalTitle"></h3>
+          <div class="sub" id="scModalSub"></div>
+          <div class="sc-f" id="scFields"></div>
+          <div class="sc-err" id="scErr" hidden></div>
+          <div class="sc-box-foot">
+            <button type="button" class="btn btn-primary" id="scOk"></button>
+            <button type="button" class="btn" id="scNo">رجوع</button>
+          </div>
+        </div>
+      </div>
+      <div class="sc-toast" id="scToast" hidden><div></div></div>`;
+
+    const $ = (s) => c.querySelector(s);
+    const elQ = $("#scQ"), elTabs = $("#scTabs"), elClear = $("#scClear");
+    const elKpis = $("#scKpis"), elTable = $("#scTable"), elCards = $("#scCards");
+    const elCount = $("#scCount"), elSub = $("#scSub");
+    const modal = $("#scModal"), mTitle = $("#scModalTitle"), mSub = $("#scModalSub");
+    const mFields = $("#scFields"), mErr = $("#scErr"), mOk = $("#scOk"), mNo = $("#scNo");
+    const toast = $("#scToast");
+
+    let toastTimer = null;
+    function say(msg, bad) {
+      toast.querySelector("div").textContent = msg;
+      toast.querySelector("div").className = bad ? "bad" : "";
+      toast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toast.hidden = true; }, 4200);
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* القراءة                                                            */
+    /* ---------------------------------------------------------------- */
+    async function load() {
+      const rows = await rpc("supplier_check_conversion_v2", { p_q: st.q, p_status: st.status });
+      st.rows = Array.isArray(rows) ? rows : [];
+      draw();
+    }
+
+    const num = (v) => { const n = Number(v); return isFinite(n) ? n : 0; };
+    const sum = (a, f) => a.reduce((x, y) => x + (f ? f(y) : num(y.amount)), 0);
+    const todayIso = () => {
+      const d = new Date(), p = (n) => (n < 10 ? "0" : "") + n;
+      return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+    };
+
+    function draw() {
+      const rows = st.rows;
+      const total = sum(rows);
+      const sups = new Set(rows.map((r) => String(r.supplier_id)));
+      const dated = rows.filter((r) => r.planned_date).map((r) => String(r.planned_date)).sort();
+
+      elKpis.innerHTML =
+        kpi("عدد الشيكات", m0(rows.length), st.status ? "حالة: " + st.status : "كل الحالات") +
+        kpi("الإجمالي", m2(total), "مجموع القيم في القائمة المعروضة") +
+        kpi("أقرب تاريخ شيك", dated.length ? dt(dated[0]) : "—",
+            dated.length ? "أقدم تاريخ في القائمة" : "لا يوجد تاريخ") +
+        kpi("عدد الموردين", m0(sups.size), "موردين مختلفين في القائمة");
+
+      elSub.textContent = m0(rows.length) + " شيك · " + m2(total);
+      elCount.textContent = m0(rows.length) + " صف";
+      elClear.hidden = !st.q;
+
+      if (!rows.length) {
+        elTable.innerHTML = "";
+        elCards.innerHTML = '<div class="sc-empty">مفيش شيكات مطابقة' +
+          (st.q ? ' للبحث «' + esc(st.q) + '»' : " في الحالة دي") + ".</div>";
+        return;
+      }
+
+      const cols = ["المورد", "تاريخ الشيك", "القيمة", "البنك المخطط", "رقم الشيك", "الحالة", "إجراءات"];
+      const tbody = rows.map((r) => {
+        const canWrite = r.status === "مخطط";
+        return "<tr>" +
+          '<td><span class="sup">' + esc(r.supplier_name || "—") + "</span>" +
+            (r.invoice_no ? '<span class="inv">فاتورة ' + esc(r.invoice_no) + "</span>" : "") + "</td>" +
+          "<td>" + dt(r.planned_date) + "</td>" +
+          "<td>" + money(r.amount) + "</td>" +
+          "<td>" + esc(r.planned_bank_name || "—") + "</td>" +
+          "<td>" + esc(r.check_no || "—") + "</td>" +
+          "<td>" + badge(r.status) + "</td>" +
+          '<td><div class="sc-acts">' + acts(r, canWrite, "btn btn-sm") + "</div></td></tr>";
+      });
+      elTable.innerHTML = table(cols, tbody, null, true);
+
+      elCards.innerHTML = rows.map((r) => {
+        const canWrite = r.status === "مخطط";
+        return '<div class="sc-card">' +
+          '<div class="sc-card-top"><div><div class="sc-card-sup">' + esc(r.supplier_name || "—") + "</div>" +
+            (r.invoice_no ? '<div class="sc-card-inv">فاتورة ' + esc(r.invoice_no) + "</div>" : "") +
+          "</div>" + badge(r.status) + "</div>" +
+          '<div class="sc-card-mid"><span class="amt">' + m2(r.amount) + "</span>" +
+            '<span class="sc-card-meta">' + dt(r.planned_date) + "<br>" +
+            esc(r.planned_bank_name || "بنك غير محدد") +
+            (r.check_no ? " · " + esc(r.check_no) : "") + "</span></div>" +
+          '<div class="sc-card-acts">' + acts(r, canWrite, "btn btn-sm") + "</div></div>";
+      }).join("");
+
+      c.querySelectorAll("[data-act]").forEach((b) => {
+        b.addEventListener("click", () => onAct(b.dataset.act, b.dataset.id));
+      });
+    }
+
+    function acts(r, canWrite, cls) {
+      const id = esc(r.id);
+      let out = "";
+      if (canWrite) out += '<button type="button" class="' + cls + ' btn-primary" data-act="write" data-id="' + id + '">تحويل</button>';
+      out += '<button type="button" class="' + cls + '" data-act="edit" data-id="' + id + '">تعديل</button>';
+      if (r.status === "ملغي") out += '<button type="button" class="' + cls + '" data-act="restore" data-id="' + id + '">إرجاع</button>';
+      else out += '<button type="button" class="' + cls + '" data-act="cancel" data-id="' + id + '">إلغاء</button>';
+      return out;
+    }
+
+    const byId = (id) => st.rows.filter((r) => String(r.id) === String(id))[0] || null;
+    const bankOpts = (sel) => st.banks.map((b) =>
+      '<option value="' + esc(b.id) + '"' + (String(sel || "") === String(b.id) ? " selected" : "") + ">" +
+      esc(b.name) + (b.currency ? " — " + esc(b.currency) : "") + "</option>").join("");
+
+    /* ---------------------------------------------------------------- */
+    /* النافذة                                                            */
+    /* ---------------------------------------------------------------- */
+    function openModal(cfg) {
+      mTitle.textContent = cfg.title;
+      mSub.textContent = cfg.sub || "";
+      mFields.innerHTML = cfg.fields || "";
+      mErr.hidden = true;
+      mErr.textContent = "";
+      mOk.textContent = cfg.ok || "تنفيذ";
+      mOk.className = "btn " + (cfg.danger ? "btn-danger" : "btn-primary");
+      modal.hidden = false;
+      if (window.dp && window.dp.refresh) setTimeout(window.dp.refresh, 0);
+      const first = mFields.querySelector("input,select");
+      if (first) setTimeout(() => first.focus(), 30);
+      mOk.onclick = async () => {
+        mOk.disabled = true;
+        const was = mOk.textContent;
+        mOk.textContent = "جارٍ…";
+        try {
+          await cfg.run();
+          modal.hidden = true;
+          await load();
+          if (cfg.done) say(cfg.done);
+        } catch (e) {
+          mErr.textContent = (e && e.message) || "تعذّر تنفيذ الطلب.";
+          mErr.hidden = false;
+        } finally {
+          mOk.disabled = false;
+          mOk.textContent = was;
+        }
+      };
+    }
+    const closeModal = () => { modal.hidden = true; };
+    mNo.addEventListener("click", closeModal);
+    modal.addEventListener("mousedown", (e) => { if (e.target === modal) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden) closeModal(); });
+
+    function onAct(act, id) {
+      const r = byId(id);
+      if (!r) return;
+
+      if (act === "write") {
+        openModal({
+          title: "تحويل الشيك المخطط",
+          sub: esc(r.supplier_name || "") + " · " + m2(r.amount) + " · " + dt(r.planned_date),
+          ok: "تحويل",
+          fields:
+            '<label>البنك<select id="fBank">' + bankOpts(r.bank_id) + "</select></label>" +
+            '<label>رقم الشيك<input id="fNo" type="text" inputmode="numeric" autocomplete="off" value="' +
+              esc(r.check_no || "") + '" placeholder="رقم الشيك"></label>' +
+            '<div class="sc-row2">' +
+              '<label>تاريخ الشيك<input id="fDate" type="date" value="' + todayIso() + '"></label>' +
+              '<label>القيمة<input id="fAmt" type="number" step="0.01" min="0" value="' +
+                Number(r.amount || 0).toFixed(2) + '"></label>' +
+            "</div>",
+          run: async () => {
+            const bank = mFields.querySelector("#fBank").value;
+            const no = mFields.querySelector("#fNo").value.trim();
+            const date = mFields.querySelector("#fDate").value;
+            const amt = mFields.querySelector("#fAmt").value;
+            if (!bank) throw new Error("اختر البنك.");
+            if (!no) throw new Error("اكتب رقم الشيك.");
+            if (!date) throw new Error("تاريخ الشيك مطلوب.");
+            if (!(Number(amt) > 0)) throw new Error("القيمة يجب أن تكون أكبر من صفر.");
+            await rpc("supplier_check_plan_write", {
+              p_plan: r.id, p_bank: bank, p_check_no: no, p_actual_date: date, p_amount: Number(amt)
+            });
+          },
+          done: "تم تحويل الشيك — بقى في الشيكات المستقبلية."
+        });
+        return;
+      }
+
+      if (act === "edit") {
+        openModal({
+          title: "تعديل الشيك المخطط",
+          sub: esc(r.supplier_name || "") + (r.invoice_no ? " · فاتورة " + esc(r.invoice_no) : ""),
+          ok: "حفظ",
+          fields:
+            '<div class="sc-row2">' +
+              '<label>تاريخ الشيك<input id="fDate" type="date" value="' + esc(r.planned_date || "") + '"></label>' +
+              '<label>القيمة<input id="fAmt" type="number" step="0.01" min="0" value="' +
+                Number(r.amount || 0).toFixed(2) + '"></label>' +
+            "</div>" +
+            '<label>البنك<select id="fBank">' + bankOpts(r.bank_id) + "</select></label>" +
+            '<label>رقم الشيك<input id="fNo" type="text" inputmode="numeric" autocomplete="off" value="' +
+              esc(r.check_no || "") + '" placeholder="اختياري"></label>',
+          run: async () => {
+            const date = mFields.querySelector("#fDate").value;
+            const amt = mFields.querySelector("#fAmt").value;
+            const bank = mFields.querySelector("#fBank").value;
+            const no = mFields.querySelector("#fNo").value.trim();
+            if (!date) throw new Error("تاريخ الشيك مطلوب.");
+            if (!(Number(amt) > 0)) throw new Error("القيمة يجب أن تكون أكبر من صفر.");
+            if (!bank) throw new Error("البنك مطلوب.");
+            await rpc("supplier_check_plan_update", {
+              p_id: r.id, p_date: date, p_amount: Number(amt), p_bank: bank, p_check_no: no
+            });
+          },
+          done: "تم حفظ التعديل."
+        });
+        return;
+      }
+
+      if (act === "cancel") {
+        openModal({
+          title: "إلغاء الشيك المخطط",
+          sub: esc(r.supplier_name || "") + " · " + m2(r.amount) + " · " + dt(r.planned_date),
+          ok: "إلغاء الشيك",
+          danger: true,
+          fields: '<div class="muted small" style="line-height:1.8">الشيك هيتشال من قائمة التحويل ' +
+            "ومن حدود المورد، ويفضل محفوظًا في «ملغي» وممكن ترجعه في أي وقت.</div>",
+          run: async () => { await rpc("supplier_check_plan_cancel", { p_id: r.id }); },
+          done: "تم إلغاء الشيك — موجود في «ملغي» ويمكن إرجاعه."
+        });
+        return;
+      }
+
+      if (act === "restore") {
+        openModal({
+          title: "إرجاع الشيك الملغي",
+          sub: esc(r.supplier_name || "") + " · " + m2(r.amount) + " · " + dt(r.planned_date),
+          ok: "إرجاع",
+          fields: '<div class="muted small" style="line-height:1.8">الشيك هيرجع «مخطط» تاني، ' +
+            "ويرجع يستهلك حد المورد من جديد.</div>",
+          run: async () => { await rpc("supplier_check_plan_restore", { p_id: r.id }); },
+          done: "تم إرجاع الشيك — بقى «مخطط»."
+        });
+        return;
+      }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /* البحث والفلاتر                                                     */
+    /* ---------------------------------------------------------------- */
+    let qTimer = null;
+    elQ.addEventListener("input", () => {
+      clearTimeout(qTimer);
+      qTimer = setTimeout(async () => {
+        st.q = elQ.value.trim();
+        try { await load(); } catch (e) { say(e.message || "تعذّر البحث.", true); }
+      }, 240);
+    });
+    elClear.addEventListener("click", async () => {
+      elQ.value = ""; st.q = ""; await load(); elQ.focus();
+    });
+    elTabs.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-status]");
+      if (!b) return;
+      st.status = b.dataset.status;
+      elTabs.innerHTML = tabsHtml();
+      try { await load(); } catch (err) { say(err.message || "تعذّر التحميل.", true); }
+    });
+
+    /* ---------------------------------------------------------------- */
+    /* أول تحميل                                                          */
+    /* ---------------------------------------------------------------- */
+    st.banks = await rpc("supplier_banks", {});
+    if (!Array.isArray(st.banks)) st.banks = [];
+    await load();
   });
 })();
-
 </script></body></html>
