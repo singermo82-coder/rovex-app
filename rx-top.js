@@ -48,7 +48,7 @@
     var el = document.createElement("header");
     el.className = "rx-topbar";
     el.innerHTML =
-      '<div class="rx-brand">ROVEX <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
+      '<div class="rx-brand">ROVEX<span class="erp-mark erp-a">ERP</span> <small>' + ESC(me.tenant_name || "إدارة الأعمال") + "</small></div>" +
       '<div class="rx-tools">' +
         '<div class="rx-lang" role="group" aria-label="اللغة">' +
           '<button type="button" data-lang="ar" class="' + (lang() === "ar" ? "on" : "") + '">عربي</button>' +
