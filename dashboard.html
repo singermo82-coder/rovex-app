@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="theme.css?v=094701">
+<link rel="stylesheet" href="theme.css?v=094847">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -112,6 +112,19 @@ function rxTopbar(me) {
       "</div>" +
     "</div>";
   document.body.insertBefore(el, document.body.firstChild);
+
+  /* كروت الأرقام: الشاشة بترسم مجموعتين (٤ + ٤). بنضمهم في شبكة واحدة
+     عشان تبقى ٦ في الصف على اللاب زي المطلوب، مش صفين فيهم فراغ. */
+  var mergeCards = function () {
+    var gs = document.querySelectorAll(".dcards");
+    if (gs.length < 2) return;
+    for (var i = 1; i < gs.length; i++) {
+      while (gs[i].firstElementChild) gs[0].appendChild(gs[i].firstElementChild);
+      gs[i].parentNode.removeChild(gs[i]);
+    }
+  };
+  setTimeout(mergeCards, 1200);
+  setTimeout(mergeCards, 3000);
 
   const menu = el.querySelector("#rxMenu");
   const av = el.querySelector("#rxAvatar");
