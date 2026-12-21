@@ -944,3 +944,9 @@ body.rx table tbody tr, body.rx table.dt tbody tr { background: #fff !important;
 /* الهيرو: كريمي أفتح من الهيدر — مفيش التحام */
 body.rx .dash-hero { background: color-mix(in srgb, var(--rx-hdr) 45%, #fff) !important; }
 body.rx3 .dash-hero { background: #fbf4da !important; }
+
+/* صندوق الملاحظات/المعيار جوه اللوحات — مفيش رمادي بارد (بدون تعميم على الجرافات) */
+body.rx .panel > div[class]:not([class*="chart"]):not([class*="kpi"]):not([class*="bar"]) {
+  background-color: color-mix(in srgb, var(--rx-pri) 6%, #fff) !important;
+  border-color: color-mix(in srgb, var(--rx-pri) 20%, #fff) !important;
+}
