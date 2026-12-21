@@ -702,9 +702,17 @@ body.rx .dash-hero .stamp { background: var(--rx-card-h) !important; color: var(
 body.rx .dash-hero .stamp b, body.rx .dash-hero .stamp strong { color: var(--rx-ink) !important; }
 
 /* ===== صورة المستخدم (أفاتار) ===== */
-.rx-avatar{overflow:hidden;position:relative}
-.rx-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-.rx-avatar span{display:block;line-height:1}
+/* الدايره: 44 على اللاب · 38 على الموبايل · حلقة بيضا + ظل عشان تفصل عن الهيدر */
+.rx-avatar{width:44px;height:44px;flex:0 0 44px;border-radius:50%;overflow:hidden;position:relative;
+  display:grid;place-items:center;padding:0;line-height:1;
+  box-shadow:0 1px 3px rgba(0,0,0,.15), 0 0 0 2px #fff}
+.rx-avatar img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;border-radius:50%}
+.rx-avatar span{display:block;line-height:1;font-weight:700;font-size:15px}
+.rx-avatar [hidden],.rx-av-prev [hidden]{display:none!important}   /* واحد منهم بس يظهر */
+@media (max-width:760px){
+  .rx-avatar{width:38px;height:38px;flex:0 0 38px}
+  .rx-avatar span{font-size:13px}
+}
 .rx-avbox{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--rx-line,#e3e7ee)}
 .rx-av-prev{width:46px;height:46px;border-radius:50%;overflow:hidden;flex:0 0 46px;
   display:flex;align-items:center;justify-content:center;background:var(--rx-pri,#2f4f86);color:#fff;
