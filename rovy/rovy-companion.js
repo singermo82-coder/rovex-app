@@ -225,14 +225,17 @@ const mic = el('button', 'rovy-panel__mic', '\ud83c\udf99'); mic.type = 'button'
 micEl = mic;
 mic.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a');
 if (!micOK()) mic.hidden = true;
-mic.addEventListener('click', () => {
+const micTap = (e) => {
+try { if (e) e.preventDefault(); } catch (err) {}
 if (rec) { stopRec(); return; }
 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micErr({ name: 'NotSupportedError' }); return; }
 let pre = null;
-try { pre = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micErr(e); return; }
+try { pre = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e2) { micErr(e2); return; }
 ttsUnlock();
 startRec(pre);
-});
+};
+mic.addEventListener('pointerdown', micTap);
+mic.addEventListener('click', (e) => { try { e.preventDefault(); } catch (err) {} });
 const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
@@ -296,9 +299,44 @@ try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i]
 }
 return '';
 }
+let audioCtx = null, silRaf = null, silSpoke = false;
+function stopSilence() {
+if (silRaf) { try { cancelAnimationFrame(silRaf); } catch (e) {} silRaf = null; }
+if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+silSpoke = false;
+}
+function watchSilence(st) {
+stopSilence();
+try {
+const AC = window.AudioContext || window.webkitAudioContext;
+if (!AC) return;
+audioCtx = new AC();
+const src = audioCtx.createMediaStreamSource(st);
+const an = audioCtx.createAnalyser();
+an.fftSize = 512;
+src.connect(an);
+const buf = new Uint8Array(an.fftSize);
+let quietSince = 0;
+const loop = () => {
+if (!rec) return;
+try { an.getByteTimeDomainData(buf); } catch (e) {}
+let peak = 0;
+for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i] - 128); if (v > peak) peak = v; }
+const now = Date.now();
+if (peak > 8) { silSpoke = true; quietSince = 0; }
+else if (silSpoke) {
+if (!quietSince) quietSince = now;
+else if (now - quietSince > 2000) { diag('mic: silence \u00b7 auto-send'); stopRec(); return; }
+}
+silRaf = requestAnimationFrame(loop);
+};
+silRaf = requestAnimationFrame(loop);
+} catch (e) {}
+}
 function stopRec() {
 clearInterval(tick);
-if (micEl) { micEl.classList.remove('on'); micEl.textContent = '\ud83c\udf99'; }
+stopSilence();
+if (micEl) { micEl.classList.remove('on'); micEl.textContent = '\ud83c\udf99'; micEl.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a'); }
 if (!rec) return;
 try { rec.stop(); } catch (e) {}
 rec = null;
@@ -390,14 +428,16 @@ setState('listen');
 diag('mic: ' + mime + ' \u00b7 rec', true);
 if (micEl) {
 micEl.classList.add('on');
+micEl.textContent = '\u23f9 0:00';
 const t0 = Date.now();
-micEl.textContent = '\u25cf 0';
+const mmss = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 tick = setInterval(() => {
 const sec = Math.floor((Date.now() - t0) / 1000);
-if (micEl) micEl.textContent = '\u25cf ' + sec;
+if (micEl) micEl.textContent = '\u23f9 ' + mmss(sec) + ' / 1:00';
 if (sec >= 60) stopRec();
-}, 1000);
+}, 500);
 }
+watchSilence(st);
 }).catch((e) => { micErr(e); });
 }
 function open() {

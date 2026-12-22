@@ -138,3 +138,4 @@ to{transform:none;opacity:1}}
 .doc-bal{font-size:11px;color:var(--g-text-mute);padding-top:6px}
 .doc-bal.is-ok{color:var(--g-teal)}
 .doc-bal.is-off{color:var(--g-amber)}
+.rovy-panel__mic.on{background:#d92d20;color:#fff;min-width:118px;border-radius:18px;padding:0 10px;font-size:12px;font-variant-numeric:tabular-nums}.rovy-panel__mic.on::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#fff;margin-left:6px;animation:rovy-rec 1s ease-in-out infinite}@keyframes rovy-rec{0%,100%{opacity:1}50%{opacity:.25}}
