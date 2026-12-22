@@ -55,21 +55,29 @@ async function transcribe(data: string, mime: string) {
     generationConfig: { temperature: 0, maxOutputTokens: 256, responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingBudget: 0 } },
   });
   let lastErr = "";
-  for (const model of MODELS) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
-        body,
-        signal: AbortSignal.timeout(14000),
-      });
-      const t = await r.text();
-      if (!r.ok) { lastErr = `${r.status}:${t.slice(0, 160)}`; continue; }
-      const j = JSON.parse(t);
-      const raw = j?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
-      const parsed = JSON.parse(raw || "{}");
-      return { transcript: String(parsed.transcript ?? "").trim(), model, heard: parsed.heard !== false };
-    } catch (e) { lastErr = String((e as Error)?.message ?? e); }
+  const started = Date.now();
+  const BUDGET = 22000; /* كل المحاولات مع بعض */
+  for (let round = 0; round < 2; round++) {
+    for (const model of MODELS) {
+      const left = BUDGET - (Date.now() - started);
+      if (left < 2500) break;
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+          body,
+          signal: AbortSignal.timeout(Math.min(9000, left)),
+        });
+        const t = await r.text();
+        if (!r.ok) { lastErr = `${r.status}:${t.slice(0, 160)}`; if (r.status === 429 || r.status >= 500) continue; break; }
+        const j = JSON.parse(t);
+        const raw = j?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
+        const parsed = JSON.parse(raw || "{}");
+        const transcript = String(parsed.transcript ?? "").trim();
+        if (transcript) return { transcript, model, heard: parsed.heard !== false, attempts: round + 1 };
+        lastErr = "empty_transcript";
+      } catch (e) { lastErr = String((e as Error)?.message ?? e); }
+    }
   }
   return { transcript: "", error: "transcribe_failed", detail: lastErr };
 }
@@ -92,10 +100,11 @@ Deno.serve(async (req) => {
     if (ctype.startsWith("multipart/form-data")) {
       /* الويدجت غالبًا بيبعت FormData */
       const fd = await req.formData();
-      const f: any = fd.get("audio") ?? fd.get("file");
+      let f: any = fd.get("audio") ?? fd.get("file") ?? fd.get("voice") ?? fd.get("blob") ?? fd.get("recording") ?? null;
+      if (!f) { for (const [, v] of fd.entries()) { if (typeof v !== "string") { f = v; break; } } }
       if (f && typeof f !== "string") {
         const buf = new Uint8Array(await f.arrayBuffer());
-        if (!buf.length) return json({ ok: false, transcript: "", error: "ملف الصوت فاضي" }, 400);
+        if (!buf.length) return json({ ok: false, transcript: "", code: "empty_audio", error: "ملف الصوت فاضي (0 بايت)" }, 400);
         if (buf.length > MAX_BYTES) return json({ ok: false, transcript: "", error: "الملف أكبر من المسموح" }, 413);
         const nm = normMime(String(f.type || fd.get("mime") || "audio/mp4"));
         if (!nm) return json({ ok: false, transcript: "", error: "نوع الصوت مش مدعوم: " + String(f.type || ""), code: "unsupported_audio_type", supported: SUPPORTED }, 415);
@@ -109,7 +118,7 @@ Deno.serve(async (req) => {
       if (!audio && !typed) return json({ ok: false, transcript: "", error: "مفيش صوت في الطلب" }, 400);
     } else if (ctype.startsWith("audio/") || ctype.includes("octet-stream")) {
       const buf = new Uint8Array(await req.arrayBuffer());
-      if (!buf.length) return json({ ok: false, transcript: "", error: "ملف الصوت فاضي" }, 400);
+      if (!buf.length) return json({ ok: false, transcript: "", code: "empty_audio", error: "ملف الصوت فاضي (0 بايت)" }, 400);
       if (buf.length > MAX_BYTES) return json({ ok: false, transcript: "", error: "الملف أكبر من المسموح" }, 413);
       const nm = normMime(ctype);
       if (!nm) return json({ ok: false, transcript: "", error: "نوع الصوت مش مدعوم: " + ctype, code: "unsupported_audio_type", supported: SUPPORTED }, 415);
@@ -133,10 +142,13 @@ Deno.serve(async (req) => {
   }
 
   const t0 = Date.now();
+  const rid = crypto.randomUUID().slice(0, 8);
   /* مسار نصّي (اختبار/بديل لو المايك مش متاح) — نفس مسار assistant-ask */
+  const trStart = Date.now();
   const tr = typed ? { transcript: typed, model: "text", heard: true } : await transcribe(audio, mime);
+  const transcribe_ms = Date.now() - trStart;
   if (!tr.transcript) {
-    return json({ ok: false, transcript: "", heard: false, code: "transcribe_failed", error: "مسمعتش، جرّب تاني", detail: tr.detail ?? null, ms: Date.now() - t0 }, 422);
+    return json({ ok: false, rid, transcript: "", heard: false, code: "transcribe_failed", error: "مسمعتش، جرّب تاني", detail: tr.detail ?? null, timings: { transcribe_ms }, audio_bytes: Math.round(audio.length * 0.75), mime, ms: Date.now() - t0 }, 422);
   }
 
   const today = new Date().toISOString().slice(0, 10);
@@ -147,9 +159,25 @@ Deno.serve(async (req) => {
     signal: AbortSignal.timeout(20000),
   }).catch(() => null);
 
-  if (!askRes || !askRes.ok) {
-    return json({ ok: false, transcript: tr.transcript, heard: true, model: tr.model, code: "answer_failed", error: "الرد اتأخر، جرّب تاني", ms: Date.now() - t0 }, 504);
+  if (!askRes) {
+    return json({ ok: false, transcript: tr.transcript, heard: true, model: tr.model, code: "answer_timeout", error: "الرد اتأخر، جرّب تاني", rid, timings: { transcribe_ms }, ms: Date.now() - t0 }, 504);
   }
-  const ask: any = await askRes.json().catch(() => null);
-  return json({ ok: true, transcript: tr.transcript, heard: true, model: tr.model, ms: Date.now() - t0, reply: ask });
+  const askText = await askRes.text().catch(() => "");
+  let ask: any = null;
+  try { ask = JSON.parse(askText); } catch { ask = null; }
+  if (!askRes.ok) {
+    /* منرجّعش كل خطأ كأنه «اتأخر» — بنقول اللي حصل بالظبط */
+    const st = askRes.status;
+    const code = st === 401 || st === 403 ? "unauthorized" : st >= 500 ? "ask_failed" : "ask_rejected";
+    const msg = code === "unauthorized"
+      ? "الجلسة انتهت — سجّل دخول تاني"
+      : (ask?.error || ask?.message || "الطلب ما وصلش للرد (كود " + st + ")");
+    return json({ ok: false, transcript: tr.transcript, heard: true, model: tr.model, code, upstream_status: st, error: msg, detail: askText.slice(0, 300), rid, timings: { transcribe_ms }, ms: Date.now() - t0 }, st === 401 || st === 403 ? 401 : 502);
+  }
+  if (!ask) {
+    return json({ ok: false, transcript: tr.transcript, heard: true, model: tr.model, code: "bad_reply", error: "الرد رجع مش مقروء", detail: askText.slice(0, 300), ms: Date.now() - t0 }, 502);
+  }
+  return json({ ok: true, rid, transcript: tr.transcript, heard: true, model: tr.model,
+    timings: { transcribe_ms, ask_ms: Date.now() - t0 - transcribe_ms }, audio_bytes: Math.round(audio.length * 0.75), mime,
+    ms: Date.now() - t0, reply: ask });
 });
