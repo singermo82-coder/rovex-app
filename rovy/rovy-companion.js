@@ -97,16 +97,10 @@ if (c.position === 'fixed' && q.width > vw * 0.8 && q.height > 0 && q.height < 1
 }
 place(x, y, false);
 }
-function resetPos() {
-try { localStorage.removeItem(POS_KEY); } catch (e) {}
-btn.style.left = 'auto'; btn.style.top = 'auto';
-dockPos();
-}
 let moved = false;
 function makeDraggable() {
 let sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
 btn.addEventListener('pointerdown', (e) => {
-if (e.target.closest('.rovy-reset')) return;
 const r = btn.getBoundingClientRect();
 dragging = true; moved = false; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
 try { btn.setPointerCapture(e.pointerId); } catch (err) {}
@@ -138,11 +132,6 @@ const pre = new Image();
 pre.onload = () => im.classList.add('is-ready');
 pre.src = new URL('./rovy-rovy.webp', BASE).href;
 btn.addEventListener('click', (e) => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; } if (panel) close(); else open(); });
-const rs = el('button', 'rovy-reset', '\u27f2');
-rs.type = 'button';
-rs.title = '\u0631\u062c\u0651\u0639\u0647 \u0644\u0645\u0643\u0627\u0646\u0647';
-rs.addEventListener('click', (e) => { e.stopPropagation(); resetPos(); });
-btn.appendChild(rs);
 document.body.appendChild(btn);
 if (!restorePos()) dockPos();
 makeDraggable();
