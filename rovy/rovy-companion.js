@@ -174,6 +174,28 @@ btn.addEventListener('pointerup', end);
 btn.addEventListener('pointercancel', end);
 window.addEventListener('resize', () => { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (p) place(p.x * window.innerWidth, p.y * window.innerHeight, false); else dockPos(); });
 }
+/* mic state lives at module scope: micStart/micStop (module level) must reach it */
+let micStateEl = null;
+let micCntEl = null;
+let micPermState = 'unknown';
+function setMicState(t, bad) {
+if (!micStateEl) return;
+micStateEl.textContent = t || '';
+micStateEl.classList.toggle('bad', !!bad);
+}
+function micPermWatch() {
+try {
+if (!navigator.permissions || !navigator.permissions.query) return;
+navigator.permissions.query({ name: 'microphone' }).then(function (p) {
+micPermState = p.state;
+dlog('perm ' + p.state);
+if (p.state === 'denied') setMicState('\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0631\u0641\u0648\u0636 \u2014 \u0627\u0641\u062a\u062d \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u203a ROVEX \u203a \u0627\u0644\u0645\u0627\u064a\u0643\u0631\u0648\u0641\u0648\u0646', true);
+p.onchange = function () { micPermState = p.state; dlog('perm->' + p.state); if (p.state !== 'denied' && micPhase === 'err') setMicState(''); };
+}).catch(function () {});
+} catch (e) {}
+}
+let tapGuard = 0;
+
 function buildButton() {
 btn = el('button', 'rovy-btn');
 btn.type = 'button';
@@ -226,28 +248,9 @@ const bar = el('div', 'rovy-panel__bar');
 const mic = el('button', 'rovy-panel__mic', '\ud83c\udf99'); mic.type = 'button';
 micEl = mic;
 mic.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a');
-if (!micOK()) mic.hidden = true;
 /* mic: one gesture (pointerup), no VAD, no AudioContext, fixed-size button, explicit state machine */
-const micStateEl = el('div', 'rovy-mstate', '');
-const micCntEl = el('span', 'rovy-mcnt', '');
-let micPermState = 'unknown';
-function setMicState(t, bad) {
-if (!micStateEl) return;
-micStateEl.textContent = t || '';
-micStateEl.classList.toggle('bad', !!bad);
-}
-function micPermWatch() {
-try {
-if (!navigator.permissions || !navigator.permissions.query) return;
-navigator.permissions.query({ name: 'microphone' }).then(function (p) {
-micPermState = p.state;
-dlog('perm ' + p.state);
-if (p.state === 'denied') setMicState('\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0631\u0641\u0648\u0636 \u2014 \u0627\u0641\u062a\u062d \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u203a ROVEX \u203a \u0627\u0644\u0645\u0627\u064a\u0643\u0631\u0648\u0641\u0648\u0646', true);
-p.onchange = function () { micPermState = p.state; dlog('perm->' + p.state); if (p.state !== 'denied' && micPhase === 'err') setMicState(''); };
-}).catch(function () {});
-} catch (e) {}
-}
-let tapGuard = 0;
+micStateEl = el('div', 'rovy-mstate', '');
+micCntEl = el('span', 'rovy-mcnt', '');
 function micToggle() {
 tapGuard = Date.now();
 dlog('tap phase=' + micPhase + ' perm=' + micPermState);
@@ -261,8 +264,8 @@ micPhase = 'idle'; micStart();
 }
 mic.addEventListener('pointerdown', (e) => {
 try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
-ttsUnlock();
-micToggle();
+try { ttsUnlock(); micToggle(); }
+catch (err) { dlog('tap FAILED ' + ((err && (err.name + ': ' + err.message)) || err)); setMicState('\u062d\u0635\u0644\u062a \u0645\u0634\u0643\u0644\u0629 \u062c\u0648\u0651\u0629 \u0627\u0644\u0645\u0627\u064a\u0643 \u2014 \u0627\u0642\u0641\u0644 \u0627\u0644\u0635\u0641\u062d\u0629 \u0648\u0627\u0641\u062a\u062d\u0647\u0627', true); }
 }, { passive: false });
 mic.addEventListener('click', (e) => {
 try { e.preventDefault(); } catch (err) {}
