@@ -80,14 +80,27 @@ panel.style.right = left ? 'auto' : '12px';
 function restorePos() {
 let p = null;
 try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
-if (!p) return;
+if (!p) return false;
 place(p.x * window.innerWidth, p.y * window.innerHeight, false);
+return true;
+}
+function dockPos() {
+if (!btn) return;
+const s = btn.offsetWidth || 80, vw = window.innerWidth, vh = window.innerHeight;
+let x = vw - s - 12, y = vh - s - 8;
+const sb = document.querySelector('.sidebar, aside.sidebar, .app-sidebar, #sidebar');
+if (sb) { const r = sb.getBoundingClientRect(); if (r.width > 0 && r.left > vw * 0.5) x = r.left - s - 8; }
+for (const e of document.body.children) {
+if (e === btn || e.contains(btn)) continue;
+const c = getComputedStyle(e), q = e.getBoundingClientRect();
+if (c.position === 'fixed' && q.width > vw * 0.8 && q.height > 0 && q.height < 120 && q.bottom > vh - 4) y = Math.min(y, q.top - s - 8);
+}
+place(x, y, false);
 }
 function resetPos() {
 try { localStorage.removeItem(POS_KEY); } catch (e) {}
 btn.style.left = 'auto'; btn.style.top = 'auto';
-btn.style.right = '12px';
-btn.style.bottom = 'calc(env(safe-area-inset-bottom) + 76px)';
+dockPos();
 }
 let moved = false;
 function makeDraggable() {
@@ -113,7 +126,7 @@ if (moved) { const r = btn.getBoundingClientRect(); place(r.left, r.top, true); 
 };
 btn.addEventListener('pointerup', end);
 btn.addEventListener('pointercancel', end);
-window.addEventListener('resize', () => { const r = btn.getBoundingClientRect(); place(r.left, r.top, true); });
+window.addEventListener('resize', () => { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (p) place(p.x * window.innerWidth, p.y * window.innerHeight, false); else dockPos(); });
 }
 function buildButton() {
 btn = el('button', 'rovy-btn');
@@ -131,7 +144,7 @@ rs.title = '\u0631\u062c\u0651\u0639\u0647 \u0644\u0645\u0643\u0627\u0646\u0647'
 rs.addEventListener('click', (e) => { e.stopPropagation(); resetPos(); });
 btn.appendChild(rs);
 document.body.appendChild(btn);
-restorePos();
+if (!restorePos()) dockPos();
 makeDraggable();
 autoHide();
 watchScroll();
