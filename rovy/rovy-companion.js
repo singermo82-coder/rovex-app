@@ -246,17 +246,12 @@ handle(t);
 bar.append(mic, micCntEl, q);
 diagEl = el('div', 'rovy-diag');
 diagEl.hidden = true;
-const diagToggle = el('button', 'rovy-diagtoggle', '\u0633\u062c\u0644'); diagToggle.type = 'button';
-diagToggle.addEventListener('pointerup', (e) => { try { e.preventDefault(); } catch (err) {} diagEl.hidden = !diagEl.hidden; });
-const stateRow = el('div', 'rovy-staterow');
-stateRow.appendChild(micStateEl);
-stateRow.appendChild(diagToggle);
 diagTxt = el('pre', 'rovy-diagtext', '');
 const diagCopy = el('button', 'rovy-diagcopy', '\u0646\u0633\u062e \u0627\u0644\u0633\u062c\u0644'); diagCopy.type = 'button';
 diagCopy.addEventListener('pointerup', (e) => { try { e.preventDefault(); } catch (err) {} copyDiag(); diagCopy.textContent = '\u0627\u062a\u0646\u0633\u062e'; });
 diagEl.appendChild(diagTxt);
 diagEl.appendChild(diagCopy);
-panel.append(head, canvasHost, chat, stateRow, diagEl, bar);
+panel.append(head, canvasHost, chat, micStateEl, diagEl, bar);
 document.body.appendChild(panel);
 loadViewer();
 }
@@ -286,10 +281,7 @@ function dlog(line) {
 const ts = new Date().toISOString().slice(11, 19);
 DLOG.push(ts + ' ' + line);
 if (DLOG.length > 60) DLOG.shift();
-if (diagEl) {
-diagTxt.textContent = DLOG.join('\n');
-if (/fail|error|HTTP 5|NO TOKEN|code=/.test(line)) diagEl.hidden = false;
-}
+if (diagEl) { diagTxt.textContent = DLOG.join('\n'); diagEl.hidden = false; }
 try { console.log('[rovy]', line); } catch (e) {}
 }
 function diag(t, keep) { dlog(String(t == null ? '' : t)); }
