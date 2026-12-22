@@ -254,9 +254,10 @@ if (e.key !== 'Enter' || !q.value.trim()) return;
 const t = q.value.trim(); q.value = '';
 handle(t);
 });
-const typeHint = el('button', 'rovy-typehint', '\u0645\u0634 \u0628\u064a\u0633\u0645\u0639\u061f \u0627\u0643\u062a\u0628 \u0647\u0646\u0627'); typeHint.type = 'button';
-typeHint.addEventListener('pointerdown', (e) => { try { e.preventDefault(); } catch (err) {} if (q) q.focus(); });
-bar.append(mic, micCntEl, q);
+/* voice is paused by decision: the mic button is out of the UI, the code stays for later */
+mic.hidden = true;
+const typeHint = el('div', 'rovy-typehint', '\u0627\u0644\u0635\u0648\u062a \u0645\u062a\u0648\u0642\u0641 \u0645\u0624\u0642\u062a\u064b\u0627 \u0644\u062d\u062f \u0645\u0627 \u0646\u0641\u0639\u0651\u0644 \u0627\u0644\u062e\u0637\u0629 \u0627\u0644\u0645\u062f\u0641\u0648\u0639\u0629 \u2014 \u0627\u0643\u062a\u0628 \u062f\u0644\u0648\u0642\u062a');
+bar.append(q);
 const barWrap = el('div', 'rovy-barwrap');
 barWrap.appendChild(typeHint);
 diagEl = el('div', 'rovy-diag');
@@ -384,7 +385,7 @@ transcribe_failed: '\u0645\u0633\u0645\u0639\u062a\u0634\u060c \u062c\u0631\u065
 unsupported_audio_type: '\u0646\u0648\u0639 \u0627\u0644\u0635\u0648\u062a \u0645\u0634 \u0645\u062f\u0639\u0648\u0645'
 };
 const code = payload && payload.code;
-const shown = CODE_MSG[code] || (r.status >= 500 ? '\u062d\u0635\u0644\u062a \u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0633\u064a\u0631\u0641\u0631' : ('\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0648\u0635\u0644 (' + String(errText || '').slice(0, 20) + ')'));
+const shown = (code === 'voice_paused' && payload && payload.error) ? String(payload.error) : CODE_MSG[code] || (r.status >= 500 ? '\u062d\u0635\u0644\u062a \u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0633\u064a\u0631\u0641\u0631' : ('\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0648\u0635\u0644 (' + String(errText || '').slice(0, 20) + ')'));
 setMicState(shown);
 micPhase = 'err'; setState('idle'); failed(shown); return;
 }
