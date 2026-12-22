@@ -1106,7 +1106,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (f && !f.querySelector(".build-tag")) {
       var d = document.createElement("div");
       d.className = "build-tag";
-      d.style.cssText = "font-size:10px;color:#9aa4b2;margin-top:6px;direction:ltr;text-align:right";
+      d.style.cssText = "font-size:10px;color:#55657a;margin-top:6px;direction:ltr;text-align:right";
       d.textContent = "build " + window.ROVEX_BUILD;
       f.appendChild(d);
     }

@@ -330,7 +330,7 @@ h2{font-size:16px}
 .nav-sections{display:none;margin:2px 4px 8px;padding-inline-start:10px;border-inline-start:1px solid var(--g-line)}
 .nav-group.open>.nav-sections{display:block}
 .nav-section+.nav-section{margin-top:8px}
-.nav-section-label{font-size:11px;font-weight:700;letter-spacing:.02em;color:#8494a5;margin:4px 6px 3px}
+.nav-section-label{font-size:11px;font-weight:700;letter-spacing:.02em;color:#55657a;margin:4px 6px 3px}
 .nav-sections .nav-link{display:block;font-size:13px;padding:7px 10px}
 @media (max-width:900px){
   .nav-panel .nav-module{font-size:16px;font-weight:600;padding:12px 12px}

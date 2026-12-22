@@ -308,7 +308,7 @@ body.rx3 {
 body.rx3 .sidebar { background: #123b39; border-inline-end: 0; }
 body.rx3 .sidebar, body.rx3 .sidebar a, body.rx3 .sidebar .nav-current,
 body.rx3 .sidebar .user-name, body.rx3 .sidebar .user-role, body.rx3 .sidebar .wordmark { color: #eaf5f2; }
-body.rx3 .sidebar .brand small, body.rx3 .sidebar .build-tag { color: #9fc3bc !important; }
+body.rx3 .sidebar .brand small, body.rx3 .sidebar .build-tag { color: #4f6b62 !important; }
 body.rx3 .nav a:hover { background: rgba(255, 255, 255, .07); }
 body.rx3 .nav a.active, body.rx3 .nav .is-active, body.rx3 .nav-current {
   background: rgba(18, 160, 138, .22);
