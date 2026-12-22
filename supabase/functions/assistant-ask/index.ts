@@ -19,7 +19,7 @@ const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
    فبنبدأ بالـflash-lite اللي شغال، ولو الحصة اتوسّعت غيّر GEMINI_MODEL من غير نشر كود. */
 const MODELS = [
   Deno.env.get("GEMINI_MODEL") ?? "gemini-3.1-flash-lite",
-  Deno.env.get("GEMINI_MODEL_FALLBACK") ?? "gemini-3-flash-preview",
+  Deno.env.get("GEMINI_MODEL_FALLBACK") ?? "gemini-flash-latest",
 ];
 
 /* ---------- حدود صارمة ---------- */
@@ -672,7 +672,7 @@ async function gemini(system: string, user: string, schema: unknown, model: stri
           thinkingConfig: { thinkingBudget: 0 },
         },
       }),
-      signal: AbortSignal.timeout(Math.max(1200, Math.min(6000, ms))),
+      signal: AbortSignal.timeout(Math.max(1200, Math.min(4000, ms))),
     },
   ).catch(() => null);
   return r;
@@ -686,7 +686,9 @@ async function askLLM(system: string, user: string, schema: unknown, budget: { c
     for (let attempt = 0; attempt < 2; attempt++) {
       budget.calls++;
       const left = budget.deadline ? budget.deadline - Date.now() : 6000;
-      const r = await gemini(system, user, schema, model, left);
+      if (left < 800) return { error: "deadline" };
+      /* سقف المحاولة ٤ ثواني — الأسرع يفوز */
+      const r = await gemini(system, user, schema, model, Math.min(4000, left));
       if (!r) { await new Promise((res) => setTimeout(res, 250)); continue; }
       if (r.ok) {
         const d = await r.json();
@@ -700,8 +702,10 @@ async function askLLM(system: string, user: string, schema: unknown, budget: { c
         }
       }
       await r.text();
-      if (r.status !== 429 && r.status !== 503 && r.status !== 500) return { error: "llm_" + r.status };
-      await new Promise((res) => setTimeout(res, 350 * (attempt + 1)));
+      /* 429 = الحصة خلصت — مفيش فايدة من إعادة المحاولة، نرجّع فورًا */
+      if (r.status === 429) return { error: "llm_429" };
+      if (r.status !== 503 && r.status !== 500) return { error: "llm_" + r.status };
+      await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
     }
   }
   return { error: "llm_unavailable" };
@@ -846,16 +850,20 @@ Deno.serve(async (req) => {
       const sys = CASUAL_SYSTEM;
       const c = await askLLM(sys, "الرسالة: " + question, CASUAL_SCHEMA, { calls: 0, tokens: 0, deadline: Date.now() + 6000 });
       const cr: any = c.result;
-      if (cr && cr.needs_data === false && String(cr.reply ?? "").trim()) {
-        return json({ ok: true, kind: "chat", mode: "fast", reply: String(cr.reply).trim(),
-          answer: String(cr.reply).trim(), report: null, entry: null, grounded: true,
-          model: c.model, timings: { fast_ms: Date.now() - tf, t_total: Date.now() - tf },
-          prompt_tokens: Math.round((sys.length + question.length) / 3.5), ms: Date.now() - tf });
+      /* الموديل مش متاح: رد تحية بسيط من غير موديل، من غير ما نكسر */
+      if (!cr) {
+        const greet = /شكر|تسلم|متشكر/.test(question) ? "العفو يا غالي، تحت أمرك في أي وقت."
+          : /مين|انت|إنت/.test(question) ? "أنا روفي، مساعدك المحاسبي في ROVEX — أرقامك وتقاريرك معايا."
+          : "أهلاً بيك! أنا روفي مساعدك في ROVEX — اسألني عن المتأخرات أو المبيعات أو الخزينة.";
+        return json({ ok: true, kind: "chat", mode: "fast-fallback", reply: greet, answer: greet,
+          report: null, entry: null, grounded: true, model: null, llm_error: c.error ?? null,
+          timings: { t_total: Date.now() - tf, t_first_token: null }, ms: Date.now() - tf });
       }
       /* لو الموديل شاف إنها محتاجة بيانات → نكمل المسار العادي */
     }
 
     const budget = { calls: 0, tokens: 0, deadline: Date.now() + DEADLINE_MS };
+    const compactBudget = { calls: 0, tokens: 0, deadline: Date.now() + 6000 };
     let compactNote = "";
     const calls: any[] = [];
     const t0 = Date.now();
@@ -908,8 +916,21 @@ Deno.serve(async (req) => {
       const compactBody = [...ctxLines, "الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n");
       const tPrompt = Date.now() - t0;
       const promptTokens = Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5);
-      let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, budget);
-      if (!c.result) c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, budget);
+      let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, compactBudget);
+      /* الموديل مش متاح (حصة/شبكة): نرد من الملخص المحسوب بكود — التقارير تفضل شغالة */
+      if (!c.result) {
+        const pickT = (has: RegExp, kind: string) => (has.test(question) ? kind : null);
+        const kT = pickT(/متأخر|تأخير/, "overdue") || pickT(/رصيد|ارصدة|أرصدة|بنك|بنوك|خزينة|خزنه/, "banks") || pickT(/مبيعات|فاتور|بيع/, "sales")
+          || pickT(/مصروف|مصاريف/, "expenses") || pickT(/تحصيل|محصل/, "collections") || pickT(/كشف/, "statement")
+          || pickT(/عميل|عملاء/, "customers") || pickT(/مستحق|قادم/, "dues") || "overdue";
+        const repT = normalizeKpis(buildReport(kT, digest, today));
+        if (repT) {
+          const txtT = repT.title + " — " + repT.kpis.map((x: any) => `${x.label}: ${x.value}${x.currency ? " " + x.currency : ""}`).join(" · ");
+          return json({ ok: true, kind: "report", mode: "compact-template", reply: txtT, answer: txtT, report: repT,
+            entry: null, grounded: true, model: null, llm_error: c.error ?? null,
+            timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, ms: Date.now() - t0 });
+        }
+      }
       const cr: any = c.result;
       /* لو الموديل رد بجملة فيها رقم مش من الملخص، بنبني الجملة من التقرير بالكود */
       if (cr && cr.can_answer && cr.report_kind && cr.report_kind !== "none") {
@@ -921,7 +942,7 @@ Deno.serve(async (req) => {
           return json({ ok: true, kind: "report", mode: "compact-template", reply: rep0.title + " — " + k,
             answer: rep0.title + " — " + k, report: rep0, grounded: true, digest,
             tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }], raw: digest,
-            cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+            cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
         }
       }
       if (cr && cr.can_answer && typeof cr.answer === "string" && cr.answer.trim()) {
@@ -935,19 +956,19 @@ Deno.serve(async (req) => {
               return json({ ok: true, kind: "ask", mode: "compact", need: dr.missing[0],
                 collected: cr.draft_values ?? {}, reply: cr.ask_question || dr.question,
                 answer: cr.ask_question || dr.question, report: null, entry: null, grounded: true,
-                cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+                cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
             }
             return json({ ok: true, kind: "entry", mode: "compact", entry: dr.entry,
               reply: "جاهز — راجع البيانات ودوس موافقة.",
               answer: "جاهز — راجع البيانات ودوس موافقة.", report: null, grounded: true,
-              cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+              cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
           }
           const entry = null;
           return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
             reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
-            timings: { t_prompt: tPrompt, t_total: Date.now() - t0 }, prompt_tokens: promptTokens,
+            timings: { t_prompt: tPrompt, t_model: Date.now() - t0 - tPrompt, t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: promptTokens,
             digest, tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }],
-            raw: digest, cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+            raw: digest, cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
         }
       }
       /* لو الموديل طلب كارت إدخال (حتى لو قال can_answer=false) → بنبنيه ونرجعه */
@@ -957,7 +978,7 @@ Deno.serve(async (req) => {
           return json({ ok: true, kind: "ask", mode: "compact", need: dr.missing[0],
             collected: cr.draft_values ?? {}, reply: cr.ask_question || dr.question,
             answer: cr.ask_question || dr.question, report: null, entry: null, grounded: true,
-            cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+            cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
         }
         const entry = dr.entry;
         if (entry) {
@@ -965,7 +986,7 @@ Deno.serve(async (req) => {
             reply: "مش بسجلها لوحدي — أقدر أجهّزلك " + entry.title + " وتوافق عليها قبل ما تتسجل.",
             suggestions: ["أجهّز " + entry.title, "أشوف المتأخرات", "أشوف الخزينة"],
             grounded: true, digest, tool_calls: [], raw: null,
-            cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+            cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
         }
       }
 
@@ -974,7 +995,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, kind: "clarify", mode: "compact", reply: cr.answer, answer: cr.answer,
           suggestions: ["أشوف المتأخرات", "مبيعات الشهر", "مصروفات الشهر", "أرصدة الخزينة"],
           grounded: true, digest, tool_calls: [], raw: null,
-          cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+          cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
       }
 
       /* الملخص مكفاش أو الإجابة فيها رقم غريب → المسار العادي */
@@ -995,9 +1016,18 @@ Deno.serve(async (req) => {
         reply: "الموديل مش متاح دلوقتي — حد الاستخدام اليومي خلص. جرّب بعد شوية أو فعّل الفاتورة على حساب Gemini.",
         question: "الموديل مش متاح دلوقتي — حد الاستخدام اليومي خلص. جرّب بعد شوية أو فعّل الفاتورة على حساب Gemini.",
         suggestions: ["أشوف المتأخرات", "مبيعات الشهر"], grounded: false, error: "llm_quota", ms: Date.now() - t0 });
-      if (plan.error === "deadline") return json({ ok: true, reply: "لسه بحسب، ثانية — ابعتلي السؤال تاني حالًا.",
-        needs_clarification: true, question: "لسه بحسب، ثانية — ابعتلي السؤال تاني حالًا.",
-        tool_calls: [], raw: null, grounded: false, error: "deadline", ms: Date.now() - t0 });
+      if (plan.error === "deadline") {
+        /* بدل «ابعت تاني»: نرد من الملخص اللي اتحسب فعلًا */
+        const q0 = question;
+        const pick = (has: RegExp, kind: string) => (has.test(q0) ? kind : null);
+        const k0 = pick(/متأخر|تأخير/, "overdue") || pick(/رصيد|ارصدة|أرصدة|بنك|بنوك|خزينة|خزنه/, "banks") || pick(/مبيعات|فاتور|بيع/, "sales")
+          || pick(/مصروف|مصاريف/, "expenses") || pick(/تحصيل|محصل/, "collections") || pick(/كشف/, "statement") || "overdue";
+        const rep = normalizeKpis(buildReport(k0, digest, today));
+        const txt = rep ? rep.title + " — " + rep.kpis.map((x: any) => `${x.label}: ${x.value}${x.currency ? " " + x.currency : ""}`).join(" · ")
+          : "معلش، الأرقام لسه بتتحسب. أقدر أقولك عن المتأخرات أو المبيعات أو الخزينة — تحب أنهي؟";
+        return json({ ok: true, kind: rep ? "report" : "chat", mode: "compact-fallback", reply: txt, answer: txt,
+          report: rep, entry: null, grounded: true, timings: { t_total: Date.now() - t0 }, ms: Date.now() - t0 });
+      }
       return json({ ok: true, kind: "clarify", reply: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
         suggestions: ["أشوف المتأخرات", "مبيعات الشهر", "مصروفات الشهر", "أرصدة الخزينة"],
         needs_clarification: true, question: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
