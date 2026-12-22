@@ -27,6 +27,8 @@ getToken: function () {
 try {
 const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x));
 if (k) { const v = JSON.parse(localStorage.getItem(k) || '{}'); return v.access_token || (v.currentSession && v.currentSession.access_token) || ''; }
+const ns = localStorage.getItem('nizam_session');
+if (ns) { const v = JSON.parse(ns); if (v && v.token) return v.token; }
 const s = localStorage.getItem('rovex_session');
 if (s) return JSON.parse(s).token || '';
 } catch (e) {}
@@ -225,28 +227,31 @@ const mic = el('button', 'rovy-panel__mic', '\ud83c\udf99'); mic.type = 'button'
 micEl = mic;
 mic.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a');
 if (!micOK()) mic.hidden = true;
-const micTap = (e) => {
-try { if (e) e.preventDefault(); } catch (err) {}
-if (rec) { stopRec(); return; }
-if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micErr({ name: 'NotSupportedError' }); return; }
-let pre = null;
-try { pre = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e2) { micErr(e2); return; }
-ttsUnlock();
-try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { if (!audioCtx) audioCtx = new AC(); if (audioCtx.state === 'suspended') audioCtx.resume(); } } catch (err) {}
-startRec(pre);
-};
-mic.addEventListener('pointerdown', micTap);
-mic.addEventListener('click', (e) => { try { e.preventDefault(); } catch (err) {} });
+/* mic: one gesture (pointerup), no VAD, no AudioContext, fixed-size button, explicit state machine */
+const micStateEl = el('div', 'rovy-mstate', '');
+const micCntEl = el('span', 'rovy-mcnt', '');
+function setMicState(t) { if (micStateEl) micStateEl.textContent = t || ''; }
+mic.addEventListener('pointerdown', (e) => { try { e.preventDefault(); } catch (err) {} ttsUnlock(); });
+mic.addEventListener('pointerup', (e) => {
+try { e.preventDefault(); } catch (err) {}
+if (micPhase === 'rec') { micStop(); return; }
+if (micPhase === 'idle' || micPhase === 'err') { micPhase = 'idle'; micStart(); }
+});
 const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
 const t = q.value.trim(); q.value = '';
 handle(t);
 });
-bar.append(mic, q);
+bar.append(mic, micCntEl, q);
 diagEl = el('div', 'rovy-diag');
 diagEl.hidden = true;
-panel.append(head, canvasHost, chat, diagEl, bar);
+diagTxt = el('pre', 'rovy-diagtext', '');
+const diagCopy = el('button', 'rovy-diagcopy', '\u0646\u0633\u062e \u0627\u0644\u0633\u062c\u0644'); diagCopy.type = 'button';
+diagCopy.addEventListener('pointerup', (e) => { try { e.preventDefault(); } catch (err) {} copyDiag(); diagCopy.textContent = '\u0627\u062a\u0646\u0633\u062e'; });
+diagEl.appendChild(diagTxt);
+diagEl.appendChild(diagCopy);
+panel.append(head, canvasHost, chat, micStateEl, diagEl, bar);
 document.body.appendChild(panel);
 loadViewer();
 }
@@ -269,14 +274,21 @@ else setTimeout(fix, 400);
 if (window.__setAngle) window.__setAngle('front');
 } catch (e) { canvasHost.dataset.error = String(e); }
 }
-let rec = null, chunks = [], stream = null, tick = null, micEl = null, diagEl = null, diagTimer = null;
+let rec = null, chunks = [], stream = null, tick = null, micEl = null, diagEl = null, diagTxt = null, diagTimer = null, recStart = 0;
 function micOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
-function diag(t, keep) {
-if (!diagEl) return;
-clearTimeout(diagTimer);
-diagEl.textContent = t || '';
-diagEl.hidden = !t;
-if (t && !keep) diagTimer = setTimeout(() => { if (diagEl) { diagEl.hidden = true; diagEl.textContent = ''; } }, 6000);
+const DLOG = [];
+function dlog(line) {
+const ts = new Date().toISOString().slice(11, 19);
+DLOG.push(ts + ' ' + line);
+if (DLOG.length > 60) DLOG.shift();
+if (diagEl) { diagTxt.textContent = DLOG.join('\n'); diagEl.hidden = false; }
+try { console.log('[rovy]', line); } catch (e) {}
+}
+function diag(t, keep) { dlog(String(t == null ? '' : t)); }
+function copyDiag() {
+const txt = DLOG.join('\n');
+try { navigator.clipboard.writeText(txt); } catch (e) {}
+return txt;
 }
 function micErr(e) {
 const n = (e && (e.name || (e.error && e.error.name))) || 'Unknown';
@@ -300,52 +312,6 @@ try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i]
 }
 return '';
 }
-let audioCtx = null, silRaf = null, silSpoke = false;
-function stopSilence() {
-if (silRaf) { try { cancelAnimationFrame(silRaf); } catch (e) {} silRaf = null; }
-if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
-silSpoke = false;
-}
-function watchSilence(st) {
-if (silRaf) { try { cancelAnimationFrame(silRaf); } catch (e) {} silRaf = null; }
-silSpoke = false;
-try {
-const AC = window.AudioContext || window.webkitAudioContext;
-if (!AC) return;
-if (!audioCtx) audioCtx = new AC();
-try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
-const src = audioCtx.createMediaStreamSource(st);
-const an = audioCtx.createAnalyser();
-an.fftSize = 512;
-src.connect(an);
-try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
-const buf = new Uint8Array(an.fftSize);
-let quietSince = 0;
-const loop = () => {
-if (!rec) return;
-try { an.getByteTimeDomainData(buf); } catch (e) {}
-let peak = 0;
-for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i] - 128); if (v > peak) peak = v; }
-const now = Date.now();
-if (peak > 8) { silSpoke = true; quietSince = 0; }
-else if (silSpoke) {
-if (!quietSince) quietSince = now;
-else if (now - quietSince > 2000) { diag('mic: silence \u00b7 auto-send'); stopRec(); return; }
-}
-silRaf = requestAnimationFrame(loop);
-};
-silRaf = requestAnimationFrame(loop);
-} catch (e) {}
-}
-function stopRec() {
-clearInterval(tick);
-stopSilence();
-if (micEl) { micEl.classList.remove('on'); micEl.textContent = '\ud83c\udf99'; micEl.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a'); }
-if (!rec) return;
-try { rec.stop(); } catch (e) {}
-rec = null;
-setState('idle');
-}
 async function sendVoice(blob) {
 const my = ++reqId;
 setState('think');
@@ -353,7 +319,9 @@ showTyping();
 const meta = JSON.stringify({ history: mem.slice(-6).map((m) => ({ role: m.role, text: m.text })), screen: (location.pathname.split('/').pop() || '').replace(/\.html$/, ''), company: CFG.tenant || '' });
 let ok = false, payload = null, errText = '';
 try {
-const h = { Authorization: 'Bearer ' + (CFG.getToken() || '') };
+const tk = CFG.getToken() || '';
+if (!tk) dlog('NO TOKEN \u2014 \u0627\u0644\u062c\u0644\u0633\u0629 \u0645\u0634 \u0645\u0642\u0631\u0648\u0629');
+const h = { Authorization: 'Bearer ' + tk };
 let body;
 if (CFG.voiceMode === 'base64') {
 const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
@@ -366,18 +334,30 @@ body.append('meta', meta);
 }
 diag('mic: ' + (blob.type || '?') + ' \u00b7 ' + Math.max(1, Math.round(blob.size / 1024)) + 'KB');
 const ctl = new AbortController();
-const timer = setTimeout(() => ctl.abort(), 8000);
+const t0 = Date.now();
+const timer = setTimeout(() => ctl.abort(), 15000);
 let r;
 try {
 r = await fetch(CFG.voiceUrl, { method: 'POST', headers: h, body: body, signal: ctl.signal });
+} catch (eUp) {
+clearTimeout(timer);
+dlog('voice POST ' + (Date.now() - t0) + 'ms ' + (eUp && eUp.name === 'AbortError' ? 'timeout(15s)' : 'network ' + (eUp && eUp.message)));
+setMicState('\u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0627\u062a\u0623\u062e\u0631 \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a');
+micPhase = 'err'; setState('idle'); hideTyping(); return;
 } finally { clearTimeout(timer); }
-payload = await r.json().catch(() => null);
+const raw = await r.text().catch(() => '');
+payload = null; try { payload = JSON.parse(raw); } catch (e) {}
+dlog('voice POST ' + (Date.now() - t0) + 'ms HTTP ' + r.status + ' ' + raw.slice(0, 200).replace(/\s+/g, ' '));
 ok = !!(r.ok && payload && payload.ok);
 if (!ok) errText = (payload && (payload.error || payload.detail)) || ('HTTP ' + r.status);
 } catch (e) { errText = e && e.name === 'AbortError' ? 'timeout' : 'network'; }
 if (my !== reqId) return;
 hideTyping();
-if (!ok) { failed(errText); return; }
+if (!ok) {
+setMicState('\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0645\u0634 \u0628\u064a\u0631\u062f (' + String(errText || '').slice(0, 24) + ')');
+micPhase = 'err'; setState('idle'); failed(errText); return;
+}
+setMicState('\u0628\u064a\u0641\u0643\u0631\u2026');
 const heard = payload.transcript || payload.text || '';
 if (heard) say(String(heard), 'me');
 const rep = payload.report || (payload.kind === 'report' ? payload : null);
@@ -390,60 +370,62 @@ say(spoken, 'rov', payload.grounded === false ? 'warn' : null);
 speakReply(spoken);
 setState('idle');
 }
-function startRec(pre) {
-let p = pre;
-if (!p) { try { p = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micErr(e); return; } }
-p.then((st) => {
-stream = st;
+let micPhase = 'idle';
+function micOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function withTimeout(p, ms, label) {
+return Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout:' + label); rej(e); }, ms))]);
+}
+async function micStart() {
+if (!micOK()) { micEl && (micEl.hidden = true); return; }
+setMicState('\u0628\u064a\u0641\u062a\u062d \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646\u2026');
+let st = null;
+try { st = await withTimeout(navigator.mediaDevices.getUserMedia({ audio: true }), 10000, 'gum'); }
+catch (e) {
+const nm = (e && (e.name || e.message)) || 'unknown';
+dlog('gum fail ' + nm);
+setMicState(nm === 'timeout:gum' ? '\u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u0645\u0634 \u0631\u0627\u0636\u064a \u064a\u0641\u062a\u062d' : '\u0645\u0634 \u0645\u0633\u0645\u0648\u062d \u0628\u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646');
+micPhase = 'err'; return;
+}
 const mime = pickMime();
-if (!mime) {
-try { st.getTracks().forEach((t) => t.stop()); } catch (e) {}
-stream = null;
-micErr({ name: 'NotSupportedError' });
-return;
-}
+if (!mime) { try { st.getTracks().forEach((t) => t.stop()); } catch (e) {} setMicState('\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0645\u0634 \u0645\u062f\u0639\u0648\u0645'); micPhase = 'err'; return; }
 chunks = [];
-try {
-rec = new MediaRecorder(st, { mimeType: mime });
-} catch (e) {
-try { st.getTracks().forEach((t) => t.stop()); } catch (e2) {}
-stream = null;
-micErr(e);
-return;
+try { rec = new MediaRecorder(st, { mimeType: mime }); }
+catch (e) {
+dlog('rec ctor ' + e); try { st.getTracks().forEach((t) => t.stop()); } catch (e2) {}
+setMicState('\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0645\u0634 \u0645\u062f\u0639\u0648\u0645'); micPhase = 'err'; return;
 }
+stream = st;
 rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-rec.onerror = (e) => { micErr(e && (e.error || e)); stopRec(); };
+rec.onerror = (e) => { dlog('rec error ' + ((e && e.error && e.error.name) || 'x')); micStop(); };
 rec.onstop = () => {
-try { st.getTracks().forEach((t) => t.stop()); } catch (e) {}
+try { stream && stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
 stream = null;
 const size = chunks.reduce((n, c) => n + (c.size || 0), 0);
 const type = (chunks[0] && chunks[0].type) || mime;
-if (!size) {
-diag('mic: ' + type + ' \u00b7 0KB');
-say('\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0637\u0644\u0639 \u0641\u0627\u0636\u064a \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a', 'rov', 'warn');
-return;
-}
+dlog('rec stop ' + type + ' ' + Math.round(size / 1024) + 'KB');
+if (!size) { setMicState('\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0637\u0644\u0639 \u0641\u0627\u0636\u064a \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a'); micPhase = 'idle'; return; }
 sendVoice(new Blob(chunks, { type: type }));
 };
-try {
-rec.start();
-} catch (e) { micErr(e); return; }
-setState('listen');
-diag('mic: ' + mime + ' \u00b7 rec', true);
-if (micEl) {
+try { rec.start(); } catch (e) { dlog('rec start ' + e); setMicState('\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0645\u0634 \u0645\u062f\u0639\u0648\u0645'); micPhase = 'err'; return; }
+recStart = Date.now();
+micPhase = 'rec';
+setMicState('\u0628\u064a\u0633\u0645\u0639\u2026');
 micEl.classList.add('on');
-micEl.textContent = '\u23f9 0:00';
-const t0 = Date.now();
-const mmss = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 tick = setInterval(() => {
-const sec = Math.floor((Date.now() - t0) / 1000);
-if (micEl) micEl.textContent = '\u23f9 ' + mmss(sec) + ' / 1:00';
-if (sec >= 60) { stopRec(); return; }
-if (sec >= 10 && !silSpoke) { diag('mic: VAD blind \u00b7 send at 10s'); stopRec(); }
-}, 500);
+const sec = Math.floor((Date.now() - recStart) / 1000);
+if (micCntEl) micCntEl.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0') + ' / 0:30';
+if (sec >= 30) { dlog('cap 30s auto-send'); micStop(); }
+}, 250);
 }
-watchSilence(st);
-}).catch((e) => { micErr(e); });
+function micStop() {
+clearInterval(tick); tick = null;
+if (micCntEl) micCntEl.textContent = '';
+if (micEl) micEl.classList.remove('on');
+if (!rec) { micPhase = 'idle'; return; }
+micPhase = 'send';
+setMicState('\u0628\u064a\u0628\u0639\u062a\u2026');
+try { rec.stop(); } catch (e) { dlog('stop fail ' + e); micPhase = 'idle'; }
+rec = null;
 }
 function open() {
 if (!btn) buildButton();
