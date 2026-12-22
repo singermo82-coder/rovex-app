@@ -53,6 +53,36 @@
   .va-pay.chq{cursor:default;background:#fffdf6;border-color:#f0dcb4}
   .va-pay.is-picked{border-color:#0f8b7a;box-shadow:inset 0 0 0 1px #0f8b7a;background:#f2faf8}
   .va-supinfo{margin-top:10px;font-size:12.5px;color:var(--g-text-dim)}
+  .doc{background:var(--g-panel);border:1px solid var(--g-line);border-radius:var(--g-radius);box-shadow:0 1px 2px rgba(16,32,48,.06);overflow:hidden;max-width:720px;margin:0 auto}
+  .doc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 24px;border-bottom:1px solid var(--g-line)}
+  .doc-title{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}
+  .doc-chip{font-size:11px;font-weight:500;padding:2px 8px;border-radius:6px;background:var(--g-bg-soft);border:1px solid var(--g-line);color:var(--g-text-dim)}
+  .doc-date{font-size:11px;color:var(--g-text-mute);font-variant-numeric:tabular-nums}
+  .doc-body{padding:24px}
+  .doc-amount{font-size:26px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .doc-ccy{font-size:11px;font-weight:400;color:var(--g-text-mute);margin-right:6px;letter-spacing:0}
+  .doc-desc{font-size:14px;color:var(--g-text-dim);margin-top:4px}
+  .doc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin:16px 0}
+  .doc-f label{display:block;font-size:11px;color:var(--g-text-mute);margin-bottom:4px}
+  .doc-f div{font-size:14px}
+  .doc-table{width:100%;border-collapse:collapse}
+  .doc-table th{font-size:11px;font-weight:500;color:var(--g-text-mute);text-align:right;padding:0 0 8px;border-bottom:1px solid var(--g-line)}
+  .doc-table th.num{text-align:left;width:110px}
+  .doc-table td{padding:10px 0;border-bottom:1px solid var(--g-line-soft);font-size:14px;vertical-align:middle}
+  .doc-table td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
+  .doc-table td.num.empty{color:var(--g-text-mute)}
+  .doc-code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--g-bg-soft);border:1px solid var(--g-line);border-radius:5px;padding:1px 6px;margin-left:8px;color:var(--g-text-dim);direction:ltr;display:inline-block}
+  .doc-total td{border-bottom:0;border-top:1px solid var(--g-line);font-weight:700;padding-top:12px}
+  .doc-status{display:flex;align-items:center;gap:8px;padding:12px 24px;background:var(--g-panel-2);border-top:1px solid var(--g-line);font-size:11px;color:var(--g-text-dim)}
+  .doc-dot{width:7px;height:7px;border-radius:50%;background:var(--g-amber);flex:0 0 7px}
+  .doc-actions{display:flex;gap:12px;padding:16px 24px 24px}
+  .doc-actions{flex-direction:column}
+  .doc-actions .btn{width:100%}
+  .doc-grid{grid-template-columns:1fr}
+  .doc-body{padding:16px}
+  .doc-acc-sel{font:inherit;font-size:14px;border:0;border-bottom:1px dashed var(--g-line,#dfe5ec);background:transparent;color:inherit;padding:0 0 1px;max-width:100%;appearance:none;-webkit-appearance:none;padding-left:16px;background-image:linear-gradient(45deg,transparent 50%,var(--g-text-mute,#77828f) 50%),linear-gradient(135deg,var(--g-text-mute,#77828f) 50%,transparent 50%);background-position:left 3px center,left 0 center;background-size:4px 4px,4px 4px;background-repeat:no-repeat;cursor:pointer}
+  .doc-acc-sel{font:inherit;font-size:14px;border:0;border-bottom:1px dashed var(--g-line,#dfe5ec);background:transparent;color:inherit;padding:0 0 1px;max-width:100%;appearance:none;-webkit-appearance:none;padding-left:16px;background-image:linear-gradient(45deg,transparent 50%,var(--g-text-mute,#77828f) 50%),linear-gradient(135deg,var(--g-text-mute,#77828f) 50%,transparent 50%);background-position:left 3px center,left 0 center;background-size:4px 4px,4px 4px;background-repeat:no-repeat;cursor:pointer}
+  @media(max-width:520px){.doc-actions{flex-direction:column}.doc-actions .btn{width:100%}.doc-grid{grid-template-columns:1fr}.doc-body{padding:16px}}
   .va-chat{font-size:14px;line-height:1.9}
   .va-ask{background:#eef6ff;border:1px solid #cfe2f7;color:#1c4d7c;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7}
   .va-supinfo-line{font-size:12.5px;color:var(--g-text-dim)}
@@ -97,7 +127,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-2.0-llm";
+const ASSISTANT_BUILD = "va-2.1-entry-doc";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
@@ -313,6 +343,8 @@ boot(async (me) => {
       chequeNo: res.cheque_no || null,
       description: res.description || null,
       supplier: sup || null, bank: bank || null,
+      customer: (res.intent === "collection" && sup) ? sup : null,
+      expenseAccount: null,
       customer: res.intent === "statement" ? (sup || null) : null,
       partyType: sup && sup.type ? sup.type : "supplier",
       choices: { supplier: [], bank: [], customer: [] },
@@ -353,6 +385,7 @@ boot(async (me) => {
           if (llm.result.intent === "unknown") return renderQuestion("مش فاهم الأمر. جرّب: «سدد مبلغ لمورد من حساب»، «اصرف شيك»، «سجّل حركة»، «خصّص سداد لمورد».");
           if (llm.result.needs_clarification) return renderQuestion(llm.result.question);
           INTENT = intentFromLLM(llm.result, v.supplier, v.bank);
+          if (INTENT.kind === "expense" || INTENT.kind === "collection") return renderProposed(out);
           if (INTENT.kind === "allocate") return renderAllocate(out);
           if (INTENT.kind === "overdue") return runOverdue(out);
           if (INTENT.kind === "statement") { INTENT.customer = INTENT.supplier; return runStatement(out); }
@@ -380,6 +413,112 @@ boot(async (me) => {
     if (INTENT.kind === "statement") return runStatement(out);
     if (moneyLocked(INTENT.kind)) return renderLocked(out);
     renderCard(out);
+  }
+
+  /* ---- قيد مقترح: مصروف أو تحصيل — يتجهّز كامل ويتسجل بضغطة واحدة ---- */
+  const EXPENSE_ACCOUNTS = [
+    { code: "5230", name: "الكهرباء والمياه" },
+    { code: "5220", name: "الإيجار" },
+    { code: "5210", name: "الرواتب والأجور" },
+    { code: "5240", name: "الصيانة" },
+    { code: "5250", name: "مصروفات التسويق" },
+    { code: "5110", name: "مشتريات وتوريدات تشغيلية" },
+    { code: "5290", name: "خسائر تسوية مخزون" }
+  ];
+  function guessExpenseAccount(desc) {
+    const t = String(desc || "");
+    if (/كهرب|مياه|مايه/.test(t)) return EXPENSE_ACCOUNTS[0];
+    if (/ايجار|إيجار/.test(t)) return EXPENSE_ACCOUNTS[1];
+    if (/مرتب|راتب|اجور|أجور/.test(t)) return EXPENSE_ACCOUNTS[2];
+    if (/صيان/.test(t)) return EXPENSE_ACCOUNTS[3];
+    if (/تسويق|اعلان|إعلان/.test(t)) return EXPENSE_ACCOUNTS[4];
+    return null;
+  }
+
+  function renderProposed(out) {
+    const it = INTENT;
+    const isExp = it.kind === "expense";
+    const acc = it.expenseAccount || (isExp ? guessExpenseAccount(it.description) : null);
+    it.expenseAccount = acc;
+    const party = isExp ? (it.supplier || null) : (it.customer || it.supplier || null);
+    const ready = !!(it.amount && it.bank && acc) && (isExp ? true : !!party);
+    const cur = it.currency || "EGP";
+    const money = it.amount ? nm(it.amount) : "—";
+    const accCell = isExp
+      ? `<select id="vaAcc" class="doc-acc-sel">${EXPENSE_ACCOUNTS.map(a => `<option value="${a.code}" ${acc && acc.code === a.code ? "selected" : ""}>${esc2(a.name)}</option>`).join("")}</select>`
+      : esc2(party ? party.name : "العميل");
+    const accCode = isExp ? (acc ? acc.code : "—") : "1210";
+    out.innerHTML = `<section class="doc">
+      <header class="doc-head">
+        <div class="doc-title">${isExp ? "قيد مصروف" : "قيد تحصيل"} <span class="doc-chip">مسودة</span></div>
+        <div class="doc-date">${dm(it.date)}</div>
+      </header>
+      <div class="doc-body">
+        <div class="doc-amount">${money} <span class="doc-ccy">${esc2(cur)}</span></div>
+        <div class="doc-desc">${esc2(it.description || (isExp ? "مصروف" : "تحصيل من عميل"))}${isExp && party ? " — " + esc2(party.name) : ""}</div>
+        <div class="doc-grid">
+          <div class="doc-f"><label>${isExp ? "المستفيد" : "العميل"}</label><div>${party ? esc2(party.name) : "—"}</div></div>
+          <div class="doc-f"><label>الحساب البنكي</label><div>${it.bank ? esc2(it.bank.name) : "—"}</div></div>
+        </div>
+        <table class="doc-table">
+          <thead><tr><th>الحساب</th><th class="num">مدين</th><th class="num">دائن</th></tr></thead>
+          <tbody>
+            <tr><td><span class="doc-code">${esc2(accCode)}</span>${accCell}</td><td class="num">${it.amount ? money : "—"}</td><td class="num empty">—</td></tr>
+            <tr><td><span class="doc-code">1111</span>${it.bank ? esc2(it.bank.name) : "الحساب البنكي"}</td><td class="num empty">—</td><td class="num">${it.amount ? money : "—"}</td></tr>
+            <tr class="doc-total"><td>الإجمالي</td><td class="num">${it.amount ? money : "—"}</td><td class="num">${it.amount ? money : "—"}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="doc-status"><span class="doc-dot"></span>${ready ? "مسودة — لم تُسجل في الأستاذ" : "ناقص بيانات — مش هيتسجل غير بعد استكمالها"}</div>
+      <div class="doc-actions">
+        <button class="btn btn-primary" id="vaConfirm" ${ready ? "" : "disabled"}>سجّله</button>
+        <button class="btn btn-ghost" id="vaCancel">إلغاء</button>
+      </div>
+      <div id="vaExec" style="padding:0 24px 16px"></div>
+    </section>`;
+    const sel = document.getElementById("vaAcc");
+    if (sel) sel.onchange = () => {
+      INTENT.expenseAccount = EXPENSE_ACCOUNTS.filter(a => a.code === sel.value)[0] || null;
+      renderProposed(out);
+    };
+    document.getElementById("vaConfirm").onclick = () => executeProposed(out);
+    document.getElementById("vaCancel").onclick = () => { INTENT = null; out.innerHTML = ""; };
+  }
+
+  async function executeProposed(out) {
+    const it = INTENT;
+    if (!it || (it.kind !== "expense" && it.kind !== "collection")) return;
+    const btn = document.getElementById("vaConfirm");
+    const box = document.getElementById("vaExec");
+    const g = AIntent.duplicateGuard(SENT, it, Date.now(), 120000);
+    if (g.duplicate) { box.innerHTML = `<div class="va-err">القيد ده اتبعت قبل كده من دقيقتين — مش هيتسجل تاني.</div>`; return; }
+    SENT[g.fp] = Date.now();
+    btn.disabled = true; btn.textContent = "بيسجل…";
+    try {
+      let res;
+      if (it.kind === "expense") {
+        res = await rpc("expense_add", {
+          p_expense_date: it.date, p_expense_type: it.description || "مصروف",
+          p_expense_item: it.description || "مصروف", p_beneficiary: (it.supplier && it.supplier.name) || "",
+          p_amount: it.amount, p_currency: it.currency || "EGP", p_egp_rate: null,
+          p_reference_no: "", p_notes: "من مساعد ROVEX", p_bank_id: it.bank.id,
+          p_debit_account: it.expenseAccount.code, p_credit_account: null
+        });
+      } else {
+        res = await rpc("add_collection", {
+          p_date: it.date, p_customer: (it.customer || it.supplier).id, p_amount: it.amount,
+          p_bank: it.bank.id, p_reference: "", p_notes: "من مساعد ROVEX"
+        });
+      }
+      if (!res || res.ok === false) throw new Error((res && res.error) || "تعذّر التسجيل");
+      const id = res.expense_id || res.id || res.collection_id || "";
+      const entry = res.entry_id || "";
+      box.innerHTML = `<div class="va-ok">اتسجل ✓ ${it.kind === "expense" ? "مصروف" : "تحصيل"} رقم <b>${esc2(id)}</b>${entry ? " · قيد رقم <b>" + esc2(entry) + "</b>" : ""}</div>`;
+      btn.textContent = "اتسجل";
+    } catch (e) {
+      box.innerHTML = `<div class="va-err">${esc2(e.message || "تعذّر التسجيل")}</div>`;
+      btn.disabled = false; btn.textContent = "سجّله";
+    }
   }
 
   /* ---- كارت التأكيد ---- */
