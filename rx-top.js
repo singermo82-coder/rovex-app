@@ -93,7 +93,7 @@
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
       "</div>" +
-      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=120305" alt="ROVEX ERP" width="193" height="28"></div>';
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=120452" alt="ROVEX ERP" width="193" height="28"></div>';
 
     document.body.insertBefore(el, document.body.firstChild);
 
@@ -266,7 +266,20 @@
                 }
               });
             }
-            if (window.RovyCompanion.mount) window.RovyCompanion.mount({ lang: "ar" });
+            var boot = function () {
+              if (window.RovyCompanion.mount) window.RovyCompanion.mount({ lang: "ar" });
+            };
+            /* الـtenant لازم قبل الـmount عشان ذاكرة المحادثة تتربط بالشركة الصح، مش بـ"default". */
+            try {
+              if (window.RovyCompanion.configure && typeof rpc === "function") {
+                var t = (window.__me && window.__me.tenant_id) || "";
+                if (t) { window.RovyCompanion.configure({ tenant: t }); boot(); }
+                else rpc("me", {}).then(function (m) {
+                  if (m && m.tenant_id) window.RovyCompanion.configure({ tenant: m.tenant_id });
+                  boot();
+                }).catch(boot);
+              } else boot();
+            } catch (e) { boot(); }
           } catch (e) {}
         };
         if (window.RovyCompanion) { go(); return; }

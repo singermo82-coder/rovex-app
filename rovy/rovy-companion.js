@@ -6,6 +6,7 @@ const CFG = {
 screens: null,
 navigate: (url) => { location.href = url; },
 base: null,
+tenant: '',
 urlFor: (s) => {
 const f = String(s.file || '').replace(/^\/+/, '');
 const root = CFG.base ? new URL(CFG.base, location.href) : new URL('./', location.href);
@@ -116,22 +117,8 @@ panel.style.top = top + 'px';
 function restorePos() {
 let p = null;
 try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
-if (!p) return false;
+if (!p) return;
 place(p.x * window.innerWidth, p.y * window.innerHeight, false);
-return true;
-}
-function dockPos() {
-if (!btn) return;
-const s = btn.offsetWidth || 80, vw = window.innerWidth, vh = window.innerHeight;
-let x = vw - s - 12, y = vh - s - 8;
-const sb = document.querySelector('.sidebar, aside.sidebar, .app-sidebar, #sidebar');
-if (sb) { const r = sb.getBoundingClientRect(); if (r.width > 0 && r.left > vw * 0.5) x = r.left - s - 8; }
-for (const e of document.body.children) {
-if (e === btn || e.contains(btn)) continue;
-const c = getComputedStyle(e), q = e.getBoundingClientRect();
-if (c.position === 'fixed' && q.width > vw * 0.8 && q.height > 0 && q.height < 120 && q.bottom > vh - 4) y = Math.min(y, q.top - s - 8);
-}
-place(x, y, false);
 }
 let moved = false;
 function makeDraggable() {
@@ -156,7 +143,7 @@ if (moved) { const r = btn.getBoundingClientRect(); place(r.left, r.top, true); 
 };
 btn.addEventListener('pointerup', end);
 btn.addEventListener('pointercancel', end);
-window.addEventListener('resize', () => { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (p) place(p.x * window.innerWidth, p.y * window.innerHeight, false); else dockPos(); });
+window.addEventListener('resize', () => { const r = btn.getBoundingClientRect(); place(r.left, r.top, true); });
 }
 function buildButton() {
 btn = el('button', 'rovy-btn');
@@ -169,7 +156,7 @@ pre.onload = () => im.classList.add('is-ready');
 pre.src = new URL('./rovy-rovy.webp', BASE).href;
 btn.addEventListener('click', (e) => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; } if (panel) close(); else open(); });
 document.body.appendChild(btn);
-if (!restorePos()) dockPos();
+restorePos();
 makeDraggable();
 autoHide();
 watchScroll();
@@ -193,7 +180,7 @@ head.appendChild(x);
 canvasHost = el('div', 'rovy-panel__stage');
 chat = el('div', 'rovy-panel__chat');
 chat.addEventListener('scroll', () => chat.classList.toggle('is-sc', chat.scrollTop > 4), { passive: true });
-chat.appendChild(el('div', 'rovy-b rov', 'أنا ROVY. اسألني عن أي حاجة في ROVEX.'));
+renderMem();
 const bar = el('div', 'rovy-panel__bar');
 const mic = el('button', 'rovy-panel__mic', '🎙'); mic.type = 'button';
 mic.addEventListener('click', () => {
@@ -214,8 +201,11 @@ loadViewer();
 async function loadViewer() {
 const cv = document.createElement('canvas'); cv.id = 'cv';
 canvasHost.appendChild(cv);
+window.__ROVY_ZOOM = canvasHost.offsetHeight < 130 ? 1.2 : 1.14;
 try {
 await import(new URL('./viewer.js?v=' + Date.now(), BASE).href);
+const fix = () => window.dispatchEvent(new Event('resize'));
+requestAnimationFrame(() => { fix(); setTimeout(fix, 120); setTimeout(fix, 400); });
 if (window.__setAngle) window.__setAngle('front');
 } catch (e) { canvasHost.dataset.error = String(e); }
 }
@@ -247,7 +237,7 @@ const ctx = CFG.getContext() || {};
 const r = await fetch(url, {
 method: 'POST',
 headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (CFG.getToken() || '') },
-body: JSON.stringify({ text: text, question: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [] }),
+body: JSON.stringify({ text: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [], history: mem.slice(-6).map((m) => ({ role: m.role, text: m.text })), screen: (location.pathname.split('/').pop() || '').replace(/\.html$/, '') }),
 signal: ctl.signal
 });
 payload = await r.json().catch(() => null);
@@ -498,6 +488,7 @@ const k2 = (rep.title || '') + (rep.as_of || '');
 if (lastRep && lastRep.isConnected && lastRepT === k2) lastRep.remove();
 chat.appendChild(box);
 lastRep = box; lastRepT = k2;
+tail();
 chat.scrollTop = chat.scrollHeight;
 }
 function handle(t) {
@@ -525,6 +516,7 @@ box.appendChild(again);
 const prev = chat.querySelector('.rovy-b--err');
 if (prev && prev !== box) prev.remove();
 chat.appendChild(box);
+tail();
 chat.scrollTop = chat.scrollHeight;
 }
 let lastReply = null, lastReplyText = '', typing = null, slowT = null;
@@ -545,8 +537,60 @@ function hideTyping() {
 clearTimeout(slowT);
 if (typing) { typing.remove(); typing = null; }
 }
+function chatKey() { return 'rovy:chat:' + (CFG.tenant || 'default'); }
+let mem = [];
+function loadMem() {
+try {
+const v = JSON.parse(localStorage.getItem(chatKey()) || '[]');
+mem = Array.isArray(v) ? v : [];
+} catch (e) { mem = []; }
+return mem;
+}
+function saveMem() {
+try { localStorage.setItem(chatKey(), JSON.stringify(mem.slice(-30))); } catch (e) {}
+}
+function pushMem(role, text) {
+mem.push({ role: role, text: String(text), ts: Date.now() });
+if (mem.length > 30) mem = mem.slice(-30);
+saveMem();
+}
+function when(ts) {
+try {
+const d = new Date(ts);
+return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }) + ' \u00b7 ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+} catch (e) { return ''; }
+}
+function renderMem() {
+if (!chat) return;
+loadMem();
+const hi = '\u0623\u0646\u0627 ROVY. \u0627\u0633\u0623\u0644\u0646\u064a \u0639\u0646 \u0623\u064a \u062d\u0627\u062c\u0629 \u0641\u064a ROVEX.';
+if (!mem.length) { chat.appendChild(el('div', 'rovy-b rov', hi)); return; }
+const last = mem[mem.length - 1];
+if (last && Date.now() - last.ts > 21600000) chat.appendChild(el('div', 'rovy-gap', '\u0622\u062e\u0631 \u0645\u0631\u0629 \u0627\u062a\u0643\u0644\u0645\u0646\u0627 ' + when(last.ts)));
+mem.forEach((m) => say(m.text, m.role === 'user' ? 'me' : 'rov', null, true));
+tail();
+}
+function tail() {
+if (!chat) return;
+let t = chat.querySelector('.rovy-clr');
+if (!t) {
+t = el('button', 'rovy-clr', '\u0645\u062d\u0627\u062f\u062b\u0629 \u062c\u062f\u064a\u062f\u0629');
+t.type = 'button';
+t.addEventListener('click', clearMem);
+}
+chat.appendChild(t);
+}
+function clearMem() {
+mem = [];
+saveMem();
+if (chat) {
+chat.textContent = '';
+chat.appendChild(el('div', 'rovy-b rov', '\u0623\u0646\u0627 ROVY. \u0627\u0633\u0623\u0644\u0646\u064a \u0639\u0646 \u0623\u064a \u062d\u0627\u062c\u0629 \u0641\u064a ROVEX.'));
+tail();
+}
+}
 let lastMe = '', lastMeAt = 0;
-function say(text, who, kind) {
+function say(text, who, kind, silent) {
 if (!chat) return;
 const t = String(text);
 const w = who || 'rov';
@@ -556,7 +600,7 @@ if (t === lastMe && now - lastMeAt < 400) return;
 lastMe = t;
 lastMeAt = now;
 }
-if (w === 'rov' && t === lastReplyText && lastReply && lastReply.isConnected) {
+if (!silent && w === 'rov' && t === lastReplyText && lastReply && lastReply.isConnected) {
 lastReply.remove();
 }
 const b = el('div', 'rovy-b ' + w + (kind === 'warn' ? ' rovy-b--warn' : ''));
@@ -564,6 +608,8 @@ if (kind === 'warn') b.appendChild(el('span', 'rovy-warn-i', '\u26a0 '));
 b.appendChild(document.createTextNode(t));
 chat.appendChild(b);
 if (w === 'rov') { lastReply = b; lastReplyText = t; }
+if (!silent) pushMem(w === 'me' ? 'user' : 'rov', t);
+tail();
 chat.scrollTop = chat.scrollHeight;
 }
 function mount(opts) {
