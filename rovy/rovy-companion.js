@@ -221,11 +221,14 @@ loadViewer();
 async function loadViewer() {
 const cv = document.createElement('canvas'); cv.id = 'cv';
 canvasHost.appendChild(cv);
-window.__ROVY_ZOOM = canvasHost.offsetHeight < 130 ? 1.2 : 1.14;
+window.__ROVY_ZOOM = canvasHost.offsetHeight < 130 ? 1.3 : 1.16;
 try {
 await import(new URL('./viewer.js?v=' + Date.now(), BASE).href);
 const fix = () => window.dispatchEvent(new Event('resize'));
-requestAnimationFrame(() => { fix(); setTimeout(fix, 120); setTimeout(fix, 400); });
+fix();
+setTimeout(fix, 120);
+if (window.ResizeObserver) new ResizeObserver(fix).observe(canvasHost);
+else setTimeout(fix, 400);
 if (window.__setAngle) window.__setAngle('front');
 } catch (e) { canvasHost.dataset.error = String(e); }
 }
