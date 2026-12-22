@@ -910,54 +910,97 @@ Deno.serve(async (req) => {
     if (body.mode !== "full") {
       const digest = await buildDigest(auth, today, question, new Set<string>());
       const dg: any = digest;
-      const lines = [
-        "تاريخ اليوم: " + today,
-        "عدد العملاء: " + dg.customers.count,
-        "إجمالي المستحق المفتوح لكل العملاء: " + dg.customers.open_total,
-        "إجمالي المتأخرات لكل العملاء: " + dg.customers.overdue_total,
-        dg.customers.top_overdue.length
-          ? "العملاء اللي عليهم تأخير (الأكبر أولًا): " + dg.customers.top_overdue.map((x: any) => `${x.name} = ${x.overdue}`).join(" · ")
-          : "مفيش عملاء عليهم تأخير",
-        dg.customers.last_collection_by_customer.length
-          ? "آخر تحصيل لكل عميل (تاريخ فقط، مش مبلغ): " + dg.customers.last_collection_by_customer.map((x: any) => `${x.name} = ${x.last_collection}`).join(" · ")
-          : "مفيش أي تحصيل مسجل لأي عميل",
-        "المبيعات (فواتير مصدرة) في شهر " + dg.sales_invoices.this_month.month + ": " + dg.sales_invoices.this_month.total + " (" + dg.sales_invoices.this_month.count + " فاتورة)",
-        "المبيعات (فواتير مصدرة) في شهر " + dg.sales_invoices.last_month.month + ": " + dg.sales_invoices.last_month.total + " (" + dg.sales_invoices.last_month.count + " فاتورة)",
-        dg.sales_invoices.top_customers.length
-          ? "مبيعات الشهر لكل عميل (الأكبر أولًا): " + dg.sales_invoices.top_customers.map((c: any) => c.name + " = " + c.total).join(" · ")
-          : "مفيش فواتير مبيعات الشهر ده",
-        "فرق المبيعات بين الشهرين: " + dg.sales_invoices.delta + " · النسبة: " + (dg.sales_invoices.pct_change == null ? "مش محسوبة" : dg.sales_invoices.pct_change + "%"),
-        "المصروفات في شهر " + dg.expenses.this_month.month + ": " + dg.expenses.this_month.total + " (" + dg.expenses.this_month.count + " بند)" + (dg.expenses.this_month.top_types.length ? " · أكبرها: " + dg.expenses.this_month.top_types.map((t: any) => t.type + " = " + t.total).join(" · ") : ""),
-        "المصروفات في شهر " + dg.expenses.last_month.month + ": " + dg.expenses.last_month.total,
-        "فرق المصروفات بين الشهرين: " + dg.expenses.delta + " · النسبة: " + (dg.expenses.pct_change == null ? "مش محسوبة" : dg.expenses.pct_change + "%"),
-        "التحصيل في شهر " + dg.collections.this_month.month + ": " + dg.collections.this_month.total,
-        "التحصيل في شهر " + dg.collections.last_month.month + ": " + dg.collections.last_month.total,
-        "فرق التحصيل بين الشهرين: " + dg.collections.delta + " · النسبة: " + (dg.collections.pct_change == null ? "مش محسوبة" : dg.collections.pct_change + "%"),
-        "عدد الموردين: " + dg.suppliers_count,
-        dg.balances.accounts.length
-          ? "أرصدة الخزينة والبنوك من الداشبورد (الاسم | العملة | الرصيد): " + dg.balances.accounts.map((a: any) => `${a.name} | ${a.currency} | ${a.balance}`).join(" · ") + " · الإجمالي: " + dg.balances.total
-          : "مفيش أرصدة مسجلة في دفتر الأستاذ للخزينة أو البنوك",
-        "أعمار المتأخرات: 1-30 يوم = " + (dg.aging?.bands?.["1-30"] ?? 0) + " · 31-60 = " + (dg.aging?.bands?.["31-60"] ?? 0) + " · 61-90 = " + (dg.aging?.bands?.["61-90"] ?? 0) + " · +90 = " + (dg.aging?.bands?.["90+"] ?? 0) + " · الإجمالي " + (dg.aging?.total ?? 0) + " على " + (dg.aging?.count_total ?? 0) + " عميل",
-        "شيكات مستحقة خلال ٧ أيام: " + dg.checks_7,
-        "التسهيلات المتاحة: " + dg.facility_available + " · النقد الآمن: " + dg.safe_cash + " · المركز المؤكد: " + dg.position_verified,
-        "مستحقات العملاء (إجمالي): " + dg.receivables,
-        dg.banks.length ? "الحسابات البنكية (الاسم | العملة): " + dg.banks.map((b: any) => `${b.name} | ${b.currency}`).join(" · ") 
-          : "مفيش حسابات بنكية",
-        "المستحقات القادمة خلال ٧ أيام: عدد " + dg.upcoming_dues_7d.count + " · إجمالي " + dg.upcoming_dues_7d.amount,
-        dg.grade
-          ? "تقييم " + dg.grade.customer_name + ": الدرجة " + (dg.grade.label || "—") + " · النقاط " + (dg.grade.score == null ? "—" : dg.grade.score) + " · نسبة التأخير " + (dg.grade.held_pct ?? "—") + "% · متوسط أيام التأخير " + (dg.grade.wavg_days_late ?? "—") + " · نسبة التحصيل " + (dg.grade.collect_pct ?? "—") + "% · عدد الأسابيع " + (dg.grade.weeks ?? 0) + (dg.grade.provisional ? " (تقييم مبدئي)" : "")
-          : "مفيش تقييم في الملخص (السؤال مذكرش اسم عميل موجود، أو طلب تقييم مش محدد)",
-        dg.statement
-          ? "كشف حساب " + dg.statement.customer + " (آخر سنة): صفوف " + dg.statement.row_count + " · مدين (حركة) " + dg.statement.debit_total + " · دائن (حركة) " + dg.statement.credit_total + " · الرصيد المستحق = مدين − دائن = " + (Math.round(((Number(dg.statement.debit_total)||0)-(Number(dg.statement.credit_total)||0))*100)/100) + " (ده الرقم اللي تقوله للعميل، ومتذكرش رقم تاني كرصيد) · الحركات: " + dg.statement.rows.map((r: any) => `${r.date} ${r.kind || ""} ${r.debit ? "مدين " + r.debit : "دائن " + r.credit}`).join(" · ")
-          : "مفيش كشف حساب في الملخص (السؤال مذكرش اسم عميل موجود في القائمة)",
-      ];
+      /* أسماء مستعارة: الاسم الحقيقي مايطلعش من عندنا */
+      const alias = new Map<string, string>();
+      const anon = (n: string) => {
+        const k = String(n ?? "");
+        if (!k) return "";
+        if (!alias.has(k)) {
+          const pref = /مورد|شركة توريد/.test(k) ? "مورد" : "عميل";
+          alias.set(k, pref + " " + (alias.size + 1));
+        }
+        return alias.get(k)!;
+      };
+      const g = {
+        base: [
+          "تاريخ اليوم: " + today,
+        ],
+        customers: [
+          "عدد العملاء: " + dg.customers.count,
+          "إجمالي المستحق المفتوح لكل العملاء: " + dg.customers.open_total,
+          "إجمالي المتأخرات لكل العملاء: " + dg.customers.overdue_total,
+          dg.customers.top_overdue.length
+            ? "عملاء عليهم تأخير (بالترتيب): " + dg.customers.top_overdue.map((x: any) => `${anon(x.name)} = ${x.overdue}`).join(" · ")
+            : "مفيش عملاء عليهم تأخير",
+        ],
+        sales: [
+          "المبيعات (فواتير مصدرة) في شهر " + dg.sales_invoices.this_month.month + ": " + dg.sales_invoices.this_month.total + " (" + dg.sales_invoices.this_month.count + " فاتورة)",
+          "المبيعات في شهر " + dg.sales_invoices.last_month.month + ": " + dg.sales_invoices.last_month.total,
+          dg.sales_invoices.top_customers.length
+            ? "مبيعات الشهر لكل عميل: " + dg.sales_invoices.top_customers.map((c: any) => anon(c.name) + " = " + c.total).join(" · ")
+            : "مفيش فواتير مبيعات الشهر ده",
+          "فرق المبيعات بين الشهرين: " + dg.sales_invoices.delta + " · النسبة: " + (dg.sales_invoices.pct_change == null ? "مش محسوبة" : dg.sales_invoices.pct_change + "%"),
+        ],
+        expenses: [
+          "المصروفات في شهر " + dg.expenses.this_month.month + ": " + dg.expenses.this_month.total + " (" + dg.expenses.this_month.count + " بند)" + (dg.expenses.this_month.top_types.length ? " · أكبرها: " + dg.expenses.this_month.top_types.map((t: any) => t.type + " = " + t.total).join(" · ") : ""),
+          "المصروفات في شهر " + dg.expenses.last_month.month + ": " + dg.expenses.last_month.total,
+          "فرق المصروفات بين الشهرين: " + dg.expenses.delta + " · النسبة: " + (dg.expenses.pct_change == null ? "مش محسوبة" : dg.expenses.pct_change + "%"),
+        ],
+        collections: [
+          "التحصيل في شهر " + dg.collections.this_month.month + ": " + dg.collections.this_month.total,
+          "التحصيل في شهر " + dg.collections.last_month.month + ": " + dg.collections.last_month.total,
+          "فرق التحصيل بين الشهرين: " + dg.collections.delta + " · النسبة: " + (dg.collections.pct_change == null ? "مش محسوبة" : dg.collections.pct_change + "%"),
+        ],
+        banks: [
+          dg.balances.accounts.length
+            ? "أرصدة الخزينة والبنوك (الاسم | العملة | الرصيد): " + dg.balances.accounts.map((a: any) => `${a.name} | ${a.currency} | ${a.balance}`).join(" · ") + " · الإجمالي: " + dg.balances.total
+            : "مفيش أرصدة مسجلة للخزينة أو البنوك",
+          "التسهيلات المتاحة: " + dg.facility_available + " · النقد الآمن: " + dg.safe_cash + " · المركز المؤكد: " + dg.position_verified,
+        ],
+        aging: [
+          "أعمار المتأخرات: 1-30 = " + (dg.aging?.bands?.["1-30"] ?? 0) + " · 31-60 = " + (dg.aging?.bands?.["31-60"] ?? 0) + " · 61-90 = " + (dg.aging?.bands?.["61-90"] ?? 0) + " · +90 = " + (dg.aging?.bands?.["90+"] ?? 0) + " · الإجمالي " + (dg.aging?.total ?? 0) + " على " + (dg.aging?.count_total ?? 0) + " عميل",
+        ],
+        checks: ["شيكات مستحقة خلال ٧ أيام: " + dg.checks_7],
+        dues: ["المستحقات القادمة خلال ٧ أيام: عدد " + dg.upcoming_dues_7d.count + " · إجمالي " + dg.upcoming_dues_7d.amount],
+        suppliers: ["عدد الموردين: " + dg.suppliers_count],
+        grade: [
+          dg.grade
+            ? "تقييم " + anon(dg.grade.customer_name) + ": الدرجة " + (dg.grade.label || "—") + " · النقاط " + (dg.grade.score == null ? "—" : dg.grade.score) + " · نسبة التأخير " + (dg.grade.held_pct ?? "—") + "% · متوسط أيام التأخير " + (dg.grade.wavg_days_late ?? "—") + " · نسبة التحصيل " + (dg.grade.collect_pct ?? "—") + "%"
+            : "مفيش تقييم في الملخص",
+        ],
+        statement: [
+          dg.statement
+            ? "كشف حساب " + anon(dg.statement.customer) + " (آخر سنة): صفوف " + dg.statement.row_count + " · مدين " + dg.statement.debit_total + " · دائن " + dg.statement.credit_total + " · الرصيد = " + (Math.round(((Number(dg.statement.debit_total)||0)-(Number(dg.statement.credit_total)||0))*100)/100)
+            : "مفيش كشف حساب في الملخص",
+        ],
+      };
+      /* نبعت الأقسام اللي السؤال محتاجها بس */
+      const ql = String(question || "");
+      const wantG = new Set<string>(["base"]);
+      const pick2 = (re: RegExp, key: string) => { if (re.test(ql)) wantG.add(key); };
+      pick2(/متأخر|تأخير|أعمار|اعمار|مستحق/, "customers");
+      pick2(/عميل|عملاء/, "customers");
+      pick2(/مبيعات|فاتور|إيراد|ايراد|بيع/, "sales");
+      pick2(/مصروف|مصاريف|بند/, "expenses");
+      pick2(/تحصيل|محصل|قبض/, "collections");
+      pick2(/رصيد|أرصدة|ارصدة|بنك|بنوك|خزينة|خزنه|كاش|تسهيل|نقد/, "banks");
+      pick2(/أعمار|اعمار|فئة|فترات/, "aging");
+      pick2(/شيك/, "checks");
+      pick2(/قادم|استحقاق|جاي/, "dues");
+      pick2(/مورد/, "suppliers");
+      pick2(/تقييم|قيّم|قييم/, "grade");
+      pick2(/كشف/, "statement");
+      if (wantG.size === 1) { wantG.add("customers"); wantG.add("banks"); }
+      const sentFields = [...wantG];
+      const lines = sentFields.flatMap((k) => (g as any)[k] as string[]);
       const compactBody = [...ctxLines, "الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n");
       if (body.debug_prompt === true) {
         return json({ ok: true, mode: "debug", prompt_kind: "compact",
           system: COMPACT_SYSTEM, user: compactBody,
           system_chars: COMPACT_SYSTEM.length, user_chars: compactBody.length,
           approx_tokens: Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5),
-          digest_lines: lines.length, ms: Date.now() - t0 });
+          digest_lines: lines.length, sent_fields: sentFields,
+          sent_tokens: Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5), ms: Date.now() - t0 });
       }
       const tPrompt = Date.now() - t0;
       const promptTokens = Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5);
@@ -970,7 +1013,7 @@ Deno.serve(async (req) => {
           return json({ ok: true, kind: "report", mode: "compact-template", deterministic: true,
             reply: txtD, answer: txtD, report: repD, entry: null, grounded: true, model: null,
             timings: { t_prompt: Date.now() - t0, t_model: 0, t_total: Date.now() - t0, t_first_token: null },
-            prompt_tokens: 0, ms: Date.now() - t0 });
+            prompt_tokens: 0, sent_tokens: 0, sent_fields: ["deterministic"], ms: Date.now() - t0 });
         }
       }
       let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, compactBudget);
@@ -981,7 +1024,7 @@ Deno.serve(async (req) => {
           return json({ ok: true, kind: "ask", mode: "compact-template", entry_type: wq.type, need: wq.type,
             reply: wq.question, answer: wq.question, report: null, entry: null, grounded: true, model: null,
             llm_error: c.error ?? null, quota_hit: String(c.error ?? "").includes("429"),
-            timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, ms: Date.now() - t0 });
+            timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, sent_tokens: 0, sent_fields: ["deterministic"], ms: Date.now() - t0 });
         }
         const pickT = (has: RegExp, kind: string) => (has.test(question) ? kind : null);
         const kT = pickT(/متأخر|تأخير/, "overdue") || pickT(/رصيد|ارصدة|أرصدة|بنك|بنوك|خزينة|خزنه/, "banks") || pickT(/مبيعات|فاتور|بيع/, "sales")
@@ -993,7 +1036,7 @@ Deno.serve(async (req) => {
           return json({ ok: true, kind: "report", mode: "compact-template", reply: txtT, answer: txtT, report: repT,
             entry: null, grounded: true, model: null, llm_error: c.error ?? null,
             quota_hit: String(c.error ?? "").includes("429"), mode_why: "model_unavailable",
-            timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, ms: Date.now() - t0 });
+            timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, sent_tokens: 0, sent_fields: ["deterministic"], ms: Date.now() - t0 });
         }
       }
       const cr: any = c.result;
@@ -1031,7 +1074,7 @@ Deno.serve(async (req) => {
           const entry = null;
           return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
             reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
-            timings: { t_prompt: tPrompt, t_model: Date.now() - t0 - tPrompt, t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: promptTokens,
+            timings: { t_prompt: tPrompt, t_model: Date.now() - t0 - tPrompt, t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: promptTokens, sent_fields: sentFields, sent_tokens: promptTokens,
             digest, tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }],
             raw: digest, cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
         }

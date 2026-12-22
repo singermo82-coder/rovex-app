@@ -88,6 +88,13 @@ Deno.serve(async (req) => {
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return json({ ok: false, transcript: "", error: "محتاج تسجيل دخول" }, 401);
 
+  /* الصوت متوقف مؤقتًا: مفيش صوت خام يطلع لجوجل على الخطة المجانية */
+  if (Deno.env.get("VOICE_ENABLED") !== "true") {
+    return json({ ok: false, transcript: "", code: "voice_paused",
+      error: "الصوت متوقف مؤقتًا لحد ما نفعّل الخطة المدفوعة — اكتب دلوقتي",
+      hint: "اكتب سؤالك في نفس المكان، كل حاجة تانية شغالة زي ما هي." }, 503);
+  }
+
   let audio = "";
   let mime = "audio/mp4";
   let history: unknown = [];
