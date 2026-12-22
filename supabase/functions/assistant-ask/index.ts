@@ -146,6 +146,25 @@ const ANSWER_SCHEMA = {
 /* ---------- الوضع المختصر ----------
    ملخص بيتحسب بكود من نفس استعلامات القراءة الحقيقية، والموديل بيصيغ الجملة بس.
    لو الحقل المطلوب مش في الملخص، بنرجع للمسار العادي. */
+/* مسار سريع للكلام العادي: برومبت قصير جدًا، من غير كتالوج ولا ملخص */
+const CASUAL_SYSTEM = `أنت روفي، مساعد محاسبي مصري شغال جوه ROVEX، بتتكلم عامية مصرية قصيرة وودودة.
+لو الرسالة تحية أو شكر أو سؤال عن نفسك أو كلام عام: رد جملة أو جملتين طبيعية، needs_data=false.
+لو الرسالة فيها طلب أرقام أو تقرير أو تسجيل عملية: متجاوبش، رجّع needs_data=true وreply فاضي.
+ممنوع تخترع أي رقم.`;
+const CASUAL_SCHEMA = {
+  type: "OBJECT",
+  properties: { needs_data: { type: "BOOLEAN" }, reply: { type: "STRING", nullable: true } },
+  required: ["needs_data"],
+};
+const CASUAL_RE = /(^|\s)(ال)?(صباح|مساء|السلام|أهلا|اهلا|هاي|hi|hello|ازيك|إزيك|عامل ايه|إيه الاخبار|ايه الاخبار|إيه الأخبار|شكرا|شكرًا|تسلم|متشكر|مين انت|مين إنت|انت مين|إنت مين|بتعمل ايه|بتعمل إيه|انت بتعمل|تعمل ايه|تلعب|نكتة|نكته|كيفك|إزاي حالك|ازاي حالك|تمام|ماشي|اوك|أوك|bye|سلام)(\s|$|[!؟.،])/i;
+function looksCasual(q: string): boolean {
+  const t = String(q || "").trim();
+  if (!t || t.length > 60) return false;
+  if (/\d/.test(t)) return false;                       /* أي رقم → مش كلام عادي */
+  if (/(كام|قد ايه|قد إيه|تقرير|كشف|رصيد|أرصدة|ارصدة|متأخر|مبيعات|مصروف|تحصيل|شيك|عميل|مورد|فاتورة|سجل|ضيف|أضف|اضف|قيد|اعمل)/.test(t)) return false;
+  return CASUAL_RE.test(t);
+}
+
 const COMPACT_SYSTEM = `قاعدة رقم صفر (تعلو على كل القواعد اللي بعدها): لو الطلب عملية كتابة — إضافة/تسجيل/تعديل/حذف/إنشاء (عميل، مصروف، تحصيل، فاتورة) — فالرد كارت إدخال: can_answer=true، report_kind="entry"، entry_type = customer أو supplier أو expense أو collection أو manual_entry (قيد يدوي)، والجملة: «مش بسجلها لوحدي — أقدر أجهّزلك <الحاجة> وتوافق عليها قبل ما تتسجل».
 قاعدة صفر-ب (تجميع البيانات): إنت اللي بتجمّع بيانات العملية من كلام المستخدم ومن المحادثة اللي فاتت، وحطها في draft_values (name · phone · credit_days · customer · amount · bank · date · desc · expense_type) بالنص زي ما قاله.
 - الحقول الإجبارية: عميل=name · مورد=name · مصروف=amount وexpense_type · تحصيل=customer وamount · قيد يدوي=desc.
@@ -209,8 +228,10 @@ function pickSections(q: string): Set<string> {
   return out;
 }
 
-async function buildDigest(auth: string, today: string, question: string, want: Set<string>) {
+async function buildDigest(auth: string, today0: string, question: string, want: Set<string>) {
+  let today = today0;
   const d = new Date(today + "T00:00:00Z");
+  if (Number.isNaN(d.getTime())) { today = safeDate(today); }
   const prevLast = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0)).toISOString().slice(0, 10);
   const plus7 = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 7)).toISOString().slice(0, 10);
   const from1y = new Date(Date.UTC(d.getUTCFullYear() - 1, d.getUTCMonth(), d.getUTCDate())).toISOString().slice(0, 10);
@@ -528,6 +549,20 @@ function draftEntry(type: string, values: Record<string, any>, today: string, qu
   return { entry: { ...base, fields, values: vals, confirmed_by_user: true }, missing: [] as string[] };
 }
 
+/* أي تاريخ جاي من الواجهة يتظبط: لو فاضي أو غلط → تاريخ النهارده في القاهرة */
+function safeDate(raw: unknown): string {
+  const s = String(raw ?? "").trim().slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+    const d = new Date(s + "T00:00:00Z");
+    if (!Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s) return s;
+  }
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo" }).format(new Date());
+  } catch {
+    return new Date().toISOString().slice(0, 10);
+  }
+}
+
 /* عقد الكارت لأي واجهة: الحقول + الدالة اللي هتتنفذ + شكل النجاح */
 function entryFor(what: string, today: string) {
   if (what === "customer" || what === "عميل جديد") return {
@@ -794,7 +829,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const question = String(body.question ?? "").slice(0, 400);
     if (!question.trim()) return json({ error: "empty" }, 400);
-    const today = String(body.today ?? "").slice(0, 10);
+    const today = safeDate(body.today);
     const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
     const screen = String(body.screen ?? "").slice(0, 40);
     const histText = history
@@ -804,6 +839,21 @@ Deno.serve(async (req) => {
       screen ? "الشاشة الحالية: " + screen : "",
       histText ? "آخر المحادثة (من الأقدم للأحدث):\n" + histText : "",
     ].filter(Boolean);
+
+    /* ٠) مسار سريع للكلام العادي — برومبت ~١٥٠ توكن، رد في أقل من ثانية */
+    if (body.mode !== "full" && looksCasual(question)) {
+      const tf = Date.now();
+      const sys = CASUAL_SYSTEM;
+      const c = await askLLM(sys, "الرسالة: " + question, CASUAL_SCHEMA, { calls: 0, tokens: 0, deadline: Date.now() + 6000 });
+      const cr: any = c.result;
+      if (cr && cr.needs_data === false && String(cr.reply ?? "").trim()) {
+        return json({ ok: true, kind: "chat", mode: "fast", reply: String(cr.reply).trim(),
+          answer: String(cr.reply).trim(), report: null, entry: null, grounded: true,
+          model: c.model, timings: { fast_ms: Date.now() - tf, t_total: Date.now() - tf },
+          prompt_tokens: Math.round((sys.length + question.length) / 3.5), ms: Date.now() - tf });
+      }
+      /* لو الموديل شاف إنها محتاجة بيانات → نكمل المسار العادي */
+    }
 
     const budget = { calls: 0, tokens: 0, deadline: Date.now() + DEADLINE_MS };
     let compactNote = "";
@@ -856,6 +906,8 @@ Deno.serve(async (req) => {
           : "مفيش كشف حساب في الملخص (السؤال مذكرش اسم عميل موجود في القائمة)",
       ];
       const compactBody = [...ctxLines, "الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n");
+      const tPrompt = Date.now() - t0;
+      const promptTokens = Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5);
       let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, budget);
       if (!c.result) c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, budget);
       const cr: any = c.result;
@@ -893,6 +945,7 @@ Deno.serve(async (req) => {
           const entry = null;
           return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
             reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
+            timings: { t_prompt: tPrompt, t_total: Date.now() - t0 }, prompt_tokens: promptTokens,
             digest, tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }],
             raw: digest, cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
         }
@@ -1082,6 +1135,9 @@ Deno.serve(async (req) => {
       ms: Date.now() - t0,
     });
   } catch (e) {
-    return json({ error: "exception", detail: String(e).slice(0, 200) }, 500);
+    const msg = String(e);
+    /* خطأ بيانات (تاريخ/حقل غلط) = 400 برسالة مفهومة، مش 500 */
+    const isInput = /Invalid time value|Unexpected token|JSON|undefined is not|Cannot read propert/i.test(msg);
+    return json({ ok: false, error: isInput ? "bad_request" : "exception", code: isInput ? "bad_input" : "server_error", detail: msg.slice(0, 200) }, isInput ? 400 : 500);
   }
 });
