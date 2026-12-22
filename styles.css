@@ -7,7 +7,7 @@
 :root{
   --g-bg:#f4f6f9; --g-bg-soft:#eef1f5; --g-panel:#ffffff; --g-panel-2:#f7f9fb;
   --g-line:#dfe5ec; --g-line-soft:#edf1f5;
-  --g-text:#16202b; --g-text-dim:#55616f; --g-text-mute:#5f6b78;
+  --g-text:#16202b; --g-text-dim:#55616f; --g-text-mute:#55616e;
   --g-teal:#0f8b7a; --g-rose:#bf3d55; --g-amber:#a9761b; --g-violet:#5558c9;
   --g-radius:18px; --g-font:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;
 }
