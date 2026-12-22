@@ -371,7 +371,6 @@ speakReply(spoken);
 setState('idle');
 }
 let micPhase = 'idle';
-function micOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 function withTimeout(p, ms, label) {
 return Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout:' + label); rej(e); }, ms))]);
 }
