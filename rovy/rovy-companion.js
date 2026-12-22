@@ -231,11 +231,22 @@ if (!micOK()) mic.hidden = true;
 const micStateEl = el('div', 'rovy-mstate', '');
 const micCntEl = el('span', 'rovy-mcnt', '');
 function setMicState(t) { if (micStateEl) micStateEl.textContent = t || ''; }
-mic.addEventListener('pointerdown', (e) => { try { e.preventDefault(); } catch (err) {} ttsUnlock(); });
-mic.addEventListener('pointerup', (e) => {
-try { e.preventDefault(); } catch (err) {}
+let tapGuard = 0;
+function micToggle() {
+tapGuard = Date.now();
+dlog('tap phase=' + micPhase);
 if (micPhase === 'rec') { micStop(); return; }
 if (micPhase === 'idle' || micPhase === 'err') { micPhase = 'idle'; micStart(); }
+}
+mic.addEventListener('pointerdown', (e) => {
+try { e.preventDefault(); e.stopPropagation(); } catch (err) {}
+ttsUnlock();
+micToggle();
+}, { passive: false });
+mic.addEventListener('click', (e) => {
+try { e.preventDefault(); } catch (err) {}
+if (Date.now() - tapGuard < 600) return;
+micToggle();
 });
 const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
@@ -243,7 +254,11 @@ if (e.key !== 'Enter' || !q.value.trim()) return;
 const t = q.value.trim(); q.value = '';
 handle(t);
 });
+const typeHint = el('button', 'rovy-typehint', '\u0645\u0634 \u0628\u064a\u0633\u0645\u0639\u061f \u0627\u0643\u062a\u0628 \u0647\u0646\u0627'); typeHint.type = 'button';
+typeHint.addEventListener('pointerdown', (e) => { try { e.preventDefault(); } catch (err) {} if (q) q.focus(); });
 bar.append(mic, micCntEl, q);
+const barWrap = el('div', 'rovy-barwrap');
+barWrap.appendChild(typeHint);
 diagEl = el('div', 'rovy-diag');
 diagEl.hidden = true;
 diagTxt = el('pre', 'rovy-diagtext', '');
@@ -251,7 +266,7 @@ const diagCopy = el('button', 'rovy-diagcopy', '\u0646\u0633\u062e \u0627\u0644\
 diagCopy.addEventListener('pointerup', (e) => { try { e.preventDefault(); } catch (err) {} copyDiag(); diagCopy.textContent = '\u0627\u062a\u0646\u0633\u062e'; });
 diagEl.appendChild(diagTxt);
 diagEl.appendChild(diagCopy);
-panel.append(head, canvasHost, chat, micStateEl, diagEl, bar);
+panel.append(head, canvasHost, chat, micStateEl, diagEl, bar, barWrap);
 document.body.appendChild(panel);
 loadViewer();
 }
