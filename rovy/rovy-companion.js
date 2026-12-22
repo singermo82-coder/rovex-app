@@ -5,7 +5,15 @@ const NAV_VERBS = ['افتح','روح','وريني','وديني','اعرض','ا�
 const CFG = {
 screens: null,
 navigate: (url) => { location.href = url; },
-urlFor: (s) => { const b = new URLSearchParams(location.search).get('b'); return '/' + s.file + (b ? '?b=' + b : ''); },
+base: null,
+urlFor: (s) => {
+const f = String(s.file || '').replace(/^\/+/, '');
+const root = CFG.base ? new URL(CFG.base, location.href) : new URL('./', location.href);
+const u = new URL(f, root);
+const b = new URLSearchParams(location.search).get('b');
+if (b) u.searchParams.set('b', b);
+return u.href;
+},
 goBack: () => history.back(),
 askUrl: SB + 'assistant-ask',
 parseUrl: SB + 'assistant-parse',
