@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>روفي — مساعد ROVEX</title>
+<style>
+  :root { --teal:#00c8c8; --navy:#0c1826; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; background:transparent; font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif; }
+  #app { position:relative; height:100%; overflow:hidden; }
+  #chat { position:absolute; inset:0 0 50vh 0; display:flex; flex-direction:column; gap:10px;
+          padding:18px 16px 8px; overflow-y:auto; }
+  .b { max-width:78%; padding:10px 14px; border-radius:16px; font-size:15px; line-height:1.5; }
+  .b.rov { align-self:flex-start; background:#eef6f8; color:#0c1826; border-bottom-right-radius:6px; }
+  .b.me { align-self:flex-end; background:var(--teal); color:#04262b; border-bottom-left-radius:6px; }
+  #bar { position:absolute; inset:auto 0 0 0; padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+         display:flex; gap:8px; align-items:center; z-index:70; }
+  #q { flex:1; border:1px solid #d7e2e8; background:#fff; border-radius:22px; padding:11px 16px; font-size:15px; }
+  #mic { width:44px; height:44px; border-radius:50%; border:0; background:var(--navy); color:#fff; font-size:18px; }
+  #mic.on { background:var(--teal); color:#04262b; }
+  #rovy-stage { position:fixed; inset:auto 0 66px 0; height:44vh; pointer-events:none; z-index:60; }
+  #hint { position:absolute; top:8px; inset-inline-start:16px; font-size:11px; color:#9aacb6; z-index:80; }
+</style>
+<script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
+</head>
+<body>
+<div id="app">
+  <div id="hint">روفي · تجريبي</div>
+  <div id="chat">
+    <div class="b rov">أهلاً، أنا روفي. اسألني عن أي حاجة في ROVEX.</div>
+  </div>
+  <div id="rovy-stage"><canvas id="cv" style="display:block;width:100%;height:100%"></canvas></div>
+  <div id="bar">
+    <button id="mic" aria-label="ميكروفون">🎙</button>
+    <input id="q" placeholder="اكتب سؤالك…" autocomplete="off">
+  </div>
+</div>
+<script type="module" src="./rovy-embed.js"></script>
+<script>
+  // demo wiring only — real answers come from ROVEX later
+  const chat = document.getElementById('chat'), q = document.getElementById('q'), mic = document.getElementById('mic');
+  function say(text, who) {
+    const d = document.createElement('div');
+    d.className = 'b ' + who; d.textContent = text; chat.appendChild(d);
+    chat.scrollTop = chat.scrollHeight;
+    if (who === 'me' && window.__set) { window.__set({ amp: 1 }); setTimeout(() => window.__set({ amp: 0 }), 1600); }
+  }
+  q.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !q.value.trim()) return;
+    const t = q.value.trim(); q.value = ''; say(t, 'me');
+    setTimeout(() => say('سؤالك وصلني: ' + t, 'rov'), 700);
+  });
+  mic.addEventListener('click', () => {
+    mic.classList.toggle('on');
+    const on = mic.classList.contains('on');
+    if (window.__set) window.__set({ listen: on ? 1 : 0, amp: 0 });
+  });
+</script>
+</body>
+</html>
