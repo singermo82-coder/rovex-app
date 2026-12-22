@@ -1,5 +1,5 @@
 :root{--rovy-size:80px}
-.rovy-btn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 90px);width:var(--rovy-size);height:var(--rovy-size);pointer-events:auto;border:0;padding:0;background:transparent;cursor:grab;z-index:9000;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--g-text) 20%,transparent));animation:rovy-breathe 4.2s ease-in-out infinite;transform-origin:50% 88%;opacity:.85;transition:opacity .2s ease}
+.rovy-btn{position:fixed;right:12px;bottom:calc(env(safe-area-inset-bottom) + 90px);width:var(--rovy-size);height:var(--rovy-size);pointer-events:auto;border:0;padding:0;background:transparent;cursor:grab;z-index:9000;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;filter:drop-shadow(0 6px 14px color-mix(in srgb,var(--g-text) 20%,transparent));animation:rovy-breathe 4.2s ease-in-out infinite;transform-origin:50% 88%;opacity:.85;transition:opacity .2s ease}
 .rovy-btn.is-drag{transform:scale(1.06);cursor:grabbing;opacity:1}
 .rovy-btn__img{display:block;width:100%;height:100%;background-image:url(rovy-rovy.webp);background-size:100% 100%;background-repeat:no-repeat}
 .rovy-btn.is-listen .rovy-btn__img{filter:brightness(1.1) saturate(1.12)}
@@ -124,4 +124,5 @@ to{transform:none;opacity:1}}
 @keyframes rovy-f4{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.rovy-face,.rovy-panel__stage.is-listen .rovy-face,.rovy-panel__stage.is-talk .rovy-face{animation:none}}
 .doc-pick{color:var(--g-text-mute);font-weight:400;font-style:italic}
-.rovy-btn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rovy-dbg{font-size:10px;line-height:1.4;color:var(--g-text-mute,#77828f);padding:2px 12px 4px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.rovy-diag{font-size:10px;color:var(--g-text-mute);padding:0 12px 4px;font-variant-numeric:tabular-nums;direction:ltr;text-align:left;unicode-bidi:isolate}
+.rovy-diag[hidden]{display:none}

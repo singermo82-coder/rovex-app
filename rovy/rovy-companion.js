@@ -225,7 +225,14 @@ const mic = el('button', 'rovy-panel__mic', '\ud83c\udf99'); mic.type = 'button'
 micEl = mic;
 mic.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a');
 if (!micOK()) mic.hidden = true;
-mic.addEventListener('click', () => { ttsUnlock(); if (rec) stopRec(); else startRec(); });
+mic.addEventListener('click', () => {
+if (rec) { stopRec(); return; }
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micErr({ name: 'NotSupportedError' }); return; }
+let pre = null;
+try { pre = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micErr(e); return; }
+ttsUnlock();
+startRec(pre);
+});
 const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
@@ -233,8 +240,9 @@ const t = q.value.trim(); q.value = '';
 handle(t);
 });
 bar.append(mic, q);
-dbgEl = el('div', 'rovy-dbg', 'mic: \u2014');
-panel.append(head, dbgEl, canvasHost, chat, bar);
+diagEl = el('div', 'rovy-diag');
+diagEl.hidden = true;
+panel.append(head, canvasHost, chat, diagEl, bar);
 document.body.appendChild(panel);
 loadViewer();
 }
@@ -257,29 +265,42 @@ else setTimeout(fix, 400);
 if (window.__setAngle) window.__setAngle('front');
 } catch (e) { canvasHost.dataset.error = String(e); }
 }
-let rec = null, chunks = [], stream = null, tick = null, micEl = null, dbgEl = null;
-function dbg(m) { if (dbgEl) dbgEl.textContent = String(m || ''); }
+let rec = null, chunks = [], stream = null, tick = null, micEl = null, diagEl = null, diagTimer = null;
 function micOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function diag(t, keep) {
+if (!diagEl) return;
+clearTimeout(diagTimer);
+diagEl.textContent = t || '';
+diagEl.hidden = !t;
+if (t && !keep) diagTimer = setTimeout(() => { if (diagEl) { diagEl.hidden = true; diagEl.textContent = ''; } }, 6000);
+}
+function micErr(e) {
+const n = (e && (e.name || (e.error && e.error.name))) || 'Unknown';
+const map = {
+NotAllowedError: '\u0627\u0633\u0645\u062d \u0628\u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0622\u064a\u0641\u0648\u0646',
+SecurityError: '\u0627\u0633\u0645\u062d \u0628\u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0622\u064a\u0641\u0648\u0646',
+NotFoundError: '\u0645\u0641\u064a\u0634 \u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646',
+NotReadableError: '\u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u0645\u0634\u063a\u0648\u0644',
+AbortError: '\u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u0645\u0634\u063a\u0648\u0644',
+NotSupportedError: '\u0627\u0644\u0645\u062a\u0635\u0641\u062d \u062f\u0647 \u0645\u0634 \u0628\u064a\u0633\u062c\u0644 \u0635\u0648\u062a',
+OverconstrainedError: '\u0645\u0641\u064a\u0634 \u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646'
+};
+say(map[n] || ('\u062d\u0635\u0644\u062a \u0645\u0634\u0643\u0644\u0629: ' + n), 'rov', 'warn');
+diag('mic: error ' + n);
+setState('idle');
+}
 function pickMime() {
-if (typeof window.MediaRecorder === 'undefined') return '';
-const list = ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mpeg'];
+const list = ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
 for (let i = 0; i < list.length; i++) {
-try { if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
 }
 return '';
-}
-function micMsg(name) {
-if (name === 'NotAllowedError' || name === 'SecurityError') return 'اسمح بالميكروفون من إعدادات الآيفون — السفاري → الموقع → الميكروفون';
-if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'مفيش ميكروفون موجود على الجهاز';
-if (name === 'NotReadableError' || name === 'TrackStartError') return 'الميكروفون مشغول في تطبيق تاني';
-if (name === 'AbortError') return 'التسجيل اتقطع';
-return 'حصلت مشكلة: ' + (name || 'غير معروفة');
 }
 function stopRec() {
 clearInterval(tick);
 if (micEl) { micEl.classList.remove('on'); micEl.textContent = '\ud83c\udf99'; }
 if (!rec) return;
-rec.stop();
+try { rec.stop(); } catch (e) {}
 rec = null;
 setState('idle');
 }
@@ -301,11 +322,17 @@ body = new FormData();
 body.append('audio', blob, 'voice.' + (blob.type.indexOf('mp4') >= 0 ? 'm4a' : 'webm'));
 body.append('meta', meta);
 }
-const r = await fetch(CFG.voiceUrl, { method: 'POST', headers: h, body: body });
+diag('mic: ' + (blob.type || '?') + ' \u00b7 ' + Math.max(1, Math.round(blob.size / 1024)) + 'KB');
+const ctl = new AbortController();
+const timer = setTimeout(() => ctl.abort(), 8000);
+let r;
+try {
+r = await fetch(CFG.voiceUrl, { method: 'POST', headers: h, body: body, signal: ctl.signal });
+} finally { clearTimeout(timer); }
 payload = await r.json().catch(() => null);
 ok = !!(r.ok && payload && payload.ok);
 if (!ok) errText = (payload && (payload.error || payload.detail)) || ('HTTP ' + r.status);
-} catch (e) { errText = 'network'; }
+} catch (e) { errText = e && e.name === 'AbortError' ? 'timeout' : 'network'; }
 if (my !== reqId) return;
 hideTyping();
 if (!ok) { failed(errText); return; }
@@ -321,48 +348,57 @@ say(spoken, 'rov', payload.grounded === false ? 'warn' : null);
 speakReply(spoken);
 setState('idle');
 }
-function startRec() {
-if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('المتصفح ده مش بيدعم التسجيل — افتح الموقع على https', 'rov', 'warn'); dbg('mic: no mediaDevices'); return; }
-if (typeof window.MediaRecorder === 'undefined') { say('المتصفح ده مش بيسجل صوت', 'rov', 'warn'); dbg('mic: no MediaRecorder'); return; }
-const mime = pickMime();
-const req = navigator.mediaDevices.getUserMedia({ audio: true });
-dbg('mic: ' + (mime || 'default') + ' · asking');
-let watch = setTimeout(() => { dbg('mic: ' + (mime || 'default') + ' · timeout'); say('الميكروفون مستجابش — اتأكد من الإذن', 'rov', 'warn'); }, 8000);
-req.then((st) => {
-clearTimeout(watch);
+function startRec(pre) {
+let p = pre;
+if (!p) { try { p = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { micErr(e); return; } }
+p.then((st) => {
 stream = st;
-chunks = [];
-try { rec = new MediaRecorder(st, mime ? { mimeType: mime } : undefined); }
-catch (e) { say('الميكروفون مش بيبدأ تسجيل على الجهاز ده', 'rov', 'warn'); dbg('mic: ' + (mime || 'default') + ' · ' + (e && e.name)); st.getTracks().forEach((t) => t.stop()); stream = null; return; }
-rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-rec.onstop = () => {
-st.getTracks().forEach((t) => t.stop());
+const mime = pickMime();
+if (!mime) {
+try { st.getTracks().forEach((t) => t.stop()); } catch (e) {}
 stream = null;
-if (!chunks.length) { say('مفيش تسجيل وصل — جرب تاني', 'rov', 'warn'); dbg('mic: ' + (mime || 'default') + ' · empty'); return; }
-const blob = new Blob(chunks, { type: mime || 'audio/webm' });
-if (!blob.size) { say('التسجيل طلع فاضي — جرب تاني', 'rov', 'warn'); dbg('mic: ' + (mime || 'default') + ' · 0 bytes'); return; }
-dbg('mic: ' + (mime || 'default') + ' · sent ' + Math.round(blob.size / 1024) + 'k');
-sendVoice(blob);
+micErr({ name: 'NotSupportedError' });
+return;
+}
+chunks = [];
+try {
+rec = new MediaRecorder(st, { mimeType: mime });
+} catch (e) {
+try { st.getTracks().forEach((t) => t.stop()); } catch (e2) {}
+stream = null;
+micErr(e);
+return;
+}
+rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+rec.onerror = (e) => { micErr(e && (e.error || e)); stopRec(); };
+rec.onstop = () => {
+try { st.getTracks().forEach((t) => t.stop()); } catch (e) {}
+stream = null;
+const size = chunks.reduce((n, c) => n + (c.size || 0), 0);
+const type = (chunks[0] && chunks[0].type) || mime;
+if (!size) {
+diag('mic: ' + type + ' \u00b7 0KB');
+say('\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0637\u0644\u0639 \u0641\u0627\u0636\u064a \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a', 'rov', 'warn');
+return;
+}
+sendVoice(new Blob(chunks, { type: type }));
 };
+try {
 rec.start();
+} catch (e) { micErr(e); return; }
 setState('listen');
-dbg('mic: ' + (mime || 'default') + ' · rec');
+diag('mic: ' + mime + ' \u00b7 rec', true);
 if (micEl) {
 micEl.classList.add('on');
 const t0 = Date.now();
-micEl.textContent = '● 0';
+micEl.textContent = '\u25cf 0';
 tick = setInterval(() => {
 const sec = Math.floor((Date.now() - t0) / 1000);
-if (micEl) micEl.textContent = '● ' + sec;
+if (micEl) micEl.textContent = '\u25cf ' + sec;
 if (sec >= 60) stopRec();
 }, 1000);
 }
-}).catch((e) => {
-clearTimeout(watch);
-const name = (e && e.name) || '';
-dbg('mic: ' + (mime || 'default') + ' · ' + (name || 'error'));
-say(micMsg(name), 'rov', 'warn');
-});
+}).catch((e) => { micErr(e); });
 }
 function open() {
 if (!btn) buildButton();
