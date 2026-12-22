@@ -15,6 +15,8 @@ const CORS = {
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "https://wqlqzyrqgqbjpwgwmono.supabase.co";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const GEMINI_KEY = Deno.env.get("GEMINI_API_KEY") ?? "";
+/* الموديلات: الأساسي هو الأقوى المتاح على المفتاح الحالي. pro/preview بيرجعوا 429 (حد الاستخدام)
+   فبنبدأ بالـflash-lite اللي شغال، ولو الحصة اتوسّعت غيّر GEMINI_MODEL من غير نشر كود. */
 const MODELS = [
   Deno.env.get("GEMINI_MODEL") ?? "gemini-3.1-flash-lite",
   Deno.env.get("GEMINI_MODEL_FALLBACK") ?? "gemini-3-flash-preview",
@@ -23,22 +25,23 @@ const MODELS = [
 /* ---------- حدود صارمة ---------- */
 const MAX_ROWS = 200;          // أقصى صفوف نرجّعها للموديل
 const RPC_TIMEOUT_MS = 8000;   // أقصى وقت لأي استعلام
-const MAX_TOKENS = 600;        // أقصى مخرجات لأي نداء موديل
-const MAX_LLM_CALLS = 4;       // تخطيط + (اختياري) اختيار سجل + صياغة + إعادة صياغة
-const DEADLINE_MS = 20000;     // أقصى زمن كلي للسؤال — بعده بنرد بأي حاجة معانا
+const MAX_TOKENS = 2048;        // أقصى مخرجات لأي نداء موديل
+const MAX_LLM_CALLS = 5;       // تخطيط + (اختياري) اختيار سجل + صياغة + إعادة صياغة
+const DEADLINE_MS = 28000;     // أقصى زمن كلي للسؤال — بعده بنرد بأي حاجة معانا
 const RL_LIMIT = 30;
 const RL_WINDOW_MS = 60_000;
 
 /* ---------- كتالوج القراءة فقط ----------
    كل استعلام: اسم RPC موجود فعلًا + وسائط مسموحة + وصف للموديل. */
 const CATALOG = [
-  { tool: "customers_list", desc: "قائمة العملاء. لكل عميل: open (المستحق المفتوح) · overdue (المتأخرات) · last_collection (آخر تحصيل، null لو مفيش). تُستخدم لأسوأ/أكبر العملاء في التأخير وللتحصيل. p_q = بحث بالاسم (اختياري).",
+  { tool: "customer_grades", desc: "تقييم العملاء: الدرجة والنقاط ونسبة التأخير ومتوسط أيام التأخير ونسبة التحصيل. استخدمها لأسئلة «تقييم/قيّم/درجة/تصنيف العميل». مش لكشف الحساب.", args: [] },
+  { tool: "customers_list", desc: "قائمة العملاء بأرصدتهم ومتأخراتهم وآخر تحصيل. استخدمها لما: عدد العملاء/مين متأخر/أكبر عميل/أرصدة العملاء. متستخدمهاش لما: تقييم العميل (customer_grades) أو كشف حسابه (customer_statement).",
     args: ["p_q"] },
   { tool: "customer_detail", desc: "تفاصيل عميل واحد. p_id = معرّف العميل من customers_list.",
     args: ["p_id"], needs_id: "customer" },
-  { tool: "customer_statement", desc: "كشف حساب عميل بين تاريخين. p_customer = معرّف العميل، p_from، p_to.",
+  { tool: "customer_statement", desc: "كشف حساب عميل (حركات ومدين/دائن ورصيد). استخدمها لما: كشف حساب/حركة حساب/رصيد عميل. متستخدمهاش لما: تقييم العميل (customer_grades) أو إجمالي متأخرات السوق.",
     args: ["p_customer", "p_from", "p_to"], needs_id: "customer" },
-  { tool: "collections_day", desc: "تحصيل يوم أو شهر. p_date = يوم (YYYY-MM-DD). النتيجة فيها day_total (إجمالي اليوم) و month_total (إجمالي الشهر كله) و rows فيها كل تحصيل بالاسم والمبلغ.",
+  { tool: "collections_day", desc: "التحصيل اليومي/الشهري: day_total و month_total وrows. استخدمها لما: تحصيل/محصل/قبض. متستخدمهاش لما: مبيعات (invoices_list) أو متأخرات.",
     args: ["p_date", "p_month"] },
   { tool: "overdue_weeks_summary", desc: "ملخص التأخير أسبوع بأسبوع. p_as_of = التاريخ.",
     args: ["p_as_of"] },
@@ -54,12 +57,14 @@ const CATALOG = [
     args: ["p_from", "p_to"] },
   { tool: "supplier_360", desc: "ملف مورد كامل. p_supplier = معرّف المورد من supplier_directory.",
     args: ["p_supplier"], needs_id: "supplier" },
-  { tool: "invoices_list", desc: "فواتير المبيعات (المصدرة) لسنة كاملة: رقم الفاتورة، التاريخ، العميل، المبلغ، الحالة. p_year = السنة. دي المبيعات، مش التحصيل.",
+  { tool: "invoices_list", desc: "فواتير المبيعات (المصدرة) لسنة كاملة. استخدمها لما: مبيعات/فواتير/إيرادات. متستخدمهاش لما: تحصيل (ده collections_day) أو متأخرات.",
     args: ["p_year", "p_q", "p_status"] },
-  { tool: "expenses_list", desc: "المصروفات بين تاريخين: rows + الإجمالي + تفصيل بالنوع (by_type). p_from، p_to، p_q.",
+  { tool: "expenses_list", desc: "المصروفات بين تاريخين مع تفصيل بالنوع. استخدمها لما: مصروفات/مصاريف/بنود/صرفت. متستخدمهاش لما: مشتريات موردين (supplier_deliveries) أو رواتب.",
     args: ["p_from", "p_to", "p_q"] },
   { tool: "gl_accounts", desc: "أرصدة كل الحسابات من دفتر الأستاذ بين تاريخين (تفصيل محاسبي). p_from، p_to.",
     args: ["p_from", "p_to"] },
+  { tool: "customer_grades", desc: "تقييم العملاء: الدرجة والنقاط ونسبة التأخير ومتوسط أيام التأخير ونسبة التحصيل لكل عميل. بدون وسائط.",
+    args: [] },
   { tool: "dashboard_bundle", desc: "حزمة الداشبورد: أرصدة البنوك والخزائن · المركز المؤكد · النقد الآمن · شيكات ٧ أيام · التسهيلات المتاحة · أعمار المتأخرات · مستحقات العملاء. ده نفس مصدر أرقام الشاشة.",
     args: [] },
 ];
@@ -141,8 +146,11 @@ const ANSWER_SCHEMA = {
 /* ---------- الوضع المختصر ----------
    ملخص بيتحسب بكود من نفس استعلامات القراءة الحقيقية، والموديل بيصيغ الجملة بس.
    لو الحقل المطلوب مش في الملخص، بنرجع للمسار العادي. */
-const COMPACT_SYSTEM = `أنت مساعد محاسبة داخل ROVEX. عندك ملخص أرقام محسوب من قاعدة بيانات الشركة.
+const COMPACT_SYSTEM = `قاعدة رقم صفر (تعلو على كل القواعد اللي بعدها): لو الطلب عملية كتابة — إضافة/تسجيل/تعديل/حذف/إنشاء (عميل، مصروف، تحصيل، فاتورة) — فالرد كارت إدخال: can_answer=true، report_kind="entry"، entry_type = customer أو supplier أو expense أو collection أو manual_entry (قيد يدوي)، والجملة: «مش بسجلها لوحدي — أقدر أجهّزلك <الحاجة> وتوافق عليها قبل ما تتسجل». الحالة دي مش «مش لاقي» ومش محتاجة بيانات من الملخص. المورد مدعوم: entry_type="supplier". القيد اليدوي مدعوم: entry_type="manual_entry" (أي طلب «قيد يدوي/قيد يومية/تسجيل قيد»). اللي مش مدعوم (فاتورة/مرتجع): can_answer=true، report_kind="none"، entry_type="none"، والجملة تقول إن الدالة مش موجودة وتقترح البديل.
+
+أنت مساعد محاسبة داخل ROVEX. عندك ملخص أرقام محسوب من قاعدة بيانات الشركة.
 قواعد صارمة:
+0. لو السؤال تابع لمحادثة سابقة («واللي قبله؟» · «طب ده كام؟» · «وريني التاني»)، افهمه من آخر المحادثة واستخدم أرقام الملخص اللي بتجاوب عليه. لو مش قادر، اسأل سؤال واحد يوضح.
 1. جاوب من الملخص فقط. كل رقم تكتبه لازم يكون حرفيًا في الملخص.
 2. لو الحقل اللي السؤال محتاجه مش موجود في الملخص، رجّع can_answer=false وسيب answer فاضي.
 3. ممنوع أي حساب: ممنوع تجمع أو تطرح أو تحسب فرق أو نسبة. الأرقام جاهزة في الملخص.
@@ -153,11 +161,12 @@ const COMPACT_SCHEMA = {
   type: "OBJECT",
   properties: {
     can_answer: { type: "BOOLEAN" },
-    report_kind: { type: "STRING", enum: ["sales", "expenses", "collections", "overdue", "banks", "dues", "customers", "statement", "checks", "facilities", "none"] },
+    report_kind: { type: "STRING", enum: ["sales", "expenses", "collections", "overdue", "banks", "dues", "customers", "statement", "checks", "facilities", "grade", "entry", "none"] },
+    entry_type: { type: "STRING", enum: ["customer", "supplier", "expense", "collection", "manual_entry", "none"] },
     answer: { type: "STRING", nullable: true },
     numbers_used: { type: "ARRAY", items: { type: "STRING" } },
   },
-  required: ["can_answer", "report_kind"],
+  required: ["can_answer", "report_kind", "entry_type"],
 };
 
 /* تصنيف سريع بالكلمات المفتاحية — بيحدد الاستعلامات اللي تتسحب، عشان الزمن */
@@ -176,6 +185,7 @@ function pickSections(q: string): Set<string> {
   if (has("مورد", "موردين")) out.add("suppliers");
   if (has("شيك", "شيكات")) out.add("checks");
   if (has("تسهيل", "تسهيلات")) out.add("facilities");
+  if (has("تقييم", "قيّم", "قيم ", "درجة", "درجه", "جريد", "grade")) out.add("grades");
   return out;
 }
 
@@ -199,7 +209,7 @@ async function buildDigest(auth: string, today: string, question: string, want: 
   const prevStart = prevMonth + "-01";
   const NONE: any = Promise.resolve(null);
   const need = (k: string) => want.size === 0 || want.has(k);
-  const [thisM, lastM, banks, dues, sups, st, invs, expCurRes, expPrevRes, glRes, dashRes] = await Promise.all([
+  const [thisM, lastM, banks, dues, sups, st, invs, expCurRes, expPrevRes, glRes, dashRes, gradesRes] = await Promise.all([
     need("collections") ? runTool("collections_day", { p_date: today }, auth) : NONE,
     need("collections") ? runTool("collections_day", { p_date: prevLast }, auth) : NONE,
     need("banks") ? runTool("bank_accounts", {}, auth) : NONE,
@@ -211,6 +221,7 @@ async function buildDigest(auth: string, today: string, question: string, want: 
     need("expenses") ? runTool("expenses_list", { p_from: prevStart, p_to: prevLast, p_q: null }, auth) : NONE,
     need("banks") ? runTool("gl_accounts", { p_from: from1y, p_to: today }, auth) : NONE,
     runTool("dashboard_bundle", {}, auth),
+    need("grades") ? runTool("customer_grades", {}, auth) : NONE,
   ]);
 
   /* المبيعات = الفواتير المصدرة (مش التحصيل). كل الحساب هنا بالكود. */
@@ -251,6 +262,10 @@ async function buildDigest(auth: string, today: string, question: string, want: 
   const positionVerified = Number(cf.position_verified ?? 0);
   const receivables = Number(cf.customer_receivables_total ?? 0);
 
+  const gradeRows: any[] = Array.isArray((gradesRes as any)?.full) ? (gradesRes as any).full : [];
+  const namedGrade = named ? gradeRows.filter((g: any) => String(g.customer_id) === String(named.id))[0] || null : null;
+  const grade = namedGrade || null;
+
   const moneyAcc = glAcc.filter((a) => String(a.code || "").startsWith("111") && a.is_postable !== false)
     .map((a) => ({ code: a.code, name: a.name_ar, currency: (String(a.name_ar).match(/(EGP|USD|EUR)/) || [null, "EGP"])[1], balance: Number(a.balance) || 0 }));
   const moneyTotal = Math.round(moneyAcc.reduce((x, a) => x + a.balance, 0) * 100) / 100;
@@ -279,6 +294,8 @@ async function buildDigest(auth: string, today: string, question: string, want: 
   return {
     date: today,
     statement,
+    grade,
+    grades_count: gradeRows.length,
     customers: { count: rows.length, open_total: sum("open"), overdue_total: sum("overdue"), top_overdue: overdue, last_collection_by_customer: withCollection },
     sales_invoices: {
       this_month: { month: curMonth, total: salesNow, count: inMonth(curMonth).length },
@@ -393,6 +410,23 @@ function buildReport(kind: string, dg: any, asOf: string) {
         columns: ["الحساب", "العملة", "الرصيد"], ...cap(rows), total_row: ["الإجمالي", "", f(B.total)],
         source: "gl_accounts", as_of: asOf };
     }
+    case "grade": {
+      if (!dg.grade) return null;
+      const g = dg.grade;
+      return { title: "تقييم " + g.customer_name, subtitle: "تقييم العميل حتى " + asOf,
+        kpis: [
+          { label: "الدرجة", value: String(g.label || "—") },
+          { label: "النقاط", value: g.score == null ? "—" : String(g.score) },
+          { label: "نسبة التأخير", value: (g.held_pct ?? 0) + "%" },
+          { label: "متوسط أيام التأخير", value: String(g.wavg_days_late ?? 0) },
+          { label: "نسبة التحصيل", value: (g.collect_pct ?? 0) + "%" },
+        ],
+        columns: ["المكوّن", "القيمة"],
+        rows: [["عدد الأسابيع", String(g.weeks ?? 0)], ["مرات الظهور", String(g.appearances ?? 0)],
+               ["نسبة الالتزام بالأسابيع", (g.weeks_pct ?? 0) + "%"], ["المحتجز", Number(g.held ?? 0).toLocaleString("en-US")],
+               ["نوع التقييم", g.provisional ? "مبدئي" : "نهائي"]],
+        total_row: null, source: "customer_grades", as_of: asOf };
+    }
     case "checks":
       return { title: "الشيكات المستحقة خلال ٧ أيام", subtitle: "حتى " + asOf,
         kpis: [{ label: "شيكات ٧ أيام", value: f(dg.checks_7), currency: "EGP" },
@@ -421,17 +455,101 @@ function buildReport(kind: string, dg: any, asOf: string) {
     case "statement": {
       if (!dg.statement) return null;
       const rows = dg.statement.rows.map((r: any) => [r.date || "", r.kind || "", f(r.debit || 0), f(r.credit || 0)]);
+      /* الرصيد = مدين − دائن من نفس الأرقام اللي رجعت من الدالة (مش رقم مخترع) */
+      const netBal = Math.round(((Number(dg.statement.debit_total) || 0) - (Number(dg.statement.credit_total) || 0)) * 100) / 100;
+      const stBal = { value: netBal, side: netBal < 0 ? "دائن" : "مدين", source: "debit_total-credit_total",
+        rpc_ledger_balance: dg.statement.ledger_balance,
+        reconciles: dg.statement.ledger_balance == null ? null : Math.abs(Number(dg.statement.ledger_balance) - netBal) < 1 };
       return { title: "كشف حساب " + dg.statement.customer, subtitle: "آخر سنة حتى " + asOf,
         kpis: [
-          { label: "مدين", value: f(dg.statement.debit_total), currency: "EGP" },
-          { label: "دائن", value: f(dg.statement.credit_total), currency: "EGP" },
-          { label: "رصيد الكشف", value: f(dg.statement.ledger_balance), currency: "EGP" },
+          { label: stBal.side === "دائن" ? "الرصيد (دائن)" : "الرصيد المستحق", value: f(Math.abs(stBal.value)), currency: "EGP", primary: true },
+          { label: "مدين (حركة)", value: f(dg.statement.debit_total), currency: "EGP" },
+          { label: "دائن (حركة)", value: f(dg.statement.credit_total), currency: "EGP" },
         ],
+        balance: stBal, ledger_balance: dg.statement.ledger_balance, row_count: dg.statement.row_count,
         columns: ["التاريخ", "البيان", "مدين", "دائن"], ...cap(rows), total_row: null,
         source: "customer_statement", as_of: asOf };
     }
     default: return null;
   }
+}
+
+
+/* عقد الكارت لأي واجهة: الحقول + الدالة اللي هتتنفذ + شكل النجاح */
+function entryFor(what: string, today: string) {
+  if (what === "customer" || what === "عميل جديد") return {
+    type: "customer", title: "عميل جديد", draft: true, as_of: today,
+    fields: [
+      { key: "name", label: "الاسم", type: "text", required: true },
+      { key: "phone", label: "التليفون", type: "text", inputmode: "tel", dir: "ltr" },
+      { key: "tax_number", label: "الرقم الضريبي", type: "text" },
+      { key: "representative", label: "المندوب", type: "text" },
+      { key: "credit_limit", label: "حد الائتمان (اختياري)", type: "number" },
+      { key: "credit_days", label: "أيام الائتمان (اختياري)", type: "number" },
+      { key: "customer_type", label: "نوع العميل", type: "select", options: [["local", "محلي"], ["export", "تصدير"], ["factory", "مصنع"], ["projects", "مشروعات"]] },
+      { key: "account_currency", label: "العملة", type: "select", options: [["EGP", "EGP"], ["USD", "USD"], ["EUR", "EUR"]] },
+      { key: "notes", label: "ملاحظات", type: "text" },
+    ],
+    submit: { rpc: "add_customer_v2", map: { p_name: "name", p_phone: "phone", p_tax_number: "tax_number", p_representative: "representative", p_credit_limit: "credit_limit", p_credit_days: "credit_days", p_customer_type: "customer_type", p_account_currency: "account_currency", p_status: "نشط", p_notes: "notes" } },
+    success: { id_field: "id", code_field: "code", error_field: "error", link: "customer-360.html?id={id}", label: "افتح ملف العميل" },
+  };
+  if (what === "supplier" || what === "مورد") return {
+    type: "supplier", title: "مورد جديد", draft: true, as_of: today,
+    fields: [
+      { key: "name", label: "اسم المورد", type: "text", required: true },
+      { key: "phone", label: "التليفون", type: "text", inputmode: "tel", dir: "ltr" },
+      { key: "contact_person", label: "مسؤول التواصل", type: "text" },
+      { key: "tax_number", label: "الرقم الضريبي", type: "text" },
+      { key: "supply_type", label: "نوع التوريد", type: "text" },
+      { key: "settlement_currency", label: "العملة", type: "select", options: [["EGP", "EGP"], ["USD", "USD"], ["EUR", "EUR"]] },
+      { key: "credit_days", label: "أيام الائتمان (اختياري)", type: "number" },
+      { key: "payment_method", label: "طريقة الدفع", type: "select", options: [["نقدي", "نقدي"], ["آجل", "آجل"], ["تحويل", "تحويل"]] },
+      { key: "notes", label: "ملاحظات", type: "text" },
+    ],
+    submit: { rpc: "add_supplier", map: { p_name: "name", p_phone: "phone", p_contact_person: "contact_person", p_tax_number: "tax_number", p_supply_type: "supply_type", p_settlement_currency: "settlement_currency", p_credit_days: "credit_days", p_payment_method: "payment_method", p_status: "نشط", p_notes: "notes" } },
+    success: { id_field: "id", code_field: "code", error_field: "error", label: "تم إضافة المورد" },
+  };
+  if (what === "manual_entry" || what === "قيد يدوي") return {
+    type: "manual_entry", title: "قيد يدوي", draft: true, as_of: today,
+    fields: [
+      { key: "date", label: "التاريخ", type: "date", required: true },
+      { key: "desc", label: "البيان", type: "text", required: true },
+    ],
+    lines: { key: "lines", label: "سطور القيد", min: 2, required: true, columns: [
+      { key: "account_code", label: "الحساب", type: "account_code", required: true },
+      { key: "debit", label: "مدين", type: "number" },
+      { key: "credit", label: "دائن", type: "number" },
+      { key: "memo", label: "ملاحظات", type: "text" },
+    ] },
+    totals: { debit: "sum(lines.debit)", credit: "sum(lines.credit)", must_balance: true, currency: "EGP" },
+    submit: { rpc: "gl_manual_entry_save", map: { p_date: "date", p_desc: "desc", p_lines: "lines", p_idempotency_key: "{idempotency}" } },
+    success: { id_field: "entry_id", no_field: "entry_no", duplicate_field: "duplicate", error_field: "error", diff_field: "diff", label: "قيد رقم" },
+    rules: { posted_on_submit: true, currency_fixed: "EGP", idempotency: "sha256(date|desc|lines)", min_lines: 2 },
+  };
+  if (what === "expense" || what === "مصروف") return {
+    type: "expense", title: "قيد مصروف", draft: true, as_of: today,
+    fields: [
+      { key: "expense_date", label: "التاريخ", type: "date", required: true },
+      { key: "expense_type", label: "نوع المصروف", type: "text", required: true },
+      { key: "amount", label: "المبلغ", type: "number", required: true },
+      { key: "bank_id", label: "الحساب", type: "bank", required: true },
+      { key: "debit_account", label: "حساب المصروف", type: "expense_account", required: true },
+    ],
+    submit: { rpc: "expense_add", map: { p_expense_date: "expense_date", p_expense_type: "expense_type", p_expense_item: "expense_type", p_beneficiary: "beneficiary", p_amount: "amount", p_currency: "currency", p_bank_id: "bank_id", p_debit_account: "debit_account" } },
+    success: { id_field: "expense_id", entry_field: "entry_id", label: "رقم المصروف" },
+  };
+  if (what === "collection" || what === "تحصيل") return {
+    type: "collection", title: "قيد تحصيل", draft: true, as_of: today,
+    fields: [
+      { key: "date", label: "التاريخ", type: "date", required: true },
+      { key: "customer", label: "العميل", type: "customer", required: true },
+      { key: "amount", label: "المبلغ", type: "number", required: true },
+      { key: "bank", label: "الحساب", type: "bank", required: true },
+    ],
+    submit: { rpc: "add_collection", map: { p_date: "date", p_customer: "customer", p_amount: "amount", p_bank: "bank" } },
+    success: { id_field: "id", label: "رقم التحصيل" },
+  };
+  return null;
 }
 
 const RL = new Map<string, number[]>();
@@ -624,26 +742,24 @@ Deno.serve(async (req) => {
     const question = String(body.question ?? "").slice(0, 400);
     if (!question.trim()) return json({ error: "empty" }, 400);
     const today = String(body.today ?? "").slice(0, 10);
+    const history = Array.isArray(body.history) ? body.history.slice(-12) : [];
+    const screen = String(body.screen ?? "").slice(0, 40);
+    const histText = history
+      .map((m: any) => (String(m?.role) === "user" ? "المستخدم: " : "روفي: ") + String(m?.text ?? "").slice(0, 200))
+      .join("\n");
+    const ctxLines = [
+      screen ? "الشاشة الحالية: " + screen : "",
+      histText ? "آخر المحادثة (من الأقدم للأحدث):\n" + histText : "",
+    ].filter(Boolean);
 
     const budget = { calls: 0, tokens: 0, deadline: Date.now() + DEADLINE_MS };
     let compactNote = "";
     const calls: any[] = [];
     const t0 = Date.now();
 
-    /* طلب عملية كتابة: عرض بديل فورًا، بدون أي نداء موديل — ممنوع الرفض الجاف */
-    const WRITE_REQ = /(أضف|اضف|ضيف|أضيف|اضيف|سجل|سجّل|عدّل|عدل|احذف|امسح|اعمل|أنشئ|انشئ|ارفع|ضاعف|حول)/;
-    if (WRITE_REQ.test(question)) {
-      const what = /عميل/.test(question) ? "عميل جديد" : /مورد/.test(question) ? "مورد جديد"
-        : /فاتور/.test(question) ? "فاتورة" : /مصروف|بنزين|كهرب/.test(question) ? "مصروف"
-        : /تحصيل|قبض/.test(question) ? "تحصيل" : /شيك/.test(question) ? "شيك" : "العملية";
-      return json({ ok: true, kind: "offer", reply: "مش بسجلها لوحدي — أقدر أجهّزلك " + what + " وتوافق عليها قبل ما تتسجل.",
-        suggestions: ["أجهّز " + what, "أشوف المتأخرات", "أشوف الخزينة"],
-        needs_clarification: false, tool_calls: [], raw: null, grounded: true, ms: Date.now() - t0 });
-    }
-
     /* الوضع المختصر: ملخص محسوب بكود + نداء موديل واحد */
     if (body.mode !== "full") {
-      const digest = await buildDigest(auth, today, question, pickSections(question));
+      const digest = await buildDigest(auth, today, question, new Set<string>());
       const dg: any = digest;
       const lines = [
         "تاريخ اليوم: " + today,
@@ -679,16 +795,16 @@ Deno.serve(async (req) => {
         dg.banks.length ? "الحسابات البنكية (الاسم | العملة): " + dg.banks.map((b: any) => `${b.name} | ${b.currency}`).join(" · ") 
           : "مفيش حسابات بنكية",
         "المستحقات القادمة خلال ٧ أيام: عدد " + dg.upcoming_dues_7d.count + " · إجمالي " + dg.upcoming_dues_7d.amount,
+        dg.grade
+          ? "تقييم " + dg.grade.customer_name + ": الدرجة " + (dg.grade.label || "—") + " · النقاط " + (dg.grade.score == null ? "—" : dg.grade.score) + " · نسبة التأخير " + (dg.grade.held_pct ?? "—") + "% · متوسط أيام التأخير " + (dg.grade.wavg_days_late ?? "—") + " · نسبة التحصيل " + (dg.grade.collect_pct ?? "—") + "% · عدد الأسابيع " + (dg.grade.weeks ?? 0) + (dg.grade.provisional ? " (تقييم مبدئي)" : "")
+          : "مفيش تقييم في الملخص (السؤال مذكرش اسم عميل موجود، أو طلب تقييم مش محدد)",
         dg.statement
-          ? "كشف حساب " + dg.statement.customer + " (آخر سنة): صفوف " + dg.statement.row_count + " · مدين " + dg.statement.debit_total + " · دائن " + dg.statement.credit_total + " · رصيد الكشف " + dg.statement.ledger_balance + " · الحركات: " + dg.statement.rows.map((r: any) => `${r.date} ${r.kind || ""} ${r.debit ? "مدين " + r.debit : "دائن " + r.credit}`).join(" · ")
+          ? "كشف حساب " + dg.statement.customer + " (آخر سنة): صفوف " + dg.statement.row_count + " · مدين (حركة) " + dg.statement.debit_total + " · دائن (حركة) " + dg.statement.credit_total + " · الرصيد المستحق = مدين − دائن = " + (Math.round(((Number(dg.statement.debit_total)||0)-(Number(dg.statement.credit_total)||0))*100)/100) + " (ده الرقم اللي تقوله للعميل، ومتذكرش رقم تاني كرصيد) · الحركات: " + dg.statement.rows.map((r: any) => `${r.date} ${r.kind || ""} ${r.debit ? "مدين " + r.debit : "دائن " + r.credit}`).join(" · ")
           : "مفيش كشف حساب في الملخص (السؤال مذكرش اسم عميل موجود في القائمة)",
       ];
-      let c = await askLLM(COMPACT_SYSTEM,
-        ["الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n"),
-        COMPACT_SCHEMA, budget);
-      if (!c.result) c = await askLLM(COMPACT_SYSTEM,
-        ["الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n"),
-        COMPACT_SCHEMA, budget);
+      const compactBody = [...ctxLines, "الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n");
+      let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, budget);
+      if (!c.result) c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, budget);
       const cr: any = c.result;
       /* لو الموديل رد بجملة فيها رقم مش من الملخص، بنبني الجملة من التقرير بالكود */
       if (cr && cr.can_answer && cr.report_kind && cr.report_kind !== "none") {
@@ -707,19 +823,41 @@ Deno.serve(async (req) => {
         const g = answerGrounded(cr.answer, digest);
         if (g.ok) {
           const rk = String(cr.report_kind || "none");
-          const report = rk === "none" ? null : normalizeKpis(buildReport(rk, digest, today));
-          return json({ ok: true, kind: report ? "report" : "chat", mode: "compact",
-            reply: cr.answer, answer: cr.answer, report, grounded: true,
+          const report = rk === "none" || rk === "entry" ? null : normalizeKpis(buildReport(rk, digest, today));
+          const entry = rk === "entry" ? entryFor(String(cr.entry_type || "none"), today) : null;
+          return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
+            reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
             digest, tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }],
             raw: digest, cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
         }
       }
+      /* لو الموديل طلب كارت إدخال (حتى لو قال can_answer=false) → بنبنيه ونرجعه */
+      if (cr && String(cr.entry_type || "none") !== "none" && !cr.can_answer) {
+        const entry = entryFor(String(cr.entry_type), today);
+        if (entry) {
+          return json({ ok: true, kind: "entry", mode: "compact", entry,
+            reply: "مش بسجلها لوحدي — أقدر أجهّزلك " + entry.title + " وتوافق عليها قبل ما تتسجل.",
+            suggestions: ["أجهّز " + entry.title, "أشوف المتأخرات", "أشوف الخزينة"],
+            grounded: true, digest, tool_calls: [], raw: null,
+            cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+        }
+      }
+
+      /* الموديل رد بجملة نافعة بس قال إنه مش قادر يبني تقرير → نعرض جملته بدل رسالة عامة */
+      if (cr && !cr.can_answer && typeof cr.answer === "string" && cr.answer.trim().length > 3) {
+        return json({ ok: true, kind: "clarify", mode: "compact", reply: cr.answer, answer: cr.answer,
+          suggestions: ["أشوف المتأخرات", "مبيعات الشهر", "مصروفات الشهر", "أرصدة الخزينة"],
+          grounded: true, digest, tool_calls: [], raw: null,
+          cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+      }
+
       /* الملخص مكفاش أو الإجابة فيها رقم غريب → المسار العادي */
       compactNote = c.error ? "llm:" + c.error : (cr ? (cr.can_answer ? "guard:" + JSON.stringify(answerGrounded(String(cr.answer || ""), digest).stray) : "cannot") : "no_result");
     }
 
     const planPrompt = [
       "تاريخ اليوم: " + today,
+      ...ctxLines,
       "الكتالوج:",
       ...CATALOG.map((c) => `- ${c.tool}: ${c.desc}${c.args.length ? " (وسائط: " + c.args.join(", ") + ")" : ""}`),
       "السؤال: " + question,
@@ -727,10 +865,15 @@ Deno.serve(async (req) => {
 
     const plan = await askLLM(PLAN_SYSTEM, planPrompt, PLAN_SCHEMA, budget);
     if (plan.error || !plan.result) {
+      if (plan.error === "llm_unavailable") return json({ ok: true, kind: "clarify",
+        reply: "الموديل مش متاح دلوقتي — حد الاستخدام اليومي خلص. جرّب بعد شوية أو فعّل الفاتورة على حساب Gemini.",
+        question: "الموديل مش متاح دلوقتي — حد الاستخدام اليومي خلص. جرّب بعد شوية أو فعّل الفاتورة على حساب Gemini.",
+        suggestions: ["أشوف المتأخرات", "مبيعات الشهر"], grounded: false, error: "llm_quota", ms: Date.now() - t0 });
       if (plan.error === "deadline") return json({ ok: true, reply: "لسه بحسب، ثانية — ابعتلي السؤال تاني حالًا.",
         needs_clarification: true, question: "لسه بحسب، ثانية — ابعتلي السؤال تاني حالًا.",
         tool_calls: [], raw: null, grounded: false, error: "deadline", ms: Date.now() - t0 });
-      return json({ ok: true, reply: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
+      return json({ ok: true, kind: "clarify", reply: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
+        suggestions: ["أشوف المتأخرات", "مبيعات الشهر", "مصروفات الشهر", "أرصدة الخزينة"],
         needs_clarification: true, question: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
         tool_calls: [], raw: null, grounded: false, error: plan.error ?? "plan_failed", compact_note: compactNote,
         cost: { llm_calls: budget.calls, tokens: budget.tokens }, ms: Date.now() - t0 });
