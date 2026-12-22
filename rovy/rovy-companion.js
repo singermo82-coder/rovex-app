@@ -38,16 +38,12 @@ if (!btn) return;
 btn.classList.toggle('is-listen', s === 'listen');
 btn.classList.toggle('is-talk', s === 'talk');
 btn.classList.toggle('is-think', s === 'think');
-if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s === 'talk' ? 1 : 0 });
+if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s === 'talk' ? 1 : (s === 'think' ? 0.32 : 0) });
 }
 function autoHide() {
 const check = () => {
 if (!btn) return;
-const dlg = Array.prototype.filter.call(document.querySelectorAll('dialog[open], .modal, [role="dialog"], [aria-modal="true"]'), (e) => {
-if (e.closest && e.closest('.rovy-panel')) return false;
-const c = getComputedStyle(e), r = e.getBoundingClientRect();
-return c.display !== 'none' && c.visibility !== 'hidden' && r.width > 0 && r.height > 0 && (c.position === 'fixed' || c.position === 'absolute');
-})[0] || (document.body.classList.contains('modal-open') ? document.body : null);
+const dlg = document.querySelector('dialog[open], .modal, body.modal-open, .modal-open');
 const ae = document.activeElement;
 const typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.rovy-panel');
 const vv = window.visualViewport;
@@ -55,7 +51,6 @@ const kb = vv && vv.height < window.innerHeight * 0.75;
 const bar = document.querySelector('[data-rovy-bar], .bottom-bar, .tabbar, nav.fixed');
 const hidden = !!(dlg || typing || kb || bar);
 btn.classList.toggle('is-hidden', hidden);
-if (!btn.classList.contains('is-drag')) { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (!p) dockPos(); }
 };
 ['focusin', 'focusout', 'resize', 'scroll'].forEach((e) => window.addEventListener(e, check, { passive: true }));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
@@ -83,12 +78,36 @@ btn.style.right = 'auto'; btn.style.bottom = 'auto';
 if (persist) {
 try { localStorage.setItem(POS_KEY, JSON.stringify({ x: p.x / window.innerWidth, y: p.y / window.innerHeight })); } catch (e) {}
 }
-if (panel) anchorPanel(p.x);
+if (panel) layoutPanel();
 }
-function anchorPanel(x) {
-const left = x < window.innerWidth / 2;
-panel.style.left = left ? '12px' : 'auto';
-panel.style.right = left ? 'auto' : '12px';
+function layoutPanel() {
+if (!panel) return;
+const vw = window.innerWidth, vh = window.innerHeight, m = 8;
+panel.style.right = 'auto';
+panel.style.bottom = 'auto';
+if (vw < 500) {
+const h = Math.min(Math.round(vh * 0.78), vh - 2 * m);
+panel.classList.add('is-sheet');
+panel.style.width = (vw - 2 * m) + 'px';
+panel.style.height = h + 'px';
+panel.style.left = m + 'px';
+panel.style.top = (vh - h - m) + 'px';
+return;
+}
+panel.classList.remove('is-sheet');
+const w = Math.min(360, vw - 2 * m);
+const h = Math.min(Math.round(vh * 0.6), vh - 2 * m);
+panel.style.width = w + 'px';
+panel.style.height = h + 'px';
+const br = btn.getBoundingClientRect();
+let left = br.left + br.width - w;
+if (left < m) left = br.left;
+left = Math.min(Math.max(m, left), vw - w - m);
+let top = br.top - h - 10;
+if (top < m) top = br.bottom + 10;
+top = Math.min(Math.max(m, top), vh - h - m);
+panel.style.left = left + 'px';
+panel.style.top = top + 'px';
 }
 function restorePos() {
 let p = null;
@@ -100,9 +119,9 @@ return true;
 function dockPos() {
 if (!btn) return;
 const s = btn.offsetWidth || 80, vw = window.innerWidth, vh = window.innerHeight;
-let x = 12, y = vh - s - 8;
+let x = vw - s - 12, y = vh - s - 8;
 const sb = document.querySelector('.sidebar, aside.sidebar, .app-sidebar, #sidebar');
-
+if (sb) { const r = sb.getBoundingClientRect(); if (r.width > 0 && r.left > vw * 0.5) x = r.left - s - 8; }
 for (const e of document.body.children) {
 if (e === btn || e.contains(btn)) continue;
 const c = getComputedStyle(e), q = e.getBoundingClientRect();
@@ -169,7 +188,7 @@ x.addEventListener('click', close);
 head.appendChild(x);
 canvasHost = el('div', 'rovy-panel__stage');
 chat = el('div', 'rovy-panel__chat');
-chat.appendChild(el('div', 'rovy-b rov', 'أنا ROVY. اسألني عن أي حاجة في روفيكس.'));
+chat.appendChild(el('div', 'rovy-b rov', 'أنا ROVY. اسألني عن أي حاجة في ROVEX.'));
 const bar = el('div', 'rovy-panel__bar');
 const mic = el('button', 'rovy-panel__mic', '🎙'); mic.type = 'button';
 mic.addEventListener('click', () => {
@@ -181,7 +200,6 @@ q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
 const t = q.value.trim(); q.value = '';
 handle(t);
-ask(t);
 });
 bar.append(mic, q);
 panel.append(head, canvasHost, chat, bar);
@@ -199,15 +217,22 @@ if (window.__setAngle) window.__setAngle('front');
 function open() {
 if (!btn) buildButton();
 if (!panel) buildPanel();
+layoutPanel();
 btn.classList.add('is-open');
 }
 function close() {
 if (window.__stop) window.__stop();
+clearTimeout(slowT);
+typing = null; lastReply = null; lastReplyText = ''; lastRep = null; lastRepT = '';
 if (panel) panel.remove();
 panel = chat = canvasHost = null;
 if (btn) btn.classList.remove('is-open');
 }
+let reqId = 0;
 async function ask(text, force) {
+const my = ++reqId;
+setState('think');
+showTyping();
 const url = (force || CFG.mode) === 'parse' ? CFG.parseUrl : CFG.askUrl;
 const ctl = new AbortController();
 const timer = setTimeout(() => ctl.abort(), CFG.timeout);
@@ -226,13 +251,15 @@ else ok = true;
 } catch (e) {
 errText = e && e.name === 'AbortError' ? 'timeout' : 'network';
 } finally { clearTimeout(timer); }
+if (my !== reqId) return;
+hideTyping();
 if (!ok) { failed(errText); return; }
+const rep = payload.report || (payload.kind === 'report' ? payload : null);
+if (rep) { report(rep); setState('idle'); return; }
 const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
 if (!reply) { failed('shape'); return; }
 const warn = payload.grounded === false;
 say(String(reply), 'rov', warn ? 'warn' : null);
-const raw = payload.result || payload.raw;
-if (raw) details(raw);
 setState('idle');
 }
 const SCREENS=[
@@ -339,7 +366,130 @@ wrap.appendChild(b);
 });
 if (chat) { chat.appendChild(wrap); chat.scrollTop = chat.scrollHeight; }
 }
-window.__dbg = { screenHits: (x) => screenHits(x), norm: (x) => norm(x), verbs: () => NAV_VERBS };
+let lastRep = null, lastRepT = '';
+const SRC = { invoices: 'invoices.html', expenses: 'expenses.html', collections: 'collections.html', customers: 'customers.html', overdue: 'weekly-overdue.html', banks: 'banks.html' };
+function cells(v, cols) { return Array.isArray(v) ? v : cols.map((c) => v[c]); }
+function csvLine(arr) {
+return arr.map((v) => {
+const s = v == null ? '' : String(v);
+return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}).join(',');
+}
+function csvOf(rep) {
+const lines = [csvLine(rep.columns)];
+(rep.rows || []).forEach((r) => lines.push(csvLine(cells(r, rep.columns))));
+if (rep.total_row) lines.push(csvLine(cells(rep.total_row, rep.columns)));
+return lines.join('\r\n');
+}
+function saveCsv(rep) {
+const blob = new Blob(['\ufeff' + csvOf(rep)], { type: 'text/csv;charset=utf-8' });
+const a = document.createElement('a');
+a.href = URL.createObjectURL(blob);
+a.download = String(rep.title || 'report').replace(/[\\/:*?"<>|]+/g, '-') + '.csv';
+document.body.appendChild(a);
+a.click();
+a.remove();
+setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function esc(s) {
+return String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+}
+function printRep(rep) {
+const w = window.open('', '_blank');
+if (!w) return;
+let h = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>' + esc(rep.title) + '</title>';
+h += '<style>body{font-family:system-ui,Tahoma,sans-serif;padding:14px}h1{font-size:17px;margin:0 0 6px}p{margin:0 0 10px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid;padding:5px 7px;text-align:right}tr.rv-tot td{font-weight:700}@media print{@page{margin:10mm}}</style>';
+h += '<h1>' + esc(rep.title) + '</h1>';
+if (rep.subtitle) h += '<p>' + esc(rep.subtitle) + '</p>';
+if (rep.columns && rep.columns.length) {
+h += '<table><thead><tr>' + rep.columns.map((c) => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>';
+(rep.rows || []).forEach((r) => { h += '<tr>' + cells(r, rep.columns).map((v) => '<td>' + esc(v) + '</td>').join('') + '</tr>'; });
+if (rep.total_row) h += '<tr class="tot">' + cells(rep.total_row, rep.columns).map((v) => '<td>' + esc(v) + '</td>').join('') + '</tr>';
+h += '</tbody></table>';
+}
+if (rep.as_of) h += '<p>' + esc('\u0623\u0631\u0642\u0627\u0645 \u062d\u062a\u0649 ' + rep.as_of) + '</p>';
+w.document.write(h + '</body></html>');
+w.document.close();
+w.focus();
+w.print();
+}
+function report(rep) {
+if (!chat) return;
+const box = el('div', 'rv-rp');
+if (rep.title) {
+const tt = el('div', 'rv-rt', String(rep.title));
+if (rep.generated) tt.appendChild(el('span', 'rv-rb', '\u062a\u0642\u0631\u064a\u0631 \u0645\u0628\u0646\u064a'));
+box.appendChild(tt);
+}
+if (rep.subtitle) box.appendChild(el('div', 'rv-rs', String(rep.subtitle)));
+if (rep.kpis && rep.kpis.length) {
+const g = el('div', 'rv-ks');
+rep.kpis.forEach((k) => {
+const c = el('div', 'rv-kp');
+c.appendChild(el('div', 'rv-kl', String(k.label == null ? '' : k.label)));
+const r = el('div', 'rv-kr');
+r.appendChild(el('span', 'rv-kv', String(k.value)));
+if (k.delta != null && k.delta !== '') {
+const d = String(k.delta);
+const down = /^\s*[-\u2212]/.test(d) || parseFloat(d) < 0;
+r.appendChild(el('span', 'kp_d ' + (down ? 'dn' : 'up'), (down ? '\u25bc ' : '\u25b2 ') + d.replace(/^\s*[+\-\u2212]/, '')));
+}
+c.appendChild(r); g.appendChild(c);
+});
+box.appendChild(g);
+}
+if (rep.columns && rep.columns.length) {
+const wrap = el('div', 'rv-tb');
+const t = document.createElement('table');
+const hr = el('tr');
+rep.columns.forEach((c) => hr.appendChild(el('th', null, String(c))));
+const hd = document.createElement('thead'); hd.appendChild(hr); t.appendChild(hd);
+const tb = document.createElement('tbody');
+(rep.rows || []).forEach((row) => {
+const tr = el('tr');
+cells(row, rep.columns).forEach((v) => tr.appendChild(el('td', null, v == null ? '' : String(v))));
+tb.appendChild(tr);
+});
+if (rep.total_row) {
+const tr = el('tr', 'rv-tot');
+cells(rep.total_row, rep.columns).forEach((v) => tr.appendChild(el('td', null, v == null ? '' : String(v))));
+tb.appendChild(tr);
+}
+t.appendChild(tb); wrap.appendChild(t); box.appendChild(wrap);
+}
+const foot = [];
+if (rep.as_of) foot.push('\u0623\u0631\u0642\u0627\u0645 \u062d\u062a\u0649 ' + rep.as_of);
+const rt = rep.rows_truncated;
+if (rt) {
+const obj = typeof rt === 'object';
+const shown = obj ? rt.shown : (rep.rows || []).length;
+const total = obj ? rt.total : (typeof rt === 'number' ? rt : 0);
+foot.push('\u0623\u0648\u0644 ' + shown + (total ? ' \u0645\u0646 \u0623\u0635\u0644 ' + total : ''));
+}
+if (foot.length) box.appendChild(el('div', 'rv-rf', foot.join(' \u00b7 ')));
+const acts = el('div', 'rv-ra');
+const csv = el('button', 'rv-rg', '\u062a\u0646\u0632\u064a\u0644 CSV');
+csv.type = 'button';
+csv.addEventListener('click', () => saveCsv(rep));
+const pr = el('button', 'rv-rg', '\u0637\u0628\u0627\u0639\u0629');
+pr.type = 'button';
+pr.addEventListener('click', () => printRep(rep));
+acts.append(csv, pr);
+box.appendChild(acts);
+const key = rep.source ? String(rep.source) : '';
+const file = SRC[key] || (key ? key.replace(/\.html$/, '') + '.html' : '');
+if (file) {
+const go = el('button', 'rv-rg', '\u0627\u0641\u062a\u062d \u0627\u0644\u0634\u0627\u0634\u0629');
+go.type = 'button';
+go.addEventListener('click', () => CFG.navigate(CFG.urlFor({ file: file })));
+acts.appendChild(go);
+}
+const k2 = (rep.title || '') + (rep.as_of || '');
+if (lastRep && lastRep.isConnected && lastRepT === k2) lastRep.remove();
+chat.appendChild(box);
+lastRep = box; lastRepT = k2;
+chat.scrollTop = chat.scrollHeight;
+}
 function handle(t) {
 say(t, 'me');
 const hits = screenHits(t);
@@ -347,18 +497,6 @@ if (hits.length === 1) { navReply(hits[0]); return; }
 if (hits.length > 1) { askChoices(hits); return; }
 setState('think');
 ask(t);
-}
-function details(raw) {
-if (!chat) return;
-const wrap = el('div', 'rovy-det');
-const b = el('button', 'rovy-det__t', 'التفاصيل');
-b.type = 'button';
-const pre = el('pre', 'rovy-det__p', JSON.stringify(raw, null, 1));
-pre.hidden = true;
-b.addEventListener('click', () => { pre.hidden = !pre.hidden; });
-wrap.append(b, pre);
-chat.appendChild(wrap);
-chat.scrollTop = chat.scrollHeight;
 }
 function failed(reason) {
 setState('idle');
@@ -374,15 +512,41 @@ box.remove();
 if (q) { setState('think'); ask(q); }
 });
 box.appendChild(again);
+const prev = chat.querySelector('.rovy-b--err');
+if (prev && prev !== box) prev.remove();
 chat.appendChild(box);
 chat.scrollTop = chat.scrollHeight;
 }
+let lastReply = null, lastReplyText = '', typing = null, slowT = null;
+function showTyping() {
+if (!chat) return;
+hideTyping();
+typing = el('div', 'rovy-b rov rovy-typing');
+const dots = el('span', 'rovy-dots');
+dots.append(el('i'), el('i'), el('i'));
+const slow = el('span', 'rovy-typing__slow', '\u0644\u0633\u0647 \u0628\u062d\u0633\u0628\u2026');
+slow.hidden = true;
+typing.append(dots, slow);
+chat.appendChild(typing);
+chat.scrollTop = chat.scrollHeight;
+slowT = setTimeout(() => { if (typing) { slow.hidden = false; chat.scrollTop = chat.scrollHeight; } }, 4000);
+}
+function hideTyping() {
+clearTimeout(slowT);
+if (typing) { typing.remove(); typing = null; }
+}
 function say(text, who, kind) {
 if (!chat) return;
-const b = el('div', 'rovy-b ' + (who || 'rov') + (kind === 'warn' ? ' rovy-b--warn' : ''));
-if (kind === 'warn') b.appendChild(el('span', 'rovy-warn-i', '⚠ '));
-b.appendChild(document.createTextNode(text));
+const t = String(text);
+const w = who || 'rov';
+if (w === 'rov' && t === lastReplyText && lastReply && lastReply.isConnected) {
+lastReply.remove();
+}
+const b = el('div', 'rovy-b ' + w + (kind === 'warn' ? ' rovy-b--warn' : ''));
+if (kind === 'warn') b.appendChild(el('span', 'rovy-warn-i', '\u26a0 '));
+b.appendChild(document.createTextNode(t));
 chat.appendChild(b);
+if (w === 'rov') { lastReply = b; lastReplyText = t; }
 chat.scrollTop = chat.scrollHeight;
 }
 function mount(opts) {
