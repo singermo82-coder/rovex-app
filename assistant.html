@@ -71,6 +71,10 @@
   .doc-table td{padding:10px 0;border-bottom:1px solid var(--g-line-soft);font-size:14px;vertical-align:middle}
   .doc-table td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
   .doc-table td.num.empty{color:var(--g-text-mute)}
+  .doc-inp{width:100%;font:inherit;font-size:14px;border:0;border-bottom:1px solid var(--g-line,#dfe5ec);background:transparent;padding:4px 0;color:inherit}
+  .doc-inp:focus{outline:none;border-bottom-color:var(--g-teal,#0f8b7a)}
+  .doc-acc-wrap{display:inline-flex;align-items:center;gap:6px;max-width:calc(100% - 56px);vertical-align:middle}
+  .doc-acc-wrap svg{color:var(--g-text-mute,#77828f);flex:0 0 10px}
   .doc-code{font-family:ui-monospace,Menlo,monospace;font-size:11px;background:var(--g-bg-soft);border:1px solid var(--g-line);border-radius:5px;padding:1px 6px;margin-left:8px;color:var(--g-text-dim);direction:ltr;display:inline-block}
   .doc-total td{border-bottom:0;border-top:1px solid var(--g-line);font-weight:700;padding-top:12px}
   .doc-status{display:flex;align-items:center;gap:8px;padding:12px 24px;background:var(--g-panel-2);border-top:1px solid var(--g-line);font-size:11px;color:var(--g-text-dim)}
@@ -80,7 +84,7 @@
   .doc-actions .btn{width:100%}
   .doc-grid{grid-template-columns:1fr}
   .doc-body{padding:16px}
-  .doc-acc-sel{font:inherit;font-size:14px;border:0;border-bottom:1px dashed var(--g-line,#dfe5ec);background:transparent;color:inherit;padding:0 0 1px;max-width:100%;appearance:none;-webkit-appearance:none;padding-left:16px;background-image:linear-gradient(45deg,transparent 50%,var(--g-text-mute,#77828f) 50%),linear-gradient(135deg,var(--g-text-mute,#77828f) 50%,transparent 50%);background-position:left 3px center,left 0 center;background-size:4px 4px,4px 4px;background-repeat:no-repeat;cursor:pointer}
+  .doc-acc-sel{font:inherit;font-size:14px;border:0;border-bottom:1px dashed var(--g-line,#dfe5ec);background:transparent;color:inherit;padding:0 0 1px;max-width:100%;appearance:none;-webkit-appearance:none;cursor:pointer}
   .doc-acc-sel{font:inherit;font-size:14px;border:0;border-bottom:1px dashed var(--g-line,#dfe5ec);background:transparent;color:inherit;padding:0 0 1px;max-width:100%;appearance:none;-webkit-appearance:none;padding-left:16px;background-image:linear-gradient(45deg,transparent 50%,var(--g-text-mute,#77828f) 50%),linear-gradient(135deg,var(--g-text-mute,#77828f) 50%,transparent 50%);background-position:left 3px center,left 0 center;background-size:4px 4px,4px 4px;background-repeat:no-repeat;cursor:pointer}
   @media(max-width:520px){.doc-actions{flex-direction:column}.doc-actions .btn{width:100%}.doc-grid{grid-template-columns:1fr}.doc-body{padding:16px}}
   .va-chat{font-size:14px;line-height:1.9}
@@ -382,6 +386,7 @@ boot(async (me) => {
         if (v.ok) {
           document.getElementById("vaStatus").textContent = "اتفهم في " + Math.round(performance.now() - t0) + " مللي ثانية (LLM).";
           if (llm.result.intent === "chat") return renderChat(llm.result.reply);
+          if (llm.result.intent === "unknown" && /(أضف|اضف|ضيف|أضيف|اضيف).*(عميل)/.test(txt)) return renderNewCustomer(out);
           if (llm.result.intent === "unknown") return renderQuestion("مش فاهم الأمر. جرّب: «سدد مبلغ لمورد من حساب»، «اصرف شيك»، «سجّل حركة»، «خصّص سداد لمورد».");
           if (llm.result.needs_clarification) return renderQuestion(llm.result.question);
           INTENT = intentFromLLM(llm.result, v.supplier, v.bank);
@@ -463,7 +468,7 @@ boot(async (me) => {
         <table class="doc-table">
           <thead><tr><th>الحساب</th><th class="num">مدين</th><th class="num">دائن</th></tr></thead>
           <tbody>
-            <tr><td><span class="doc-code">${esc2(accCode)}</span>${accCell}</td><td class="num">${it.amount ? money : "—"}</td><td class="num empty">—</td></tr>
+            <tr><td><span class="doc-code">${esc2(accCode)}</span>${isExp ? `<span class="doc-acc-wrap"><select id="vaAcc" class="doc-acc-sel">${EXPENSE_ACCOUNTS.map(a => `<option value="${a.code}" ${acc && acc.code === a.code ? "selected" : ""}>${esc2(a.name)}</option>`).join("")}</select><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 3.5 L5 7 L9 3.5" stroke="currentColor" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>` : accCell}</td><td class="num">${it.amount ? money : "—"}</td><td class="num empty">—</td></tr>
             <tr><td><span class="doc-code">1111</span>${it.bank ? esc2(it.bank.name) : "الحساب البنكي"}</td><td class="num empty">—</td><td class="num">${it.amount ? money : "—"}</td></tr>
             <tr class="doc-total"><td>الإجمالي</td><td class="num">${it.amount ? money : "—"}</td><td class="num">${it.amount ? money : "—"}</td></tr>
           </tbody>
@@ -519,6 +524,64 @@ boot(async (me) => {
       box.innerHTML = `<div class="va-err">${esc2(e.message || "تعذّر التسجيل")}</div>`;
       btn.disabled = false; btn.textContent = "سجّله";
     }
+  }
+
+  /* ---- كارت عميل جديد ---- */
+  function renderNewCustomer(out) {
+    const f = (id, label, ph, type) => `<div class="doc-f"><label>${label}</label><input id="${id}" class="doc-inp" placeholder="${ph || ""}" ${type ? `type="${type}"` : ""}></div>`;
+    out.innerHTML = `<section class="doc">
+      <header class="doc-head">
+        <div class="doc-title">عميل جديد <span class="doc-chip">مسودة</span></div>
+        <div class="doc-date">${dm(new Date().toISOString().slice(0, 10))}</div>
+      </header>
+      <div class="doc-body">
+        <div class="doc-grid">
+          ${f("ncName", "الاسم *", "اسم العميل")}
+          ${f("ncRep", "المندوب", "اسم المندوب")}
+          ${f("ncLimit", "حد الائتمان", "0", "number")}
+          ${f("ncDays", "أيام الائتمان", "0", "number")}
+          <div class="doc-f"><label>نوع العميل</label><select id="ncType" class="doc-inp"><option value="local">محلي</option><option value="export">تصدير</option><option value="factory">مصنع</option><option value="projects">مشروعات</option></select></div>
+          <div class="doc-f"><label>العملة</label><select id="ncCur" class="doc-inp"><option value="EGP">EGP</option><option value="USD">USD</option><option value="EUR">EUR</option></select></div>
+        </div>
+        <div class="doc-f"><label>ملاحظات</label><input id="ncNotes" class="doc-inp" placeholder="اختياري"></div>
+      </div>
+      <div class="doc-status"><span class="doc-dot"></span>مسودة — لم يُسجل</div>
+      <div class="doc-actions">
+        <button class="btn btn-primary" id="ncSave">أضفه</button>
+        <button class="btn btn-ghost" id="ncCancel">إلغاء</button>
+      </div>
+      <div id="vaExec" style="padding:0 24px 16px"></div>
+    </section>`;
+    document.getElementById("ncCancel").onclick = () => { out.innerHTML = ""; };
+    document.getElementById("ncSave").onclick = async () => {
+      const name = document.getElementById("ncName").value.trim();
+      const box = document.getElementById("vaExec");
+      if (!name) { box.innerHTML = `<div class="va-err">اكتب اسم العميل الأول.</div>`; return; }
+      const btn = document.getElementById("ncSave");
+      const g = AIntent.duplicateGuard(SENT, { kind: "new_customer", supplier: { name }, amount: 0, date: "", bank: null }, Date.now(), 120000);
+      if (g.duplicate) { box.innerHTML = `<div class="va-err">العميل ده اتبعت قبل كده من دقيقتين.</div>`; return; }
+      SENT[g.fp] = Date.now();
+      btn.disabled = true; btn.textContent = "بيسجل…";
+      try {
+        const res = await rpc("add_customer", {
+          p_name: name,
+          p_representative: document.getElementById("ncRep").value.trim(),
+          p_credit_limit: Number(document.getElementById("ncLimit").value || 0),
+          p_credit_days: parseInt(document.getElementById("ncDays").value || "0", 10),
+          p_customer_type: document.getElementById("ncType").value,
+          p_account_currency: document.getElementById("ncCur").value,
+          p_status: "نشط",
+          p_notes: document.getElementById("ncNotes").value.trim()
+        });
+        if (!res || res.ok === false) throw new Error((res && res.error) || "تعذّر الحفظ");
+        const id = res.id || "";
+        box.innerHTML = `<div class="va-ok">اتسجل ✓ كود العميل <b>${esc2(id)}</b> · <a href="customer-360.html?id=${encodeURIComponent(id)}">افتح ملف العميل</a></div>`;
+        btn.textContent = "اتسجل";
+      } catch (e) {
+        box.innerHTML = `<div class="va-err">${esc2(e.message || "تعذّر الحفظ")}</div>`;
+        btn.disabled = false; btn.textContent = "أضفه";
+      }
+    };
   }
 
   /* ---- كارت التأكيد ---- */
