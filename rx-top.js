@@ -248,7 +248,21 @@
                   try { var s = JSON.parse(localStorage.getItem("nizam_session") || "null"); return (s && s.token) || ""; } catch (e) { return ""; }
                 },
                 getContext: function () {
-                  try { return { today: new Date().toISOString().slice(0, 10) }; } catch (e) { return {}; }
+                  /* نفس شكل assistant.html: البنوك من supplier_banks مش bank_accounts */
+                  try {
+                    var today = new Date().toISOString().slice(0, 10);
+                    if (window.__rovyCtx && window.__rovyCtx.today === today) return window.__rovyCtx;
+                    if (typeof rpc !== "function") return { today: today, suppliers: [], banks: [] };
+                    rpc("supplier_directory", {}).then(function (sup) {
+                      window.__rovySup = (sup || []).map(function (s) { return { id: s.id, name: s.name, type: "supplier", outstanding: Number(s.outstanding || 0) }; });
+                      window.__rovyCtx = { today: today, suppliers: window.__rovySup || [], banks: window.__rovyBanks || [] };
+                    }).catch(function () {});
+                    rpc("supplier_banks", {}).then(function (b) {
+                      window.__rovyBanks = (b || []).map(function (x) { return { id: x.id, name: x.name, currency: x.currency || "EGP" }; });
+                      window.__rovyCtx = { today: today, suppliers: window.__rovySup || [], banks: window.__rovyBanks || [] };
+                    }).catch(function () {});
+                    return { today: today, suppliers: window.__rovySup || [], banks: window.__rovyBanks || [] };
+                  } catch (e) { return {}; }
                 }
               });
             }

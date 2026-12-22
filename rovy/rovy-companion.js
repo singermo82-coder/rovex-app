@@ -32,27 +32,35 @@ function setState(s) {
   btn.classList.toggle('is-talk', s === 'talk');
   btn.classList.toggle('is-think', s === 'think');
   clearInterval(talkTimer);
-  const img = btn.querySelector('.rovy-btn__img');
-  if (s === 'talk') {
-    let f = 0;
-    talkTimer = setInterval(() => { img.style.backgroundPosition = (f++ % 2 ? '0%' : '100%') + ' 50%'; }, 120);
-  } else if (img) {
-    img.style.backgroundPosition = '';
-  }
   if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s === 'talk' ? 1 : 0 });
 }
 
-function blinkLoop() {
-  clearTimeout(blinkTimer);
-  const wait = 3200 + Math.random() * 3800;
-  blinkTimer = setTimeout(() => {
-    if (state === 'idle' && btn) {
-      const img = btn.querySelector('.rovy-btn__img');
-      img.style.backgroundPosition = '50% 50%';
-      setTimeout(() => { if (state === 'idle') img.style.backgroundPosition = ''; }, 130);
-    }
-    blinkLoop();
-  }, wait);
+function autoHide() {
+  const check = () => {
+    if (!btn) return;
+    const dlg = document.querySelector('dialog[open], .modal, body.modal-open, .modal-open');
+    const ae = document.activeElement;
+    const typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.rovy-panel');
+    const vv = window.visualViewport;
+    const kb = vv && vv.height < window.innerHeight * 0.75;
+    const bar = document.querySelector('[data-rovy-bar], .bottom-bar, .tabbar, nav.fixed');
+    const hidden = !!(dlg || typing || kb || bar);
+    btn.classList.toggle('is-hidden', hidden);
+  };
+  ['focusin', 'focusout', 'resize', 'scroll'].forEach((e) => window.addEventListener(e, check, { passive: true }));
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
+  new MutationObserver(check).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class'] });
+  setInterval(check, 1500);
+}
+
+let scrollT = null;
+function watchScroll() {
+  window.addEventListener('scroll', () => {
+    if (!btn) return;
+    btn.classList.add('is-scrolling');
+    clearTimeout(scrollT);
+    scrollT = setTimeout(() => btn.classList.remove('is-scrolling'), 800);
+  }, { passive: true, capture: true });
 }
 
 function buildButton() {
@@ -63,10 +71,16 @@ function buildButton() {
   btn.appendChild(im);
   const pre = new Image();
   pre.onload = () => im.classList.add('is-ready');
-  pre.src = new URL('./rovy-sprite.webp', BASE).href;
+  pre.src = new URL('./rovy-rovy.webp', BASE).href;
   btn.addEventListener('click', () => (panel ? close() : open()));
+  const x = el('button', 'rovy-x', '\u00d7');
+  x.type = 'button';
+  x.setAttribute('aria-label', '\u0625\u062e\u0641\u0627\u0621 \u0631\u0648\u0641\u064a');
+  x.addEventListener('click', (e) => { e.stopPropagation(); hide(); });
+  btn.appendChild(x);
   document.body.appendChild(btn);
-  blinkLoop();
+  autoHide();
+  watchScroll();
 }
 
 function buildPanel() {

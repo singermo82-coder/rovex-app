@@ -35,12 +35,12 @@
     .bank-table .badge,.bank-table .chip{white-space:nowrap}
   }
 </style>
-<script src="i18n.js?v=111518"></script>
+<script src="i18n.js?v=111853"></script>
 </head>
 <body data-tab="ledger">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=111518"></script>
+<script src="b-acct.js?v=111853"></script>
 <script>
 /* Every call carries a deadline: a page that hangs is worse than one that errors. */
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -203,6 +203,6 @@ boot(async () => {
   }
 });
 </script>
-<script src="dp.js?v=111518"></script>
+<script src="dp.js?v=111853"></script>
 </body>
 </html>
