@@ -93,7 +93,7 @@
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
       "</div>" +
-      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=113927" alt="ROVEX ERP" width="193" height="28"></div>';
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=114125" alt="ROVEX ERP" width="193" height="28"></div>';
 
     document.body.insertBefore(el, document.body.firstChild);
 
@@ -221,16 +221,16 @@
   else boot();
 })();
 
-/* رفيق روفي — سطر واحد في try/catch. بيتحمّل بعد load + idle، على ٤ شاشات بس، وبفلاج.
+/* رفيق روفي — سطر واحد في try/catch. بيتحمّل بعد load + idle، على كل الشاشات ما عدا المستثنى، وبفلاج.
    مفيش حاجة بتتحمّل قبل load، وأي فشل (ملف مش موجود، موديل مش متوافق) = صمت تام. */
 (function () {
   try {
-    var allow = { "dashboard.html": 1, "customers.html": 1, "credit-facilities.html": 1, "suppliers.html": 1 };
-    var page = (location.pathname.split("/").pop() || "dashboard.html");
-    var flag = true;                                  /* مفعّل افتراضيًا على الأربع شاشات */
+    var page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    var skip = /^print-/.test(page) || /-print\.html$/.test(page) || /^login\.html$/.test(page) || /^assistant(-tests)?\.html$/.test(page) || /^test-companion\.html$/.test(page) || /^customer-grades\.html$/.test(page) || /^hr-payslip\.html$/.test(page) || location.pathname.indexOf("/rovy-demo/") >= 0;
+    var flag = true;                                  /* مفعّل افتراضيًا على كل الشاشات (allow-by-default) */
     try { if (localStorage.getItem("rovy_companion") === "0") flag = false; } catch (e) {}
     try { if (new URLSearchParams(location.search).get("rovy") === "0") flag = false; } catch (e) {}
-    if (!flag || !allow[page]) return;
+    if (!flag || skip) return;
     var v = "";
     try {
       var el = document.querySelector('script[src*="?v="]');

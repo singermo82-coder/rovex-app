@@ -133,7 +133,7 @@ window.addEventListener('resize', () => { let p = null; try { p = JSON.parse(loc
 function buildButton() {
 btn = el('button', 'rovy-btn');
 btn.type = 'button';
-btn.setAttribute('aria-label', 'روفي');
+btn.setAttribute('aria-label', 'ROVY');
 const im = el('span', 'rovy-btn__img');
 btn.appendChild(im);
 const pre = new Image();
@@ -150,7 +150,7 @@ function buildPanel() {
 panel = el('section', 'rovy-panel');
 panel.setAttribute('role', 'dialog');
 const head = el('div', 'rovy-panel__head');
-head.appendChild(el('span', 'rovy-panel__title', 'روفي'));
+head.appendChild(el('span', 'rovy-panel__title', 'ROVY'));
 const tg = el('button', 'rovy-mode', 'سؤال');
 tg.type = 'button';
 tg.addEventListener('click', () => {
@@ -164,7 +164,7 @@ x.addEventListener('click', close);
 head.appendChild(x);
 canvasHost = el('div', 'rovy-panel__stage');
 chat = el('div', 'rovy-panel__chat');
-chat.appendChild(el('div', 'rovy-b rov', 'أنا روفي. اسألني عن أي حاجة في روفيكس.'));
+chat.appendChild(el('div', 'rovy-b rov', 'أنا ROVY. اسألني عن أي حاجة في روفيكس.'));
 const bar = el('div', 'rovy-panel__bar');
 const mic = el('button', 'rovy-panel__mic', '🎙'); mic.type = 'button';
 mic.addEventListener('click', () => {
