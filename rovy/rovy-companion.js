@@ -516,104 +516,95 @@ w.print();
 }
 function entryCard(e) {
 if (!chat) return;
+const fields = e.fields || [];
+const vals = {};
+fields.forEach((f) => { vals[f.key] = f.value != null ? f.value : (f.options && f.options[0] ? f.options[0][0] : ''); });
 const box = el('section', 'doc');
 const h = el('div', 'doc-h');
-const t = el('div', 'doc-t', String(e.title || '\u0645\u0633\u062a\u0646\u062f'));
-if (e.draft) t.appendChild(el('span', 'doc-chip', '\u0645\u0633\u0648\u062f\u0629'));
-h.appendChild(t);
-if (e.as_of) h.appendChild(el('div', 'doc-d', String(e.as_of)));
+h.appendChild(el('div', 'doc-t', String(e.title || '\u062a\u0623\u0643\u064a\u062f')));
 box.appendChild(h);
 const b = el('div', 'doc-b');
-if (e.amount != null) {
-const a = el('div', 'doc-am', String(e.amount));
-a.appendChild(el('span', 'doc-ccy', String(e.currency || 'EGP')));
-b.appendChild(a);
-}
-if (e.description) b.appendChild(el('div', 'doc-desc', String(e.description)));
-const vals = {};
-const fields = e.fields || [];
-if (fields.length) {
-const g = el('div', 'doc-g');
-fields.forEach((f) => {
-const w = el('div', 'doc-f');
-const lb = el('label', null, String(f.label || f.key));
-if (f.required) lb.appendChild(el('span', 'req', ' *'));
-w.appendChild(lb);
+const rows = el('div', 'doc-rows');
+b.appendChild(rows);
+const st = el('div', 'doc-st');
+st.hidden = true;
+box.appendChild(b);
+box.appendChild(st);
+const acts = el('div', 'doc-a');
+const ok = el('button', 'doc-ok', '\u0645\u0648\u0627\u0641\u0642\u060c \u0623\u0636\u0641');
+const ed = el('button', 'doc-ed', '\u062a\u0639\u062f\u064a\u0644');
+ok.type = 'button';
+ed.type = 'button';
+acts.append(ok, ed);
+box.appendChild(acts);
+let editing = false, limit = 6;
+const labelOf = (f, v) => {
+const o = (f.options || []).filter((x) => String(x[0]) === String(v))[0];
+return o ? o[1] : v;
+};
+const paint = () => {
+rows.textContent = '';
+fields.slice(0, limit).forEach((f) => {
+const r = el('div', 'doc-r');
+r.appendChild(el('span', 'doc-k', String(f.label || f.key)));
+if (editing) {
 let inp;
 if (f.type === 'select' && f.options && f.options.length) {
 inp = document.createElement('select');
-(f.options || []).forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; inp.appendChild(op); });
+f.options.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; inp.appendChild(op); });
+inp.value = vals[f.key];
 } else {
 inp = document.createElement('input');
 inp.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text';
+inp.value = vals[f.key] == null ? '' : vals[f.key];
 }
+inp.className = 'doc-inp';
 if (f.inputmode) inp.setAttribute('inputmode', f.inputmode);
 if (f.dir) inp.dir = f.dir;
-if (f.value != null) inp.value = f.value;
-vals[f.key] = inp.value || '';
 inp.addEventListener('input', () => { vals[f.key] = inp.value; });
 inp.addEventListener('change', () => { vals[f.key] = inp.value; });
-w.appendChild(inp);
-g.appendChild(w);
-});
-b.appendChild(g);
+r.appendChild(inp);
+} else {
+const v = vals[f.key];
+r.appendChild(el('span', 'doc-v', String(v == null || v === '' ? '\u2014' : (f.type === 'select' ? labelOf(f, v) : v))));
 }
-const ln = e.lines;
-if (ln && ln.columns && ln.columns.length) {
-const tb = document.createElement('table');
-tb.className = 'doc-tb';
-const hr = el('tr');
-ln.columns.forEach((c, i) => { hr.appendChild(el('th', i > 0 ? 'num' : null, String(typeof c === 'string' ? c : c.label || c.key))); });
-const th = document.createElement('thead'); th.appendChild(hr); tb.appendChild(th);
-const tb2 = document.createElement('tbody');
-(ln.rows || []).forEach((r) => {
-const tr = el('tr');
-ln.columns.forEach((c, i) => {
-const v = Array.isArray(r) ? r[i] : r[c.key || c];
-tr.appendChild(el('td', i > 0 ? 'num' : null, v == null || v === '' ? '\u2014' : String(v)));
+rows.appendChild(r);
 });
-tb2.appendChild(tr);
-});
-tb.appendChild(tb2);
-b.appendChild(tb);
+if (fields.length > limit) {
+const more = el('button', 'doc-more', '+' + (fields.length - limit) + ' \u062a\u0627\u0646\u064a\u064a\u0646');
+more.type = 'button';
+more.addEventListener('click', () => { limit = fields.length; paint(); });
+rows.appendChild(more);
 }
-box.appendChild(b);
-const st = el('div', 'doc-st');
-const dot = el('span', 'doc-dot');
-const stx = el('span', null, e.draft ? '\u0645\u0633\u0648\u062f\u0629 \u2014 \u0644\u0633\u0647 \u0645\u0627 \u0627\u062a\u0633\u062c\u0644\u062a\u0634' : '');
-st.append(dot, stx);
-box.appendChild(st);
-const acts = el('div', 'doc-a');
-const go = el('button', null, (e.submit && e.submit.label) || '\u062a\u0633\u062c\u064a\u0644');
-go.type = 'button';
-acts.appendChild(go);
-box.appendChild(acts);
-go.addEventListener('click', async () => {
+ed.textContent = editing ? '\u062a\u0645' : '\u062a\u0639\u062f\u064a\u0644';
+};
+ed.addEventListener('click', () => { editing = !editing; paint(); });
+const show = (txt, okc) => { st.hidden = false; st.textContent = txt; st.className = 'doc-st' + (okc ? ' is-ok' : ''); };
+ok.addEventListener('click', async () => {
 const sm = e.submit || {};
 const fn = window.rpc;
-if (typeof fn !== 'function' || !sm.rpc) {
-stx.textContent = '\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0633\u062c\u0644\u0647 \u0645\u0646 \u0647\u0646\u0627 \u2014 \u0633\u062c\u0644\u0647 \u0645\u0646 \u0627\u0644\u0634\u0627\u0634\u0629';
-return;
-}
+if (typeof fn !== 'function' || !sm.rpc) { show('\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0633\u062c\u0644\u0647 \u0645\u0646 \u0647\u0646\u0627 \u2014 \u0633\u062c\u0644\u0647 \u0645\u0646 \u0627\u0644\u0634\u0627\u0634\u0629'); return; }
 const params = {};
 const map = sm.map || {};
-Object.keys(map).forEach((k) => {
-const src = map[k];
-params[k] = Object.prototype.hasOwnProperty.call(vals, src) ? vals[src] : src;
+Object.keys(map).forEach((key) => {
+const src = map[key];
+params[key] = Object.prototype.hasOwnProperty.call(vals, src) ? vals[src] : src;
 });
-go.disabled = true;
+ok.disabled = true;
 try {
 const res = await fn(sm.rpc, params);
 const errF = (e.success && e.success.error_field) || 'error';
-if (res && res[errF]) { stx.textContent = String(res[errF]); go.disabled = false; return; }
+if (res && res[errF]) { show(String(res[errF])); ok.disabled = false; return; }
 const code = e.success && res ? res[e.success.code_field] : null;
-stx.textContent = ((e.success && e.success.label) || '\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644') + (code != null ? ' \u00b7 ' + code : '');
-dot.style.background = 'var(--g-teal)';
+show(((e.success && e.success.label) || '\u062a\u0645') + (code != null ? ' \u00b7 ' + code : ''), true);
+ok.hidden = true;
+ed.hidden = true;
 } catch (err) {
-stx.textContent = String((err && err.message) || err);
-go.disabled = false;
+show(String((err && err.message) || err));
+ok.disabled = false;
 }
 });
+paint();
 chat.appendChild(box);
 tail();
 chat.scrollTop = chat.scrollHeight;
