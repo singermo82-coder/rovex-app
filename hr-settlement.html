@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نهاية الخدمة · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_settlement", async (me) => {
+  const canEdit = ["owner", "finance_manager", "accountant"].includes(me.role);
+  const canPost = ["owner", "finance_manager"].includes(me.role);
+
+  const REASONS = {
+    resignation: "استقالة",
+    dismissal: "فصل",
+    end_of_term: "انتهاء مدة العقد",
+    retirement: "بلوغ سن المعاش",
+    death: "وفاة",
+    mutual: "اتفاق الطرفين"
+  };
+
+  const emps = (await HRC("hr_employees_list", { status: "active" })) || [];
+  const state = { employee_id: emps[0] && emps[0].id, end_date: "2026-12-31",
+                  reason: "retirement", notice_served: true, unfair: false };
+  let calc = null;
+
+  function money(n) { return hrNum(n, 2); }
+
+  async function compute() {
+    const box = document.getElementById("calc");
+    box.classList.add("is-busy");
+    try {
+      calc = await HRC("hr_settlement_compute", {
+        employee_id: state.employee_id, end_date: state.end_date, reason: state.reason,
+        opts: { notice_served: state.notice_served, unfair: state.unfair }
+      });
+      renderCalc();
+    } catch (e) {
+      hrError(e);
+    } finally {
+      box.classList.remove("is-busy");
+    }
+  }
+
+  function renderCalc() {
+    if (!calc) return;
+    const t = calc.totals, w = calc.wage, e = calc.employee;
+    const linesHtml = (calc.lines || []).map(l => `<tr>
+        <td class="wrap"><b>${esc(l.label)}</b>
+          <div class="muted small">${esc(l.basis || "")}</div></td>
+        <td>${l.article ? '<span class="hr-tag">' + esc(l.article) + "</span>" : ""}</td>
+        <td class="num hr-money ${Number(l.amount) < 0 ? "hr-neg" : ""}">${money(l.amount)}</td>
+      </tr>`).join("");
+
+    const leaveHtml = (calc.leave_lines || []).map(l => `<tr>
+        <td>${esc(l.name)}</td>
+        <td class="num">${money(l.remaining)}</td>
+        <td>${l.pays_out ? '<span class="hr-pill hr-pill-ok">تُصرف</span>' : '<span class="hr-pill hr-pill-off">لا تُصرف</span>'}</td>
+        <td class="num hr-money">${money(l.amount)}</td>
+      </tr>`).join("");
+
+    const params = calc.params || {};
+    const ruleRows = [
+      ["سن المعاش", params.gratuity_age, "سنة", "م171"],
+      ["نصف شهر / سنة (أول 5)", params.gratuity_rate_first5, "شهر", "م172"],
+      ["شهر / سنة (بعد الخامسة)", params.gratuity_rate_after, "شهر", "م172"],
+      ["أساس المكافأة", Number(params.gratuity_basis) === 1 ? "كل مدة الخدمة" : "المدة بعد سن الستين", "", "م172"],
+      ["مدة الإخطار", params.notice_months, "شهر", "م156"],
+      ["تعويض الفصل التعسفي", params.unfair_dismissal_months, "شهر/سنة", "م165"]
+    ].map(([k, v, u, a]) => `<tr><td>${esc(k)}</td>
+        <td class="num"><b>${v === null || v === undefined ? "—" : esc(String(v))}</b> <span class="muted small">${esc(u)}</span></td>
+        <td><span class="hr-tag">${esc(a)}</span></td></tr>`).join("");
+
+    const warn = (calc.warnings || []).length
+      ? alertBox(calc.warnings.join(" · "))
+      : "";
+
+    document.getElementById("calc").innerHTML =
+      `<div class="kpi-grid hr-kpi4">
+        ${kpi("صافي التسوية", money(t.net), "ما يستحقه الموظف")}
+        ${kpi("مكافأة نهاية الخدمة", money(t.gratuity), "م172 — على آخر أجر")}
+        ${kpi("بدل الإجازات", money(t.leave_pay), "رصيد غير مستخدم")}
+        ${kpi("مقابل الإخطار", money(t.notice_pay), state.notice_served ? "تم الإخطار" : "بدون إخطار")}
+      </div>` + warn +
+      panel("بنود الحساب", `<div class="table-wrap"><table class="table hr-table hr-lines">
+        <thead><tr><th>البند</th><th>المادة</th><th class="num">المبلغ</th></tr></thead>
+        <tbody>${linesHtml}</tbody>
+        <tfoot><tr class="hr-total"><td colspan="2">الصافي</td><td class="num hr-money">${money(t.net)}</td></tr></tfoot>
+      </table></div>`) +
+      `<div class="hr-two">
+        ${panel("الأجر والخدمة", `<div class="hr-kv">
+          <div><span>الموظف</span><b>${esc(e.name)}</b></div>
+          <div><span>الوظيفة</span><b>${esc(e.job || "—")}</b></div>
+          <div><span>القسم</span><b>${esc(e.department || "—")}</b></div>
+          <div><span>تاريخ التعيين</span><b dir="ltr">${hrDate(e.hire_date)}</b></div>
+          <div><span>نهاية الخدمة</span><b dir="ltr">${hrDate(e.end_date)}</b></div>
+          <div><span>مدة الخدمة</span><b>${money(e.service_years)} سنة</b></div>
+          <div><span>السن عند النهاية</span><b>${e.age === null ? "غير مسجل" : e.age + " سنة"}</b></div>
+          <div><span>السبب</span><b>${esc(REASONS[e.reason] || e.reason)}</b></div>
+        </div>
+        <div class="hr-kv" style="margin-top:12px">
+          <div><span>الأجر الأساسي</span><b class="hr-money">${money(w.basic)}</b></div>
+          <div><span>البدلات</span><b class="hr-money">${money(w.allowances)}</b></div>
+          <div><span>إجمالي الأجر الشهري</span><b class="hr-money">${money(w.total)}</b></div>
+          <div><span>أجر اليوم (÷ ${w.month_days})</span><b class="hr-money">${money(w.daily)}</b></div>
+        </div>`) +
+        panel("القواعد المستخدمة", `<div class="table-wrap"><table class="table hr-table">
+          <thead><tr><th>القاعدة</th><th class="num">القيمة</th><th>المادة</th></tr></thead>
+          <tbody>${ruleRows}</tbody></table></div>
+          <p class="muted small" style="margin:10px 0 0">
+            نسخة القواعد: <b dir="ltr">${esc((calc.rule_version || {}).code || "—")}</b> — آخِر فحص للمصادر
+            <b dir="ltr">${hrDate((calc.rule_version || {}).checked_at)}</b>.
+            ${(calc.rule_version && calc.rule_version.sources || []).length ? "المصدر مسجل مع النسخة، وتعديل أي رقم بيتم من سجل القواعد مش من هنا." : ""}
+          </p>`) }
+      </div>` +
+      ((calc.leave_lines || []).length ? panel("أرصدة الإجازات عند التصفية", `<div class="table-wrap"><table class="table hr-table hr-lines">
+        <thead><tr><th>نوع الإجازة</th><th class="num">المتبقي</th><th></th><th class="num">قيمته</th></tr></thead>
+        <tbody>${leaveHtml}</tbody></table></div>`) : "") +
+      `<div class="hr-actions">
+        ${canEdit ? `<button class="btn btn-ghost" id="save">حفظ كمسودة</button>` : ""}
+        ${canPost ? `<button class="btn" id="post">ترحيل القيد</button>` : ""}
+        <span class="muted small" id="msg"></span>
+      </div>`;
+
+    const save = document.getElementById("save");
+    if (save) save.addEventListener("click", () => saveIt(false));
+    const post = document.getElementById("post");
+    if (post) post.addEventListener("click", () => saveIt(true));
+  }
+
+  async function saveIt(post) {
+    const msg = document.getElementById("msg");
+    if (HR_DEMO) { msg.textContent = "وضع تجريبي — لا يُحفظ شيء."; return; }
+    if (post && !confirm("هيتعمل قيد في اليومية ويقفل خدمة الموظف. تأكيد؟")) return;
+    try {
+      const id = await HRC("hr_settlement_save", {
+        employee_id: state.employee_id, end_date: state.end_date, reason: state.reason,
+        opts: { notice_served: state.notice_served, unfair: state.unfair }
+      });
+      if (post) await HRC("hr_settlement_post", { id });
+      msg.textContent = post ? "اترحّلت التسوية وعملت قيد." : "اتحفظت كمسودة.";
+      loadList();
+    } catch (e) { hrError(e); }
+  }
+
+  async function loadList() {
+    const rows = (await HRC("hr_settlements", {})) || [];
+    document.getElementById("list").innerHTML = panel("تسويات سابقة",
+      `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>نهاية الخدمة</th><th>السبب</th><th class="num">المكافأة</th>
+          <th class="num">الإجازات</th><th class="num">الصافي</th><th>القيد</th><th>الحالة</th></tr></thead>
+        <tbody>${rows.length ? rows.map(r => `<tr>
+          <td class="wrap"><b>${esc(r.name)}</b><div class="muted small" dir="ltr">${esc(r.code)}</div></td>
+          <td dir="ltr">${hrDate(r.end_date)}</td>
+          <td>${esc(REASONS[r.reason] || r.reason)}</td>
+          <td class="num hr-money">${money(r.gratuity)}</td>
+          <td class="num hr-money">${money(r.leave_pay)}</td>
+          <td class="num hr-money"><b>${money(r.net)}</b></td>
+          <td>${r.journal_entry_id ? '<span class="hr-tag" dir="ltr">' + esc(String(r.journal_entry_id).slice(0, 8)) + "</span>" : '<span class="muted">—</span>'}</td>
+          <td>${hrPill(r.status)}</td></tr>`).join("")
+          : '<tr><td colspan="8" class="empty">لا تسويات بعد.</td></tr>'}</tbody>
+      </table></div>`);
+  }
+
+  document.getElementById("content").innerHTML =
+    head("الموارد البشرية", "نهاية الخدمة",
+      "الحساب على آخر أجر، وكل رقم فيه بيرجع لقاعدة مؤرخة بمصدرها",
+      `<a class="btn btn-ghost" href="hr-reports.html">التقارير</a>
+       <a class="btn btn-ghost" href="hr-settings.html">سجل القواعد</a>`) +
+    panel("", `<div class="hr-form">
+      <label>الموظف
+        <select id="f-emp">${emps.map(e => `<option value="${esc(e.id)}" ${e.id === state.employee_id ? "selected" : ""}>${esc(e.name)} — ${esc(e.code)}</option>`).join("")}</select>
+      </label>
+      <label>تاريخ نهاية الخدمة
+        <input id="f-date" type="date" value="${state.end_date}" dir="ltr">
+      </label>
+      <label>السبب
+        <select id="f-reason">${Object.keys(REASONS).map(k => `<option value="${k}" ${k === state.reason ? "selected" : ""}>${REASONS[k]}</option>`).join("")}</select>
+      </label>
+      <label class="hr-check"><input id="f-notice" type="checkbox" ${state.notice_served ? "checked" : ""}> تم الإخطار قبل النهاية</label>
+      <label class="hr-check"><input id="f-unfair" type="checkbox" ${state.unfair ? "checked" : ""}> فصل تعسفي (م165)</label>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">
+      المكافأة (م172) مش بتستحق قبل سن المعاش — الشاشة بتقولك ليه لو الصفر، ومش بتخترع مكافأة للاستقالة.
+    </p>`) +
+    `<div id="calc"></div><div id="list"></div>`;
+
+  const bind = (id, ev) => document.getElementById(id).addEventListener(ev, () => {
+    state.employee_id = document.getElementById("f-emp").value;
+    state.end_date = document.getElementById("f-date").value;
+    state.reason = document.getElementById("f-reason").value;
+    state.notice_served = document.getElementById("f-notice").checked;
+    state.unfair = document.getElementById("f-unfair").checked;
+    compute();
+  });
+  bind("f-emp", "change"); bind("f-date", "change"); bind("f-reason", "change");
+  bind("f-notice", "change"); bind("f-unfair", "change");
+
+  await compute();
+  await loadList();
+});
+</script>
+</body>
+</html>

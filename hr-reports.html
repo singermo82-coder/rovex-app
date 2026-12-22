@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تقارير الموارد البشرية · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_reports", async () => {
+  const today = new Date();
+  /* local date, not UTC: toISOString would show 31/12 the evening before */
+  const iso = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const state = { from: iso(new Date(today.getFullYear(), 0, 1)), to: iso(today) };
+  let R = null;
+
+  const money = (n) => hrNum(n, 2);
+
+  function bar(label, value, max, suffix) {
+    const pct = max ? Math.round((Number(value || 0) / max) * 100) : 0;
+    return `<div class="hr-bar-row">
+      <span class="hr-bar-label">${esc(label)}</span>
+      <div class="hr-bar-track"><div class="hr-bar-fill" style="width:${pct}%"></div></div>
+      <b class="hr-bar-val">${hr0(value)}${suffix ? " " + suffix : ""}</b>
+    </div>`;
+  }
+
+  async function load() {
+    try {
+      R = await HRC("hr_reports", { from: state.from, to: state.to });
+      render();
+    } catch (e) { hrError(e); }
+  }
+
+  function render() {
+    if (!R) return;
+    const h = R.headcount || {}, p = R.payroll || {}, a = R.attendance || {}, l = R.leaves || {};
+    const maxDept = Math.max(1, ...(h.by_department || []).map(x => x.headcount));
+    const maxCost = Math.max(1, ...(p.by_department || []).map(x => x.cost));
+    const maxLeave = Math.max(1, ...(l.taken || []).map(x => x.days));
+    const days = a.days || {};
+    const statusAr = { present: "حضور", absent: "غياب", leave: "إجازة", rest: "راحة", holiday: "عطلة", sick: "مرضي", remote: "عن بعد" };
+    const lastRun = (p.runs || [])[0] || {};
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "التقارير",
+        "أرقام الفترة من الجداول نفسها اللي الشاشات التانية بتكتب فيها",
+        `<a class="btn btn-ghost" href="hr-payroll.html">مسير الرواتب</a>
+         <a class="btn btn-ghost" href="hr-settlement.html">نهاية الخدمة</a>`) +
+      panel("", `<div class="hr-form">
+        <label>من تاريخ<input id="f-from" type="date" dir="ltr" value="${state.from}"></label>
+        <label>إلى تاريخ<input id="f-to" type="date" dir="ltr" value="${state.to}"></label>
+        <div class="hr-check" style="align-self:end">
+          <button class="btn" id="go">تحديث</button>
+          <button class="btn btn-ghost" id="prn">طباعة / PDF</button>
+        </div>
+      </div>`) +
+      `<div class="kpi-grid hr-kpi4">
+        ${kpi("الموظفون", hr0(h.total), "على رأس العمل")}
+        ${kpi("تكلفة آخر مسير", money(lastRun.cost), lastRun.month ? hrMonth(lastRun.year, lastRun.month) : "—")}
+        ${kpi("أيام غياب", hr0(days.absent), "في الفترة")}
+        ${kpi("التزام الإجازات", money(l.liability), "رصيد غير مستخدم × الأجر")}
+      </div>` +
+      `<div class="hr-two">
+        ${panel("الموظفون حسب القسم", (h.by_department || []).length
+          ? (h.by_department || []).map(x => bar(x.department, x.headcount, maxDept, "موظف")).join("")
+          : '<p class="muted small">لا بيانات.</p>')}
+        ${panel("تكلفة الرواتب حسب القسم", (p.by_department || []).length
+          ? (p.by_department || []).map(x => bar(x.department, x.cost, maxCost, "ج.م")).join("")
+          : '<p class="muted small">لا بيانات.</p>')}
+      </div>` +
+      `<div class="hr-two">
+        ${panel("الحضور في الفترة", `<div class="hr-kv">
+          ${Object.keys(statusAr).filter(k => days[k]).map(k => `<div><span>${statusAr[k]}</span><b>${hr0(days[k])} يوم</b></div>`).join("")}
+          <div><span>ساعات إضافي</span><b>${hrNum(a.overtime_hours, 1)} ساعة</b></div>
+          <div><span>دقائق تأخير</span><b>${hr0(a.late_minutes)} دقيقة</b></div>
+        </div>`)}
+        ${panel("الإجازات المعتمدة", (l.taken || []).length
+          ? (l.taken || []).map(x => bar(x.type, x.days, maxLeave, "يوم")).join("")
+          : '<p class="muted small">لا إجازات معتمدة في الفترة.</p>')}
+      </div>` +
+      panel("حركة التوظيف", `<div class="hr-kv">
+        <div><span>تعيينات في الفترة</span><b>${hr0(h.hires)}</b></div>
+        <div><span>خروج من الخدمة</span><b>${hr0(h.leavers)}</b></div>
+        <div><span>معدل الدوران</span><b>${h.total ? hrNum((Number(h.leavers || 0) / Number(h.total)) * 100, 1) + "%" : "—"}</b></div>
+        <div><span>متوسط العدد</span><b>${hr0(h.total)}</b></div>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">
+        معدل الدوران = الخارجون في الفترة ÷ العدد الحالي. بيقيس الحركة، مش بيحكم على الأداء.
+      </p>`) +
+      panel("مسيرات الرواتب في الفترة", `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الشهر</th><th class="num">الموظفون</th><th class="num">الإجمالي</th>
+          <th class="num">الصافي</th><th class="num">تكلفة الشركة</th><th>القيد</th><th>الحالة</th></tr></thead>
+        <tbody>${(p.runs || []).length ? (p.runs || []).map(r => `<tr>
+          <td dir="ltr"><b>${hrMonth(r.year, r.month)}</b></td>
+          <td class="num">${hr0(r.employees)}</td>
+          <td class="num hr-money">${money(r.gross)}</td>
+          <td class="num hr-money">${money(r.net)}</td>
+          <td class="num hr-money"><b>${money(r.cost)}</b></td>
+          <td>${r.journal_entry_id ? '<span class="hr-tag" dir="ltr">' + esc(String(r.journal_entry_id).slice(0, 8)) + "</span>" : '<span class="muted">—</span>'}</td>
+          <td>${hrPill(r.status)}</td></tr>`).join("")
+          : '<tr><td colspan="7" class="empty">لا مسيرات في الفترة.</td></tr>'}</tbody>
+      </table></div>`) +
+      panel("تسويات نهاية الخدمة في الفترة", `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>نهاية الخدمة</th><th class="num">الصافي</th><th>الحالة</th></tr></thead>
+        <tbody>${(R.settlements || []).length ? (R.settlements || []).map(s => `<tr>
+          <td class="wrap">${esc(s.name)}</td>
+          <td dir="ltr">${hrDate(s.end_date)}</td>
+          <td class="num hr-money">${money(s.net)}</td>
+          <td>${hrPill(s.status)}</td></tr>`).join("")
+          : '<tr><td colspan="4" class="empty">لا تسويات في الفترة.</td></tr>'}</tbody>
+      </table></div>`);
+
+    document.getElementById("go").addEventListener("click", () => {
+      state.from = document.getElementById("f-from").value;
+      state.to = document.getElementById("f-to").value;
+      load();
+    });
+    document.getElementById("prn").addEventListener("click", () => window.print());
+  }
+
+  await load();
+});
+</script>
+</body>
+</html>

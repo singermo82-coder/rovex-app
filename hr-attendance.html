@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الحضور والورديات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_att", async () => {
+  const now = new Date();
+  const qs = new URLSearchParams(location.search);
+  const Y = Number(qs.get("y")) || now.getFullYear();
+  const M = Number(qs.get("m")) || (now.getMonth() + 1);
+  const dept = qs.get("dept") || "";
+  const today = now.toISOString().slice(0, 10);
+
+  let data = await HRC("hr_attendance_month", { p_year: Y, p_month: M, p_dept: dept || null });
+  const depts = await HRC("hr_departments", {});
+  let edit = null;
+
+  const ST = { present: ["حاضر", "p"], absent: ["غائب", "a"], leave: ["إجازة", "l"],
+               rest: ["راحة", "r"], holiday: ["عطلة", "h"], sick: ["مرضي", "s"], remote: ["عن بعد", "v"] };
+  const dayNum = (iso) => Number(String(iso).slice(8, 10));
+
+  function cellFor(emp, d) {
+    const rec = (emp.days || []).find(x => String(x.date).slice(0, 10) === d);
+    const st = rec ? (ST[rec.status] || ["—", "r"]) : ["—", "n"];
+    const ot = rec && (Number(rec.ot_day || 0) + Number(rec.ot_night || 0)) > 0;
+    return '<td class="att-cell att-' + st[1] + '" data-e="' + esc(emp.employee_id) + '" data-d="' + d + '">' +
+      '<span class="att-d">' + dayNum(d) + "</span>" + (ot ? '<i class="att-ot"></i>' : "") + "</td>";
+  }
+
+  function render() {
+    const rows = data.rows || [];
+    const from = new Date(data.from + "T00:00:00");
+    const to = new Date(data.to + "T00:00:00");
+    const days = [];
+    for (let d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) {
+      days.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"));
+    }
+    const recorded = rows.reduce((a, r) => a + (r.days || []).length, 0);
+    const absent = rows.reduce((a, r) => a + Number(r.absent || 0), 0);
+    const ot = rows.reduce((a, r) => a + Number(r.ot_day || 0) + Number(r.ot_night || 0), 0);
+    const todayCount = rows.filter(r => (r.days || []).some(x => String(x.date).slice(0, 10) === today && x.status === "present")).length;
+
+    const head2 = head("الموارد البشرية", "الحضور والورديات",
+      `${hrMonth(Y, M)} · ${rows.length} موظفًا · ${recorded} يومًا مسجلًا`,
+      `<a class="btn btn-ghost" href="hr-attendance.html?y=${M === 1 ? Y - 1 : Y}&m=${M === 1 ? 12 : M - 1}">الشهر السابق</a>
+       <a class="btn btn-ghost" href="hr-attendance.html?y=${M === 12 ? Y + 1 : Y}&m=${M === 12 ? 1 : M + 1}">الشهر التالي</a>
+       <button class="btn btn-primary" id="btnDay">تسجيل يوم</button>`);
+
+    const anyToday = rows.some(r => (r.days || []).some(x => String(x.date).slice(0, 10) === today));
+    const kpis = `<div class="kpi-grid">
+      ${kpi("حاضر اليوم", anyToday ? hr0(todayCount) : "—",
+            anyToday ? "من " + rows.length + " موظفًا" : "لم يُسجَّل اليوم بعد")}
+      ${kpi("أيام غياب الشهر", hr0(absent), "بدون أجر ما لم يكن بعذر")}
+      ${kpi("ساعات إضافي", hrNum(ot, 1), "نهاري + ليلي · " + hr0(recorded) + " يومًا مسجلًا")}
+    </div>`;
+
+    const grid = `<div class="table-wrap att-wrap"><table class="table att-table">
+      <thead><tr><th class="att-name">الموظف</th>${days.map(d => '<th class="att-h">' + dayNum(d) + "</th>").join("")}<th class="att-sum">غياب</th><th class="att-sum">إضافي</th></tr></thead>
+      <tbody>${rows.map(r => `<tr>
+        <td class="att-name"><a href="hr-employee.html?id=${esc(r.employee_id)}">${esc(r.name)}</a>
+          <div class="muted small">${esc(r.department || "")}</div></td>
+        ${days.map(d => cellFor(r, d)).join("")}
+        <td class="att-sum num">${hr0(r.absent)}</td>
+        <td class="att-sum num">${hrNum(Number(r.ot_day || 0) + Number(r.ot_night || 0), 1)}</td>
+      </tr>`).join("") || '<tr><td colspan="' + (days.length + 3) + '" class="empty">لا موظفين.</td></tr>'}</tbody>
+    </table></div>`;
+
+    const legend = `<div class="att-legend">
+      ${Object.keys(ST).map(k => '<span><i class="att-dot att-' + ST[k][1] + '"></i>' + ST[k][0] + "</span>").join("")}
+      <span><i class="att-ot-dot"></i>عليه إضافي</span>
+      <span class="muted">اضغط على أي يوم لتعديله.</span>
+    </div>`;
+
+    const filterBar = `<div class="panel"><form class="form stmt-bar" method="get">
+        <input type="hidden" name="y" value="${Y}"><input type="hidden" name="m" value="${M}">
+        <div class="form-row"><label>القسم</label><select name="dept" onchange="this.form.submit()">
+          <option value="">كل الأقسام</option>
+          ${(depts || []).map(d => '<option value="' + esc(d.id) + '"' + (dept === d.id ? " selected" : "") + ">" + esc(d.name) + "</option>").join("")}
+        </select></div>
+        <div class="form-row"><label>الوردية الافتراضية</label>
+          <input value="8 ساعات يوميًا · راحة ساعة · 48 ساعة أسبوعيًا" readonly></div>
+      </form></div>`;
+
+    document.getElementById("content").innerHTML = head2 + kpis + filterBar + panel("شبكة الشهر", grid + legend) + '<div id="form"></div>';
+
+    document.getElementById("btnDay").addEventListener("click", () => openForm(null, null));
+    document.querySelectorAll(".att-cell").forEach(td => td.addEventListener("click", () => {
+      const emp = rows.find(r => r.employee_id === td.dataset.e);
+      const rec = (emp.days || []).find(x => String(x.date).slice(0, 10) === td.dataset.d);
+      openForm(emp, rec || { work_date: td.dataset.d, status: "present" });
+    }));
+  }
+
+  function openForm(emp, rec) {
+    const box = document.getElementById("form");
+    const emps = data.rows || [];
+    box.innerHTML = panel(rec && rec.id ? "تعديل يوم — " + (emp ? emp.name : "") : "تسجيل يوم", `
+      <form class="form" id="af">
+        <div class="form-3">
+          <div class="form-row"><label>الموظف</label><select name="employee_id" ${emp ? "disabled" : ""}>
+            ${emps.map(e => '<option value="' + esc(e.employee_id) + '"' + (emp && emp.employee_id === e.employee_id ? " selected" : "") + ">" + esc(e.name) + "</option>").join("")}
+          </select></div>
+          <div class="form-row"><label>التاريخ</label><input type="date" name="work_date" required value="${rec && rec.work_date ? String(rec.work_date).slice(0,10) : today}"></div>
+          <div class="form-row"><label>الحالة</label><select name="status">
+            ${Object.keys(ST).map(k => '<option value="' + k + '"' + (rec && rec.status === k ? " selected" : "") + ">" + ST[k][0] + "</option>").join("")}
+          </select></div>
+          <div class="form-row"><label>حضور</label><input type="time" name="check_in" value="${rec && rec.in ? String(rec.in).slice(0,5) : ""}"></div>
+          <div class="form-row"><label>انصراف</label><input type="time" name="check_out" value="${rec && rec.out ? String(rec.out).slice(0,5) : ""}"></div>
+          <div class="form-row"><label>تأخير (دقيقة)</label><input name="late_minutes" type="number" value="${rec && rec.late ? rec.late : 0}"></div>
+          <div class="form-row"><label>إضافي نهاري (دقيقة)</label><input name="ot_day_minutes" type="number" value="${rec && rec.ot_day ? rec.ot_day : 0}"></div>
+          <div class="form-row"><label>إضافي ليلي (دقيقة)</label><input name="ot_night_minutes" type="number" value="${rec && rec.ot_night ? rec.ot_night : 0}"></div>
+          <div class="form-row"><label>ملاحظة</label><input name="note"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button>
+          <button class="btn btn-ghost" type="button" id="ax">إلغاء</button></div>
+      </form>
+      <p class="muted small" style="margin:8px 0 0">
+        الإضافي النهاري +35% والليلي +70% على أجر الساعة (م121)، والليل من غروب الشمس إلى شروقها (م1).
+        الغياب يُخصم منه أجر اليوم في المسير.
+      </p>`);
+    document.getElementById("ax").addEventListener("click", () => { box.innerHTML = ""; });
+    document.getElementById("af").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target).entries());
+      if (emp) f.employee_id = emp.employee_id;
+      f.source = "manual";
+      try {
+        await HRC("hr_attendance_save", { p_rows: [f] });
+        box.innerHTML = "";
+        data = await HRC("hr_attendance_month", { p_year: Y, p_month: M, p_dept: dept || null });
+        render();
+      } catch (e) { hrError(e); }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

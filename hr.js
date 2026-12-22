@@ -98,26 +98,27 @@ const DEMO = (() => {
   }
 
   const depts = [
-    { id: "d1", name: "الإنتاج", headcount: 42, payroll_cost: 612000 },
-    { id: "d2", name: "الجودة", headcount: 6, payroll_cost: 96000 },
-    { id: "d3", name: "المخازن", headcount: 9, payroll_cost: 118000 },
-    { id: "d4", name: "المبيعات", headcount: 7, payroll_cost: 154000 },
-    { id: "d5", name: "الإدارة المالية", headcount: 5, payroll_cost: 132000 }
+    { id: "d0", name: "المصنع", code: "PLANT", parent_id: null, manager: "م. محمد صلاح", cost_center: "CC-100", headcount: 69, payroll_cost: 1112000 },
+    { id: "d1", name: "الإنتاج", code: "PRD", parent_id: "d0", manager: "أحمد سيد عبد الحميد", cost_center: "CC-110", headcount: 42, payroll_cost: 612000 },
+    { id: "d2", name: "الجودة", code: "QA", parent_id: "d1", manager: "هدى فتحي محمود", cost_center: "CC-120", headcount: 6, payroll_cost: 96000 },
+    { id: "d3", name: "المخازن", code: "WH", parent_id: "d0", manager: "طارق عبد الله ناصر", cost_center: "CC-130", headcount: 9, payroll_cost: 118000 },
+    { id: "d4", name: "المبيعات", code: "SAL", parent_id: "d0", manager: "سارة وليد شاكر", cost_center: "CC-140", headcount: 7, payroll_cost: 154000 },
+    { id: "d5", name: "الإدارة المالية", code: "FIN", parent_id: "d0", manager: null, cost_center: "CC-150", headcount: 5, payroll_cost: 132000 }
   ];
 
   const raw = [
-    ["e1", "EMP-001", "أحمد سيد عبد الحميد", "مشرف إنتاج", "الإنتاج", 12000, 3000, "active", "2016-03-01", 4],
-    ["e2", "EMP-002", "منى إبراهيم حسن", "محاسب أول", "الإدارة المالية", 14000, 2500, "active", "2019-07-14", 0],
-    ["e3", "EMP-003", "كريم مصطفى علي", "فني صيانة", "الإنتاج", 9000, 1800, "active", "2021-01-05", 0],
-    ["e4", "EMP-004", "هدى فتحي محمود", "أخصائي جودة", "الجودة", 11000, 2000, "active", "2020-09-20", 4],
-    ["e5", "EMP-005", "طارق عبد الله ناصر", "أمين مخزن", "المخازن", 7500, 1200, "on_leave", "2022-05-02", 0],
-    ["e6", "EMP-006", "سارة وليد شاكر", "مندوب مبيعات", "المبيعات", 8000, 3500, "active", "2023-02-11", 0],
+    ["e1", "EMP-001", "أحمد سيد عبد الحميد", "مشرف إنتاج", "الإنتاج", 12000, 3000, "active", "2016-03-01", 4, 0],
+    ["e2", "EMP-002", "منى إبراهيم حسن", "محاسب أول", "الإدارة المالية", 14000, 2500, "active", "2019-07-14", 0, 800],
+    ["e3", "EMP-003", "كريم مصطفى علي", "فني صيانة", "الإنتاج", 9000, 1800, "active", "2021-01-05", 0, 0],
+    ["e4", "EMP-004", "هدى فتحي محمود", "أخصائي جودة", "الجودة", 11000, 2000, "active", "2020-09-20", 4, 0],
+    ["e5", "EMP-005", "طارق عبد الله ناصر", "أمين مخزن", "المخازن", 7500, 1200, "on_leave", "2022-05-02", 0, 0],
+    ["e6", "EMP-006", "سارة وليد شاكر", "مندوب مبيعات", "المبيعات", 8000, 3500, "active", "2023-02-11", 0, 0],
     ["e7", "EMP-007", "مصطفى جمال الدين", "عامل إنتاج", "الإنتاج", 7000, 900, "active", "2024-06-01", 4]
   ];
 
-  const list = raw.map(([id, code, name, job, dept, basic, allow, status, hire]) => ({
+  const list = raw.map(([id, code, name, job, dept, basic, allow, status, hire, ot, insurable]) => ({
     id, code, name, job, department: dept, status, hire_date: hire, basic, allowances: allow,
-    gross: basic + allow, phone: "0100 000 0000", insurance_no: "2" + code.slice(4)
+    gross: basic + allow, insurable: insurable || 0, phone: "0100 000 0000", insurance_no: "2" + code.slice(4)
   }));
 
   function makeSlip(e, otHours) {
@@ -125,7 +126,9 @@ const DEMO = (() => {
     const hourly = basic / 30 / 8;
     const overtime = r2(otHours * hourly * 1.35);
     const gross = r2(basic + allow + overtime);
-    const base = r2(Math.min(Math.max(basic + allow, 2700), 16700));
+    /* the contribution wage is basic + insurable allowances only: transport and
+       housing are two of the four exclusions in Insurance Law 148/2019 art 1/8 */
+    const base = r2(Math.min(Math.max(basic + (e.insurable || 0), 2700), 16700));
     const ins = r2(base * 0.11);
     const empr = r2(base * 0.1875);
     const tax = r2(taxAnnual(gross * 12 - ins * 12 - 20000) / 12);
@@ -158,6 +161,95 @@ const DEMO = (() => {
     employer_cost: r2(a.employer_cost + s.employer_cost)
   }), { employees: 0, gross: 0, net: 0, tax: 0, insurance_employee: 0, insurance_employer: 0, employer_cost: 0 });
 
+  /* --- end-of-service demo calculation ---------------------------------
+     Mirrors hr.settle_calc (013) so the screen and the database cannot
+     tell two different stories. Rates come from the same rule register. */
+  const BIRTH = { e1: "1962-04-10", e2: "1990-01-15", e3: "1995-08-22",
+                  e4: "1992-11-03", e5: "1988-06-30", e6: "1996-02-19", e7: "1998-09-12" };
+  const SRULES = { gratuity_age: 60, gratuity_rate_first5: 0.5, gratuity_rate_after: 1,
+                   gratuity_basis: 0, notice_months: 3, unfair_dismissal_months: 2 };
+  const LPAY = { e1: { type: "إجازة سنوية", code: "ANNUAL", remaining: 22 },
+                 e2: { type: "إجازة سنوية", code: "ANNUAL", remaining: 0 },
+                 e3: { type: "إجازة سنوية", code: "ANNUAL", remaining: 13 },
+                 e4: { type: "إجازة سنوية", code: "ANNUAL", remaining: 12 },
+                 e5: { type: "إجازة سنوية", code: "ANNUAL", remaining: 0 },
+                 e6: { type: "إجازة سنوية", code: "ANNUAL", remaining: 9 },
+                 e7: { type: "إجازة سنوية", code: "ANNUAL", remaining: 6 } };
+
+  const yrsBetween = (a, b) => (new Date(a) - new Date(b)) / 86400000 / 365;
+  const addYears = (d, n) => { const x = new Date(d); x.setFullYear(x.getFullYear() + n); return x; };
+  const round4 = (n) => Math.round(Number(n) * 10000) / 10000;
+
+  function settleCalc(a) {
+    const e = list.find((x) => x.id === a.employee_id) || list[0];
+    const end = (a && a.end_date) || "2026-12-31";
+    const opts = (a && a.opts) || {};
+    const reason = (a && a.reason) || "resignation";
+    const wage = e.basic + e.allowances;
+    const daily = r2(wage / 30);
+    const years = round4(yrsBetween(end, e.hire_date));
+    const birth = BIRTH[e.id] || null;
+    const age = birth ? Math.floor(yrsBetween(end, birth)) : null;
+    const lines = [];
+    const warnings = [];
+    let paidYears = 0, grat = 0, notice = 0, unfair = 0, leavePay = 0, other = 0, ded = 0;
+
+    if (!birth) warnings.push("تاريخ الميلاد غير مسجل — لا يمكن التحقق من سن المعاش (م171)");
+
+    if (age !== null && age >= SRULES.gratuity_age) {
+      paidYears = SRULES.gratuity_basis === 1 ? years : round4(Math.max(0, yrsBetween(end, addYears(birth, SRULES.gratuity_age))));
+      grat = r2(wage * (Math.min(paidYears, 5) * SRULES.gratuity_rate_first5 +
+                        Math.max(paidYears - 5, 0) * SRULES.gratuity_rate_after));
+      lines.push({ key: "gratuity", label: "مكافأة نهاية الخدمة (م172)", amount: grat, article: "م172",
+        basis: paidYears + " سنة × نصف شهر (أول 5) ثم شهر — أساس: " +
+               (SRULES.gratuity_basis === 1 ? "كل مدة الخدمة" : "المدة بعد سن الستين") + " — أجر شهري " + Number(wage).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+    } else {
+      lines.push({ key: "gratuity", label: "مكافأة نهاية الخدمة (م172)", amount: 0, article: "م172",
+        basis: age === null ? "غير محسوبة — تاريخ الميلاد ناقص"
+                            : "غير مستحقة — السن عند نهاية الخدمة " + age + " أقل من " + SRULES.gratuity_age });
+    }
+
+    if (opts.notice_served === false && (reason === "dismissal" || reason === "end_of_term")) {
+      notice = r2(wage * SRULES.notice_months);
+      lines.push({ key: "notice_pay", label: "أجر مقابل مدة الإخطار (م156/م164)", amount: notice,
+        article: "م156، م164", basis: SRULES.notice_months + " شهر × " + Number(wage).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+    }
+    if (reason === "dismissal" && opts.unfair) {
+      unfair = r2(wage * SRULES.unfair_dismissal_months * years);
+      lines.push({ key: "unfair", label: "تعويض فصل تعسفي (م165)", amount: unfair, article: "م165",
+        basis: years + " سنة × " + SRULES.unfair_dismissal_months + " شهر × " + Number(wage).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+    }
+
+    const lb = LPAY[e.id];
+    const leaveLines = lb ? [{ leave_type_id: "lt1", code: lb.code, name: lb.type,
+      remaining: lb.remaining, pays_out: true, amount: r2(Math.max(0, lb.remaining) * daily) }] : [];
+    leavePay = leaveLines.reduce((s2, x) => s2 + x.amount, 0);
+    if (leavePay > 0) lines.push({ key: "leave_pay", label: "بدل رصيد الإجازات (م125)", amount: leavePay,
+      article: "م125", basis: "رصيد × أجر يومي " + Number(daily).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
+
+    if (e.id === "e3") {
+      ded = 2000;
+      lines.push({ key: "loans", label: "أقساط سلف مستحقة", amount: -ded, article: "",
+        basis: "أقساط حالة الاستحقاق حتى تاريخ نهاية الخدمة" });
+    }
+    other = Number(opts.other_dues || 0);
+    ded = ded + Number(opts.deductions || 0);
+    const net = r2(grat + notice + unfair + leavePay + other - ded);
+
+    return {
+      employee: { id: e.id, code: e.code, name: e.name, job: e.job, department: e.department,
+        hire_date: e.hire_date, end_date: end, reason: reason, service_years: years, age: age,
+        contract_no: "C-" + e.code.slice(4) + "/2026" },
+      wage: { basic: e.basic, allowances: e.allowances, total: wage, daily: daily, month_days: 30 },
+      lines: lines, leave_lines: leaveLines,
+      totals: { gratuity: grat, notice_pay: notice, unfair: unfair, leave_pay: leavePay,
+                other_dues: other, deductions: ded, net: net },
+      rule_version: { id: "rv-2026", code: "EG-2026-01", title: "سنة 2026 — حدود تأمين جديدة، وباقي القواعد كما هي",
+        checked_at: "2026-12-18", sources: ["https://www.nosi.gov.eg/ar/News/Pages/2025-11-30.aspx"] },
+      params: SRULES, warnings: warnings
+    };
+  }
+
   return {
     hr_dashboard: () => ({
       headcount: 69, by_department: depts.map(d => ({ name: d.name, n: d.headcount, cost: d.payroll_cost })),
@@ -174,7 +266,15 @@ const DEMO = (() => {
       ]
     }),
     hr_employees_list: () => list,
-    hr_departments: () => depts,
+    /* headcount and cost are computed from the same employee list and the same
+       slip builder the other screens use, so no two screens can disagree */
+    hr_departments: () => depts.map(d => {
+      const mine = list.filter(e => e.department === d.name);
+      return Object.assign({}, d, {
+        headcount: mine.length,
+        payroll_cost: r2(mine.reduce((a, e) => a + makeSlip(e, 0).employer_cost, 0))
+      });
+    }),
     hr_contracts_list: () => list.slice(0, 5).map((e, i) => ({
       id: "c" + i, employee_id: e.id, name: e.name, code: e.code, department: e.department,
       type: i % 2 ? "fixed" : "indefinite", start: e.hire_date,
@@ -192,11 +292,16 @@ const DEMO = (() => {
       documents: [{ doc_type: "national_id", title: "بطاقة الرقم القومي", number: "284…", expiry_date: "2027-04-12" },
                   { doc_type: "health_card", title: "شهادة صحية", number: "H-99", expiry_date: "2026-12-28" }],
       history: [{ effective_date: "2019-01-01", change_type: "salary", reason: "علاوة دورية 3%" }],
-      balances: [{ type: "إجازة سنوية", year: 2026, entitlement: 30, carried: 4, used: 12, adjusted: 0, remaining: 22 }],
+      balances: [{ type: "إجازة سنوية", year: 2026, entitlement: 30, carried: 4, used: 12, adjusted: 0, paid_out: 0, remaining: 22 }],
       payslips: [{ id: "s-e1", year: 2026, month: 11, gross: 15000, net: 12100, status: "posted" }],
-      insurance_year: { year: 2026, base: 15000, source: "registered" }
+      insurance_year: { year: 2026, base: 12000, source: "registered" }
     }),
-    hr_payroll_get: () => ({
+    hr_payroll_get: () => (new URLSearchParams(location.search).get("norun") === "1" ? {
+      run: null,
+      rule: { code: "EG-2026-01", title_ar: "سنة 2026 — حدود تأمين جديدة، وباقي القواعد كما هي",
+              effective_from: "2026-01-01", checked_at: "2026-12-18" },
+      payslips: []
+    } : {
       run: { id: "r1", year: 2026, month: 12, status: "computed", rule_version_id: "v2", totals },
       rule: { code: "EG-2026-01", title_ar: "سنة 2026 — حدود تأمين جديدة، وباقي القواعد كما هي",
               effective_from: "2026-01-01", checked_at: "2026-12-18" },
@@ -233,6 +338,31 @@ const DEMO = (() => {
         params: { insurance_base_min: { value: 2300, unit: "EGP/month", note: "حدود 2025" },
                   insurance_base_max: { value: 14500, unit: "EGP/month", note: "حدود 2025" } } }
     ]),
+    hr_attendance_month: (args) => {
+      const y = (args && args.p_year) || 2026, m = (args && args.p_month) || 12;
+      const last = new Date(y, m, 0).getDate();
+      const rows = list.map((e, idx) => {
+        const days = [];
+        for (let d = 1; d <= Math.min(last, 18); d++) {
+          const iso = y + "-" + String(m).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+          const wd = new Date(iso + "T00:00:00").getDay();
+          let status = "present";
+          if (wd === 5) status = "rest";
+          else if ((idx + d) % 17 === 0) status = "absent";
+          else if ((idx + d) % 13 === 0) status = "leave";
+          const otDay = status === "present" && (idx + d) % 6 === 0 ? 90 : 0;
+          const otNight = status === "present" && (idx + d) % 11 === 0 ? 60 : 0;
+          days.push({ date: iso, status, in: "08:00", out: "17:00", late: 0,
+                      ot_day: otDay, ot_night: otNight, id: "a" + idx + d });
+        }
+        return { employee_id: e.id, name: e.name, department: e.department, days,
+                 absent: days.filter(x => x.status === "absent").length,
+                 ot_day: days.reduce((a, x) => a + x.ot_day, 0) / 60,
+                 ot_night: days.reduce((a, x) => a + x.ot_night, 0) / 60 };
+      });
+      return { from: y + "-" + String(m).padStart(2, "0") + "-01",
+               to: y + "-" + String(m).padStart(2, "0") + "-" + String(last), rows };
+    },
     hr_leaves_bundle: () => ({
       types: [
         { id: "lt1", name_ar: "إجازة سنوية", paid_pct: 100, max_days_year: null, counts_from_annual: false, legal_ref: "م124-125" },
@@ -262,7 +392,87 @@ const DEMO = (() => {
           from: "2026-11-02", to: "2026-11-12", days: 9, status: "approved", reason: "" }
       ]
     }),
-    hr_settings: () => ({ month_days: 30, work_week: "sunday_thursday" })
+    hr_settings: () => ({ month_days: 30, work_week: "sunday_thursday" }),
+
+    /* --- end of service: same arithmetic as hr.settle_calc in 013 --- */
+    hr_settlement_compute: (a) => settleCalc(a),
+    hr_settlements: () => ([
+      { id: "st1", employee_id: "e5", name: "طارق عبد الله ناصر", code: "EMP-005",
+        end_date: "2026-09-30", reason: "resignation", gratuity: 0, leave_pay: 4750,
+        notice_pay: 0, other_dues: 0, deductions: 0, net: 4750, status: "posted",
+        journal_entry_id: "je-9f21", rule_version: "EG-2026-01" }
+    ]),
+    hr_settlement_save: () => "st-demo",
+    hr_settlement_post: () => "je-demo",
+
+    /* --- shifts and assignments (api.hr_shifts) --- */
+    hr_shifts: () => ({
+      shifts: [
+        { id: "sh1", name: "وردية صباحية", start: "08:00:00", end: "17:00:00", break_minutes: 60,
+          work_days: [0, 1, 2, 3, 4, 6], is_active: true, hours: 8, headcount: 5 },
+        { id: "sh2", name: "وردية مسائية", start: "16:00:00", end: "00:00:00", break_minutes: 45,
+          work_days: [0, 1, 2, 3, 4], is_active: true, hours: 7.25, headcount: 2 },
+        { id: "sh3", name: "وردية ليلية", start: "00:00:00", end: "08:00:00", break_minutes: 60,
+          work_days: [0, 1, 2, 3, 6], is_active: false, hours: 7, headcount: 0 }
+      ],
+      assignments: [
+        { id: "a1", employee_id: "e1", name: "أحمد سيد عبد الحميد", code: "EMP-001", shift_id: "sh1", shift_name: "وردية صباحية", from_date: "2026-01-01", to_date: null, is_active: true, note: "" },
+        { id: "a2", employee_id: "e2", name: "منى إبراهيم حسن", code: "EMP-002", shift_id: "sh1", shift_name: "وردية صباحية", from_date: "2026-01-01", to_date: null, is_active: true, note: "" },
+        { id: "a3", employee_id: "e3", name: "كريم مصطفى علي", code: "EMP-003", shift_id: "sh2", shift_name: "وردية مسائية", from_date: "2026-03-01", to_date: null, is_active: true, note: "تغطية خط التعبئة" },
+        { id: "a4", employee_id: "e4", name: "هدى فتحي محمود", code: "EMP-004", shift_id: "sh1", shift_name: "وردية صباحية", from_date: "2026-01-01", to_date: null, is_active: true, note: "" },
+        { id: "a5", employee_id: "e5", name: "طارق عبد الله ناصر", code: "EMP-005", shift_id: "sh2", shift_name: "وردية مسائية", from_date: "2026-02-01", to_date: null, is_active: true, note: "" },
+        { id: "a6", employee_id: "e6", name: "سارة وليد شاكر", code: "EMP-006", shift_id: "sh1", shift_name: "وردية صباحية", from_date: "2026-01-01", to_date: null, is_active: true, note: "" },
+        { id: "a7", employee_id: "e7", name: "مصطفى جمال الدين", code: "EMP-007", shift_id: "sh1", shift_name: "وردية صباحية", from_date: "2026-05-01", to_date: null, is_active: true, note: "" }
+      ],
+      employees: list.map(e => ({
+        id: e.id, code: e.code, name: e.name,
+        shift_id: ({ e1: "sh1", e2: "sh1", e3: "sh2", e4: "sh1", e5: "sh2", e6: "sh1", e7: "sh1" })[e.id] || null
+      }))
+    }),
+    hr_shift_save: () => "sh-demo",
+    hr_shift_assign: () => "a-demo",
+
+    /* --- reports: the five blocks api.hr_reports returns --- */
+    hr_reports: (a) => {
+      const from = (a && a.from) || "2026-01-01";
+      const to = (a && a.to) || "2026-12-31";
+      const active = list.filter(e => e.status !== "terminated");
+      const slips = list.map(e => makeSlip(e, 4));
+      const byDept = {};
+      active.forEach(e => { byDept[e.department] = (byDept[e.department] || 0) + 1; });
+      const costByDept = {};
+      slips.forEach((p2, i) => {
+        const d = list[i].department;
+        costByDept[d] = (costByDept[d] || 0) + p2.employer_cost;
+      });
+      return {
+        range: { from: from, to: to },
+        headcount: {
+          total: active.length,
+          by_status: { active: 6, on_leave: 1 },
+          by_department: Object.keys(byDept).map(k => ({ department: k, headcount: byDept[k] }))
+            .sort((x, y) => y.headcount - x.headcount),
+          by_gender: { male: 5, female: 2 },
+          hires: 2, leavers: 1
+        },
+        payroll: {
+          runs: [
+            { id: "run-11", year: 2026, month: 11, status: "posted", gross: 96750, net: 81240, cost: 110900, employees: 7, journal_entry_id: "je-7712" },
+            { id: "run-12", year: 2026, month: 12, status: "computed", gross: 96750, net: 81240, cost: 110900, employees: 7, journal_entry_id: null }
+          ],
+          by_department: Object.keys(costByDept).map(k => ({ department: k, cost: Math.round(costByDept[k]) }))
+            .sort((x, y) => y.cost - x.cost)
+        },
+        attendance: { days: { present: 162, absent: 7, rest: 26, leave: 9 }, overtime_hours: 84.5, late_minutes: 210 },
+        leaves: {
+          taken: [{ type: "إجازة سنوية", days: 12 }, { type: "إجازة مرضية", days: 3 }, { type: "إجازة عارضة", days: 2 }],
+          liability: 41800
+        },
+        settlements: [
+          { id: "st1", name: "طارق عبد الله ناصر", end_date: "2026-09-30", net: 4750, status: "posted" }
+        ]
+      };
+    }
   };
 })();
 

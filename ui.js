@@ -97,6 +97,23 @@ const NAV_MODULES = [
   { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
       { label: "الأسطول", links: [
           { href: "fleet.html", key: "fleet", label: "أسطول الشركة" } ] } ] },
+  { type: "module", key: "hr", label: "الموارد البشرية", sections: [
+      { label: "الملفات", links: [
+          { href: "hr.html", key: "hr_dash", label: "لوحة الموارد البشرية" },
+          { href: "hr-employees.html", key: "hr_emp", label: "الموظفون" },
+          { href: "hr-org.html", key: "hr_org", label: "الهيكل التنظيمي" },
+          { href: "hr-contracts.html", key: "hr_contracts", label: "العقود" } ] },
+      { label: "التشغيل", links: [
+          { href: "hr-attendance.html", key: "hr_att", label: "الحضور والانصراف" },
+          { href: "hr-shifts.html", key: "hr_shifts", label: "الورديات" },
+          { href: "hr-leaves.html", key: "hr_leaves", label: "الإجازات" } ] },
+      { label: "المرتبات", links: [
+          { href: "hr-payroll.html", key: "hr_pay", label: "مسير الرواتب" },
+          { href: "hr-settlement.html", key: "hr_settlement", label: "نهاية الخدمة" } ] },
+      { label: "الإدارة", links: [
+          { href: "hr-reports.html", key: "hr_reports", label: "التقارير" },
+          { href: "hr-settings.html", key: "hr_rules", label: "سجل القواعد" } ] }
+  ] },
   { type: "link", href: "account.html", key: "account", label: "الحساب" }
 ];
 

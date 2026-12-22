@@ -1,28 +1,20 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
-<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
-
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الموارد البشرية · ROVEX</title>
-<link rel="icon" href="favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=121612">
-<link rel="stylesheet" href="banks.css?v=121612">
-<link rel="stylesheet" href="hr.css?v=121612">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
 </head>
 <body data-tab="hr">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-core.js?v=121612"></script>
-<script src="i18n.js?v=121612"></script>
-<script src="hr.js?v=121612"></script>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
 <script>
 hrBoot("hr_dash", async () => {
   const d = await HRC("hr_dashboard", {});
@@ -48,7 +40,7 @@ hrBoot("hr_dash", async () => {
     <div class="hr-grid-2">
       <div class="hr-card">
         <h2>عدد الموظفين وتكلفتهم حسب القسم</h2>
-        <div class="hr-tbl-wrap"><table class="table hr-table">
+        <table class="table hr-table">
           <thead><tr><th>القسم</th><th>العدد</th><th class="hr-col-bar" style="width:34%"></th><th class="num">تكلفة آخر مسير مرحّل</th></tr></thead>
           <tbody>
             ${d.by_department.map(x => `<tr>
@@ -57,7 +49,7 @@ hrBoot("hr_dash", async () => {
               <td class="hr-col-bar"><div class="hr-bar-track"><div class="hr-bar-fill" style="width:${Math.round(x.n / maxDept * 100)}%"></div></div></td>
               <td class="num hr-money">${hr0(x.cost || 0)}</td></tr>`).join("")}
           </tbody>
-        </table></div>
+        </table>
       </div>
 
       <div class="hr-card">

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الورديات · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_shifts", async (me) => {
+  const canEdit = ["owner", "finance_manager", "accountant"].includes(me.role);
+  const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  let data = { shifts: [], assignments: [], employees: [] };
+  let editing = null;
+  let picked = [0, 1, 2, 3, 4, 6];
+
+  const hhmm = (t) => String(t || "").slice(0, 5);
+
+  async function load() {
+    try {
+      data = (await HRC("hr_shifts", {})) || data;
+      render();
+    } catch (e) { hrError(e); }
+  }
+
+  function render() {
+    const shifts = data.shifts || [];
+    const assigned = (data.assignments || []).filter(a => a.is_active).length;
+    const emps = data.employees || [];
+    const unassigned = emps.filter(e => !e.shift_id).length;
+
+    const shiftRows = shifts.map(s => `<tr>
+      <td class="wrap"><b>${esc(s.name)}</b>
+        ${s.is_active ? "" : ' <span class="hr-pill hr-pill-off">موقوفة</span>'}</td>
+      <td class="num" dir="ltr">${hhmm(s.start)} – ${hhmm(s.end)}</td>
+      <td class="num">${hrNum(s.hours, 2)}</td>
+      <td class="num">${hr0(s.break_minutes)} د</td>
+      <td class="wrap small">${(s.work_days || []).map(d => DAYS[d]).join(" · ") || "—"}</td>
+      <td class="num">${hr0(s.headcount)}</td>
+      <td>${canEdit ? `<button class="btn btn-ghost btn-sm" data-edit="${esc(s.id)}">تعديل</button>` : ""}</td>
+    </tr>`).join("");
+
+    const assignRows = (data.assignments || []).map(a => `<tr>
+      <td class="wrap"><b>${esc(a.name)}</b><div class="muted small" dir="ltr">${esc(a.code)}</div></td>
+      <td>${esc(a.shift_name)}</td>
+      <td dir="ltr">${hrDate(a.from_date)}</td>
+      <td>${a.note ? esc(a.note) : '<span class="muted">—</span>'}</td>
+      <td>${a.is_active ? '<span class="hr-pill hr-pill-ok">سارية</span>' : '<span class="hr-pill hr-pill-off">منتهية</span>'}</td>
+    </tr>`).join("");
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "الورديات",
+        `${shifts.length} ورديات · ${assigned} إسناد ساري · ${unassigned} موظف بدون وردية`,
+        `<a class="btn btn-ghost" href="hr-attendance.html">الحضور والانصراف</a>`) +
+      `<div class="kpi-grid">
+        ${kpi("الورديات", hr0(shifts.length), shifts.filter(s => s.is_active).length + " سارية")}
+        ${kpi("إسنادات سارية", hr0(assigned), "موظف على وردية")}
+        ${kpi("بدون وردية", hr0(unassigned), "محتاجين إسناد")}
+      </div>` +
+      panel("الورديات", `<div class="table-wrap"><table class="table hr-table hr-shift-tbl">
+        <thead><tr><th>الوردية</th><th class="num">الوقت</th><th class="num">ساعات</th>
+          <th class="num">راحة</th><th>أيام العمل</th><th class="num">العدد</th><th></th></tr></thead>
+        <tbody>${shiftRows || '<tr><td colspan="7" class="empty">لا ورديات بعد.</td></tr>'}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:10px 0 0">
+        الساعات محسوبة من فرق الوقت ناقص الراحة، والوردية اللي تعدّي منتصف الليل بتتحسب على ٢٤ ساعة — مش رقم مكتوب بالإيد.
+      </p>`) +
+      (canEdit ? panel(editing ? "تعديل وردية" : "وردية جديدة", `<div class="hr-form">
+        <label>اسم الوردية<input id="s-name" type="text" value="${esc(editing ? editing.name : "")}" placeholder="وردية صباحية"></label>
+        <label>من<input id="s-start" type="time" dir="ltr" value="${editing ? hhmm(editing.start) : "08:00"}"></label>
+        <label>إلى<input id="s-end" type="time" dir="ltr" value="${editing ? hhmm(editing.end) : "17:00"}"></label>
+        <label>راحة (دقيقة)<input id="s-break" type="number" min="0" max="240" value="${editing ? editing.break_minutes : 60}"></label>
+        <label class="hr-check"><input id="s-active" type="checkbox" ${!editing || editing.is_active ? "checked" : ""}> سارية</label>
+      </div>
+      <div class="hr-days" id="s-days">${DAYS.map((d, i) => `<button class="hr-day ${picked.includes(i) ? "on" : ""}" data-d="${i}">${d}</button>`).join("")}</div>
+      <div class="hr-actions">
+        <button class="btn" id="s-save">${editing ? "حفظ التعديل" : "إضافة الوردية"}</button>
+        ${editing ? '<button class="btn btn-ghost" id="s-cancel">إلغاء</button>' : ""}
+        <span class="muted small" id="s-msg"></span>
+      </div>`) : "") +
+      (canEdit ? panel("إسناد موظف لوردية", `<div class="hr-form">
+        <label>الموظف<select id="a-emp">${emps.map(e => `<option value="${esc(e.id)}">${esc(e.name)} — ${esc(e.code)}</option>`).join("")}</select></label>
+        <label>الوردية<select id="a-shift">${shifts.filter(s => s.is_active).map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}</select></label>
+        <label>من تاريخ<input id="a-from" type="date" dir="ltr" value="${new Date().toISOString().slice(0, 10)}"></label>
+        <label>ملاحظة<input id="a-note" type="text" placeholder="اختياري"></label>
+      </div>
+      <div class="hr-actions"><button class="btn" id="a-save">إسناد</button><span class="muted small" id="a-msg"></span></div>`) : "") +
+      panel("الإسنادات", `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>الوردية</th><th>من</th><th>ملاحظة</th><th>الحالة</th></tr></thead>
+        <tbody>${assignRows || '<tr><td colspan="5" class="empty">لا إسنادات بعد.</td></tr>'}</tbody>
+      </table></div>`);
+
+    document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => {
+      editing = shifts.find(s => s.id === b.dataset.edit) || null;
+      picked = (editing && editing.work_days) || [0, 1, 2, 3, 4, 6];
+      render();
+    }));
+    const days = document.getElementById("s-days");
+    if (days) days.querySelectorAll(".hr-day").forEach(b => b.addEventListener("click", () => {
+      const d = Number(b.dataset.d);
+      picked = picked.includes(d) ? picked.filter(x => x !== d) : picked.concat([d]).sort();
+      b.classList.toggle("on");
+    }));
+
+    const sSave = document.getElementById("s-save");
+    if (sSave) sSave.addEventListener("click", async () => {
+      const msg = document.getElementById("s-msg");
+      if (HR_DEMO) { msg.textContent = "وضع تجريبي — لا يُحفظ شيء."; return; }
+      try {
+        await HRC("hr_shift_save", {
+          id: editing ? editing.id : null,
+          name: document.getElementById("s-name").value,
+          start: document.getElementById("s-start").value,
+          end: document.getElementById("s-end").value,
+          break_minutes: Number(document.getElementById("s-break").value || 0),
+          work_days: picked,
+          is_active: document.getElementById("s-active").checked
+        });
+        editing = null;
+        msg.textContent = "اتحفظت.";
+        await load();
+      } catch (e) { hrError(e); }
+    });
+    const sCancel = document.getElementById("s-cancel");
+    if (sCancel) sCancel.addEventListener("click", () => { editing = null; picked = [0, 1, 2, 3, 4, 6]; render(); });
+
+    const aSave = document.getElementById("a-save");
+    if (aSave) aSave.addEventListener("click", async () => {
+      const msg = document.getElementById("a-msg");
+      if (HR_DEMO) { msg.textContent = "وضع تجريبي — لا يُحفظ شيء."; return; }
+      try {
+        await HRC("hr_shift_assign", {
+          employee_id: document.getElementById("a-emp").value,
+          shift_id: document.getElementById("a-shift").value,
+          from_date: document.getElementById("a-from").value,
+          note: document.getElementById("a-note").value
+        });
+        msg.textContent = "اتسند.";
+        await load();
+      } catch (e) { hrError(e); }
+    });
+  }
+
+  await load();
+});
+</script>
+</body>
+</html>

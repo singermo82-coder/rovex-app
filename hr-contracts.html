@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>العقود · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_contracts", async () => {
+  const qs = new URLSearchParams(location.search);
+  let filter = qs.get("f") || "all";
+  let list = await HRC("hr_contracts_list", { p_filter: filter });
+  let emps = await HRC("hr_employees_list", {});
+
+  const CTYPE = {
+    indefinite: "غير محدد المدة", fixed: "محدد المدة", project: "لإنجاز عمل معين",
+    part_time: "بعض الوقت", remote: "عن بعد", flexible: "عمل مرن", job_share: "تقاسم العمل"
+  };
+
+  function state(c) {
+    if (c.status === "terminated") return ["منتهي بقرار", "off"];
+    if (!c.end) return ["غير محدد المدة", "ok"];
+    const n = c.days_left == null ? null : Number(c.days_left);
+    if (n < 0) return ["انتهت مدته", "bad"];
+    if (n <= 30) return ["باقٍ " + n + " يومًا", "bad"];
+    if (n <= 90) return ["باقٍ " + n + " يومًا", "warn"];
+    return ["ساري", "ok"];
+  }
+
+  function render() {
+    const rows = list || [];
+    const expiring = rows.filter(c => c.end && Number(c.days_left) >= 0 && Number(c.days_left) <= 90);
+    const expired = rows.filter(c => c.end && Number(c.days_left) < 0);
+    const open = rows.filter(c => !c.end);
+    const monthly = rows.filter(c => c.status === "active").reduce((a, c) => a + Number(c.basic || 0), 0);
+
+    const rowHtml = rows.map(c => {
+      const s = state(c);
+      return `<tr>
+        <td class="wrap"><a href="hr-employee.html?id=${esc(c.employee_id)}"><b>${esc(c.name)}</b></a>
+          <div class="muted small">${esc(c.code || "")}</div></td>
+        <td>${esc(c.department || "—")}</td>
+        <td>${esc(CTYPE[c.type] || c.type)}</td>
+        <td>${hrDate(c.start)}</td>
+        <td>${c.end ? hrDate(c.end) : "—"}</td>
+        <td class="num hr-money">${hrNum(c.basic)}</td>
+        <td><span class="hr-pill hr-pill-${s[1]}">${esc(s[0])}</span></td>
+        <td><button class="btn btn-ghost btn-xs" data-renew="${esc(c.id)}">تجديد</button></td>
+      </tr>`;
+    }).join("");
+
+    const tabs = [["all", "الكل"], ["expiring", "تنتهي خلال 90 يومًا"], ["expired", "انتهت"]];
+    const tabBar = '<div class="mod-tabs" style="margin-bottom:12px">' +
+      tabs.map(t => '<a class="' + (filter === t[0] ? "on" : "") + '" href="hr-contracts.html?f=' + t[0] + '">' + t[1] + "</a>").join("") +
+      "</div>";
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "العقود",
+        `${rows.length} عقدًا · ${expiring.length} تحتاج تجديدًا خلال 90 يومًا`,
+        `<a class="btn btn-ghost" href="hr-employees.html">الموظفون</a>
+         <button class="btn btn-primary" id="btnNew">عقد جديد</button>`) +
+      `<div class="kpi-grid">
+        ${kpi("عقود سارية", hr0(open.length), "غير محددة المدة")}
+        ${kpi("تنتهي خلال 90 يومًا", hr0(expiring.length), "تحتاج قرارًا: تجديد أو إخطار", expiring.length ? "kpi-rose" : "")}
+        ${kpi("انتهت مدتها", hr0(expired.length), "تحتاج تسوية أو تحويل")}
+        ${kpi("إجمالي الأجور الأساسية", hr0(monthly), "للتعاقدات النشطة")}
+        ${kpi("مهلة الإخطار", "3 أشهر", "م156 — ما لم ينص العقد على أكثر")}
+        ${kpi("نسخ العقد", "4", "م89 — نسخة للعامل ولصاحب العمل والتأمينات والجهة الإدارية")}
+      </div>` +
+      tabBar +
+      panel("العقود", `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>الموظف</th><th>القسم</th><th>النوع</th><th>البداية</th><th>النهاية</th>
+          <th class="num">الأساسي</th><th>الحالة</th><th></th></tr></thead>
+        <tbody>${rowHtml || '<tr><td colspan="8" class="empty">لا عقود مطابقة.</td></tr>'}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:10px 0 0">
+        العقد المكتوب من أربع نسخ إلزامي (م89)، وفترة الاختبار لا تزيد على ثلاثة أشهر ومرة واحدة (م90).
+        عقد محدد المدة استمر تنفيذه بعد انتهائه يعتبر غير محدد المدة (م88).
+      </p>`) +
+      `<div id="form"></div>`;
+
+    document.getElementById("btnNew").addEventListener("click", () => openForm(null));
+    document.querySelectorAll("[data-renew]").forEach(b => b.addEventListener("click", () => {
+      const c = rows.find(x => x.id === b.dataset.renew);
+      openForm(c);
+    }));
+  }
+
+  function openForm(c) {
+    const box = document.getElementById("form");
+    const today = new Date().toISOString().slice(0, 10);
+    box.innerHTML = panel(c ? "تجديد / تعديل عقد — " + c.name : "عقد جديد", `
+      <form class="form" id="cf">
+        <div class="form-3">
+          <div class="form-row"><label>الموظف</label><select name="employee_id" ${c ? "disabled" : ""}>
+            ${(emps || []).map(e => '<option value="' + esc(e.id) + '"' + (c && c.employee_id === e.id ? " selected" : "") + ">" + esc(e.name) + "</option>").join("")}
+          </select></div>
+          <div class="form-row"><label>رقم العقد</label><input name="contract_no" value="${c ? esc(c.code || "") : ""}"></div>
+          <div class="form-row"><label>النوع</label><select name="contract_type">
+            ${Object.keys(CTYPE).map(k => '<option value="' + k + '"' + (c && c.type === k ? " selected" : "") + ">" + CTYPE[k] + "</option>").join("")}
+          </select></div>
+          <div class="form-row"><label>الأجر الأساسي</label><input name="basic_wage" type="number" step="0.01" required value="${c ? c.basic : ""}"></div>
+          <div class="form-row"><label>البداية</label><input type="date" name="start_date" required value="${c ? String(c.start).slice(0,10) : today}"></div>
+          <div class="form-row"><label>النهاية</label><input type="date" name="end_date" value="${c && c.end ? String(c.end).slice(0,10) : ""}"></div>
+          <div class="form-row"><label>نهاية الاختبار</label><input type="date" name="probation_end"></div>
+          <div class="form-row"><label>مهلة الإخطار (يوم)</label><input name="notice_days" type="number" placeholder="فارغ = 3 أشهر (م156)"></div>
+          <div class="form-row"><label>تاريخ التوقيع</label><input type="date" name="signed_date" value="${today}"></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">حفظ</button>
+          <button class="btn btn-ghost" type="button" id="cx">إلغاء</button></div>
+      </form>
+      <p class="muted small" style="margin:8px 0 0">
+        التجديد يُنشئ عقدًا جديدًا بتاريخ بداية جديد ولا يعدّل القديم — سجل الخدمة يبقى متصلًا في ملف الموظف.
+      </p>`);
+    document.getElementById("cx").addEventListener("click", () => { box.innerHTML = ""; });
+    document.getElementById("cf").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = Object.fromEntries(new FormData(ev.target).entries());
+      if (c) f.employee_id = c.employee_id;
+      try {
+        await HRC("hr_contract_save", { p: f });
+        box.innerHTML = "";
+        list = await HRC("hr_contracts_list", { p_filter: filter });
+        render();
+      } catch (e) { hrError(e); }
+    });
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

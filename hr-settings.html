@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سجل القواعد القانونية · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_rules", async () => {
+  let vers = await HRC("hr_rules_list", {});
+  const me = window.__me || {};
+  const canEdit = me.role === "owner" || me.role === "finance_manager";
+  let open = (vers && vers[0] ? vers[0].code : null);
+
+  const AR = {
+    hours_per_day: "ساعات العمل اليومية", hours_per_week: "ساعات العمل الأسبوعية",
+    rest_minutes_per_day: "دقائق الراحة اليومية", max_continuous_hours: "أقصى ساعات متصلة",
+    weekly_rest_hours: "الراحة الأسبوعية", max_presence_hours: "أقصى تواجد بالمنشأة",
+    ot_day_pct: "بدل الإضافي النهاري", ot_night_pct: "بدل الإضافي الليلي",
+    probation_max_months: "أقصى مدة اختبار", notice_months: "مهلة الإخطار",
+    penalty_max_days_per_violation: "أقصى خصم جزاء للمخالفة", penalty_max_days_per_month: "أقصى خصم جزاء شهريًا",
+    damage_max_days_per_month: "أقصى اقتطاع تلفيات شهريًا", damage_max_months_total: "أقصى اقتطاع تلفيات إجمالًا",
+    debt_attachment_pct: "أقصى حجز لدين", alimony_attachment_pct: "أقصى حجز للنفقة",
+    loan_deduction_pct: "أقصى اقتطاع للقروض", annual_increment_pct: "العلاوة الدورية",
+    annual_increment_min_amount: "الحد الأدنى للعلاوة", gratuity_first5_rate: "مكافأة: الخمس سنوات الأولى",
+    gratuity_after_rate: "مكافأة: ما بعدها", gratuity_age: "سن استحقاق المكافأة",
+    unfair_dismissal_months_per_year: "تعويض الفصل غير المشروع", file_retention_years: "حفظ ملف العامل",
+    experience_cert_days: "شهادة الخبرة", pay_slip_required: "بيان مفردات الأجر",
+    tax_personal_exemption: "الإعفاء الشخصي السنوي", tax_rounding_step: "تقريب الوعاء الضريبي",
+    minimum_wage_monthly: "الحد الأدنى للأجر الشهري", minimum_wage_hourly: "الحد الأدنى لأجر الساعة",
+    insurance_base_min: "أدنى أجر اشتراك", insurance_base_max: "أقصى أجر اشتراك"
+  };
+  const UNIT = { ratio: "نسبة", "EGP/month": "ج.م/شهر", "EGP/hour": "ج.م/ساعة", "EGP/year": "ج.م/سنة",
+                 "EGP": "ج.م", hours: "ساعة", minutes: "دقيقة", days: "يوم", months: "شهر", years: "سنة", flag: "—" };
+  const val = (p) => {
+    if (!p || p.value == null) return "—";
+    const v = Number(p.value);
+    if (p.unit === "ratio") return (v * 100).toLocaleString("en-US", { maximumFractionDigits: 2 }) + "%";
+    return v.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " " + (UNIT[p.unit] || p.unit || "");
+  };
+
+  function versionCard(v) {
+    const isOpen = open === v.code;
+    const params = Object.keys(v.params || {});
+    const paramsHtml = params.map(k => {
+      const p = v.params[k];
+      return `<tr>
+        <td class="wrap">${esc(AR[k] || k)}<div class="muted small">${esc(k)}</div></td>
+        <td class="num strong">${val(p)}</td>
+        <td class="wrap muted small">${esc(p.note || "")}</td>
+        <td>${canEdit ? '<button class="btn btn-ghost btn-xs" data-edit="' + esc(k) + '" data-v="' + esc(v.id || v.code) + '">تعديل</button>' : ""}</td>
+      </tr>`;
+    }).join("");
+
+    const brackets = (v.brackets || []).map(b => `<tr>
+      <td class="num">${hr0(b.from)}</td>
+      <td class="num">${b.to == null ? "ما فوق" : hr0(b.to)}</td>
+      <td class="num">${(Number(b.rate) * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%</td>
+    </tr>`).join("");
+
+    const collapse = (v.collapse || []).map(c => `<tr>
+      <td class="num">${hr0(c.from)}</td>
+      <td class="num">${c.to == null ? "ما فوق" : hr0(c.to)}</td>
+      <td>${c.flat ? "سعر واحد " + (Number(c.flat) * 100).toFixed(1) + "%" : "تبدأ من الشريحة " + c.first_seq}</td>
+    </tr>`).join("");
+
+    const ins = Object.keys(v.insurance || {}).map(k =>
+      `<span class="hr-tag">${k === "employee" ? "العامل" : "صاحب العمل"} ${(Number(v.insurance[k]) * 100).toFixed(2)}%</span>`).join(" ");
+
+    const leaves = (v.leaves || []).map(l => `<tr>
+      <td class="wrap">${esc(l.leave_type)}</td>
+      <td class="num">${l.days == null ? "—" : hrNum(l.days, 0)}</td>
+      <td class="num">${l.paid_pct == null ? "—" : hr0(l.paid_pct) + "%"}</td>
+      <td class="muted small">${esc(l.legal_ref || "")}</td>
+    </tr>`).join("");
+
+    return `<div class="panel">
+      <div class="panel-head">
+        <h2>${esc(v.code)} — ${esc(v.title)}</h2>
+        <div>${v.status === "active" ? hrPill("posted") : '<span class="hr-pill hr-pill-off">سابقة</span>'}</div>
+      </div>
+      <p class="muted small" style="margin:0 0 8px">
+        سارية من ${hrDate(v.from)}${v.to ? " إلى " + hrDate(v.to) : " — بدون نهاية"} ·
+        آخر تحقق من المصادر ${hrDate(v.checked_at)}
+      </p>
+      ${(v.sources || []).length ? `<p class="small" style="margin:0 0 8px">المصادر: ` +
+        (v.sources || []).map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + esc(String(u).slice(0, 60)) + "</a>").join(" · ") + "</p>" : ""}
+      ${ins ? `<p style="margin:0 0 10px">نسب التأمينات: ${ins}</p>` : ""}
+      <button class="btn btn-ghost btn-sm" data-toggle="${esc(v.code)}">${isOpen ? "إخفاء التفاصيل" : "عرض الأرقام والشرائح"}</button>
+      ${isOpen ? `
+        <div style="margin-top:12px">
+          <div class="table-wrap"><table class="table hr-table">
+            <thead><tr><th>القاعدة</th><th class="num">القيمة</th><th>المصدر / المادة</th><th></th></tr></thead>
+            <tbody>${paramsHtml || '<tr><td colspan="4" class="empty">لا قواعد مسجلة.</td></tr>'}</tbody>
+          </table></div>
+          ${brackets ? `<h3 style="font-size:13px;margin:14px 0 6px">شرائح ضريبة كسب العمل (سنوي)</h3>
+            <div class="table-wrap"><table class="table hr-table">
+              <thead><tr><th class="num">من</th><th class="num">إلى</th><th class="num">النسبة</th></tr></thead>
+              <tbody>${brackets}</tbody></table></div>` : ""}
+          ${collapse ? `<h3 style="font-size:13px;margin:14px 0 6px">انطواء الشرائح فوق ٦٠٠ ألف</h3>
+            <div class="table-wrap"><table class="table hr-table">
+              <thead><tr><th class="num">الدخل السنوي من</th><th class="num">إلى</th><th>كيف تُحسب</th></tr></thead>
+              <tbody>${collapse}</tbody></table></div>` : ""}
+          ${leaves ? `<h3 style="font-size:13px;margin:14px 0 6px">الإجازات</h3>
+            <div class="table-wrap"><table class="table hr-table">
+              <thead><tr><th>النوع</th><th class="num">الأيام</th><th class="num">الأجر</th><th>المرجع</th></tr></thead>
+              <tbody>${leaves}</tbody></table></div>` : ""}
+        </div>` : ""}
+    </div>`;
+  }
+
+  function render() {
+    const active = (vers || []).filter(v => v.status === "active");
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "سجل القواعد القانونية",
+        `${(vers || []).length} نسخة · ${active.length} سارية اليوم`,
+        `<a class="btn btn-ghost" href="hr-payroll.html">مسير الرواتب</a>`) +
+      `<div class="panel" style="border-inline-start:4px solid var(--g-teal)">
+        <p style="margin:0">
+          كل رقم في هذا الموديول صف في جدول بتاريخ سريان ومصدر وتاريخ تحقق — مفيش رقم قانوني مكتوب في الكود.
+          المسير بيحفظ نسخة القواعد اللي اتحسب عليها، فتغيير القانون بيبقى صف جديد مش تعديل على مرتبات قديمة.
+        </p>
+        <p class="muted small" style="margin:8px 0 0">
+          الأساس القانوني: قانون العمل 14 لسنة 2025 (ساري من 1/9/2025، ألغى 12/2003)، وقانون التأمينات 148 لسنة 2019،
+          وقانون الضريبة على الدخل 91/2005 معدلًا بالقانون 7 لسنة 2024، وقرارات المجلس القومي للأجور.
+        </p>
+      </div>` +
+      (vers || []).map(versionCard).join("");
+    wire();
+  }
+
+  function wire() {
+    document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", () => {
+      open = open === b.dataset.toggle ? null : b.dataset.toggle; render();
+    }));
+    document.querySelectorAll("[data-edit]").forEach(b => b.addEventListener("click", () => {
+      const key = b.dataset.edit;
+      const raw = prompt("القيمة الجديدة لـ " + (AR[key] || key) + " (نسبة تُكتب كرقم عشري، 0.35 = 35%):");
+      if (raw == null || raw.trim() === "") return;
+      const num = Number(raw);
+      if (isNaN(num)) { alert("رقم غير صحيح"); return; }
+      HRC("hr_rule_param_save", { p_version: b.dataset.v, p_key: key, p_value: num, p_note: "تعديل يدوي" })
+        .then(() => HRC("hr_rules_list", {})).then((r) => { vers = r; render(); })
+        .catch(hrError);
+    }));
+  }
+
+  render();
+});
+</script>
+</body>
+</html>

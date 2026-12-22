@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الهيكل التنظيمي · ROVEX</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="banks.css">
+<link rel="stylesheet" href="hr.css">
+</head>
+<body data-tab="hr">
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<div id="err" style="display:none"></div>
+<script src="config.js"></script>
+<script src="api.js"></script>
+<script src="ui.js"></script>
+<script src="hr.js"></script>
+<script>
+hrBoot("hr_org", async () => {
+  const depts = (await HRC("hr_departments", {})) || [];
+  const collapsed = {};
+
+  function tree() {
+    const byParent = {};
+    depts.forEach(d => { const k = d.parent_id || "root"; (byParent[k] = byParent[k] || []).push(d); });
+    const out = [];
+    const walk = (key, depth) => {
+      (byParent[key] || []).forEach(d => {
+        out.push({ d, depth });
+        if (!collapsed[d.id]) walk(d.id, depth + 1);
+      });
+    };
+    walk("root", 0);
+    return out;
+  }
+
+  function render() {
+    const rows = tree();
+    const totalHead = depts.reduce((a, d) => a + Number(d.headcount || 0), 0);
+    const totalCost = depts.reduce((a, d) => a + Number(d.payroll_cost || 0), 0);
+    const maxCost = Math.max(1, ...depts.map(d => Number(d.payroll_cost || 0)));
+    const roots = depts.filter(d => !d.parent_id).length;
+    const orphans = depts.filter(d => d.parent_id && !depts.some(p => p.id === d.parent_id));
+
+    const rowHtml = rows.map(({ d, depth }) => {
+      const hasKids = depts.some(x => x.parent_id === d.id);
+      return `<tr>
+        <td class="wrap">
+          <div class="org-row">
+            ${depth ? '<span class="org-indent"></span>'.repeat(depth) : ""}
+            ${hasKids
+              ? '<button class="org-toggle" data-t="' + esc(d.id) + '" title="' + (collapsed[d.id] ? "فتح" : "طي") + '">' + (collapsed[d.id] ? "+" : "−") + "</button>"
+              : '<span class="org-dot"></span>'}
+            <b class="org-name">${esc(d.name)}</b>
+            ${d.code ? '<span class="org-code" dir="ltr">' + esc(d.code) + "</span>" : ""}
+          </div>
+        </td>
+        <td class="wrap">${d.manager ? esc(d.manager) : '<span class="muted">بدون مدير</span>'}</td>
+        <td class="num">${hr0(d.headcount)}</td>
+        <td class="num hr-money">${hr0(d.payroll_cost)}</td>
+        <td style="width:18%"><div class="hr-bar-track"><div class="hr-bar-fill" style="width:${Math.round(Number(d.payroll_cost || 0) / maxCost * 100)}%"></div></div></td>
+        <td>${d.cost_center ? '<span class="hr-tag" dir="ltr">' + esc(d.cost_center) + "</span>" : ""}</td>
+      </tr>`;
+    }).join("");
+
+    document.getElementById("content").innerHTML =
+      head("الموارد البشرية", "الهيكل التنظيمي",
+        `${depts.length} أقسام · ${hr0(totalHead)} موظفًا · تكلفة شهرية ${hr0(totalCost)} ج.م`,
+        `<a class="btn btn-ghost" href="hr-employees.html">الموظفون</a>
+         <a class="btn btn-ghost" href="hr-reports.html">التقارير</a>`) +
+      `<div class="kpi-grid">
+        ${kpi("الأقسام", hr0(depts.length), roots + " قسمًا رئيسيًا")}
+        ${kpi("الموظفون", hr0(totalHead), "عدد مباشر لكل قسم")}
+        ${kpi("التكلفة الشهرية", hr0(totalCost), "أجر + حصة الشركة")}
+      </div>` +
+      panel("شجرة الأقسام", `<div class="table-wrap"><table class="table hr-table">
+        <thead><tr><th>القسم</th><th>المدير</th><th class="num">العدد المباشر</th><th class="num">التكلفة</th><th></th><th>مركز التكلفة</th></tr></thead>
+        <tbody>${rowHtml || '<tr><td colspan="6" class="empty">لا أقسام بعد.</td></tr>'}</tbody>
+      </table></div>
+      <p class="muted small" style="margin:10px 0 0">
+        العدد والتكلفة هنا محسوبان من نفس قائمة الموظفين اللي في شاشة الموظفين، مش رقم مكتوب بالإيد.
+        كل قسم بيرحّل سطر في يومية الرواتب، ومركز التكلفة هو اللي بيربط السطر بالقسم.
+      </p>`) +
+      (orphans.length ? `<div class="panel"><div class="panel-head"><h2>أقسام تحتاج مراجعة</h2></div>
+        <div class="hr-list">${orphans.map(d => `<div class="hr-list-row">
+          <span>${esc(d.name)}</span><b class="muted small">القسم الأب مش موجود</b></div>`).join("")}</div></div>` : "");
+    document.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => {
+      collapsed[b.dataset.t] = !collapsed[b.dataset.t]; render();
+    }));
+  }
+
+  render();
+});
+</script>
+</body>
+</html>
