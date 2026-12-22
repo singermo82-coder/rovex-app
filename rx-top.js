@@ -220,3 +220,38 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
+
+/* رفيق روفي — سطر واحد في try/catch. بيتحمّل بعد load + idle، على ٤ شاشات بس، وبفلاج.
+   مفيش حاجة بتتحمّل قبل load، وأي فشل (ملف مش موجود، موديل مش متوافق) = صمت تام. */
+(function () {
+  try {
+    var allow = { "dashboard.html": 1, "customers.html": 1, "credit-facilities.html": 1, "suppliers.html": 1 };
+    var page = (location.pathname.split("/").pop() || "dashboard.html");
+    var flag = false;
+    try { flag = localStorage.getItem("rovy_companion") === "1"; } catch (e) {}
+    if (!flag) { try { flag = new URLSearchParams(location.search).get("rovy") === "1"; } catch (e) {} }
+    if (!flag || !allow[page]) return;
+    var v = "";
+    try {
+      var el = document.querySelector('script[src*="?v="]');
+      var m = el && String(el.src).match(/[?&]v=([^&"]+)/);
+      v = m ? "?v=" + m[1] : "";
+    } catch (e) {}
+    var boot = function () {
+      try {
+        if (window.RovyCompanion && window.RovyCompanion.mount) { window.RovyCompanion.mount(); return; }
+        var l = document.createElement("link");
+        l.rel = "stylesheet"; l.href = "rovy/rovy-companion.css" + v;
+        document.head.appendChild(l);
+        var s = document.createElement("script");
+        s.type = "module"; s.src = "rovy/rovy-companion.js" + v;
+        s.onload = function () { try { if (window.RovyCompanion && window.RovyCompanion.mount) window.RovyCompanion.mount(); } catch (e) {} };
+        s.onerror = function () {};
+        document.body.appendChild(s);
+      } catch (e) {}
+    };
+    var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1200); };
+    if (document.readyState === "complete") idle(boot);
+    else window.addEventListener("load", function () { idle(boot); }, { once: true });
+  } catch (e) {}
+})();
