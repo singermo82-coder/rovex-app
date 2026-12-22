@@ -33,6 +33,14 @@ const FacilityData = (() => {
 
   async function load() {
     const out = { missing: [] };
+
+    /* مسار تجريبي (?screen=1): الشاشة كلها من نداء واحد api.credit_facilities_screen
+       بدل ١٦ نداء. أي نقص أو خطأ بيرجّع المسار القديم زي ما هو. */
+    let single = null;
+    if (typeof rpc === "function" && new URLSearchParams(location.search).get("screen") === "1") {
+      try { single = await rpc("credit_facilities_screen"); } catch (e) { single = null; }
+      if (!single || !Array.isArray(single.facilities)) single = null;
+    }
     const jobs = [
       ["facilities", "credit_facilities", { select: "*", order: "legacy_id" }],
       ["guarantees", "facility_guarantees", { select: "*", order: "expiry_date.asc.nullslast" }],
@@ -50,7 +58,7 @@ const FacilityData = (() => {
       ["allocations", "facility_check_payments", { select: "*", order: "id" }],
       ["suppliers", "suppliers", { select: "id,name", order: "name" }]
     ];
-    const got = await Promise.all(jobs.map(async (j) => {
+    const got = single ? [] : await Promise.all(jobs.map(async (j) => {
       const r = await get(j[1], j[2]);
       /* The trimmed view may not exist yet (or may be renamed): fall back to
          the base table so the cheques screen never goes empty. */
@@ -58,6 +66,7 @@ const FacilityData = (() => {
       return r;
     }));
     jobs.forEach((j, i) => {
+      if (single) { out[j[0]] = single[j[0]] || []; return; }
       out[j[0]] = got[i].rows || [];
       if (got[i].missing) out.missing.push(j[1]);
     });
@@ -65,10 +74,14 @@ const FacilityData = (() => {
     // Account names and currencies come from the api function the rest of the
     // app uses; the table itself is not granted to members.
     out.banks = [];
-    if (typeof rpc === "function") {
-      try { const list = await rpc("bank_accounts", {}); if (Array.isArray(list)) out.banks = list; } catch (e) {}
+    if (single && Array.isArray(single.banks) && single.banks.length) {
+      out.banks = single.banks;
+    } else {
+      if (typeof rpc === "function") {
+        try { const list = await rpc("bank_accounts", {}); if (Array.isArray(list)) out.banks = list; } catch (e) {}
+      }
+      if (!out.banks.length) out.banks = out.banksTable || [];
     }
-    if (!out.banks.length) out.banks = out.banksTable || [];
     out.facility = out.facilities[0] || null;
     out.bankById = new Map(out.banks.map((b) => [String(b.id), b]));
     /* His correction: the bank's Arabic name is بنك سايب. The account row in his
