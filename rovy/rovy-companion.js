@@ -115,13 +115,6 @@ top = Math.min(Math.max(m, top), vh - h - m);
 panel.style.left = left + 'px';
 panel.style.top = top + 'px';
 }
-function restorePos() {
-let p = null;
-try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
-if (!p) return false;
-place(p.x * window.innerWidth, p.y * window.innerHeight, false);
-return true;
-}
 function dockPos() {
 if (!btn) return;
 const s = btn.offsetWidth || 80, vw = window.innerWidth, vh = window.innerHeight;
@@ -132,6 +125,12 @@ const c = getComputedStyle(e), q = e.getBoundingClientRect();
 if (c.position === 'fixed' && q.width > vw * 0.8 && q.height > 0 && q.height < 120 && q.bottom > vh - 4) y = Math.min(y, q.top - s - 8);
 }
 place(x, y, false);
+}
+function restorePos() {
+let p = null;
+try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
+if (!p) return;
+place(p.x * window.innerWidth, p.y * window.innerHeight, false);
 }
 let moved = false;
 function makeDraggable() {
