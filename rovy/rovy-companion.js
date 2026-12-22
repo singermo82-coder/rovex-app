@@ -99,9 +99,9 @@ return true;
 function dockPos() {
 if (!btn) return;
 const s = btn.offsetWidth || 80, vw = window.innerWidth, vh = window.innerHeight;
-let x = vw - s - 12, y = vh - s - 8;
+let x = 12, y = vh - s - 8;
 const sb = document.querySelector('.sidebar, aside.sidebar, .app-sidebar, #sidebar');
-if (sb) { const r = sb.getBoundingClientRect(); if (r.width > 0 && r.left > vw * 0.5) x = r.left - s - 8; }
+
 for (const e of document.body.children) {
 if (e === btn || e.contains(btn)) continue;
 const c = getComputedStyle(e), q = e.getBoundingClientRect();
