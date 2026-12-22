@@ -280,10 +280,7 @@ if (heard) say(String(heard), 'me');
 const rep = payload.report || (payload.kind === 'report' ? payload : null);
 if (rep) { report(rep); setState('idle'); return; }
 const ent = payload.entry || (payload.kind === 'entry' ? payload : null);
-if (ent) {
-if (payload.reply) say(String(payload.reply), 'rov');
-entryCard(ent); setState('idle'); return;
-}
+if (ent) { entryCard(ent); setState('idle'); return; }
 const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
 if (!reply) { failed('shape'); return; }
 say(String(reply), 'rov', payload.grounded === false ? 'warn' : null);
@@ -358,6 +355,8 @@ hideTyping();
 if (!ok) { failed(errText); return; }
 const rep = payload.report || (payload.kind === 'report' ? payload : null);
 if (rep) { report(rep); setState('idle'); return; }
+const ent = payload.entry || (payload.kind === 'entry' ? payload : null);
+if (ent) { entryCard(ent); setState('idle'); return; }
 const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
 if (!reply) { failed('shape'); return; }
 const warn = payload.grounded === false;
@@ -515,94 +514,109 @@ w.document.close();
 w.focus();
 w.print();
 }
-function fmtDay(s) {
-const d = String(s || '').slice(0, 10);
-if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
-return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
-}
-function entryCard(ent) {
-if (!chat || !ent) return;
+function entryCard(e) {
+if (!chat) return;
 const box = el('section', 'doc');
-const head = el('header', 'doc-head');
-const title = el('div', 'doc-title', String(ent.title || 'مستند'));
-if (ent.draft !== false) title.appendChild(el('span', 'doc-chip', 'مسودة'));
-head.appendChild(title);
-if (ent.as_of) head.appendChild(el('div', 'doc-date', fmtDay(ent.as_of)));
-box.appendChild(head);
-const body = el('div', 'doc-body');
-const grid = el('div', 'doc-grid');
-const inputs = {};
-(ent.fields || []).forEach((f) => {
-if (!f || !f.key) return;
+const h = el('div', 'doc-h');
+const t = el('div', 'doc-t', String(e.title || '\u0645\u0633\u062a\u0646\u062f'));
+if (e.draft) t.appendChild(el('span', 'doc-chip', '\u0645\u0633\u0648\u062f\u0629'));
+h.appendChild(t);
+if (e.as_of) h.appendChild(el('div', 'doc-d', String(e.as_of)));
+box.appendChild(h);
+const b = el('div', 'doc-b');
+if (e.amount != null) {
+const a = el('div', 'doc-am', String(e.amount));
+a.appendChild(el('span', 'doc-ccy', String(e.currency || 'EGP')));
+b.appendChild(a);
+}
+if (e.description) b.appendChild(el('div', 'doc-desc', String(e.description)));
+const vals = {};
+const fields = e.fields || [];
+if (fields.length) {
+const g = el('div', 'doc-g');
+fields.forEach((f) => {
 const w = el('div', 'doc-f');
-w.appendChild(el('label', null, String(f.label || f.key) + (f.required ? ' *' : '')));
+const lb = el('label', null, String(f.label || f.key));
+if (f.required) lb.appendChild(el('span', 'req', ' *'));
+w.appendChild(lb);
 let inp;
-if (f.type === 'select') {
-inp = el('select', 'doc-inp');
-(f.options || []).forEach((o) => {
-const v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o;
-const op = el('option', null, String(t)); op.value = String(v); inp.appendChild(op);
-});
+if (f.type === 'select' && f.options && f.options.length) {
+inp = document.createElement('select');
+(f.options || []).forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; inp.appendChild(op); });
 } else {
-inp = el('input', 'doc-inp');
-inp.type = f.type === 'number' ? 'number' : 'text';
-if (f.type === 'number') inp.setAttribute('inputmode', 'decimal');
+inp = document.createElement('input');
+inp.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text';
 }
-inputs[f.key] = inp; w.appendChild(inp); grid.appendChild(w);
+if (f.inputmode) inp.setAttribute('inputmode', f.inputmode);
+if (f.dir) inp.dir = f.dir;
+if (f.value != null) inp.value = f.value;
+vals[f.key] = inp.value || '';
+inp.addEventListener('input', () => { vals[f.key] = inp.value; });
+inp.addEventListener('change', () => { vals[f.key] = inp.value; });
+w.appendChild(inp);
+g.appendChild(w);
 });
-body.appendChild(grid); box.appendChild(body);
-if (ent.draft !== false) {
-const st = el('div', 'doc-status');
-st.appendChild(el('span', 'doc-dot'));
-st.appendChild(document.createTextNode('مسودة — لم يُسجل'));
-box.appendChild(st);
+b.appendChild(g);
 }
-const acts = el('div', 'doc-actions');
-const go = el('button', 'rovy-act', 'سجّله'); go.type = 'button';
-const no = el('button', 'rovy-act rovy-act--ghost', 'إلغاء'); no.type = 'button';
-acts.appendChild(go); acts.appendChild(no); box.appendChild(acts);
-const out = el('div', 'doc-out'); box.appendChild(out);
-no.addEventListener('click', () => { box.remove(); say('اتلغى — مفيش حاجة اتسجلت.', 'rov'); });
+const ln = e.lines;
+if (ln && ln.columns && ln.columns.length) {
+const tb = document.createElement('table');
+tb.className = 'doc-tb';
+const hr = el('tr');
+ln.columns.forEach((c, i) => { hr.appendChild(el('th', i > 0 ? 'num' : null, String(typeof c === 'string' ? c : c.label || c.key))); });
+const th = document.createElement('thead'); th.appendChild(hr); tb.appendChild(th);
+const tb2 = document.createElement('tbody');
+(ln.rows || []).forEach((r) => {
+const tr = el('tr');
+ln.columns.forEach((c, i) => {
+const v = Array.isArray(r) ? r[i] : r[c.key || c];
+tr.appendChild(el('td', i > 0 ? 'num' : null, v == null || v === '' ? '\u2014' : String(v)));
+});
+tb2.appendChild(tr);
+});
+tb.appendChild(tb2);
+b.appendChild(tb);
+}
+box.appendChild(b);
+const st = el('div', 'doc-st');
+const dot = el('span', 'doc-dot');
+const stx = el('span', null, e.draft ? '\u0645\u0633\u0648\u062f\u0629 \u2014 \u0644\u0633\u0647 \u0645\u0627 \u0627\u062a\u0633\u062c\u0644\u062a\u0634' : '');
+st.append(dot, stx);
+box.appendChild(st);
+const acts = el('div', 'doc-a');
+const go = el('button', null, (e.submit && e.submit.label) || '\u062a\u0633\u062c\u064a\u0644');
+go.type = 'button';
+acts.appendChild(go);
+box.appendChild(acts);
 go.addEventListener('click', async () => {
-out.textContent = ''; out.className = 'doc-out';
-const reqd = (ent.fields || []).filter((f) => f && f.required);
-const miss = reqd.filter((f) => !String((inputs[f.key] || {}).value || '').trim());
-if (miss.length) { out.className = 'doc-out doc-out--err'; out.textContent = 'ناقص: ' + miss.map((f) => f.label || f.key).join(' · '); return; }
-if (typeof window.rpc !== 'function') { out.className = 'doc-out doc-out--err'; out.textContent = 'مش قادر أوصل للسيرفر من الشاشة دي.'; return; }
-const map = (ent.submit && ent.submit.map) || {};
-const args = {};
+const sm = e.submit || {};
+const fn = window.rpc;
+if (typeof fn !== 'function' || !sm.rpc) {
+stx.textContent = '\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0633\u062c\u0644\u0647 \u0645\u0646 \u0647\u0646\u0627 \u2014 \u0633\u062c\u0644\u0647 \u0645\u0646 \u0627\u0644\u0634\u0627\u0634\u0629';
+return;
+}
+const params = {};
+const map = sm.map || {};
 Object.keys(map).forEach((k) => {
 const src = map[k];
-if (Object.prototype.hasOwnProperty.call(inputs, src)) {
-const v = inputs[src].value;
-args[k] = v === '' ? null : (inputs[src].type === 'number' ? Number(v) : v);
-} else args[k] = src;
+params[k] = Object.prototype.hasOwnProperty.call(vals, src) ? vals[src] : src;
 });
-go.disabled = true; const t0 = go.textContent; go.textContent = 'جارٍ التسجيل…';
+go.disabled = true;
 try {
-const r = await window.rpc(ent.submit.rpc, args);
-if (r && r.ok) {
-const sid = (ent.success && ent.success.id_field) ? r[ent.success.id_field] : (r.id || '');
-const num = (ent.success && ent.success.entry_field) ? r[ent.success.entry_field] : (r.entry_no != null ? r.entry_no : r.code);
-out.className = 'doc-out doc-out--ok';
-out.textContent = 'اتسجل ✓' + (num != null ? ' — رقم ' + num : '');
-if (ent.success && ent.success.link && sid) {
-const a = el('a', 'doc-link', String(ent.success.label || 'افتح'));
-a.href = String(ent.success.link).replace('{id}', sid);
-out.appendChild(document.createTextNode(' · ')); out.appendChild(a);
-}
-go.remove(); no.remove();
-} else {
-out.className = 'doc-out doc-out--err';
-out.textContent = (r && (r.error || r.message)) || 'السيرفر رفض الطلب.';
-go.disabled = false; go.textContent = t0;
-}
-} catch (e) {
-out.className = 'doc-out doc-out--err'; out.textContent = 'مش قادر أسجل دلوقتي.';
-go.disabled = false; go.textContent = t0;
+const res = await fn(sm.rpc, params);
+const errF = (e.success && e.success.error_field) || 'error';
+if (res && res[errF]) { stx.textContent = String(res[errF]); go.disabled = false; return; }
+const code = e.success && res ? res[e.success.code_field] : null;
+stx.textContent = ((e.success && e.success.label) || '\u062a\u0645 \u0627\u0644\u062a\u0633\u062c\u064a\u0644') + (code != null ? ' \u00b7 ' + code : '');
+dot.style.background = 'var(--g-teal)';
+} catch (err) {
+stx.textContent = String((err && err.message) || err);
+go.disabled = false;
 }
 });
-chat.appendChild(box); chat.scrollTop = chat.scrollHeight;
+chat.appendChild(box);
+tail();
+chat.scrollTop = chat.scrollHeight;
 }
 function report(rep) {
 if (!chat) return;
