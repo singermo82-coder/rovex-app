@@ -1013,47 +1013,9 @@ function dmyToIso(txt) {
   return (isNaN(dt) || dt.getDate() !== Number(d)) ? "" : iso;
 }
 function wireDates(root) {
-  const scope = root || document;
-  scope.querySelectorAll('input[type="date"]:not([data-dtw])').forEach((el) => {
-    el.dataset.dtw = "1";
-    const shown = document.createElement("input");
-    shown.type = "text";
-    shown.inputMode = "numeric";
-    shown.maxLength = 10;
-    shown.dir = "ltr";
-    shown.autocomplete = "off";
-    shown.className = el.className;
-    shown.style.cssText = el.style.cssText;
-    shown.value = isoToDMY(el.value);
-    shown.setAttribute("aria-label", (el.getAttribute("aria-label") || "تاريخ") + " (يوم/شهر/سنة)");
-    shown.title = "يوم/شهر/سنة";
-    if (el.id) shown.id = el.id + "__txt";
-    el.style.display = "none";
-    el.parentNode.insertBefore(shown, el.nextSibling);
-    /* أي كتابة برمجية على .value — نافذة بتحط تاريخ النهارده مثلًا — لازم تظهر
-       في الصندوق المرئي، وإلا الحقل يبان فاضي والقيمة موجودة في الخفاء. */
-    try {
-      const vd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
-      if (vd && vd.get && vd.set) {
-        Object.defineProperty(el, "value", {
-          configurable: true,
-          get() { return vd.get.call(this); },
-          set(v) { vd.set.call(this, v); shown.value = isoToDMY(vd.get.call(this)); }
-        });
-      }
-    } catch (e) { /* متصفح يرفض التجاوز: الصندوق المرئي يفضل زي ما هو */ }
-    const push = () => {
-      const iso = dmyToIso(shown.value);
-      if (iso && iso !== el.value) {
-        el.value = iso;
-        el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.dispatchEvent(new Event("change", { bubbles: true }));
-      }
-      shown.style.borderColor = (!shown.value || iso) ? "" : "#b42318";
-    };
-    shown.addEventListener("input", push);
-    shown.addEventListener("blur", () => { if (shown.value && !dmyToIso(shown.value)) shown.value = isoToDMY(el.value); push(); });
-  });
+  /* اتشال من هنا: dp.js هو المسؤول الوحيد عن حقل التاريخ (صندوق ظاهر dd/mm/yyyy
+     + الحقل الأصلي مخفي بيحمل ISO). لو اشتغل الاتنين مع بعض بيطلع صندوقين لكل حقل. */
+  return;
 }
 document.addEventListener("DOMContentLoaded", () => {
   try { wireDates(document); } catch (e) {}

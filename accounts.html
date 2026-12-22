@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=090234">
-<link rel="stylesheet" href="banks.css?v=090234">
+<link rel="stylesheet" href="styles.css?v=090621">
+<link rel="stylesheet" href="banks.css?v=090621">
 <style>
   #content{max-width:100%;overflow-x:hidden}
   .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -54,7 +54,7 @@
 <body data-tab="accounts">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=090234"></script>
+<script src="b-acct.js?v=090621"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -119,6 +119,6 @@ boot(async () => {
     </table></div>`)}`;
 });
 </script>
-<script src="dp.js?v=090234"></script>
+<script src="dp.js?v=090621"></script>
 </body>
 </html>

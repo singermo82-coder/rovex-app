@@ -156,6 +156,20 @@
     if (pl < 30) txt.style.paddingLeft = "30px";
 
     var sync = function () { txt.value = fmtIso(el.value); };
+
+    /* أي كتابة برمجية على el.value (زي «حط تاريخ النهارده») لازم تظهر في الصندوق
+       الظاهر، وإلا الحقل يبان فاضي والقيمة مستخبية. */
+    try {
+      var vd = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+      if (vd && vd.get && vd.set) {
+        Object.defineProperty(el, "value", {
+          configurable: true,
+          get: function () { return vd.get.call(this); },
+          set: function (v) { vd.set.call(this, v); txt.value = fmtIso(vd.get.call(this)); }
+        });
+      }
+    } catch (e) { /* متصفح يرفض التجاوز: الصندوق الظاهر يفضل زي ما هو */ }
+
     txt.addEventListener("input", function () {
       var iso = parseDmy(txt.value);
       if (iso) { el.value = iso; fire(el); }
