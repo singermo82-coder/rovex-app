@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=085408">
+<link rel="stylesheet" href="styles.css?v=085713">
 <style>
   /* شاشة المساعد — أنماطها وحدها، مفيش أي تعديل على styles.css */
   .va-wrap{max-width:980px}
@@ -72,8 +72,8 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-full.js?v=085408"></script>
-<script src="assistant-intent.js?v=085408"></script>
+<script src="b-full.js?v=085713"></script>
+<script src="assistant-intent.js?v=085713"></script>
 <script>
 /* ============================================================================
    المساعد الصوتي — ROVEX
@@ -304,7 +304,9 @@ boot(async (me) => {
       rows.push(`<div class="va-row ${party ? "" : "bad"}"><span class="k">${it.kind === "cheque" ? "المستفيد" : "المورد"}</span><span class="v ${party ? "txt" : ""}">${party ? esc2(party.name) : "مش متأكد — اختر من الاختيارات"}</span></div>`);
       if (!party && it.choices.supplier.length) rows.push(`<div class="va-row" style="display:block"><span class="k">الاختيارات المتاحة</span>${choiceButtons("supplier", it.choices.supplier)}</div>`);
     }
-    rows.push(`<div class="va-row ${it.amount ? "" : "bad"}"><span class="k">المبلغ</span><span class="v">${it.amount ? nm(it.amount) : "ناقص — اكتبه"}</span></div>`);
+    const bigGuard = it.amountGuard && it.amountGuard.code === "big_amount_not_literal";
+    rows.push(`<div class="va-row ${it.amount ? "" : "bad"}"><span class="k">المبلغ</span><span class="v">${it.amount ? nm(it.amount) : (bigGuard ? "المبلغ كبير، اكتبه بالأرقام عشان أتأكد" : "ناقص — اكتبه")}</span></div>`);
+    if (bigGuard) rows.push(`<div class="va-row" style="display:block"><span class="k">تحقّق</span><span class="v">سمعت ${nm(it.amountGuard.value)} بالكلام. المبالغ فوق ١٠ مليون لازم تتكتب أرقام — اكتب ${nm(it.amountGuard.value)} أو الرقم الصح في الخانة تحت.</span></div>`);
     rows.push(`<div class="va-row"><span class="k">${it.kind === "cheque" ? "تاريخ الإصدار" : "التاريخ"}</span><span class="v">${dm(it.date)}</span></div>`);
     if (it.kind === "cheque") rows.push(fieldRow("الاستحقاق", dm(it.date)));
     rows.push(`<div class="va-row ${it.bank ? "" : "bad"}"><span class="k">الحساب المصدر</span><span class="v ${it.bank ? "txt" : ""}">${it.bank ? esc2(it.bank.name) + " (" + it.currency + ")" : "مش متأكد — اختر من الاختيارات"}</span></div>`);
@@ -335,7 +337,7 @@ boot(async (me) => {
         </div>
         <div class="va-rows">${rows.join("")}</div>
         ${(it.kind === "payment" || (it.kind === "cheque" && it.partyType !== "customer")) && it.supplier ? `<div id="vaSupInfo" class="va-supinfo">بجيب تاريخ المورد…</div>` : ""}
-        ${missingAmount ? `<label class="va-field">المبلغ (جنيه)<input id="vaAmount" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></label>` : ""}
+        ${missingAmount ? `<label class="va-field">${bigGuard ? "اكتب المبلغ بالأرقام (فوق ١٠ مليون)" : "المبلغ (جنيه)"}<input id="vaAmount" type="number" inputmode="decimal" step="0.01" placeholder="0.00"></label>` : ""}
         ${it.kind === "movement" && !it.direction ? `<div class="va-choices"><button class="va-ch" data-dir="in">داخل (+)</button><button class="va-ch" data-dir="out">صادر (−)</button></div>` : ""}
         <div class="va-acts">
           <button class="btn btn-primary" id="vaConfirm" ${blocked ? "disabled" : ""}>تأكيد التنفيذ</button>
