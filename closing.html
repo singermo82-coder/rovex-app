@@ -31,8 +31,8 @@
 <body data-tab="closing">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=111330"></script>
-<script src="i18n.js?v=111330"></script>
+<script src="b-acct.js?v=111511"></script>
+<script src="i18n.js?v=111511"></script>
 <script>
 const DL=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error("انتهت مهلة الاتصال قبل وصول الرد")),ms||15000))]);
 const R=(fn,args)=>DL(rpc(fn,args||{}));
@@ -137,5 +137,5 @@ boot(async () => {
       إجمالي الربح ${fmt2(is.gross)}.</div></div>` : ""}`;
 });
 </script>
-<script src="dp.js?v=111330"></script>
+<script src="dp.js?v=111511"></script>
 </body></html>

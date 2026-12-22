@@ -227,9 +227,9 @@
   try {
     var allow = { "dashboard.html": 1, "customers.html": 1, "credit-facilities.html": 1, "suppliers.html": 1 };
     var page = (location.pathname.split("/").pop() || "dashboard.html");
-    var flag = false;
-    try { flag = localStorage.getItem("rovy_companion") === "1"; } catch (e) {}
-    if (!flag) { try { flag = new URLSearchParams(location.search).get("rovy") === "1"; } catch (e) {} }
+    var flag = true;                                  /* مفعّل افتراضيًا على الأربع شاشات */
+    try { if (localStorage.getItem("rovy_companion") === "0") flag = false; } catch (e) {}
+    try { if (new URLSearchParams(location.search).get("rovy") === "0") flag = false; } catch (e) {}
     if (!flag || !allow[page]) return;
     var v = "";
     try {
@@ -239,13 +239,29 @@
     } catch (e) {}
     var boot = function () {
       try {
-        if (window.RovyCompanion && window.RovyCompanion.mount) { window.RovyCompanion.mount(); return; }
+        var go = function () {
+          try {
+            if (!window.RovyCompanion) return;
+            if (window.RovyCompanion.configure) {
+              window.RovyCompanion.configure({
+                getToken: function () {
+                  try { var s = JSON.parse(localStorage.getItem("nizam_session") || "null"); return (s && s.token) || ""; } catch (e) { return ""; }
+                },
+                getContext: function () {
+                  try { return { today: new Date().toISOString().slice(0, 10) }; } catch (e) { return {}; }
+                }
+              });
+            }
+            if (window.RovyCompanion.mount) window.RovyCompanion.mount({ lang: "ar" });
+          } catch (e) {}
+        };
+        if (window.RovyCompanion) { go(); return; }
         var l = document.createElement("link");
         l.rel = "stylesheet"; l.href = "rovy/rovy-companion.css" + v;
         document.head.appendChild(l);
         var s = document.createElement("script");
         s.type = "module"; s.src = "rovy/rovy-companion.js" + v;
-        s.onload = function () { try { if (window.RovyCompanion && window.RovyCompanion.mount) window.RovyCompanion.mount(); } catch (e) {} };
+        s.onload = function () { go(); };
         s.onerror = function () {};
         document.body.appendChild(s);
       } catch (e) {}
