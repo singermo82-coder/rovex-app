@@ -411,7 +411,7 @@ body.rx3 .sidebar .nav-current, body.rx3 .sidebar .user-name, body.rx3 .sidebar 
   color: #e9f4f1 !important;
 }
 body.rx3 .sidebar .brand-copy small, body.rx3 .sidebar .user-role,
-body.rx3 .sidebar .build-tag { color: #a9c8c2 !important; }
+body.rx3 .sidebar .build-tag { color: #4f6b62 !important; }
 body.rx3 .sidebar .nav-caret { border-color: #a9c8c2; }
 body.rx3 .sidebar .user-chip { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); }
 body.rx3 .sidebar .btn-ghost {
@@ -863,6 +863,7 @@ body.rx table thead th, body.rx .table thead th, body.rx table.dt th, body.rx ta
 
 /* عناوين أقسام السايدبار بلون الثيم الهادي */
 body.rx .nav-section-label, body.rx .sidebar .nav-section-label { color: var(--rx-muted) !important; }
+body.rx .eyebrow, body.rx .page-head .eyebrow { color: var(--rx-brand-dark, #6f5433) !important; }
 
 /* صندوق الملاحظات/المعيار — مفيش رمادي بارد */
 body.rx .note, body.rx .card-note, body.rx .hint-box, body.rx .muted-box, body.rx [class*="slate"] {

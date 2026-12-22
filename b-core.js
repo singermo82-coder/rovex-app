@@ -1128,7 +1128,7 @@ document.addEventListener("DOMContentLoaded", function () {
     warm: {
       "--g-bg": "#fbf7f0", "--g-bg-soft": "#f4ede1", "--g-panel": "#ffffff", "--g-panel-2": "#faf4ea",
       "--g-line": "#e2d6c3", "--g-line-soft": "#efe6d8",
-      "--g-text": "#1a1410", "--g-text-dim": "#5b4c3d", "--g-text-mute": "#7d6b58",
+      "--g-text": "#1a1410", "--g-text-dim": "#5b4c3d", "--g-text-mute": "#6a5946",
       "--g-teal": "#0b6b52", "--g-rose": "#a41f38", "--g-amber": "#8a5a00", "--g-violet": "#4a3fa8"
     }
   };
