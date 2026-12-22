@@ -264,6 +264,11 @@ hideTyping();
 if (!ok) { failed(errText); return; }
 const rep = payload.report || (payload.kind === 'report' ? payload : null);
 if (rep) { report(rep); setState('idle'); return; }
+const ent = payload.entry || (payload.kind === 'entry' ? payload : null);
+if (ent) {
+if (payload.reply) say(String(payload.reply), 'rov');
+entryCard(ent); setState('idle'); return;
+}
 const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
 if (!reply) { failed('shape'); return; }
 const warn = payload.grounded === false;
@@ -420,6 +425,95 @@ w.document.write(h + '</body></html>');
 w.document.close();
 w.focus();
 w.print();
+}
+function fmtDay(s) {
+const d = String(s || '').slice(0, 10);
+if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
+return d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4);
+}
+function entryCard(ent) {
+if (!chat || !ent) return;
+const box = el('section', 'doc');
+const head = el('header', 'doc-head');
+const title = el('div', 'doc-title', String(ent.title || 'مستند'));
+if (ent.draft !== false) title.appendChild(el('span', 'doc-chip', 'مسودة'));
+head.appendChild(title);
+if (ent.as_of) head.appendChild(el('div', 'doc-date', fmtDay(ent.as_of)));
+box.appendChild(head);
+const body = el('div', 'doc-body');
+const grid = el('div', 'doc-grid');
+const inputs = {};
+(ent.fields || []).forEach((f) => {
+if (!f || !f.key) return;
+const w = el('div', 'doc-f');
+w.appendChild(el('label', null, String(f.label || f.key) + (f.required ? ' *' : '')));
+let inp;
+if (f.type === 'select') {
+inp = el('select', 'doc-inp');
+(f.options || []).forEach((o) => {
+const v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o;
+const op = el('option', null, String(t)); op.value = String(v); inp.appendChild(op);
+});
+} else {
+inp = el('input', 'doc-inp');
+inp.type = f.type === 'number' ? 'number' : 'text';
+if (f.type === 'number') inp.setAttribute('inputmode', 'decimal');
+}
+inputs[f.key] = inp; w.appendChild(inp); grid.appendChild(w);
+});
+body.appendChild(grid); box.appendChild(body);
+if (ent.draft !== false) {
+const st = el('div', 'doc-status');
+st.appendChild(el('span', 'doc-dot'));
+st.appendChild(document.createTextNode('مسودة — لم يُسجل'));
+box.appendChild(st);
+}
+const acts = el('div', 'doc-actions');
+const go = el('button', 'rovy-act', 'سجّله'); go.type = 'button';
+const no = el('button', 'rovy-act rovy-act--ghost', 'إلغاء'); no.type = 'button';
+acts.appendChild(go); acts.appendChild(no); box.appendChild(acts);
+const out = el('div', 'doc-out'); box.appendChild(out);
+no.addEventListener('click', () => { box.remove(); say('اتلغى — مفيش حاجة اتسجلت.', 'rov'); });
+go.addEventListener('click', async () => {
+out.textContent = ''; out.className = 'doc-out';
+const reqd = (ent.fields || []).filter((f) => f && f.required);
+const miss = reqd.filter((f) => !String((inputs[f.key] || {}).value || '').trim());
+if (miss.length) { out.className = 'doc-out doc-out--err'; out.textContent = 'ناقص: ' + miss.map((f) => f.label || f.key).join(' · '); return; }
+if (typeof window.rpc !== 'function') { out.className = 'doc-out doc-out--err'; out.textContent = 'مش قادر أوصل للسيرفر من الشاشة دي.'; return; }
+const map = (ent.submit && ent.submit.map) || {};
+const args = {};
+Object.keys(map).forEach((k) => {
+const src = map[k];
+if (Object.prototype.hasOwnProperty.call(inputs, src)) {
+const v = inputs[src].value;
+args[k] = v === '' ? null : (inputs[src].type === 'number' ? Number(v) : v);
+} else args[k] = src;
+});
+go.disabled = true; const t0 = go.textContent; go.textContent = 'جارٍ التسجيل…';
+try {
+const r = await window.rpc(ent.submit.rpc, args);
+if (r && r.ok) {
+const sid = (ent.success && ent.success.id_field) ? r[ent.success.id_field] : (r.id || '');
+const num = (ent.success && ent.success.entry_field) ? r[ent.success.entry_field] : (r.entry_no != null ? r.entry_no : r.code);
+out.className = 'doc-out doc-out--ok';
+out.textContent = 'اتسجل ✓' + (num != null ? ' — رقم ' + num : '');
+if (ent.success && ent.success.link && sid) {
+const a = el('a', 'doc-link', String(ent.success.label || 'افتح'));
+a.href = String(ent.success.link).replace('{id}', sid);
+out.appendChild(document.createTextNode(' · ')); out.appendChild(a);
+}
+go.remove(); no.remove();
+} else {
+out.className = 'doc-out doc-out--err';
+out.textContent = (r && (r.error || r.message)) || 'السيرفر رفض الطلب.';
+go.disabled = false; go.textContent = t0;
+}
+} catch (e) {
+out.className = 'doc-out doc-out--err'; out.textContent = 'مش قادر أسجل دلوقتي.';
+go.disabled = false; go.textContent = t0;
+}
+});
+chat.appendChild(box); chat.scrollTop = chat.scrollHeight;
 }
 function report(rep) {
 if (!chat) return;
