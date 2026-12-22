@@ -4,10 +4,12 @@
 const BASE = new URL('./', import.meta.url);
 const LS = 'rovy.hidden';
 /* contract read from the live ROVEX assistant page (assistant.html, va-2.0-llm) */
-const LLM_URL = 'https://wqlqzyrqgqbjpwgwmono.supabase.co/functions/v1/assistant-parse';
+const SB = 'https://wqlqzyrqgqbjpwgwmono.supabase.co/functions/v1/';
 const CFG = {
-  llmUrl: LLM_URL,
-  timeout: 15000,
+  askUrl: SB + 'assistant-ask',
+  parseUrl: SB + 'assistant-parse',
+  mode: 'ask',
+  timeout: 20000,
   getToken: function () {
     try {
       const k = Object.keys(localStorage).find((x) => /^sb-.*-auth-token$/.test(x));
@@ -72,6 +74,13 @@ function buildPanel() {
   panel.setAttribute('role', 'dialog');
   const head = el('div', 'rovy-panel__head');
   head.appendChild(el('span', 'rovy-panel__title', 'روفي'));
+  const tg = el('button', 'rovy-mode', 'سؤال');
+  tg.type = 'button';
+  tg.addEventListener('click', () => {
+    CFG.mode = CFG.mode === 'parse' ? 'ask' : 'parse';
+    tg.textContent = CFG.mode === 'parse' ? 'أمر' : 'سؤال';
+  });
+  head.appendChild(tg);
   const x = el('button', 'rovy-panel__x', '×');
   x.type = 'button'; x.setAttribute('aria-label', 'إغلاق');
   x.addEventListener('click', close);
@@ -141,13 +150,14 @@ function fieldLabels(res) {
   return out;
 }
 
-async function ask(text) {
+async function ask(text, force) {
+  const url = (force || CFG.mode) === 'parse' ? CFG.parseUrl : CFG.askUrl;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), CFG.timeout);
   let ok = false, payload = null, errText = '';
   try {
     const ctx = CFG.getContext() || {};
-    const r = await fetch(CFG.llmUrl, {
+    const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (CFG.getToken() || '') },
       body: JSON.stringify({ text: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [] }),
@@ -161,13 +171,26 @@ async function ask(text) {
   } finally { clearTimeout(timer); }
 
   if (!ok) { failed(errText); return; }
-  const res = payload.result || {};
-  const plain = res.reply || res.answer || res.text;
-  if (plain) { say(String(plain), 'rov'); setState('idle'); return; }
-  const rows = fieldLabels(res);
-  if (!rows.length) { failed('shape'); return; }
-  say(rows.join('\n'), 'rov');
+  const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
+  if (!reply) { failed('shape'); return; }
+  const warn = payload.grounded === false;
+  say(String(reply), 'rov', warn ? 'warn' : null);
+  const raw = payload.result || payload.raw;
+  if (raw) details(raw);
   setState('idle');
+}
+
+function details(raw) {
+  if (!chat) return;
+  const wrap = el('div', 'rovy-det');
+  const b = el('button', 'rovy-det__t', 'التفاصيل');
+  b.type = 'button';
+  const pre = el('pre', 'rovy-det__p', JSON.stringify(raw, null, 1));
+  pre.hidden = true;
+  b.addEventListener('click', () => { pre.hidden = !pre.hidden; });
+  wrap.append(b, pre);
+  chat.appendChild(wrap);
+  chat.scrollTop = chat.scrollHeight;
 }
 
 function failed(reason) {
@@ -188,9 +211,12 @@ function failed(reason) {
   chat.scrollTop = chat.scrollHeight;
 }
 
-function say(text, who) {
+function say(text, who, kind) {
   if (!chat) return;
-  chat.appendChild(el('div', 'rovy-b ' + (who || 'rov'), text));
+  const b = el('div', 'rovy-b ' + (who || 'rov') + (kind === 'warn' ? ' rovy-b--warn' : ''));
+  if (kind === 'warn') b.appendChild(el('span', 'rovy-warn-i', '⚠ '));
+  b.appendChild(document.createTextNode(text));
+  chat.appendChild(b);
   chat.scrollTop = chat.scrollHeight;
 }
 function hide() { localStorage.setItem(LS, '1'); if (btn) btn.style.display = 'none'; close(); }
@@ -208,6 +234,7 @@ function mount(opts) {
 const api = {
   mount, open, close, hide, show, setState, say,
   configure: (o) => { Object.assign(CFG, o || {}); return api; },
+  command: (t) => { if (t) { say(t, 'me'); setState('think'); ask(t, 'parse'); } },
   ask: (t) => { if (t) { say(t, 'me'); setState('think'); ask(t); } },
   get state() { return state; }
 };
