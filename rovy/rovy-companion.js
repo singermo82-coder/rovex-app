@@ -43,7 +43,11 @@ if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s
 function autoHide() {
 const check = () => {
 if (!btn) return;
-const dlg = document.querySelector('dialog[open], .modal, body.modal-open, .modal-open');
+const dlg = Array.prototype.filter.call(document.querySelectorAll('dialog[open], .modal, [role="dialog"], [aria-modal="true"]'), (e) => {
+if (e.closest && e.closest('.rovy-panel')) return false;
+const c = getComputedStyle(e), r = e.getBoundingClientRect();
+return c.display !== 'none' && c.visibility !== 'hidden' && r.width > 0 && r.height > 0 && (c.position === 'fixed' || c.position === 'absolute');
+})[0] || (document.body.classList.contains('modal-open') ? document.body : null);
 const ae = document.activeElement;
 const typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.rovy-panel');
 const vv = window.visualViewport;
