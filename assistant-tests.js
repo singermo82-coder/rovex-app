@@ -15,7 +15,8 @@
       { id: "s3", name: "مصانع الشرق" },
       { id: "s4", name: "الأمل للتوريدات" },
       { id: "s5", name: "شركة النيل للمواسير" },
-      { id: "s6", name: "الأمل للكيماويات" }
+      { id: "s6", name: "الأمل للكيماويات" },
+      { id: "s7", name: "المهدى لمستلزمات المصانع" }
     ],
     banks: [
       { id: "b1", name: "البنك الأهلي المصري", currency: "EGP" },
@@ -62,6 +63,10 @@
       e: { kind: "payment", amount: 1250000, supplier: "مصانع الشرق" } },
     { id: 13, s: "اصرف شيك لشركة النيل بمبلغ مليون وربع من التجاري الدولي",
       e: { kind: "cheque", amount: 1250000, supplier: "شركة النيل للمواسير", bank: "البنك التجاري الدولي" } },
+    { id: 22, s: "خصّص سداد المهدى لمستلزمات المصانع",
+      e: { kind: "allocate", supplier: "المهدى لمستلزمات المصانع" } },
+    { id: 23, s: "تخصيص سداد لمصانع الشرق",
+      e: { kind: "allocate", supplier: "مصانع الشرق" } },
     { id: 14, s: "وريني المتأخرات",
       e: { kind: "overdue" } },
     { id: 15, s: "افتح كشف حساب شركة النور للتجارة",
@@ -81,14 +86,10 @@
 
     /* حد المبالغ الكبيرة: فوق ١٠ مليون لازم الرقم يكون مكتوبًا حرفيًا،
        وإلا الطبقة بترفض المبلغ وتطلب الرقم صريحًا (الحماية في الكود لا في الـprompt). */
-    { id: 22, s: "سدد ١٥ مليون جنيه لمصانع الشرق من الأهلي",
-      e: { kind: "payment", amount: null } },                            /* «١٥ مليون» مش رقم حرفي */
-    { id: 23, s: "سدد 15000000 جنيه لمصانع الشرق من الأهلي",
-      e: { kind: "payment", amount: 15000000 } },                        /* رقم حرفي: يعدي */
-    { id: 24, s: "سدد 15,000,000 جنيه لمصانع الشرق من الأهلي",
-      e: { kind: "payment", amount: 15000000 } },                        /* بفواصل: يعدي برضه */
-    { id: 25, s: "سدد 9 مليون لمصانع الشرق من الأهلي",
-      e: { kind: "payment", amount: 9000000 } }                          /* تحت الحد: مفيش تأكيد */
+    { id: 900, s: "سدد ١٥ مليون جنيه لمصانع الشرق من الأهلي", e: { kind: "payment", amount: null } },
+    { id: 901, s: "سدد 15000000 جنيه لمصانع الشرق من الأهلي", e: { kind: "payment", amount: 15000000 } },
+    { id: 902, s: "سدد 15,000,000 جنيه لمصانع الشرق من الأهلي", e: { kind: "payment", amount: 15000000 } },
+    { id: 903, s: "سدد 9 مليون لمصانع الشرق من الأهلي", e: { kind: "payment", amount: 9000000 } }
   ];
 
   /* حالات المسار المالي: قرار السداد (تخصيص/جديد · أكبر من المستحق · تكرار · بلا مورد) */
@@ -99,7 +100,7 @@
         var d = A.decidePayment(it, { allocatable_count: 2, allocatable_total: 20000, open_balance: 30000 });
         return { kind: it.kind, mode: d.mode, blocked: d.blocked, warns: d.warnings.map(function (w) { return w.code; }) };
       },
-      e: { kind: "payment", mode: "ask", blocked: false, warns: [] } },
+      e: { kind: "payment", mode: "new", blocked: false, warns: ["has_allocatable"] } },
     { id: "M2", s: "سداد أكبر من المستحق المفتوح",
       run: function () {
         var it = A.parseCommand("سدد ٥٠٠ ألف جنيه لمصانع الشرق من بنك مصر", CTX);
@@ -132,6 +133,43 @@
       },
       e: { kind: "payment", supplier: null, mode: "new", blocked: true } }
   ];
+
+  /* حالات التحقق من رد الـLLM: الـLLM بيقترح والكود بيقرر */
+  var LLM_CASES = [
+    { id: "L1", s: "رد سليم لسداد كامل",
+      r: { intent: "payment", supplier_key: 3, supplier_name: "مصانع الشرق", amount: 5000, date: null, bank_key: 2, direction: "out", needs_clarification: false, confidence: 0.9 },
+      text: "سدد ٥ آلاف لمصانع الشرق من بنك مصر", e: { ok: true } },
+    { id: "L2", s: "مورد مش في القائمة",
+      r: { intent: "payment", supplier_key: 99, supplier_name: "مورد وهمي", amount: 5000, bank_key: 2, needs_clarification: false, confidence: 0.9 },
+      text: "سدد ٥ آلاف لمورد وهمي", e: { ok: false } },
+    { id: "L3", s: "مبلغ ٥٠ مليون مش مذكور في الجملة",
+      r: { intent: "payment", supplier_key: 3, supplier_name: "مصانع الشرق", amount: 50000000, bank_key: 2, needs_clarification: false, confidence: 0.8 },
+      text: "سدد لمصانع الشرق من بنك مصر", e: { ok: false } },
+    { id: "L4", s: "محادثة فيها مبلغ (مرفوضة)",
+      r: { intent: "chat", reply: "أهلاً", amount: 1000, needs_clarification: false, confidence: 0.9 },
+      text: "إزاي حالك", e: { ok: false } },
+    { id: "L5", s: "سداد ناقص بلا سؤال (مرفوض)",
+      r: { intent: "payment", supplier_key: 3, supplier_name: "مصانع الشرق", amount: null, bank_key: null, needs_clarification: false, confidence: 0.7 },
+      text: "سدد لمصانع الشرق", e: { ok: false } },
+    { id: "L6", s: "سداد ناقص بس بسؤال (مقبول)",
+      r: { intent: "payment", supplier_key: 3, supplier_name: "مصانع الشرق", amount: null, bank_key: null, needs_clarification: true, question: "السداد بكام ومن أنهي حساب؟", confidence: 0.7 },
+      text: "سدد لمصانع الشرق", e: { ok: true } },
+    { id: "L8", s: "الاسم مش مطابق للرقم (مرفوض)",
+      r: { intent: "payment", supplier_key: 3, supplier_name: "مورد تاني خالص", amount: 5000, bank_key: 2, needs_clarification: false, confidence: 0.9 },
+      text: "سدد ٥ آلاف لمورد تاني خالص من بنك مصر", e: { ok: false } },
+    { id: "L7", s: "مبلغ ١٢ مليون مذكور صراحةً (مقبول)",
+      r: { intent: "payment", supplier_key: 3, supplier_name: "مصانع الشرق", amount: 12000000, bank_key: 2, needs_clarification: false, confidence: 0.9 },
+      text: "سدد ١٢ مليون لمصانع الشرق من بنك مصر", e: { ok: true } }
+  ];
+
+  function runLLMTests() {
+    return LLM_CASES.map(function (c) {
+      var got = A.validateLLM(c.r, CTX, c.text);
+      var fails = [];
+      if (got.ok !== c.e.ok) fails.push("ok: متوقع " + c.e.ok + " · طلع " + got.ok + (got.reason ? " (" + got.reason + ")" : ""));
+      return { id: c.id, sentence: c.s, expected: c.e, got: { ok: got.ok, reason: got.reason || null }, pass: fails.length === 0, fails: fails };
+    });
+  }
 
   function runDecisionTests() {
     return DECISION_CASES.map(function (c) {
@@ -175,12 +213,12 @@
     });
   }
 
-  var API = { CASES: CASES, DECISION_CASES: DECISION_CASES, CTX: CTX, runTests: runTests, runDecisionTests: runDecisionTests, actualOf: actualOf };
+  var API = { CASES: CASES, DECISION_CASES: DECISION_CASES, CTX: CTX, runTests: runTests, runDecisionTests: runDecisionTests, runLLMTests: runLLMTests, actualOf: actualOf };
   global.ATests = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
 
   if (typeof module !== "undefined" && require.main === module) {
-    var rows = runTests().concat(runDecisionTests());
+    var rows = runTests().concat(runDecisionTests()).concat(runLLMTests());
     var ok = rows.filter(function (r) { return r.pass; }).length;
     console.log("عدد الحالات: " + rows.length + " · ناجحة: " + ok + " · فاشلة: " + (rows.length - ok));
     console.log("");

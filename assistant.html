@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=094427">
+<link rel="stylesheet" href="styles.css?v=095120">
 <style>
   /* شاشة المساعد — أنماطها وحدها، مفيش أي تعديل على styles.css */
   .va-wrap{max-width:980px}
@@ -53,6 +53,7 @@
   .va-pay.chq{cursor:default;background:#fffdf6;border-color:#f0dcb4}
   .va-pay.is-picked{border-color:#0f8b7a;box-shadow:inset 0 0 0 1px #0f8b7a;background:#f2faf8}
   .va-supinfo{margin-top:10px;font-size:12.5px;color:var(--g-text-dim)}
+  .va-chat{font-size:14px;line-height:1.9}
   .va-ask{background:#eef6ff;border:1px solid #cfe2f7;color:#1c4d7c;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.7}
   .va-supinfo-line{font-size:12.5px;color:var(--g-text-dim)}
   .va-warn{background:#fdeff2;border:1px solid #f3d3da;color:#8d2f42;border-radius:12px;padding:9px 12px;font-size:12.5px;margin-top:6px}
@@ -72,8 +73,8 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-full.js?v=094427"></script>
-<script src="assistant-intent.js?v=094427"></script>
+<script src="b-full.js?v=095120"></script>
+<script src="assistant-intent.js?v=095120"></script>
 <script>
 /* ============================================================================
    المساعد الصوتي — ROVEX
@@ -81,6 +82,10 @@
    قاعدة صارمة: أي أمر بيحرّك فلوس (سداد/شيك/حركة) لا يُنفَّذ إلا بضغطة «تأكيد التنفيذ».
    الأوامر القرائية (كشف حساب/متأخرات) تُنفَّذ فورًا.
    ========================================================================== */
+/* طبقة الفهم بالـLLM — الدالة على Supabase، والمفتاح عايش عندها مش هنا */
+const LLM_URL = "https://wqlqzyrqgqbjpwgwmono.supabase.co/functions/v1/assistant-parse";
+const LLM_ENABLED = true;
+
 const NAME_KEY = "rovex_assistant_name";
 const DEFAULT_NAME = "المساعد";          /* الاسم النهائي يختاره محمد من الإعدادات */
 
@@ -92,7 +97,7 @@ const DEFAULT_NAME = "المساعد";          /* الاسم النهائي ي�
    ما تنادي أي RPC، حتى لو حد نادى الدالة من الكونسول.
    الأوامر القرائية (المتأخرات · كشف الحساب) شغالة عادي.
    ========================================================================== */
-const ASSISTANT_BUILD = "va-1.3-allocate-invoices";
+const ASSISTANT_BUILD = "va-2.0-llm";
 
 /* ====== التخصيص: مكان واحد للاسم والمعاملات ======
    الشامبيون بيبني supplier_payment_allocate. لما توصل: ready = true، ولو اسم
@@ -182,7 +187,7 @@ boot(async (me) => {
       </section>
 
       <div id="vaOut"></div>
-      <div class="va-stamp">${ASSISTANT_BUILD} · الأوامر المالية مقفولة</div>
+      <div class="va-stamp">${ASSISTANT_BUILD} · ${MONEY_WRITES_ENABLED ? "الأوامر المالية مفتوحة — كل أمر بيتنفذ بعد تأكيد" : "الأوامر المالية مقفولة"}</div>
     </div>`;
 
   /* ---- الإعدادات ---- */
@@ -264,16 +269,108 @@ boot(async (me) => {
     if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); parseNow(); }
   });
 
+  /* ---- طبقة الـLLM: تفهم، والكود هو اللي يقرر ---- */
+  let OPEN_SUP = null;
+  async function openSupplierIds() {
+    if (OPEN_SUP) return OPEN_SUP;
+    try {
+      const due = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" });
+      OPEN_SUP = new Set((due || []).filter(r => Number(r.remaining) > 0.005).map(r => String(r.supplier_id)));
+    } catch (e) { OPEN_SUP = new Set(); }
+    return OPEN_SUP;
+  }
+
+  async function callLLM(text) {
+    const open = await openSupplierIds();
+    const sup = CTX.suppliers.map(s => ({ id: s.id, name: s.name, code: s.code || null, open: open.has(String(s.id)) }))
+      .sort((a, b) => (b.open ? 1 : 0) - (a.open ? 1 : 0));
+    const banks = CTX.banks.map(b => ({ id: b.id, name: b.name, currency: b.currency }));
+    const sess = session();
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
+    try {
+      const r = await fetch(LLM_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + (sess && sess.token || "") },
+        body: JSON.stringify({ text, today: CTX.today, suppliers: sup, banks }),
+        signal: ctl.signal
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data || !data.ok) return { error: (data && (data.error || data.detail)) || ("HTTP " + r.status) };
+      return { result: data.result };
+    } catch (e) {
+      return { error: e.name === "AbortError" ? "الوقت عدّى" : (e.message || "تعذّر الاتصال") };
+    } finally { clearTimeout(timer); }
+  }
+
+  function intentFromLLM(res, sup, bank) {
+    return {
+      kind: res.intent, source: "llm",
+      amount: res.amount == null ? null : Number(res.amount),
+      currency: res.currency || "EGP",
+      date: res.date || CTX.today, dateGuessed: !res.date,
+      direction: res.direction || null,
+      chequeNo: res.cheque_no || null,
+      description: res.description || null,
+      supplier: sup || null, bank: bank || null,
+      customer: res.intent === "statement" ? (sup || null) : null,
+      partyType: sup && sup.type ? sup.type : "supplier",
+      choices: { supplier: [], bank: [], customer: [] },
+      ambiguous: [], missing: []
+    };
+  }
+
+  function renderChat(reply) {
+    document.getElementById("vaOut").innerHTML =
+      `<div class="va-card"><div class="va-card-title"><h3>${esc2(assistantName())}</h3><span class="chip chip-teal">رد</span></div>
+       <div class="va-chat">${esc2(reply)}</div></div>`;
+  }
+
+  function renderQuestion(q) {
+    document.getElementById("vaOut").innerHTML =
+      `<div class="va-card warn"><div class="va-card-title"><h3>محتاج توضيح</h3><span class="chip chip-warn">سؤال</span></div>
+       <div class="va-chat">${esc2(q)}</div>
+       <div class="va-note">مفيش أي تنفيذ. عدّل الجملة فوق وابعت تاني.</div></div>`;
+  }
+
   /* ---- الفهم ---- */
-  function parseNow() {
+  async function parseNow() {
     const txt = document.getElementById("vaText").value.trim();
     const out = document.getElementById("vaOut");
     if (!txt) { out.innerHTML = `<div class="va-err">اكتب الأمر أو اتكلم الأول.</div>`; return; }
     document.getElementById("vaHeard").textContent = "«" + txt + "»";
     const t0 = performance.now();
+    document.getElementById("vaStatus").textContent = "بفهم…";
+
+    if (LLM_ENABLED) {
+      out.innerHTML = `<div class="va-card"><div class="muted small">بفهم الجملة…</div></div>`;
+      const llm = await callLLM(txt);
+      if (llm && llm.result) {
+        const v = AIntent.validateLLM(llm.result, CTX, txt);
+        if (v.ok) {
+          document.getElementById("vaStatus").textContent = "اتفهم في " + Math.round(performance.now() - t0) + " مللي ثانية (LLM).";
+          if (llm.result.intent === "chat") return renderChat(llm.result.reply);
+          if (llm.result.intent === "unknown") return renderQuestion("مش فاهم الأمر. جرّب: «سدد مبلغ لمورد من حساب»، «اصرف شيك»، «سجّل حركة»، «خصّص سداد لمورد».");
+          if (llm.result.needs_clarification) return renderQuestion(llm.result.question);
+          INTENT = intentFromLLM(llm.result, v.supplier, v.bank);
+          if (INTENT.kind === "allocate") return renderAllocate(out);
+          if (INTENT.kind === "overdue") return runOverdue(out);
+          if (INTENT.kind === "statement") { INTENT.customer = INTENT.supplier; return runStatement(out); }
+          if (moneyLocked(INTENT.kind)) return renderLocked(out);
+          return renderCard(out);
+        }
+        /* الـLLM رد، بس ردّه مش موثوق. مفيش كارت ومفيش رجوع للقواعد —
+           لأن الرجوع ممكن يطلع مبلغ تاني بصمت. بنسأل ونوقف. */
+        document.getElementById("vaStatus").textContent = "محتاج توضيح (" + v.reason + ").";
+        return renderQuestion(v.hint || "مش قادر أتأكد من الأمر ده. اكتبه بصيغة أوضح: مين · كام · من أنهي حساب.");
+      } else if (llm && llm.error) {
+        document.getElementById("vaStatus").textContent = "الـLLM مش متاح (" + llm.error + ") — رجعت للقواعد.";
+      }
+    }
+
     INTENT = AIntent.parseCommand(txt, CTX);
     const ms = Math.round(performance.now() - t0);
-    document.getElementById("vaStatus").textContent = "اتفهم في " + ms + " مللي ثانية.";
+    if (!LLM_ENABLED) document.getElementById("vaStatus").textContent = "اتفهم في " + ms + " مللي ثانية.";
     if (INTENT.kind === "unknown") {
       out.innerHTML = `<div class="va-err">مش فاهم الأمر. جرّب: «سدد مبلغ لمورد من بنك»، «اصرف شيك»، «سجّل حركة»، «وريني المتأخرات».</div>`;
       return;

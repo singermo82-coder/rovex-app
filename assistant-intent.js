@@ -38,8 +38,9 @@
     "خمسين": 50, "ستين": 60, "سبعين": 70, "تمانين": 80, "تمنين": 80, "تسعين": 90,
     "ميه": 100, "مايه": 100, "مئه": 100, "ميتين": 200, "ميتان": 200,
     "تلتميه": 300, "تلاتميه": 300, "ربعميه": 400, "اربعميه": 400,
-    "خمسميه": 500, "ستميه": 600, "سبعميه": 700, "تمنميه": 800, "تمانميه": 800,
-    "تسعميه": 900
+    "خمسميه": 500, "خمسميت": 500, "ستميه": 600, "ستميت": 600, "سبعميه": 700, "سبعميت": 700,
+    "تمنميه": 800, "تمانميه": 800, "تمنميت": 800, "تسعميه": 900, "تسعميت": 900,
+    "تلتميت": 300, "تلاتميت": 300, "ربعميت": 400, "اربعميت": 400
   };
   var SCALE = { "الف": 1e3, "الاف": 1e3, "الالف": 1e3, "مليون": 1e6, "ملايين": 1e6, "المليون": 1e6 };
   var SCALE_FIXED = { "الفين": 2e3, "مليونين": 2e6 };
@@ -234,6 +235,7 @@
   }
 
   var KINDS = [
+    { kind: "allocate", re: /(خصص|خصّص|تخصيص|خصصه|خصص دفعه|خصص سداد)/ },
     { kind: "statement", re: /(كشف حساب|كشف الحساب|كشف)/ },
     { kind: "overdue", re: /(المتاخرات|متاخرات|المتأخرات|المتاخر|متاخر|اللي عليه|اللي عليهم)/ },
     { kind: "payment", re: /(سداد|سدد|اسدد|أسدد|ادفع|أدفع|دفعت|سلمت|حولت|تحويل لمورد|سداد لمورد)/ },
@@ -311,6 +313,14 @@
       if (!out.bank) out.missing.push("bank");
     }
 
+    if (kind === "allocate") {
+      var pa = matchEntity(t, ctx.parties || suppliers, { label: function (x) { return x.name; } });
+      out.supplier = pa.match; out.choices.supplier = pa.choices;
+      if (pa.match) out.partyType = pa.match.type || "supplier";
+      if (pa.ambiguous) out.ambiguous.push("supplier");
+      if (!out.supplier) out.missing.push("supplier");
+    }
+
     if (kind === "movement") {
       var b2 = matchEntity(t, banks, { label: function (x) { return x.name; } });
       out.bank = b2.match; out.choices.bank = b2.choices;
@@ -361,15 +371,10 @@
        ممنوع نستنتج «سداد غير مخصص» من رصيد كشف الحساب أو من عدّاد. */
     var allocCount = Number(inf.allocatable_count || 0);
     var allocTotal = Number(inf.allocatable_total || 0);
+    /* التخصيص مش خيار تنفيذ في الأسستنت دلوقتي (محتاج تحديد فواتير).
+       فالقرار دايمًا «سداد جديد»، والسدادات الموجودة بتتعرض كمعلومة + لينك ملف المورد. */
     if (allocCount > 0) {
-      out.mode = "ask";
-      out.ask = {
-        question: it.amount > 0 && it.amount <= allocTotal + 0.005 ? "allocate_vs_new" : "allocate_vs_new_partial",
-        allocatable_count: allocCount, allocatable_total: allocTotal
-      };
-      if (it.amount > 0 && allocTotal > 0.005 && it.amount > allocTotal + 0.005) {
-        out.warnings.push({ code: "partial_credit", allocatable_total: allocTotal });
-      }
+      out.warnings.push({ code: "has_allocatable", allocatable_count: allocCount, allocatable_total: allocTotal });
     } else if (Number(inf.unallocatable_count || 0) > 0) {
       out.warnings.push({ code: "only_unallocatable", unallocatable_count: Number(inf.unallocatable_count) });
     }
@@ -392,12 +397,105 @@
     return { duplicate: !!t && (now - t) < win, fp: fp };
   }
 
+  /* ---------- 8) التحقق من رد الـLLM ----------
+     الـLLM بيقترح؛ والكود هو اللي بيقرر. أي شك = مفيش كارت. */
+  var INTENTS = { payment: 1, cheque: 1, movement: 1, allocate: 1, statement: 1, overdue: 1, chat: 1, unknown: 1 };
+  var REQUIRED = {
+    payment: ["supplier", "amount", "bank"],
+    cheque: ["supplier", "amount", "bank"],
+    movement: ["bank", "amount", "direction"],
+    allocate: ["supplier"],
+    statement: [],
+    overdue: [],
+    chat: [],
+    unknown: []
+  };
+
+  function resolveKey(list, key, name) {
+    if (key == null) return { item: null, why: null };
+    var k = Number(key);
+    if (!(k >= 1 && k <= list.length) || k !== Math.floor(k)) return { item: null, why: "رقم مش في القائمة" };
+    var item = list[k - 1];
+    /* لو الموديل اختار رقم، لازم يطابق الاسم اللي كتبه — وإلا مفيش ثقة */
+    if (name && normalize(String(name)) !== normalize(String(item.name))) {
+      return { item: null, why: "الاسم مش مطابق للرقم" };
+    }
+    return { item: item, why: null };
+  }
+
+  function validateLLM(res, ctx, text) {
+    var fail = function (why, hint) { return { ok: false, reason: why, hint: hint || null }; };
+    if (!res || typeof res !== "object") return fail("مش JSON");
+    if (!INTENTS[res.intent]) return fail("نية غير معروفة");
+    var c = Number(res.confidence);
+    if (!(c >= 0 && c <= 1)) return fail("ثقة غير صالحة");
+
+    var suppliers = (ctx && ctx.suppliers) || [];
+    var banks = (ctx && ctx.banks) || [];
+    var parties = suppliers.concat((ctx && ctx.customers) || []);
+
+    /* مورد/حساب: إما رقم من القائمة (الطريقة الحالية) أو معرّف كامل (توافق قديم) */
+    var sup = null, bank = null;
+    if (res.supplier_key != null) {
+      var r1 = resolveKey(parties, res.supplier_key, res.supplier_name);
+      if (!r1.item) return fail("مورد: " + r1.why);
+      sup = r1.item;
+    } else if (res.supplier_id != null) {
+      sup = parties.filter(function (x) { return String(x.id) === String(res.supplier_id); })[0] || null;
+      if (!sup) return fail("مورد مش في القائمة");
+    }
+    if (res.bank_key != null) {
+      var r2 = resolveKey(banks, res.bank_key, res.bank_name);
+      if (!r2.item) return fail("حساب: " + r2.why);
+      bank = r2.item;
+    } else if (res.bank_id != null) {
+      bank = banks.filter(function (x) { return String(x.id) === String(res.bank_id); })[0] || null;
+      if (!bank) return fail("حساب مش في القائمة");
+    }
+
+    if (res.amount != null) {
+      var a = Number(res.amount);
+      if (!(a > 0) || a >= 1e9) return fail("مبلغ خارج المدى");
+      if (a > 1e7) {
+        var nums = extractNumbers(text || "").map(function (n) { return n.value; });
+        var seen = nums.some(function (v) { return Math.abs(v - a) <= Math.max(1, a * 0.01); });
+        if (!seen) return fail("مبلغ كبير مش مذكور صراحةً", "المبلغ كبير — اكتب المبلغ بالأرقام في الجملة عشان أتأكد منه.");
+      }
+    }
+    if (res.date != null) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(res.date))) return fail("تاريخ غير صالح");
+      var y = Number(String(res.date).slice(0, 4));
+      if (y < 2020 || y > 2030) return fail("سنة خارج المدى");
+    }
+    if (res.currency != null && ["EGP", "USD", "EUR"].indexOf(res.currency) < 0) return fail("عملة غير معروفة");
+    if (res.intent === "movement" && res.direction != null && ["in", "out"].indexOf(res.direction) < 0) return fail("اتجاه غير معروف");
+
+    if (res.intent === "chat") {
+      if (!res.reply || String(res.reply).length > 300) return fail("رد محادثة غير صالح");
+      if (res.amount != null || sup || bank) return fail("محادثة فيها حقول مالية");
+      return { ok: true, intent: res, supplier: null, bank: null };
+    }
+    if (res.intent === "unknown") return { ok: true, intent: res, supplier: null, bank: null };
+
+    if (res.needs_clarification) {
+      if (!res.question) return fail("طلب توضيح بدون سؤال");
+      return { ok: true, intent: res, supplier: sup, bank: bank };
+    }
+
+    var have = { supplier: sup, bank: bank, amount: res.amount == null ? null : Number(res.amount), direction: res.direction || null };
+    var req = REQUIRED[res.intent] || [];
+    var missing = req.filter(function (k) { return have[k] == null; });
+    if (missing.length) return fail("حقول ناقصة بدون سؤال: " + missing.join(","), "محتاج أعرف: " + missing.join(" و") + ".");
+    return { ok: true, intent: res, supplier: sup, bank: bank };
+  }
+
   var API = {
     normalize: normalize, extractNumbers: extractNumbers, evalRun: evalRun,
     parseDate: parseDate, matchEntity: matchEntity, parseCommand: parseCommand,
-    detectKind: detectKind, fmtMoney: fmtMoney, fmtDateDmy: fmtDateDmy, dice: dice,
-    AMOUNT_CONFIRM_THRESHOLD: AMOUNT_CONFIRM_THRESHOLD,
-    decidePayment: decidePayment, fingerprint: fingerprint, duplicateGuard: duplicateGuard
+    detectKind: detectKind,
+    AMOUNT_CONFIRM_THRESHOLD: AMOUNT_CONFIRM_THRESHOLD, fmtMoney: fmtMoney, fmtDateDmy: fmtDateDmy, dice: dice,
+    decidePayment: decidePayment, fingerprint: fingerprint, duplicateGuard: duplicateGuard,
+    validateLLM: validateLLM
   };
   global.AIntent = API;
   if (typeof module !== "undefined" && module.exports) module.exports = API;
