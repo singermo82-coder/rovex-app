@@ -13,19 +13,21 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=170955">
-<link rel="stylesheet" href="banks.css?v=170955">
+<link rel="stylesheet" href="styles.css?v=171230">
+<link rel="stylesheet" href="banks.css?v=171230">
 </head>
 <body data-tab="hub">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=170955"></script>
-<script src="i18n.js?v=170955"></script>
+<script src="b-full.js?v=171230"></script>
+<script src="i18n.js?v=171230"></script>
 <script>
 boot(async () => {
   const date = qDate();
   const d = await call("bank_daily_data", { p_date: date });
   const cf = await call("cashflow_bundle", {}).catch(() => null);
+  const _fd = new Date(date); _fd.setDate(_fd.getDate() - 13);
+  const ser = await call("bank_daily_series", { p_from: _fd.toISOString().slice(0, 10), p_to: date }).catch(() => null);
   const wk = (cf && cf.weekly) || [];
   const wkPeak = Math.max.apply(null, wk.slice(0, 4).map(w => Math.max(Number(w.incoming) || 0, Number(w.outgoing) || 0)).concat([1]));
   const rows = d.rows || [];
@@ -126,6 +128,19 @@ boot(async () => {
           </div>`;
         }).join("") : `<div class="empty">مفيش تدفق متوقع.</div>`,
           `<a class="btn btn-ghost btn-sm" href="cash-flow.html">التفصيل</a>`)}
+        ${panel("رصيد الخزينة — ١٤ يوم", (() => {
+          const rowsS = (ser || []).filter(r => r && r.closing != null);
+          if (rowsS.length < 2) return `<div class="empty">مفيش سلسلة أرصدة.</div>`;
+          const vals = rowsS.map(r => Number(r.closing));
+          const lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+          const span = (hi - lo) || 1;
+          const pts = vals.map((v, i) => (i / (vals.length - 1) * 296 + 2).toFixed(1) + "," + (58 - (v - lo) / span * 52).toFixed(1)).join(" ");
+          return `<svg viewBox="0 0 300 64" style="width:100%;height:64px;direction:ltr" preserveAspectRatio="none">
+              <polyline points="${pts}" fill="none" stroke="#0f8b7a" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+            <div style="display:flex;justify-content:space-between;font-size:11px;opacity:.75;margin-top:2px">
+              <span>${dmy(rowsS[0].d)}</span><span>أعلى ${fmt2(hi)}</span><span>أقل ${fmt2(lo)}</span><span>${dmy(rowsS[rowsS.length - 1].d)}</span></div>
+            <div class="muted small" style="margin-top:6px">إقفال اليوم ${fmt2(vals[vals.length - 1])} · من api.bank_daily_series</div>`;
+        })())}
         ${panel("أسعار الصرف", `
           <div class="ccy-row"><span class="ccy-code">USD</span>
             <span class="muted small">${dmy((rates.USD || {}).rate_date)}</span>
