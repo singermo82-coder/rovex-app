@@ -232,6 +232,7 @@ if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { micErr({ 
 let pre = null;
 try { pre = navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e2) { micErr(e2); return; }
 ttsUnlock();
+try { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { if (!audioCtx) audioCtx = new AC(); if (audioCtx.state === 'suspended') audioCtx.resume(); } } catch (err) {}
 startRec(pre);
 };
 mic.addEventListener('pointerdown', micTap);
@@ -306,15 +307,18 @@ if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
 silSpoke = false;
 }
 function watchSilence(st) {
-stopSilence();
+if (silRaf) { try { cancelAnimationFrame(silRaf); } catch (e) {} silRaf = null; }
+silSpoke = false;
 try {
 const AC = window.AudioContext || window.webkitAudioContext;
 if (!AC) return;
-audioCtx = new AC();
+if (!audioCtx) audioCtx = new AC();
+try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
 const src = audioCtx.createMediaStreamSource(st);
 const an = audioCtx.createAnalyser();
 an.fftSize = 512;
 src.connect(an);
+try { if (audioCtx.state === 'suspended') audioCtx.resume(); } catch (e) {}
 const buf = new Uint8Array(an.fftSize);
 let quietSince = 0;
 const loop = () => {
@@ -434,7 +438,8 @@ const mmss = (n) => Math.floor(n / 60) + ':' + String(n % 60).padStart(2, '0');
 tick = setInterval(() => {
 const sec = Math.floor((Date.now() - t0) / 1000);
 if (micEl) micEl.textContent = '\u23f9 ' + mmss(sec) + ' / 1:00';
-if (sec >= 60) stopRec();
+if (sec >= 60) { stopRec(); return; }
+if (sec >= 10 && !silSpoke) { diag('mic: VAD blind \u00b7 send at 10s'); stopRec(); }
 }, 500);
 }
 watchSilence(st);
