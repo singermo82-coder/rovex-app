@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=134457">
+<link rel="stylesheet" href="styles.css?v=135130">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>.gchip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:0 8px;
@@ -40,9 +40,9 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=134457"></script>
-<script src="i18n.js?v=134457"></script>
-<script src="grade-standard.js?v=134457"></script>
+<script src="b-core.js?v=135130"></script>
+<script src="i18n.js?v=135130"></script>
+<script src="grade-standard.js?v=135130"></script>
 <script>
 /* Weekly overdue report — the old system's formula (main.py:6540, rules written in
    docs/WEEKLY_OVERDUE.md):
@@ -68,6 +68,7 @@
     const arr = Array.isArray(gl) ? gl : ((gl && gl.rows) || []);
     arr.forEach((g) => { if (g && g.customer_id) gradeBy.set(String(g.customer_id), g); });
   }
+  const graded = rows.some((r) => { const g = gradeBy.get(String(r.customer_id)); return g && g.grade != null; });
   const gradeChip = (id) => {
     const g = gradeBy.get(String(id));
     if (!g) return `<span class="gchip" style="--c:#55657a">—</span>`;
@@ -85,7 +86,7 @@
       `الفترة ${fmtDate(res.date_from)} إلى ${fmtDate(res.date_to)}${res.date_to !== res.report_date ? ` · الأرقام حتى ${fmtDate(res.report_date)}` : ""}`,
       `<a class="btn btn-ghost" href="due-schedule.html">جدول الاستحقاقات</a>`)}
     <section class="panel">
-      ${gradeStandardHtml()}
+      ${graded ? gradeStandardHtml() : ""}
       <form class="filters" id="f">
         <input type="date" name="d" value="${reportDate}" aria-label="تاريخ التقرير">
         <button class="btn" type="submit">تحديث</button>
@@ -101,7 +102,7 @@
       </div>
       <div class="card-list">
         ${rows.map(r => `<div class="cust-card">
-          <div class="cust-card-top"><strong>${esc(r.customer_name)}</strong>${gradeChip(r.customer_id)}</div>
+          <div class="cust-card-top"><strong>${esc(r.customer_name)}</strong>${graded ? gradeChip(r.customer_id) : ""}</div>
           <div class="muted small">${esc(r.representative || "بدون مندوب")}</div>
           <div class="cust-card-nums">
             <div><span class="lbl">أول الفترة</span><span class="val">${fmtMoney(r.overdue)}</span></div>
@@ -121,7 +122,7 @@
           <thead><tr><th>العميل</th><th>المندوب</th><th class="num">أول الفترة</th><th class="num">مستحق يدوي</th>
             <th class="num">تحصيل</th><th class="num">كوبونات</th>
             <th class="num">متأخرات فواتير</th><th class="num">المتبقي بعد المعلّق</th>
-            <th class="num">رصيد لصالح العميل</th><th>التقييم</th></tr></thead>
+            <th class="num">رصيد لصالح العميل</th>${graded ? "<th>التقييم</th>" : ""}</tr></thead>
           <tbody>${rows.map(r => `<tr>
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="muted">${esc(r.representative || "—")}</td>
@@ -131,9 +132,8 @@
             <td class="num">${fmtMoney(r.net_pending)}</td>
             <td class="num">${fmtMoney(r.due_invoice)}</td>
             <td class="num neg">${fmtMoney(r.remaining)}</td>
-            <td class="num">${Number(r.credit || 0) > 0.005 ? fmtMoney(r.credit) : "—"}</td>
-            <td>${gradeChip(r.customer_id)}</td>
-          </tr>`).join("") || `<tr><td colspan="10" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
+            <td class="num">${Number(r.credit || 0) > 0.005 ? fmtMoney(r.credit) : "—"}</td>${graded ? `<td>${gradeChip(r.customer_id)}</td>` : ""}
+          </tr>`).join("") || `<tr><td colspan="9" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
           <tfoot><tr><th colspan="2">الإجمالي</th>
             <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
             <th class="num">${fmtMoney(t.cash)}</th><th class="num">${fmtMoney(t.net_pending)}</th>
@@ -149,7 +149,7 @@
   });
 })();
 </script>
-<script src="report-alert.js?v=134457"></script>
-<script src="dp.js?v=134457"></script>
+<script src="report-alert.js?v=135130"></script>
+<script src="dp.js?v=135130"></script>
 </body>
 </html>
