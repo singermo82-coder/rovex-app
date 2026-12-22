@@ -99,7 +99,7 @@ panel.style.top = (vh - h - m) + 'px';
 return;
 }
 panel.classList.remove('is-sheet');
-const w = Math.min(360, vw - 2 * m);
+const w = Math.min(vw >= 1000 ? 420 : vw >= 700 ? 380 : 360, vw - 2 * m);
 const h = Math.min(Math.round(vh * 0.6), vh - 2 * m);
 panel.style.width = w + 'px';
 panel.style.height = h + 'px';
