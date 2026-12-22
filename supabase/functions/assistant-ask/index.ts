@@ -857,6 +857,7 @@ Deno.serve(async (req) => {
           : "أهلاً بيك! أنا روفي مساعدك في ROVEX — اسألني عن المتأخرات أو المبيعات أو الخزينة.";
         return json({ ok: true, kind: "chat", mode: "fast-fallback", reply: greet, answer: greet,
           report: null, entry: null, grounded: true, model: null, llm_error: c.error ?? null,
+          quota_hit: String(c.error ?? "").includes("429"),
           timings: { t_total: Date.now() - tf, t_first_token: null }, ms: Date.now() - tf });
       }
       /* لو الموديل شاف إنها محتاجة بيانات → نكمل المسار العادي */
@@ -922,12 +923,13 @@ Deno.serve(async (req) => {
         const pickT = (has: RegExp, kind: string) => (has.test(question) ? kind : null);
         const kT = pickT(/متأخر|تأخير/, "overdue") || pickT(/رصيد|ارصدة|أرصدة|بنك|بنوك|خزينة|خزنه/, "banks") || pickT(/مبيعات|فاتور|بيع/, "sales")
           || pickT(/مصروف|مصاريف/, "expenses") || pickT(/تحصيل|محصل/, "collections") || pickT(/كشف/, "statement")
-          || pickT(/عميل|عملاء/, "customers") || pickT(/مستحق|قادم/, "dues") || "overdue";
-        const repT = normalizeKpis(buildReport(kT, digest, today));
+          || pickT(/عميل|عملاء/, "customers") || pickT(/مستحق|قادم/, "dues") || "";
+        const repT = kT ? normalizeKpis(buildReport(kT, digest, today)) : null;
         if (repT) {
           const txtT = repT.title + " — " + repT.kpis.map((x: any) => `${x.label}: ${x.value}${x.currency ? " " + x.currency : ""}`).join(" · ");
           return json({ ok: true, kind: "report", mode: "compact-template", reply: txtT, answer: txtT, report: repT,
             entry: null, grounded: true, model: null, llm_error: c.error ?? null,
+            quota_hit: String(c.error ?? "").includes("429"), mode_why: "model_unavailable",
             timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, ms: Date.now() - t0 });
         }
       }
@@ -1013,8 +1015,8 @@ Deno.serve(async (req) => {
     const plan = await askLLM(PLAN_SYSTEM, planPrompt, PLAN_SCHEMA, budget);
     if (plan.error || !plan.result) {
       if (plan.error === "llm_unavailable") return json({ ok: true, kind: "clarify",
-        reply: "الموديل مش متاح دلوقتي — حد الاستخدام اليومي خلص. جرّب بعد شوية أو فعّل الفاتورة على حساب Gemini.",
-        question: "الموديل مش متاح دلوقتي — حد الاستخدام اليومي خلص. جرّب بعد شوية أو فعّل الفاتورة على حساب Gemini.",
+        reply: "مساعد الذكاء مش متاح دلوقتي — بس أقدر أطلعلك التقارير: المتأخرات، المبيعات، المصروفات، التحصيل، أو أرصدة الخزينة.",
+        question: "مساعد الذكاء مش متاح دلوقتي — بس أقدر أطلعلك التقارير: المتأخرات، المبيعات، المصروفات، التحصيل، أو أرصدة الخزينة.",
         suggestions: ["أشوف المتأخرات", "مبيعات الشهر"], grounded: false, error: "llm_quota", ms: Date.now() - t0 });
       if (plan.error === "deadline") {
         /* بدل «ابعت تاني»: نرد من الملخص اللي اتحسب فعلًا */
