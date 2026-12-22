@@ -1,0 +1,147 @@
+// ROVY voice — صوت → نص (Gemini) → نفس منطق assistant-ask
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
+const GEMINI_KEY = Deno.env.get("GEMINI_KEY") ?? Deno.env.get("GEMINI_API_KEY") ?? "";
+const MODELS = (Deno.env.get("GEMINI_MODEL") ?? "gemini-3.1-flash-lite").split(",").map((m) => m.trim()).filter(Boolean);
+const ASK_URL = `${SUPABASE_URL}/functions/v1/assistant-ask`;
+const MAX_BYTES = 8 * 1024 * 1024;
+
+const CORS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
+
+const TRANSCRIBE_SYSTEM = `أنت محوّل كلام مصري إلى نص، بتشتغل جوه نظام محاسبة عربي اسمه ROVEX.
+المستخدم بيتكلم عامية مصرية بسرعة، وممكن يكون في مكان شغال فيه صوت.
+حوّل اللي سمعه لنص عربي مكتوب زي ما اتقال، من غير شرح ومن غير ترجمة.
+ثبّت أسماء الحاجات على مصطلحات النظام: متأخرات · مبيعات · تحصيل · مصروفات · خزينة · بنوك · شيكات · عملاء · موردين · كشف حساب · تقييم عميل · فاتورة · قيد يدوي · أرصدة.
+لو الكلام مش مسموع أو مش عربي، رجّع نص فاضي.
+ممنوع تخترع أرقام أو أسماء مش مسموعة.`;
+
+const SCHEMA = {
+  type: "OBJECT",
+  properties: { transcript: { type: "STRING" }, heard: { type: "BOOLEAN" } },
+  required: ["transcript", "heard"],
+};
+
+function normMime(m: string): string {
+  const s = (m || "").toLowerCase().split(";")[0].trim();
+  if (s.includes("mp4") || s.includes("m4a") || s.includes("aac")) return "audio/mp4";
+  if (s.includes("webm")) return "audio/webm";
+  if (s.includes("ogg") || s.includes("opus")) return "audio/ogg";
+  if (s.includes("wav")) return "audio/wav";
+  if (s.includes("mpeg") || s.includes("mp3")) return "audio/mp3";
+  return "audio/mp4";
+}
+
+function b64FromBytes(b: Uint8Array): string {
+  let out = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < b.length; i += chunk) out += String.fromCharCode(...b.subarray(i, i + chunk));
+  return btoa(out);
+}
+
+async function transcribe(data: string, mime: string) {
+  const body = JSON.stringify({
+    systemInstruction: { parts: [{ text: TRANSCRIBE_SYSTEM }] },
+    contents: [{ role: "user", parts: [
+      { text: "حوّل الصوت ده لنص. الرد JSON فيه transcript و heard." },
+      { inline_data: { mime_type: mime, data } },
+    ] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 256, responseMimeType: "application/json", responseSchema: SCHEMA, thinkingConfig: { thinkingBudget: 0 } },
+  });
+  let lastErr = "";
+  for (const model of MODELS) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_KEY },
+        body,
+        signal: AbortSignal.timeout(20000),
+      });
+      const t = await r.text();
+      if (!r.ok) { lastErr = `${r.status}:${t.slice(0, 160)}`; continue; }
+      const j = JSON.parse(t);
+      const raw = j?.candidates?.[0]?.content?.parts?.map((p: any) => p?.text ?? "").join("") ?? "";
+      const parsed = JSON.parse(raw || "{}");
+      return { transcript: String(parsed.transcript ?? "").trim(), model, heard: parsed.heard !== false };
+    } catch (e) { lastErr = String((e as Error)?.message ?? e); }
+  }
+  return { transcript: "", error: "transcribe_failed", detail: lastErr };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  if (req.method !== "POST") return json({ ok: false, error: "POST only" }, 405);
+  const auth = req.headers.get("Authorization") ?? "";
+  if (!auth.startsWith("Bearer ")) return json({ ok: false, transcript: "", error: "محتاج تسجيل دخول" }, 401);
+
+  let audio = "";
+  let mime = "audio/mp4";
+  let history: unknown = [];
+  let screen: unknown = null;
+  let company: unknown = null;
+  let typed = "";
+
+  const ctype = (req.headers.get("Content-Type") ?? "").toLowerCase();
+  try {
+    if (ctype.startsWith("multipart/form-data")) {
+      /* الويدجت غالبًا بيبعت FormData */
+      const fd = await req.formData();
+      const f: any = fd.get("audio") ?? fd.get("file");
+      if (f && typeof f !== "string") {
+        const buf = new Uint8Array(await f.arrayBuffer());
+        if (!buf.length) return json({ ok: false, transcript: "", error: "ملف الصوت فاضي" }, 400);
+        if (buf.length > MAX_BYTES) return json({ ok: false, transcript: "", error: "الملف أكبر من المسموح" }, 413);
+        audio = b64FromBytes(buf);
+        mime = normMime(String(f.type || fd.get("mime") || "audio/mp4"));
+      }
+      const h = fd.get("history"); if (typeof h === "string" && h) { try { history = JSON.parse(h); } catch { history = []; } }
+      const sc = fd.get("screen"); if (typeof sc === "string" && sc) { try { screen = JSON.parse(sc); } catch { screen = sc; } }
+      const co = fd.get("company"); if (typeof co === "string" && co) { try { company = JSON.parse(co); } catch { company = co; } }
+      const tx = fd.get("text"); if (typeof tx === "string") typed = tx.trim();
+      if (!audio && !typed) return json({ ok: false, transcript: "", error: "مفيش صوت في الطلب" }, 400);
+    } else if (ctype.startsWith("audio/") || ctype.includes("octet-stream")) {
+      const buf = new Uint8Array(await req.arrayBuffer());
+      if (!buf.length) return json({ ok: false, transcript: "", error: "ملف الصوت فاضي" }, 400);
+      if (buf.length > MAX_BYTES) return json({ ok: false, transcript: "", error: "الملف أكبر من المسموح" }, 413);
+      audio = b64FromBytes(buf);
+      mime = normMime(ctype);
+    } else {
+      const b: any = await req.json().catch(() => ({}));
+      mime = normMime(String(b.mime ?? b.mime_type ?? ctype));
+      audio = String(b.audio ?? b.audio_base64 ?? b.data ?? "").replace(/^data:[^;]+;base64,/, "");
+      history = Array.isArray(b.history) ? b.history.slice(-12) : [];
+      screen = b.screen ?? null;
+      company = b.company ?? null;
+      typed = String(b.text ?? "").trim();
+      if (!audio && !typed) return json({ ok: false, transcript: "", error: "مفيش صوت في الطلب" }, 400);
+      if (audio.length > MAX_BYTES * 1.4) return json({ ok: false, transcript: "", error: "الملف أكبر من المسموح" }, 413);
+    }
+  } catch {
+    return json({ ok: false, transcript: "", error: "مقدرتش أقرا الصوت" }, 400);
+  }
+
+  const t0 = Date.now();
+  /* مسار نصّي (اختبار/بديل لو المايك مش متاح) — نفس مسار assistant-ask */
+  const tr = typed ? { transcript: typed, model: "text", heard: true } : await transcribe(audio, mime);
+  if (!tr.transcript) {
+    return json({ ok: false, transcript: "", heard: false, error: "مسمعتش، جرّب تاني", detail: tr.detail ?? null, ms: Date.now() - t0 });
+  }
+
+  const today = new Date().toISOString().slice(0, 10);
+  const askRes = await fetch(ASK_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: auth, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" },
+    body: JSON.stringify({ question: tr.transcript, today, history, screen, company, via: "voice" }),
+    signal: AbortSignal.timeout(32000),
+  }).catch(() => null);
+
+  if (!askRes || !askRes.ok) {
+    return json({ ok: false, transcript: tr.transcript, heard: true, model: tr.model, error: "الرد اتأخر، جرّب تاني", ms: Date.now() - t0 });
+  }
+  const ask: any = await askRes.json().catch(() => null);
+  return json({ ok: true, transcript: tr.transcript, heard: true, model: tr.model, ms: Date.now() - t0, reply: ask });
+});
