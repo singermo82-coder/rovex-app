@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=165017">
+<link rel="stylesheet" href="styles.css?v=165520">
 <style>
   .db-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:10px}
   @media (max-width:1240px){ .db-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -56,9 +56,9 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=165017"></script>
-<script src="i18n.js?v=165017"></script>
-<script src="supplier.js?v=165017"></script>
+<script src="b-core.js?v=165520"></script>
+<script src="i18n.js?v=165520"></script>
+<script src="supplier.js?v=165520"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -82,12 +82,12 @@
         '<a class="btn" href="suppliers-directory.html">الدليل</a>')}
 
       <section class="db-cards">
-        <div class="db-card"><div class="lbl">إجمالي المستحق</div><div class="val">${m2(d.outstanding)}</div><div class="q">كل الفواتير المفتوحة</div></div>
-        <div class="db-card"><div class="lbl">المتأخر</div><div class="val">${m2(d.overdue)}</div><div class="q">تجاوز تاريخ الاستحقاق</div></div>
-        <div class="db-card"><div class="lbl">خلال ٧ أيام</div><div class="val">${m2(d.next7)}</div><div class="q">داخل نافذة الشهر</div></div>
-        <div class="db-card"><div class="lbl">خلال ٣٠ يوم</div><div class="val">${m2(d.next30)}</div><div class="q">نافذة الشهر</div></div>
-        <div class="db-card"><div class="lbl">مدفوع هذا الشهر</div><div class="val">${m2(d.paid_mtd)}</div><div class="q">سداد فعلي</div></div>
-        <div class="db-card"><div class="lbl">مدفوع من بداية السنة</div><div class="val">${m2(d.paid_ytd)}</div><div class="q">من ١ يناير</div></div>
+        <a class="db-card" href="supplier-due-schedule.html" style="display:block;text-decoration:none;color:inherit"><div class="lbl">إجمالي المستحق</div><div class="val">${m2(d.outstanding)}</div><div class="q">كل الفواتير المفتوحة</div></div>
+        <a class="db-card" href="supplier-due-schedule.html" style="display:block;text-decoration:none;color:inherit"><div class="lbl">المتأخر</div><div class="val">${m2(d.overdue)}</div><div class="q">تجاوز تاريخ الاستحقاق</div></div>
+        <a class="db-card" href="supplier-due-schedule.html" style="display:block;text-decoration:none;color:inherit"><div class="lbl">خلال ٧ أيام</div><div class="val">${m2(d.next7)}</div><div class="q">داخل نافذة الشهر</div></div>
+        <a class="db-card" href="supplier-due-schedule.html" style="display:block;text-decoration:none;color:inherit"><div class="lbl">خلال ٣٠ يوم</div><div class="val">${m2(d.next30)}</div><div class="q">نافذة الشهر</div></div>
+        <a class="db-card" href="supplier-statements.html" style="display:block;text-decoration:none;color:inherit"><div class="lbl">مدفوع هذا الشهر</div><div class="val">${m2(d.paid_mtd)}</div><div class="q">سداد فعلي</div></div>
+        <a class="db-card" href="supplier-statements.html" style="display:block;text-decoration:none;color:inherit"><div class="lbl">مدفوع من بداية السنة</div><div class="val">${m2(d.paid_ytd)}</div><div class="q">من ١ يناير</div></div>
       </section>
 
       <div class="db-strip">
@@ -111,8 +111,8 @@
 
         <section class="db-panel">
           <h2>ترتيب الموردين بالمستحق<span class="sm">أعلى ${m0(topSup.length)}</span></h2>
-          ${topSup.map(x => '<div class="db-row"><div class="top"><span>' + esc(x.name) + '</span><b>' + m2(x.amount) + '</b></div>' +
-            '<div class="db-track"><div class="db-fill" style="width:' + Math.max(Math.round((Number(x.amount) || 0) / peakS * 100), 1.5) + '%;--fc:var(--chart-4)"></div></div></div>').join("")
+          ${topSup.map(x => '<a class="db-row" href="supplier-360.html?id=' + x.id + '" style="display:block;text-decoration:none;color:inherit"><div class="top"><span>' + esc(x.name) + '</span><b>' + m2(x.amount) + '</b></div>' +
+            '<div class="db-track"><div class="db-fill" style="width:' + Math.max(Math.round((Number(x.amount) || 0) / peakS * 100), 1.5) + '%;--fc:var(--chart-4)"></div></div></a>').join("")
             || '<div class="db-empty">لا يوجد موردون عليهم مستحق.</div>'}
         </section>
       </div>
@@ -143,5 +143,5 @@
       </div>`;
   });
 })();
-</script><script src="report-alert.js?v=165017"></script>
+</script><script src="report-alert.js?v=165520"></script>
 </body></html>
