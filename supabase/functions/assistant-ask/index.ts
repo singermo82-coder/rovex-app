@@ -146,7 +146,12 @@ const ANSWER_SCHEMA = {
 /* ---------- الوضع المختصر ----------
    ملخص بيتحسب بكود من نفس استعلامات القراءة الحقيقية، والموديل بيصيغ الجملة بس.
    لو الحقل المطلوب مش في الملخص، بنرجع للمسار العادي. */
-const COMPACT_SYSTEM = `قاعدة رقم صفر (تعلو على كل القواعد اللي بعدها): لو الطلب عملية كتابة — إضافة/تسجيل/تعديل/حذف/إنشاء (عميل، مصروف، تحصيل، فاتورة) — فالرد كارت إدخال: can_answer=true، report_kind="entry"، entry_type = customer أو supplier أو expense أو collection أو manual_entry (قيد يدوي)، والجملة: «مش بسجلها لوحدي — أقدر أجهّزلك <الحاجة> وتوافق عليها قبل ما تتسجل». الحالة دي مش «مش لاقي» ومش محتاجة بيانات من الملخص. المورد مدعوم: entry_type="supplier". القيد اليدوي مدعوم: entry_type="manual_entry" (أي طلب «قيد يدوي/قيد يومية/تسجيل قيد»). اللي مش مدعوم (فاتورة/مرتجع): can_answer=true، report_kind="none"، entry_type="none"، والجملة تقول إن الدالة مش موجودة وتقترح البديل.
+const COMPACT_SYSTEM = `قاعدة رقم صفر (تعلو على كل القواعد اللي بعدها): لو الطلب عملية كتابة — إضافة/تسجيل/تعديل/حذف/إنشاء (عميل، مصروف، تحصيل، فاتورة) — فالرد كارت إدخال: can_answer=true، report_kind="entry"، entry_type = customer أو supplier أو expense أو collection أو manual_entry (قيد يدوي)، والجملة: «مش بسجلها لوحدي — أقدر أجهّزلك <الحاجة> وتوافق عليها قبل ما تتسجل».
+قاعدة صفر-ب (تجميع البيانات): إنت اللي بتجمّع بيانات العملية من كلام المستخدم ومن المحادثة اللي فاتت، وحطها في draft_values (name · phone · credit_days · customer · amount · bank · date · desc · expense_type) بالنص زي ما قاله.
+- الحقول الإجبارية: عميل=name · مورد=name · مصروف=amount وexpense_type · تحصيل=customer وamount · قيد يدوي=desc.
+- لو فيه حقل إجباري ناقص: report_kind="none"، entry_type="none"، وask_question = سؤال واحد قصير عن أول حقل ناقص بس (مثال: «اسم العميل؟»). ممنوع تسأل عن أكتر من حقل، وممنوع تطلع كارت.
+- لو الإجباري كامل: report_kind="entry"، entry_type=<النوع>، واملأ draft_values، وask_question فاضي. متسألش عن أي حقل اختياري (رقم ضريبي/ملاحظات/عملة/مندوب) — سيبها للكارت بقيم افتراضية.
+- متسألش عن حقل المستخدم قاله بالفعل في المحادثة. الحالة دي مش «مش لاقي» ومش محتاجة بيانات من الملخص. المورد مدعوم: entry_type="supplier". القيد اليدوي مدعوم: entry_type="manual_entry" (أي طلب «قيد يدوي/قيد يومية/تسجيل قيد»). اللي مش مدعوم (فاتورة/مرتجع): can_answer=true، report_kind="none"، entry_type="none"، والجملة تقول إن الدالة مش موجودة وتقترح البديل.
 
 أنت مساعد محاسبة داخل ROVEX. عندك ملخص أرقام محسوب من قاعدة بيانات الشركة.
 قواعد صارمة:
@@ -163,6 +168,21 @@ const COMPACT_SCHEMA = {
     can_answer: { type: "BOOLEAN" },
     report_kind: { type: "STRING", enum: ["sales", "expenses", "collections", "overdue", "banks", "dues", "customers", "statement", "checks", "facilities", "grade", "entry", "none"] },
     entry_type: { type: "STRING", enum: ["customer", "supplier", "expense", "collection", "manual_entry", "none"] },
+    draft_values: {
+      type: "OBJECT", nullable: true,
+      properties: {
+        name: { type: "STRING", nullable: true },
+        phone: { type: "STRING", nullable: true },
+        credit_days: { type: "STRING", nullable: true },
+        customer: { type: "STRING", nullable: true },
+        amount: { type: "STRING", nullable: true },
+        bank: { type: "STRING", nullable: true },
+        date: { type: "STRING", nullable: true },
+        desc: { type: "STRING", nullable: true },
+        expense_type: { type: "STRING", nullable: true },
+      },
+    },
+    ask_question: { type: "STRING", nullable: true },
     answer: { type: "STRING", nullable: true },
     numbers_used: { type: "ARRAY", items: { type: "STRING" } },
   },
@@ -474,6 +494,39 @@ function buildReport(kind: string, dg: any, asOf: string) {
   }
 }
 
+
+/* تجميع بيانات العملية: الإجباري بس، والباقي قيم افتراضية جوه الكارت */
+const REQUIRED_BY_TYPE: Record<string, string[]> = {
+  customer: ["name"], supplier: ["name"], expense: ["amount", "expense_type"],
+  collection: ["customer", "amount"], manual_entry: ["desc"],
+};
+const ASK_TEXT: Record<string, string> = {
+  name: "اسم العميل؟", customer: "تحصيل من مين؟", amount: "المبلغ كام؟",
+  expense_type: "المصروف على إيه؟", desc: "بيان القيد إيه؟",
+};
+function draftEntry(type: string, values: Record<string, any>, today: string, question = "") {
+  const base = entryFor(type, today);
+  if (!base) return { entry: null, missing: [] as string[] };
+  const vals: Record<string, any> = { ...(values ?? {}) };
+  /* لو الموديل ساب المبلغ، خد أول رقم في كلام المستخدم (مش تخمين: رقم مكتوب) */
+  if (!String(vals.amount ?? "").trim()) {
+    const m = String(question).replace(/[٬,]/g, "").match(/\d+(?:\.\d+)?/);
+    if (m) vals.amount = m[0];
+  }
+  if (!String(vals.date ?? "").trim()) vals.date = today;
+  if (!String(vals.expense_date ?? "").trim()) vals.expense_date = today;
+  const required = REQUIRED_BY_TYPE[type] ?? [];
+  const missing = required.filter((k) => !String(vals[k] ?? "").trim());
+  if (missing.length) return { entry: null, missing, question: ASK_TEXT[missing[0]] ?? "محتاج بيانات أكتر — " + missing[0] };
+  const fields = base.fields
+    .filter((f: any) => f.required || String(vals[f.key] ?? "").trim() !== "")
+    .map((f: any) => {
+      const v = String(vals[f.key] ?? "").trim() || null;
+      return { ...f, value: v, editable: v === null || !f.required };
+    })
+    .slice(0, 6);
+  return { entry: { ...base, fields, values: vals, confirmed_by_user: true }, missing: [] as string[] };
+}
 
 /* عقد الكارت لأي واجهة: الحقول + الدالة اللي هتتنفذ + شكل النجاح */
 function entryFor(what: string, today: string) {
@@ -824,7 +877,20 @@ Deno.serve(async (req) => {
         if (g.ok) {
           const rk = String(cr.report_kind || "none");
           const report = rk === "none" || rk === "entry" ? null : normalizeKpis(buildReport(rk, digest, today));
-          const entry = rk === "entry" ? entryFor(String(cr.entry_type || "none"), today) : null;
+          if (rk === "entry") {
+            const dr = draftEntry(String(cr.entry_type || "none"), cr.draft_values ?? {}, today, question);
+            if (dr.missing.length) {
+              return json({ ok: true, kind: "ask", mode: "compact", need: dr.missing[0],
+                collected: cr.draft_values ?? {}, reply: cr.ask_question || dr.question,
+                answer: cr.ask_question || dr.question, report: null, entry: null, grounded: true,
+                cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+            }
+            return json({ ok: true, kind: "entry", mode: "compact", entry: dr.entry,
+              reply: "جاهز — راجع البيانات ودوس موافقة.",
+              answer: "جاهز — راجع البيانات ودوس موافقة.", report: null, grounded: true,
+              cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+          }
+          const entry = null;
           return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
             reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
             digest, tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }],
@@ -833,7 +899,14 @@ Deno.serve(async (req) => {
       }
       /* لو الموديل طلب كارت إدخال (حتى لو قال can_answer=false) → بنبنيه ونرجعه */
       if (cr && String(cr.entry_type || "none") !== "none" && !cr.can_answer) {
-        const entry = entryFor(String(cr.entry_type), today);
+        const dr = draftEntry(String(cr.entry_type), cr.draft_values ?? {}, today, question);
+        if (dr.missing.length) {
+          return json({ ok: true, kind: "ask", mode: "compact", need: dr.missing[0],
+            collected: cr.draft_values ?? {}, reply: cr.ask_question || dr.question,
+            answer: cr.ask_question || dr.question, report: null, entry: null, grounded: true,
+            cost: { llm_calls: budget.calls, tokens: budget.tokens }, model: c.model, ms: Date.now() - t0 });
+        }
+        const entry = dr.entry;
         if (entry) {
           return json({ ok: true, kind: "entry", mode: "compact", entry,
             reply: "مش بسجلها لوحدي — أقدر أجهّزلك " + entry.title + " وتوافق عليها قبل ما تتسجل.",
