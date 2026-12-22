@@ -3,7 +3,7 @@
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا.
    إضافة هذه النسخة: استقبال Web Push وعرض الإشعار والانتقال للصفحة الصح عند الضغط. */
-const BUILD = "223541";
+const BUILD = "065143";
 const SHELL_CACHE = "rovex-shell-" + BUILD;
 const META_CACHE = "rovex-meta-" + BUILD;
 const PRECACHE = [
@@ -23,7 +23,12 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k !== SHELL_CACHE && k !== META_CACHE).map((k) => caches.delete(k)));
+    /* المسح محصور في كاش ROVEX بس: نفس الـorigin فيه تطبيقات تانية،
+       وممنوع إن تنشيط الـworker يمسح كاش حد تاني. */
+    await Promise.all(
+      keys.filter((k) => k.indexOf("rovex-") === 0 && k !== SHELL_CACHE && k !== META_CACHE)
+          .map((k) => caches.delete(k))
+    );
     await self.clients.claim();
   })());
 });
