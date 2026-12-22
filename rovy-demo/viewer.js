@@ -181,9 +181,10 @@ function fit() {
   const TAN = Math.tan((camera.fov * Math.PI) / 360);
   const dH = h / (2 * TAN);
   const dW = Math.max(size.x, size.z) / (2 * TAN * camera.aspect);
-  const dist = Math.max(dH, dW) * 1.22;
-  camera.position.set(center.x, center.y + h * 0.05, center.z + dist);
-  camera.lookAt(center.x, center.y, center.z);
+  const Z = window.__ROVY_ZOOM || 0.82;
+  const dist = Math.max(dH, dW) * 1.22 * Z;
+  camera.position.set(center.x, center.y + h * 0.10, center.z + dist);
+  camera.lookAt(center.x, center.y + h * 0.12, center.z);
   window.__info = { size: size.toArray(), center: center.toArray(), dist: dist };
 }
 
