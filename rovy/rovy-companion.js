@@ -174,7 +174,7 @@ async function ask(text, force) {
     const r = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (CFG.getToken() || '') },
-      body: JSON.stringify({ text: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [] }),
+      body: JSON.stringify({ text: text, question: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [] }),
       signal: ctl.signal
     });
     payload = await r.json().catch(() => null);
