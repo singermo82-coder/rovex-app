@@ -237,16 +237,13 @@ try { e.preventDefault(); } catch (err) {}
 if (micPhase === 'rec') { micStop(); return; }
 if (micPhase === 'idle' || micPhase === 'err') { micPhase = 'idle'; micStart(); }
 });
-const q = el('input', 'rovy-panel__q'); q.placeholder = 'اتكلم أو اكتب… استخدم مايك الكيبورد';
-const sendBtn = el('button', 'rovy-send', 'إرسال'); sendBtn.type = 'button';
-const doSend = () => { const t = (q.value || '').trim(); if (!t) return; q.value = ''; handle(t); };
-sendBtn.addEventListener('pointerup', (e) => { try { e.preventDefault(); } catch (err) {} doSend(); });
+const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
-doSend();
+const t = q.value.trim(); q.value = '';
+handle(t);
 });
-mic.hidden = true;
-bar.append(q, sendBtn);
+bar.append(mic, micCntEl, q);
 diagEl = el('div', 'rovy-diag');
 diagEl.hidden = true;
 diagTxt = el('pre', 'rovy-diagtext', '');
@@ -255,7 +252,6 @@ diagCopy.addEventListener('pointerup', (e) => { try { e.preventDefault(); } catc
 diagEl.appendChild(diagTxt);
 diagEl.appendChild(diagCopy);
 panel.append(head, canvasHost, chat, micStateEl, diagEl, bar);
-firstRunHint();
 document.body.appendChild(panel);
 loadViewer();
 }
@@ -1120,17 +1116,6 @@ speechSynthesis.speak(u);
 } catch (e) {}
 }
 let lastMe = '', lastMeAt = 0;
-function firstRunHint() {
-try {
-if (localStorage.getItem('rovy.dict.hint')) return;
-localStorage.setItem('rovy.dict.hint', '1');
-} catch (e) { return; }
-if (!chat) return;
-const b = el('div', 'rovy-b rov');
-b.textContent = '\u062f\u0648\u0633 \u0639\u0644\u0649 \u0627\u0644\u0645\u0627\u064a\u0643 \u0627\u0644\u0644\u064a \u0641\u064a \u0627\u0644\u0643\u064a\u0628\u0648\u0631\u062f \u0648\u0627\u062a\u0643\u0644\u0645 \u2014 \u0631\u0648\u0641\u064a \u0647\u064a\u0633\u0645\u0639\u0643 \u0648\u064a\u0631\u062f \u0628\u0635\u0648\u062a';
-chat.appendChild(b);
-chat.scrollTop = chat.scrollHeight;
-}
 function say(text, who, kind, silent) {
 if (!chat) return;
 const t = String(text);
