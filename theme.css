@@ -806,7 +806,7 @@ body.rx .sidebar::-webkit-scrollbar-track { background: transparent; }
 /* ===== كل الكروت والألواح بلون هادي مش أبيض — والمعنى قبل الديكور ===== */
 body.rx1 { --rx-muted: #6b7c9e; }
 body.rx2 { --rx-muted: #4f7d6a; }
-body.rx3 { --rx-muted: #9a8c5e; }
+body.rx3 { --rx-muted: #6b5f34; }
 
 /* لينكات السايدبار الفرعية بلون الثيم الهادي */
 body.rx .sidebar .nav-sub a, body.rx .sidebar .nav-subitem, body.rx .sidebar .nav a.sub,
