@@ -64,8 +64,7 @@
     "padding:3px 6px;border-radius:6px}",
     ".dp-lnk:hover{background:#eef5f2}",
     "@media print{.dp-btn{display:none!important}.dp-pop{display:none!important}}",
-    ".dp-cap{display:inline-block;font-size:11.5px;color:#5b6b66;font-variant-numeric:tabular-nums;",
-    "margin-inline-start:6px;white-space:nowrap;letter-spacing:.2px}"
+    ".dp-txt{font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.4px}"
   ].join("");
 
   function boot() {
@@ -99,15 +98,77 @@
     }
   }
 
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function fmtIso(iso) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || "").trim());
+    return m ? (m[3] + "/" + m[2] + "/" + m[1]) : "";
+  }
+
+  function parseDmy(s) {
+    var m = /^(\d{1,2})\s*[\/\-\.]\s*(\d{1,2})\s*[\/\-\.]\s*(\d{2,4})$/.exec(String(s || "").trim());
+    if (!m) return null;
+    var d = +m[1], mo = +m[2], y = +m[3];
+    if (y < 100) y += 2000;
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+    var dt = new Date(y, mo - 1, d);
+    if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null;
+    return y + "-" + pad2(mo) + "-" + pad2(d);
+  }
+
+  function fire(el) {
+    try {
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    } catch (e) {
+      var ev = document.createEvent("HTMLEvents");
+      ev.initEvent("change", true, false);
+      el.dispatchEvent(ev);
+    }
+  }
+
   function bind(el) {
     el.setAttribute("data-dp-bound", "1");
     var host = el.parentNode;
     if (!host || host.nodeType !== 1) return;
     var cs = window.getComputedStyle(host);
     if (cs.position === "static") host.style.position = "relative";
-    // مساحة للزر جوه الحقل من جهة الشمال (الحقل RTL)
+
+    /* الحقل الظاهر بقى حقل نص بصيغة يوم/شهر/سنة، والحقل الأصلي (type=date)
+       بيفضل موجود ومخفي بيحمل نفس الـname والقيمة ISO — فالكود القديم والفورم
+       مش بيتغيروا، والقيمة اللي بتوصل للسيرفر لسه YYYY-MM-DD. */
+    var txt = document.createElement("input");
+    txt.type = "text";
+    txt.setAttribute("inputmode", "numeric");
+    txt.setAttribute("autocomplete", "off");
+    txt.className = (el.className ? el.className + " " : "") + "dp-txt";
+    txt.setAttribute("data-dp-txt", "1");
+    txt.setAttribute("placeholder", "يوم/شهر/سنة");
+    txt.setAttribute("dir", "ltr");
+    txt.value = fmtIso(el.value);
+    el.style.display = "none";
+    el.setAttribute("aria-hidden", "true");
+    el.tabIndex = -1;
+    host.insertBefore(txt, el);
+    el.__dpTxt = txt;
+
     var pl = parseFloat(window.getComputedStyle(el).paddingLeft) || 0;
-    if (pl < 30) el.style.paddingLeft = "30px";
+    if (pl < 30) txt.style.paddingLeft = "30px";
+
+    var sync = function () { txt.value = fmtIso(el.value); };
+    txt.addEventListener("input", function () {
+      var iso = parseDmy(txt.value);
+      if (iso) { el.value = iso; fire(el); }
+    });
+    txt.addEventListener("blur", function () {
+      var iso = parseDmy(txt.value);
+      if (iso) { el.value = iso; fire(el); txt.value = fmtIso(iso); }
+      else if (!txt.value.trim()) { el.value = ""; fire(el); }
+      else { sync(); }             /* تاريخ غير صالح: رجّع القيمة الأخيرة */
+    });
+    txt.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); txt.blur(); }
+    });
 
     var btn = document.createElement("button");
     btn.type = "button";
@@ -115,19 +176,6 @@
     btn.setAttribute("aria-label", "فتح التقويم");
     btn.setAttribute("title", "التقويم");
     btn.innerHTML = ICON;
-    // التاريخ المقروء بصيغة يوم/شهر/سنة جانب الحقل (الحقل نفسه بيفضل ISO)
-    var cap = document.createElement("span");
-    cap.className = "dp-cap";
-    cap.setAttribute("data-dp-cap", "1");
-    var fmtCap = function () {
-      var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(el.value || "").trim());
-      cap.textContent = m ? (m[3] + "/" + m[2] + "/" + m[1]) : "";
-    };
-    fmtCap();
-    el.addEventListener("input", fmtCap);
-    el.addEventListener("change", fmtCap);
-    host.appendChild(cap);
-
     btn.addEventListener("click", function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -135,6 +183,7 @@
     });
     host.appendChild(btn);
     el.__dpBtn = btn;
+    el.__dpSync = sync;
   }
 
   /* ------------------------------- التقويم ------------------------------- */
@@ -254,6 +303,7 @@
   function setValue(k) {
     if (!cur) return;
     cur.value = k;
+    if (cur.__dpSync) cur.__dpSync();
     try {
       cur.dispatchEvent(new Event("input", { bubbles: true }));
       cur.dispatchEvent(new Event("change", { bubbles: true }));
@@ -297,6 +347,12 @@
 
   window.dp = {
     version: VERSION,
+    fmtIso: fmtIso,
+    parseDmy: parseDmy,
+    sync: function () {
+      var list = document.querySelectorAll('input[type="date"][data-dp-bound="1"]');
+      for (var i = 0; i < list.length; i++) { if (list[i].__dpSync) list[i].__dpSync(); }
+    },
     open: function (input) { if (input) open(input, input.__dpBtn || input); },
     refresh: scan,
     close: close
