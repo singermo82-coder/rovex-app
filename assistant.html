@@ -5,7 +5,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=095120">
+<link rel="stylesheet" href="styles.css?v=095659">
 <style>
   /* شاشة المساعد — أنماطها وحدها، مفيش أي تعديل على styles.css */
   .va-wrap{max-width:980px}
@@ -73,8 +73,8 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-full.js?v=095120"></script>
-<script src="assistant-intent.js?v=095120"></script>
+<script src="b-full.js?v=095659"></script>
+<script src="assistant-intent.js?v=095659"></script>
 <script>
 /* ============================================================================
    المساعد الصوتي — ROVEX
@@ -403,7 +403,7 @@ boot(async (me) => {
     }
     const bigGuard = it.amountGuard && it.amountGuard.code === "big_amount_not_literal";
     rows.push(`<div class="va-row ${it.amount ? "" : "bad"}"><span class="k">المبلغ</span><span class="v">${it.amount ? nm(it.amount) : (bigGuard ? "المبلغ كبير، اكتبه بالأرقام عشان أتأكد" : "ناقص — اكتبه")}</span></div>`);
-    if (bigGuard) rows.push(`<div class="va-row" style="display:block"><span class="k">تحقّق</span><span class="v">سمعت ${nm(it.amountGuard.value)} بالكلام. المبالغ فوق ١٠ مليون لازم تتكتب أرقام — اكتب ${nm(it.amountGuard.value)} أو الرقم الصح في الخانة تحت.</span></div>`);
+    if (bigGuard) rows.push(`<div class="va-row bad"><span class="k">تحقّق</span><span class="v txt">سمعت ${nm(it.amountGuard.value)} بالكلام — المبالغ فوق ١٠ مليون لازم تتكتب أرقام. اكتب الرقم الصح في الخانة تحت.</span></div>`);
     rows.push(`<div class="va-row"><span class="k">${it.kind === "cheque" ? "تاريخ الإصدار" : "التاريخ"}</span><span class="v">${dm(it.date)}</span></div>`);
     if (it.kind === "cheque") rows.push(fieldRow("الاستحقاق", dm(it.date)));
     rows.push(`<div class="va-row ${it.bank ? "" : "bad"}"><span class="k">الحساب المصدر</span><span class="v ${it.bank ? "txt" : ""}">${it.bank ? esc2(it.bank.name) + " (" + it.currency + ")" : "مش متأكد — اختر من الاختيارات"}</span></div>`);
