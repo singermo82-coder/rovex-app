@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=134236">
+<link rel="stylesheet" href="styles.css?v=134457">
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=134236"></script>
-<script src="i18n.js?v=134236"></script>
-<script src="grade-standard.js?v=134236"></script>
+<script src="b-core.js?v=134457"></script>
+<script src="i18n.js?v=134457"></script>
+<script src="grade-standard.js?v=134457"></script>
 <script>
 (async () => {
   const p = new URLSearchParams(location.search);
@@ -46,7 +46,10 @@
       esc(r.representative || "بدون مندوب") + '</td>' +
       '<td class="num">' + fmtMoney(r.overdue) + '</td><td class="num">' + fmtMoney(r.due) + '</td>' +
       '<td class="num">' + fmtMoney(r.cash) + '</td><td class="num">' + fmtMoney(r.net_pending) + '</td>' +
-      '<td class="num neg">' + fmtMoney(r.remaining) + '</td><td>' + gradeOf(r.customer_id) + '</td></tr>');
+      '<td class="num">' + fmtMoney(r.due_invoice) + '</td>' +
+      '<td class="num neg">' + fmtMoney(r.remaining) + '</td>' +
+      '<td class="num">' + (Number(r.credit || 0) > 0.005 ? fmtMoney(r.credit) : "—") + '</td>' +
+      '<td>' + gradeOf(r.customer_id) + '</td></tr>');
     return printDoc({
       title: 'التقرير الأسبوعي للمتأخرات',
       back: 'weekly-overdue.html?d=' + d,
@@ -54,15 +57,19 @@
       meta: [['الأرقام حتى', fmtDate(res.report_date)], ['عدد العملاء', String(rows.length)]],
       kpis: [['متأخرات أول الفترة', fmtMoney(t.overdue)], ['مستحق جديد', fmtMoney(t.due)],
              ['التحصيل', fmtMoney(t.cash)], ['كوبونات معلقة', fmtMoney(t.net_pending)],
-             ['متأخرات آخر الفترة', fmtMoney(t.remaining)]],
+             ['متأخرات فواتير حقيقية', fmtMoney(t.due_invoice)],
+             ['رصيد لصالح العملاء', fmtMoney(t.credit)],
+             ['المتبقي بعد خصم المعلّق', fmtMoney(t.remaining)]],
       sections: [{ heading: 'حركة العملاء',
         note: gradeStandardHtml("customer", { print: true }),
-        cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق', 'تحصيل', 'كوبونات', 'آخر الفترة', 'التقييم'],
+        cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق يدوي', 'تحصيل', 'كوبونات', 'متأخرات فواتير', 'المتبقي بعد المعلّق', 'رصيد لصالح العميل', 'التقييم'],
         rows: trs,
         foot: '<th colspan="2">الإجمالي</th><th class="num">' + fmtMoney(t.overdue) + '</th><th class="num">' +
               fmtMoney(t.due) + '</th><th class="num">' + fmtMoney(t.cash) + '</th><th class="num">' +
               fmtMoney(t.net_pending) + '</th><th class="num">' +
-              fmtMoney(t.remaining) + '</th><th></th>' }],
+              fmtMoney(t.due_invoice) + '</th><th class="num">' +
+              fmtMoney(t.remaining) + '</th><th class="num">' +
+              fmtMoney(t.credit) + '</th><th></th>' }],
       closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>المدير العام</div></div>'
     });
   });

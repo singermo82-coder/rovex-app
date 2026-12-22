@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=134236">
+<link rel="stylesheet" href="styles.css?v=134457">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>.gchip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:0 8px;
@@ -40,9 +40,9 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=134236"></script>
-<script src="i18n.js?v=134236"></script>
-<script src="grade-standard.js?v=134236"></script>
+<script src="b-core.js?v=134457"></script>
+<script src="i18n.js?v=134457"></script>
+<script src="grade-standard.js?v=134457"></script>
 <script>
 /* Weekly overdue report — the old system's formula (main.py:6540, rules written in
    docs/WEEKLY_OVERDUE.md):
@@ -95,7 +95,9 @@
         <div class="kpi"><div class="kpi-label">مستحق جديد</div><div class="kpi-value">${fmtMoney(t.due)}</div></div>
         <div class="kpi"><div class="kpi-label">التحصيل</div><div class="kpi-value">${fmtMoney(t.cash)}</div></div>
         <div class="kpi"><div class="kpi-label">كوبونات معلقة</div><div class="kpi-value">${fmtMoney(t.net_pending)}</div></div>
-        <div class="kpi"><div class="kpi-label">متأخرات آخر الفترة</div><div class="kpi-value neg">${fmtMoney(t.remaining)}</div></div>
+        <div class="kpi"><div class="kpi-label">متأخرات فواتير حقيقية</div><div class="kpi-value">${fmtMoney(t.due_invoice)}</div><div class="muted small">فواتير مستحقة غير مسددة</div></div>
+        <div class="kpi"><div class="kpi-label">رصيد لصالح العملاء</div><div class="kpi-value">${fmtMoney(t.credit)}</div><div class="muted small">دفعات زائدة عن المستحق</div></div>
+        <div class="kpi"><div class="kpi-label">المتبقي بعد خصم المعلّق</div><div class="kpi-value neg">${fmtMoney(t.remaining)}</div></div>
       </div>
       <div class="card-list">
         ${rows.map(r => `<div class="cust-card">
@@ -108,15 +110,18 @@
           </div>
           <div class="cust-card-nums">
             <div><span class="lbl">كوبونات</span><span class="val">${fmtMoney(r.net_pending)}</span></div>
-            <div><span class="lbl">آخر الفترة</span><span class="val neg">${fmtMoney(r.remaining)}</span></div>
+            <div><span class="lbl">متأخرات فواتير</span><span class="val">${fmtMoney(r.due_invoice)}</span></div>
+            <div><span class="lbl">المتبقي بعد المعلّق</span><span class="val neg">${fmtMoney(r.remaining)}</span></div>
+            <div><span class="lbl">رصيد لصالح العميل</span><span class="val">${Number(r.credit || 0) > 0.005 ? fmtMoney(r.credit) : "—"}</span></div>
           </div>
         </div>`).join("") || `<div class="empty">لا توجد حركة في هذه الفترة.</div>`}
       </div>
       <div class="table-wrap cards">
         <table class="table">
-          <thead><tr><th>العميل</th><th>المندوب</th><th class="num">أول الفترة</th><th class="num">مستحق</th>
+          <thead><tr><th>العميل</th><th>المندوب</th><th class="num">أول الفترة</th><th class="num">مستحق يدوي</th>
             <th class="num">تحصيل</th><th class="num">كوبونات</th>
-            <th class="num">آخر الفترة</th><th>التقييم</th></tr></thead>
+            <th class="num">متأخرات فواتير</th><th class="num">المتبقي بعد المعلّق</th>
+            <th class="num">رصيد لصالح العميل</th><th>التقييم</th></tr></thead>
           <tbody>${rows.map(r => `<tr>
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="muted">${esc(r.representative || "—")}</td>
@@ -124,13 +129,17 @@
             <td class="num">${fmtMoney(r.due)}</td>
             <td class="num">${fmtMoney(r.cash)}</td>
             <td class="num">${fmtMoney(r.net_pending)}</td>
+            <td class="num">${fmtMoney(r.due_invoice)}</td>
             <td class="num neg">${fmtMoney(r.remaining)}</td>
+            <td class="num">${Number(r.credit || 0) > 0.005 ? fmtMoney(r.credit) : "—"}</td>
             <td>${gradeChip(r.customer_id)}</td>
-          </tr>`).join("") || `<tr><td colspan="8" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
+          </tr>`).join("") || `<tr><td colspan="10" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}</tbody>
           <tfoot><tr><th colspan="2">الإجمالي</th>
             <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
             <th class="num">${fmtMoney(t.cash)}</th><th class="num">${fmtMoney(t.net_pending)}</th>
-            <th class="num">${fmtMoney(t.remaining)}</th><th></th></tr></tfoot>
+            <th class="num">${fmtMoney(t.due_invoice)}</th>
+            <th class="num">${fmtMoney(t.remaining)}</th>
+            <th class="num">${fmtMoney(t.credit)}</th><th></th></tr></tfoot>
         </table>
       </div>
     </section>`;
@@ -140,7 +149,7 @@
   });
 })();
 </script>
-<script src="report-alert.js?v=134236"></script>
-<script src="dp.js?v=134236"></script>
+<script src="report-alert.js?v=134457"></script>
+<script src="dp.js?v=134457"></script>
 </body>
 </html>
