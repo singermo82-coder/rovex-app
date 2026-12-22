@@ -179,6 +179,16 @@ function writeAskFromText(q: string): { type: string; question: string } | null 
   return null;
 }
 
+/* كشف الجمل اللي فيها أكتر من أمر: تقرير + عملية، أو عمليتين */
+function isMultiCommand(q: string): boolean {
+  const t = String(q || "");
+  const write = /(ضيف|أضف|اضف|أضيف|اضيف|سجل|سجّل|اعمل|عدل|عدّل|احذف|امسح)/.test(t);
+  const report = /(تقرير|كشف|رصيد|أرصدة|ارصدة|متأخر|مبيعات|مصروفات|تحصيل|شيك|تقييم|بنوك|خزينة)/.test(t);
+  const writeHits = (t.match(/(ضيف|أضف|اضف|سجل|سجّل|اعمل|عدل|احذف)/g) || []).length;
+  return (write && report) || writeHits >= 2;
+}
+const MULTI_MSG = "الجملة فيها أكتر من أمر — نفّذت الأول. أكمّل التاني؟";
+
 /* مسار سريع للكلام العادي: برومبت قصير جدًا، من غير كتالوج ولا ملخص */
 const CASUAL_SYSTEM = `أنت روفي، مساعد محاسبي مصري شغال جوه ROVEX، بتتكلم عامية مصرية قصيرة وودودة.
 لو الرسالة تحية أو شكر أو سؤال عن نفسك أو كلام عام: رد جملة أو جملتين طبيعية، needs_data=false.
@@ -203,7 +213,8 @@ const COMPACT_SYSTEM = `قاعدة رقم صفر (تعلو على كل القو�
 - الحقول الإجبارية: عميل=name · مورد=name · مصروف=amount وexpense_type · تحصيل=customer وamount · قيد يدوي=desc.
 - لو فيه حقل إجباري ناقص: report_kind="none"، entry_type="none"، وask_question = سؤال واحد قصير عن أول حقل ناقص بس (مثال: «اسم العميل؟»). ممنوع تسأل عن أكتر من حقل، وممنوع تطلع كارت.
 - لو الإجباري كامل: report_kind="entry"، entry_type=<النوع>، واملأ draft_values، وask_question فاضي. متسألش عن أي حقل اختياري (رقم ضريبي/ملاحظات/عملة/مندوب) — سيبها للكارت بقيم افتراضية.
-- متسألش عن حقل المستخدم قاله بالفعل في المحادثة. الحالة دي مش «مش لاقي» ومش محتاجة بيانات من الملخص. المورد مدعوم: entry_type="supplier". القيد اليدوي مدعوم: entry_type="manual_entry" (أي طلب «قيد يدوي/قيد يومية/تسجيل قيد»). اللي مش مدعوم (فاتورة/مرتجع): can_answer=true، report_kind="none"، entry_type="none"، والجملة تقول إن الدالة مش موجودة وتقترح البديل.
+- متسألش عن حقل المستخدم قاله بالفعل في المحادثة.
+- لو الرسالة فيها أكتر من أمر: نفّذ الأول، وحط الأمر التاني في next_request نص قصير. متتجاهلش أمر بصمت. الحالة دي مش «مش لاقي» ومش محتاجة بيانات من الملخص. المورد مدعوم: entry_type="supplier". القيد اليدوي مدعوم: entry_type="manual_entry" (أي طلب «قيد يدوي/قيد يومية/تسجيل قيد»). اللي مش مدعوم (فاتورة/مرتجع): can_answer=true، report_kind="none"، entry_type="none"، والجملة تقول إن الدالة مش موجودة وتقترح البديل.
 
 أنت مساعد محاسبة داخل ROVEX. عندك ملخص أرقام محسوب من قاعدة بيانات الشركة.
 قواعد صارمة:
@@ -235,6 +246,7 @@ const COMPACT_SCHEMA = {
       },
     },
     ask_question: { type: "STRING", nullable: true },
+    next_request: { type: "STRING", nullable: true },
     answer: { type: "STRING", nullable: true },
     numbers_used: { type: "ARRAY", items: { type: "STRING" } },
   },
@@ -691,6 +703,7 @@ function json(body: unknown, status = 200) {
 /* ===== مزوّد الكلام: جوجل (افتراضي) أو Groq — التبديل بمتغير بيئة واحد ===== */
 const PROVIDER = (Deno.env.get("LLM_PROVIDER") ?? "gemini").toLowerCase();
 const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const GROQ_FAST_MODEL = Deno.env.get("GROQ_FAST_MODEL") ?? "openai/gpt-oss-20b";
 const GROQ_MODELS = [
   Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b",
   Deno.env.get("GROQ_MODEL_FALLBACK") ?? "qwen/qwen3.8-27b",
@@ -777,10 +790,10 @@ async function callLLM(system: string, user: string, schema: unknown, model: str
 }
 
 /* نداء موديل بإعادة محاولة + موديل بديل */
-async function askLLM(system: string, user: string, schema: unknown, budget: { calls: number; tokens: number; deadline?: number }) {
+async function askLLM(system: string, user: string, schema: unknown, budget: { calls: number; tokens: number; deadline?: number }, fast = false) {
   if (budget.calls >= MAX_LLM_CALLS) return { error: "llm_budget" };
   if (budget.deadline && Date.now() > budget.deadline) return { error: "deadline" };
-  const models = PROVIDER === "groq" ? GROQ_MODELS : MODELS;
+  const models = PROVIDER === "groq" ? (fast ? [GROQ_FAST_MODEL, ...GROQ_MODELS] : GROQ_MODELS) : MODELS;
   if (PROVIDER === "groq" && !GROQ_KEY) return { error: "llm_no_key" };
   for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -1090,10 +1103,12 @@ Deno.serve(async (req) => {
           return json({ ok: true, kind: "report", mode: "compact-template", deterministic: true,
             reply: txtD, answer: txtD, report: repD, entry: null, grounded: true, model: null,
             timings: { t_prompt: Date.now() - t0, t_model: 0, t_total: Date.now() - t0, t_first_token: null },
-            prompt_tokens: 0, sent_tokens: 0, sent_fields: ["deterministic"], ms: Date.now() - t0 });
+            prompt_tokens: 0, sent_tokens: 0, sent_fields: ["deterministic"],
+            ...(isMultiCommand(question) ? { multi: true, next_request: MULTI_MSG } : {}), ms: Date.now() - t0 });
         }
       }
-      let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, compactBudget);
+      const isWriteQ = !!writeAskFromText(question) || /\b(سجل|سجّل|ضيف|أضف|اضف|اعمل|تحصيل|مصروف)\b/.test(question);
+      let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, compactBudget, isWriteQ);
       /* الموديل مش متاح (حصة/شبكة): نرد من الملخص المحسوب بكود — التقارير تفضل شغالة */
       if (!c.result) {
         const wq = writeAskFromText(question);
@@ -1117,6 +1132,14 @@ Deno.serve(async (req) => {
         }
       }
       const cr: any = c.result;
+      /* رجّع الأسماء الحقيقية في اللي بيتقال للمستخدم — الأسماء المستعارة للموديل بس */
+      const unalias = (txt: string) => {
+        let out = String(txt ?? "");
+        for (const [real, a] of alias) out = out.split(a).join(real);
+        return out;
+      };
+      if (cr && typeof cr.answer === "string") cr.answer = unalias(cr.answer);
+      if (cr && typeof cr.ask_question === "string") cr.ask_question = unalias(cr.ask_question);
       /* كارت إدخال: نبني المسودة من القيم اللي الموديل استخرجها — قبل أي مسار تاني */
       if (cr && String(cr.entry_type || "none") !== "none") {
         const drE = draftEntry(String(cr.entry_type), cr.draft_values ?? {}, today, question);
@@ -1124,11 +1147,13 @@ Deno.serve(async (req) => {
           const qq = String(cr.ask_question || "").trim() || drE.question || "كمّل البيانات الناقصة";
           return json({ ok: true, kind: "ask", mode: "compact", need: drE.missing[0],
             collected: cr.draft_values ?? {}, reply: qq, answer: qq, report: null, entry: null, grounded: true,
+            ...(isMultiCommand(question) ? { multi: true, next_request: MULTI_MSG } : {}),
             model: c.model, ms: Date.now() - t0 });
         }
         return json({ ok: true, kind: "entry", mode: "compact", entry: drE.entry,
           reply: "جاهز — راجع البيانات ودوس موافقة.", answer: "جاهز — راجع البيانات ودوس موافقة.",
-          report: null, grounded: true, model: c.model, sent_fields: sentFields, sent_tokens: promptTokens, ms: Date.now() - t0 });
+          report: null, grounded: true, model: c.model, sent_fields: sentFields, sent_tokens: promptTokens,
+          ...(isMultiCommand(question) ? { multi: true, next_request: MULTI_MSG } : {}), ms: Date.now() - t0 });
       }
       /* لو الموديل رد بجملة فيها رقم مش من الملخص، بنبني الجملة من التقرير بالكود */
       if (cr && cr.can_answer && cr.report_kind && cr.report_kind !== "none") {
@@ -1176,6 +1201,7 @@ Deno.serve(async (req) => {
           const entry = null;
           return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
             reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
+            ...(isMultiCommand(question) ? { multi: true, next_request: MULTI_MSG } : {}),
             timings: { t_prompt: tPrompt, t_model: Date.now() - t0 - tPrompt, t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: promptTokens, sent_fields: sentFields, sent_tokens: promptTokens,
             digest, tool_calls: [{ tool: "digest", args: {}, row_count: null, ms: 0 }],
             raw: digest, cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
