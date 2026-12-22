@@ -28,8 +28,20 @@
 
   function css() {
     if (document.querySelector('link[data-rxcss]')) return;
+    /* لو الصفحة محمّلة theme.css بنفسها، مش بنحقن نسخة تانية: نسختين بترتيب
+       مختلف بتخلّي نسخة قديمة تكسب وتلغى أي تعديل في الثيم. */
+    var have = document.querySelector('link[rel="stylesheet"][href^="theme.css"]');
+    if (have) { have.setAttribute("data-rxcss", "1"); return; }
+    /* رقم البناء بيتاخد من نفس وسم rx-top.js، فمش بيتجمّد عند رقم قديم. */
+    var v = "";
+    try {
+      var src = (document.currentScript && document.currentScript.src) || "";
+      var m = /[?&]v=([^&]+)/.exec(src);
+      if (m) v = m[1];
+    } catch (e) { v = ""; }
     var l = document.createElement("link");
-    l.rel = "stylesheet"; l.href = "theme.css?v=190556"; l.setAttribute("data-rxcss", "1");
+    l.rel = "stylesheet"; l.href = "theme.css" + (v ? "?v=" + v : "");
+    l.setAttribute("data-rxcss", "1");
     document.head.appendChild(l);
   }
 
