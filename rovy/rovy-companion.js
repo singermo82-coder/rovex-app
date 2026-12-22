@@ -431,9 +431,11 @@ setState('idle');
 }
 let micPhase = 'idle';
 function withTimeout(p, ms, label) {
-return Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout:' + label); rej(e); }, ms))]);
+return Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error('timeout:' + label); e.name = 'timeout:' + label; rej(e); }, ms))]);
 }
+let micGen = 0;
 async function micStart() {
+const gen = ++micGen;
 dlog('mic: start');
 const _mr = !!window.MediaRecorder, _md = !!navigator.mediaDevices, _gum = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
 dlog('mic: caps MediaRecorder=' + _mr + ' mediaDevices=' + _md + ' getUserMedia=' + _gum);
@@ -447,6 +449,7 @@ let st = null;
 dlog('mic: requesting');
 try { st = await withTimeout(navigator.mediaDevices.getUserMedia({ audio: true }), 10000, 'gum'); }
 catch (e) {
+if (gen !== micGen) { dlog('mic: stale attempt ignored'); return; }
 const nm = (e && (e.name || e.message)) || 'unknown';
 dlog('mic: error ' + nm);
 setMicState(nm === 'timeout:gum' ? '\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0634 \u0631\u0627\u0636\u064a \u064a\u0641\u062a\u062d \u2014 \u0627\u0642\u0641\u0644 \u0627\u0644\u0635\u0641\u062d\u0629 \u0648\u0627\u0641\u062a\u062d\u0647\u0627 \u062a\u0627\u0646\u064a' : (nm === 'NotAllowedError' ? '\u0627\u0644\u0645\u0627\u064a\u0643 \u0645\u0631\u0641\u0648\u0636 \u2014 \u0627\u0641\u062a\u062d \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0622\u064a\u0641\u0648\u0646 \u203a ROVEX \u203a \u0627\u0644\u0645\u0627\u064a\u0643\u0631\u0648\u0641\u0648\u0646' : (nm === 'NotFoundError' ? '\u0645\u0641\u064a\u0634 \u0645\u0627\u064a\u0643' : '\u0645\u0634 \u0645\u0633\u0645\u0648\u062d \u0628\u0627\u0644\u0645\u0627\u064a\u0643 \u2014 ' + nm)), true);
