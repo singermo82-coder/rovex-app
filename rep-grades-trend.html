@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=104202">
+<link rel="stylesheet" href="styles.css?v=104511">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -40,73 +40,63 @@
   <span class="rg-spin" aria-hidden="true"></span>
   <span>جارٍ تحميل تقييم المناديب الشهري…</span>
 </div>
-<script src="b-core.js?v=104202"></script>
-<script src="i18n.js?v=104202"></script>
-<script src="grade-standard.js?v=104202"></script>
+<script src="b-core.js?v=104511"></script>
+<script src="i18n.js?v=104511"></script>
+<script src="grade-standard.js?v=104511"></script>
 <script>
 (async () => {
   const me = await rpc("me", {});
   if (!me.member) { location.href = "signup.html"; return; }
   shell("customers", me);
 
-  const iso = (d) => d.toISOString().slice(0, 10);
-  const monthEnds = [];
-  const now = new Date();
-  for (let i = 0; i < 12; i++) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - i + 1, 0));
-    monthEnds.push({ key: iso(d), label: d.toLocaleDateString("ar-EG", { month: "short", year: "2-digit", timeZone: "UTC" }) });
-  }
-  const years = [now.getUTCFullYear() - 1, now.getUTCFullYear()].map((y) => ({ key: y + "-12-31", label: String(y) }));
-
-  const call = async (asOf) => {
-    for (let a = 0; a < 2; a++) {
-      try { const v = await rpc("rep_grades", { p_as_of: asOf }); if (v) return v; } catch (e) {}
-    }
-    return null;
+  let mtx = null, mtxErr = "";
+  try { mtx = await rpc("rep_grades_matrix", { p_months: 12 }); }
+  catch (e) { mtxErr = String((e && e.message) || e); }
+  const repsArr = (mtx && Array.isArray(mtx.reps)) ? mtx.reps : [];
+  const first = repsArr[0] || { months: [], years: [] };
+  const mlab = (m) => {
+    const d = new Date(String(m.label) + "-01T00:00:00Z");
+    return isNaN(d) ? String(m.label) : d.toLocaleDateString("ar-EG", { month: "short", year: "2-digit", timeZone: "UTC" });
   };
-  const pool = async (items, worker, n) => {
-    const out = new Array(items.length); let idx = 0;
-    const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
-    await Promise.all(Array.from({ length: Math.min(n || 4, items.length) }, run));
-    return out;
-  };
-  const [monthRes, yearRes] = await Promise.all([
-    pool(monthEnds, (m) => call(m.key), 4),
-    pool(years, (y) => call(y.key), 2)
-  ]);
+  const monthCols = (first.months || []).slice()
+    .sort((a, b) => String(b.period_to).localeCompare(String(a.period_to))).slice(0, 12);
+  const yearCols = (first.years || []).slice().sort((a, b) => Number(b.year) - Number(a.year));
   document.getElementById("boot").remove();
 
   const COLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
   const chip = (g) => g ? `<span class="rg-chip" style="--c:${COLOR[g] || "#55657a"}">${esc(gradeWord(g))}</span>` : `<span class="rg-chip" style="--c:#55657a">—</span>`;
-  const cellOf = (res, rep) => {
-    const arr = Array.isArray(res) ? res : ((res && res.rows) || []);
-    return arr.find((r) => String(r.representative || "") === String(rep)) || null;
+  const pick = (rep, key, kind) => {
+    const arr = (rep && rep[kind]) || [];
+    return arr.find((x) => String(x.period_to) === String(key)) || null;
   };
-  const reps = [...new Set([].concat(...monthRes.map((r) => (Array.isArray(r) ? r : ((r && r.rows) || [])).map((x) => x.representative))))]
-    .filter(Boolean)
-    .sort((a, b) => {
-      const la = cellOf(monthRes[0], a), lb = cellOf(monthRes[0], b);
-      return Number((lb && lb.held) || 0) - Number((la && la.held) || 0);
-    });
-
-  const head = `<tr><th class="rg-name">المندوب</th>${years.map((y) => `<th>${esc(y.label)}</th>`).join("")}${monthEnds.map((m) => `<th>${esc(m.label)}</th>`).join("")}</tr>`;
+  const heldOf = (rep) => {
+    const c = monthCols[0] ? pick(rep, monthCols[0].period_to, "months") : null;
+    return Number((c && c.held) || 0);
+  };
+  const reps = repsArr.slice().sort((a, b) => heldOf(b) - heldOf(a));
+  const cell = (rep, col, kind) => {
+    const c = pick(rep, col.period_to, kind);
+    if (!c || c.no_data || !c.grade) return `<td title="${esc((c && c.message) || "")}">—</td>`;
+    return `<td>${chip(c.grade)} ${c.score == null ? "" : Number(c.score).toFixed(1)}</td>`;
+  };
+  const head = `<tr><th class="rg-name">المندوب</th>${yearCols.map((y) => `<th>${esc(String(y.year))}</th>`).join("")}${monthCols.map((m) => `<th>${esc(mlab(m))}</th>`).join("")}</tr>`;
   const body = reps.map((rep) => {
-    const tds = years.map((y, i) => { const c = cellOf(yearRes[i], rep); return `<td>${c ? chip(c.grade) + " " + (c.score == null ? "" : Number(c.score).toFixed(1)) : "—"}</td>`; }).join("");
-    const mtds = monthEnds.map((m, i) => { const c = cellOf(monthRes[i], rep); return `<td>${c ? chip(c.grade) + " " + (c.score == null ? "" : Number(c.score).toFixed(1)) : "—"}</td>`; }).join("");
-    return `<tr><td class="rg-name strong">${esc(rep)}</td>${tds}${mtds}</tr>`;
+    const tds = yearCols.map((y) => cell(rep, y, "years")).join("");
+    const mtds = monthCols.map((m) => cell(rep, m, "months")).join("");
+    return `<tr><td class="rg-name strong">${esc(rep.name || rep.rep || "")}</td>${tds}${mtds}</tr>`;
   }).join("");
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", "تقييم المناديب — شهري وسنوي",
-      `${reps.length} مندوب · تقييم حتى آخر كل شهر لآخر 12 شهر · حتى ${fmtDate(monthEnds[0].key)}`,
+      `${reps.length} مندوب · تقييم حتى آخر كل شهر لآخر ${monthCols.length} شهر · حتى ${monthCols[0] ? fmtDate(monthCols[0].period_to) : "—"}`,
       `<a class="btn btn-ghost" href="rep-grades.html">التقييم اللحظي</a>
        <a class="btn btn-ghost" href="customers.html">دليل العملاء</a>`)}
     <section class="panel">
       ${gradeStandardHtml("rep")}
       <div class="rg-wrap">
-        <table class="rg-mx"><thead>${head}</thead><tbody>${body || `<tr><td colspan="${2 + years.length + monthEnds.length}" class="empty">لا توجد بيانات.</td></tr>`}</tbody></table>
+        <table class="rg-mx"><thead>${head}</thead><tbody>${body || `<tr><td colspan="${2 + yearCols.length + monthCols.length}" class="empty">${mtxErr ? "تعذّر تحميل المصفوفة: " + esc(mtxErr) : "لا توجد بيانات."}</td></tr>`}</tbody></table>
       </div>
-      <p class="muted small" style="margin-top:8px">كل خلية = ناتج <code>api.rep_grades(p_as_of = آخر الشهر)</code> — مفيش أي حساب في الصفحة.</p>
+      <p class="muted small" style="margin-top:8px">كل خلية = ناتج <code>api.rep_grades_matrix</code> (نداء واحد لكل الشهور والسنين) — مفيش أي حساب في الصفحة.</p>
     </section>`;
 })();
 </script>
