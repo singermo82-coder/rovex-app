@@ -335,27 +335,43 @@ body.append('meta', meta);
 diag('mic: ' + (blob.type || '?') + ' \u00b7 ' + Math.max(1, Math.round(blob.size / 1024)) + 'KB');
 const ctl = new AbortController();
 const t0 = Date.now();
-const timer = setTimeout(() => ctl.abort(), 15000);
+const slow = setTimeout(() => { if (micPhase === 'send') setMicState('\u0628\u062c\u0647\u0632 \u0627\u0644\u0631\u062f\u2026'); }, 3000);
+const timer = setTimeout(() => ctl.abort(), 25000);
 let r;
 try {
 r = await fetch(CFG.voiceUrl, { method: 'POST', headers: h, body: body, signal: ctl.signal });
 } catch (eUp) {
 clearTimeout(timer);
-dlog('voice POST ' + (Date.now() - t0) + 'ms ' + (eUp && eUp.name === 'AbortError' ? 'timeout(15s)' : 'network ' + (eUp && eUp.message)));
+dlog('voice POST ' + (Date.now() - t0) + 'ms ' + (eUp && eUp.name === 'AbortError' ? 'timeout(25s)' : 'network ' + (eUp && eUp.message)));
 setMicState('\u0627\u0644\u0625\u0631\u0633\u0627\u0644 \u0627\u062a\u0623\u062e\u0631 \u2014 \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a');
 micPhase = 'err'; setState('idle'); hideTyping(); return;
-} finally { clearTimeout(timer); }
+} finally { clearTimeout(timer); clearTimeout(slow); }
 const raw = await r.text().catch(() => '');
 payload = null; try { payload = JSON.parse(raw); } catch (e) {}
 dlog('voice POST ' + (Date.now() - t0) + 'ms HTTP ' + r.status + ' ' + raw.slice(0, 200).replace(/\s+/g, ' '));
+try {
+if (payload) {
+const tm = payload.timings || {};
+dlog('voice diag rid=' + (payload.rid || '-') + ' bytes=' + (payload.audio_bytes || '-') + ' mime=' + (payload.mime || '-') + ' ms=' + (payload.ms || (Date.now() - t0)) + ' tr=' + (tm.transcribe_ms != null ? tm.transcribe_ms : '-') + ' ask=' + (tm.ask_ms != null ? tm.ask_ms : '-'));
+if (payload.code) dlog('voice code=' + payload.code);
+}
+} catch (e) {}
 ok = !!(r.ok && payload && payload.ok);
 if (!ok) errText = (payload && (payload.error || payload.detail)) || ('HTTP ' + r.status);
 } catch (e) { errText = e && e.name === 'AbortError' ? 'timeout' : 'network'; }
 if (my !== reqId) return;
 hideTyping();
 if (!ok) {
-setMicState('\u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u0645\u0634 \u0628\u064a\u0631\u062f (' + String(errText || '').slice(0, 24) + ')');
-micPhase = 'err'; setState('idle'); failed(errText); return;
+const CODE_MSG = {
+unauthorized: '\u0627\u0644\u062c\u0644\u0633\u0629 \u0627\u0646\u062a\u0647\u062a \u2014 \u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644 \u062a\u0627\u0646\u064a',
+empty_audio: '\u0627\u0644\u062a\u0633\u062c\u064a\u0644 \u0637\u0644\u0639 \u0641\u0627\u0636\u064a',
+transcribe_failed: '\u0645\u0633\u0645\u0639\u062a\u0634\u060c \u062c\u0631\u0651\u0628 \u062a\u0627\u0646\u064a',
+unsupported_audio_type: '\u0646\u0648\u0639 \u0627\u0644\u0635\u0648\u062a \u0645\u0634 \u0645\u062f\u0639\u0648\u0645'
+};
+const code = payload && payload.code;
+const shown = CODE_MSG[code] || (r.status >= 500 ? '\u062d\u0635\u0644\u062a \u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0633\u064a\u0631\u0641\u0631' : ('\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0648\u0635\u0644 (' + String(errText || '').slice(0, 20) + ')'));
+setMicState(shown);
+micPhase = 'err'; setState('idle'); failed(shown); return;
 }
 setMicState('\u0628\u064a\u0641\u0643\u0631\u2026');
 const heard = payload.transcript || payload.text || '';
@@ -447,6 +463,7 @@ setState('think');
 showTyping();
 const url = (force || CFG.mode) === 'parse' ? CFG.parseUrl : CFG.askUrl;
 const ctl = new AbortController();
+const tA = Date.now();
 const timer = setTimeout(() => ctl.abort(), CFG.timeout);
 let ok = false, payload = null, errText = '';
 try {
@@ -458,7 +475,8 @@ body: JSON.stringify({ text: text, question: text, today: ctx.today, suppliers: 
 signal: ctl.signal
 });
 payload = await r.json().catch(() => null);
-if (!r.ok || !payload || !payload.ok) errText = (payload && (payload.error || payload.detail)) || ('HTTP ' + r.status);
+dlog('ask POST ' + (Date.now() - tA) + 'ms HTTP ' + r.status + ' ' + JSON.stringify(payload || {}).slice(0, 200));
+if (!r.ok || !payload || !payload.ok) errText = r.status >= 500 ? '\u062d\u0635\u0644\u062a \u0645\u0634\u0643\u0644\u0629 \u0641\u064a \u0627\u0644\u0633\u064a\u0631\u0641\u0631' : ((payload && (payload.error || payload.detail)) || ('HTTP ' + r.status));
 else ok = true;
 } catch (e) {
 errText = e && e.name === 'AbortError' ? 'timeout' : 'network';
