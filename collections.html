@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=171800">
+<link rel="stylesheet" href="styles.css?v=173500">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- sticky-first-col -->
@@ -34,8 +34,8 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=171800"></script>
-<script src="i18n.js?v=171800"></script>
+<script src="b-core.js?v=173500"></script>
+<script src="i18n.js?v=173500"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -44,7 +44,7 @@
   shell("collections", me);
 
   const params = new URLSearchParams(location.search);
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = (() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); })();
   /* مدخلين للشاشة الواحدة: يوم (?d=) أو شهر (?m=YYYY-MM). نفس الدالة، نفس الشكل. */
   const monthParam = params.get("m");
   const isMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthParam || "");
@@ -217,7 +217,7 @@
     const msg = document.getElementById("msg");
     msg.innerHTML = "";
     try {
-      const iso = (v) => { const t = String(v || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null; const dd = new Date(t + 'T00:00:00'); return (!isNaN(dd.getTime()) && dd.toISOString().slice(0, 10) === t) ? t : null; };
+      const iso = (v) => { const t = String(v || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null; const dd = new Date(t + 'T00:00:00'); if (isNaN(dd.getTime())) return null; return (dd.getFullYear() === Number(t.slice(0, 4)) && dd.getMonth() + 1 === Number(t.slice(5, 7)) && dd.getDate() === Number(t.slice(8, 10))) ? t : null; };
       const picked = iso(f.d.value);
       if (!picked) { msg.innerHTML = '<div class="alert">تاريخ التحصيل مطلوب وصحيح (يوم/شهر/سنة).</div>'; return; }
       const res = await rpc("add_collection", {
@@ -240,7 +240,7 @@ async function cancelRow(id, day) {
   else alert(res.error || "تعذّر الإلغاء.");
 }
 </script>
-<script src="report-alert.js?v=171800"></script>
-<script src="dp.js?v=171800"></script>
+<script src="report-alert.js?v=173500"></script>
+<script src="dp.js?v=173500"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=171800">
+<link rel="stylesheet" href="styles.css?v=173500">
 <style>
   /* الورقة دي 23 صف + 3 جداول: ضغط بسيط عشان تدخل A4 واحدة */
   .print-doc table{font-size:8.5pt}
@@ -29,14 +29,14 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=171800"></script>
-<script src="i18n.js?v=171800"></script>
+<script src="b-core.js?v=173500"></script>
+<script src="i18n.js?v=173500"></script>
 <script>
 /* تقرير التحصيل — نفس يوم الشاشة ونفس الـRPC (collections_day)، فالأرقام
    لازم تطابق الشاشة رقم برقم. الهيدر والفوتر والتوقيعات من printDoc المشترك. */
 (async () => {
   const p = new URLSearchParams(location.search);
-  const day = p.get("d") || new Date().toISOString().slice(0, 10);
+  const day = p.get("d") || (() => { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); })();
   await printPage(async () => {
     const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
