@@ -43,7 +43,11 @@ if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s
 function autoHide() {
 const check = () => {
 if (!btn) return;
-const dlg = document.querySelector('dialog[open], .modal, body.modal-open, .modal-open');
+const dlg = Array.prototype.filter.call(document.querySelectorAll('dialog[open], .modal, [role="dialog"], [aria-modal="true"]'), (e) => {
+if (e.closest && e.closest('.rovy-panel')) return false;
+const c = getComputedStyle(e), r = e.getBoundingClientRect();
+return c.display !== 'none' && c.visibility !== 'hidden' && r.width > 0 && r.height > 0 && (c.position === 'fixed' || c.position === 'absolute');
+})[0] || (document.body.classList.contains('modal-open') ? document.body : null);
 const ae = document.activeElement;
 const typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.rovy-panel');
 const vv = window.visualViewport;
@@ -188,6 +192,7 @@ x.addEventListener('click', close);
 head.appendChild(x);
 canvasHost = el('div', 'rovy-panel__stage');
 chat = el('div', 'rovy-panel__chat');
+chat.addEventListener('scroll', () => chat.classList.toggle('is-sc', chat.scrollTop > 4), { passive: true });
 chat.appendChild(el('div', 'rovy-b rov', 'أنا ROVY. اسألني عن أي حاجة في ROVEX.'));
 const bar = el('div', 'rovy-panel__bar');
 const mic = el('button', 'rovy-panel__mic', '🎙'); mic.type = 'button';
@@ -431,8 +436,13 @@ const r = el('div', 'rv-kr');
 r.appendChild(el('span', 'rv-kv', String(k.value)));
 if (k.delta != null && k.delta !== '') {
 const d = String(k.delta);
-const down = /^\s*[-\u2212]/.test(d) || parseFloat(d) < 0;
-r.appendChild(el('span', 'kp_d ' + (down ? 'dn' : 'up'), (down ? '\u25bc ' : '\u25b2 ') + d.replace(/^\s*[+\-\u2212]/, '')));
+const num = (v) => parseFloat(String(v == null ? '' : v).replace(/[^0-9.\-]/g, ''));
+let diff = (k.prev != null || k.previous != null) ? num(k.value) - num(k.prev != null ? k.prev : k.previous) : num(d);
+if (isNaN(diff)) diff = 0;
+if (diff !== 0) {
+const down = diff < 0;
+r.appendChild(el('span', 'rv-kd ' + (down ? 'dn' : 'up'), (down ? '\u25bc ' : '\u25b2 ') + d.replace(/^\s*[+\-\u2212]/, '')));
+}
 }
 c.appendChild(r); g.appendChild(c);
 });
@@ -535,10 +545,17 @@ function hideTyping() {
 clearTimeout(slowT);
 if (typing) { typing.remove(); typing = null; }
 }
+let lastMe = '', lastMeAt = 0;
 function say(text, who, kind) {
 if (!chat) return;
 const t = String(text);
 const w = who || 'rov';
+if (w === 'me') {
+const now = Date.now();
+if (t === lastMe && now - lastMeAt < 400) return;
+lastMe = t;
+lastMeAt = now;
+}
 if (w === 'rov' && t === lastReplyText && lastReply && lastReply.isConnected) {
 lastReply.remove();
 }

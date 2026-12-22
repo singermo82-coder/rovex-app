@@ -93,7 +93,7 @@
           '<button type="button" data-lang="en" class="' + (lang() === "en" ? "on" : "") + '">EN</button>' +
         "</div>" +
       "</div>" +
-      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=115754" alt="ROVEX ERP" width="193" height="28"></div>';
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg?v=115942" alt="ROVEX ERP" width="193" height="28"></div>';
 
     document.body.insertBefore(el, document.body.firstChild);
 
