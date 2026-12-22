@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=152451">
+<link rel="stylesheet" href="styles.css?v=152728">
 <style>
   .sp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
   @media (max-width:980px){ .sp-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -55,10 +55,10 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=152451"></script>
-<script src="i18n.js?v=152451"></script>
-<script src="dp.js?v=152451"></script>
-<script src="supplier.js?v=152451"></script>
+<script src="b-core.js?v=152728"></script>
+<script src="i18n.js?v=152728"></script>
+<script src="dp.js?v=152728"></script>
+<script src="supplier.js?v=152728"></script>
 <script>
 (async () => {
   /* مكان واحد للريديركت بعد الحفظ — يتغيّر من هنا أو من ?next= */
@@ -90,6 +90,7 @@
         '<a class="btn" href="supplier-statement.html?id=' + s.id + '">كشف الحساب</a>' +
         '<a class="btn" href="supplier-360-print.html?id=' + s.id + '">طباعة</a>')}
 
+      ${p.account_alert ? `<div class="alert" style="background:#fff7e6;border-color:#f0d9a8;color:#8a5b00">${esc(String(p.account_alert))}</div>` : ""}
       <section class="sp-cards">
         <div class="sp-card"><div class="lbl">إجمالي التوريدات</div><div class="val">${m2(p.total)}</div><div class="q">${m0(p.delivery_count)} توريد</div></div>
         <div class="sp-card"><div class="lbl">إجمالي المسدد</div><div class="val">${m2(p.paid_total)}</div><div class="q">${m0(p.payment_count)} سداد · هذا العام ${m2(p.paid_ytd)}</div></div>
