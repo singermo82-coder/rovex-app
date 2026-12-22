@@ -254,10 +254,8 @@ if (e.key !== 'Enter' || !q.value.trim()) return;
 const t = q.value.trim(); q.value = '';
 handle(t);
 });
-/* voice is paused by decision: the mic button is out of the UI, the code stays for later */
-mic.hidden = true;
-const typeHint = el('div', 'rovy-typehint', '\u0627\u0644\u0635\u0648\u062a \u0645\u062a\u0648\u0642\u0641 \u0645\u0624\u0642\u062a\u064b\u0627 \u0644\u062d\u062f \u0645\u0627 \u0646\u0641\u0639\u0651\u0644 \u0627\u0644\u062e\u0637\u0629 \u0627\u0644\u0645\u062f\u0641\u0648\u0639\u0629 \u2014 \u0627\u0643\u062a\u0628 \u062f\u0644\u0648\u0642\u062a');
-bar.append(q);
+const typeHint = el('div', 'rovy-typehint', '\u0627\u0636\u063a\u0637 \u0648\u0627\u062a\u0643\u0644\u0645 \u2014 \u0623\u0648 \u0627\u0643\u062a\u0628');
+bar.append(mic, micCntEl, q);
 const barWrap = el('div', 'rovy-barwrap');
 barWrap.appendChild(typeHint);
 diagEl = el('div', 'rovy-diag');
