@@ -601,44 +601,186 @@ w.document.close();
 w.focus();
 w.print();
 }
+function sha256hex(str) {
+const bytes = [];
+const enc = typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(String(str)) : null;
+if (enc) { for (let i = 0; i < enc.length; i++) bytes.push(enc[i]); }
+else {
+const u = unescape(encodeURIComponent(String(str)));
+for (let i = 0; i < u.length; i++) bytes.push(u.charCodeAt(i) & 255);
+}
+const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+const bitLen = bytes.length * 8;
+bytes.push(0x80);
+while (bytes.length % 64 !== 56) bytes.push(0);
+bytes.push(0, 0, 0, 0, (bitLen >>> 24) & 255, (bitLen >>> 16) & 255, (bitLen >>> 8) & 255, bitLen & 255);
+const rotr = (x, n) => ((x >>> n) | (x << (32 - n))) >>> 0;
+for (let off = 0; off < bytes.length; off += 64) {
+const w = new Array(64);
+for (let k = 0; k < 16; k++) w[k] = ((bytes[off + k * 4] << 24) | (bytes[off + k * 4 + 1] << 16) | (bytes[off + k * 4 + 2] << 8) | bytes[off + k * 4 + 3]) >>> 0;
+for (let k = 16; k < 64; k++) {
+const s0 = (rotr(w[k - 15], 7) ^ rotr(w[k - 15], 18) ^ (w[k - 15] >>> 3)) >>> 0;
+const s1 = (rotr(w[k - 2], 17) ^ rotr(w[k - 2], 19) ^ (w[k - 2] >>> 10)) >>> 0;
+w[k] = (w[k - 16] + s0 + w[k - 7] + s1) >>> 0;
+}
+let a = H[0], b2 = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+for (let k = 0; k < 64; k++) {
+const S1 = (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) >>> 0;
+const ch = ((e & f) ^ (~e & g)) >>> 0;
+const t1 = (h + S1 + ch + K[k] + w[k]) >>> 0;
+const S0 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) >>> 0;
+const mj = ((a & b2) ^ (a & c) ^ (b2 & c)) >>> 0;
+const t2 = (S0 + mj) >>> 0;
+h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b2; b2 = a; a = (t1 + t2) >>> 0;
+}
+H = [(H[0] + a) >>> 0, (H[1] + b2) >>> 0, (H[2] + c) >>> 0, (H[3] + d) >>> 0, (H[4] + e) >>> 0, (H[5] + f) >>> 0, (H[6] + g) >>> 0, (H[7] + h) >>> 0];
+}
+return H.map((x) => ('00000000' + x.toString(16)).slice(-8)).join('');
+}
 function entryCard(e) {
 if (!chat) return;
 const fields = e.fields || [];
 const vals = {};
 fields.forEach((f) => { vals[f.key] = f.value != null ? f.value : (f.editable === true ? '' : (f.options && f.options[0] ? f.options[0][0] : '')); });
+const L = e.lines && e.lines.columns ? e.lines : null;
+const lcols = L ? (L.columns || []) : [];
+const lmin = (L && L.min) || 2;
+const blank = () => { const o = {}; lcols.forEach((c) => { o[c.key] = ''; }); return o; };
+let lrows = [];
+if (L) {
+const seed = L.rows || L.value || [];
+lrows = seed.map((r) => { const o = blank(); Object.keys(r || {}).forEach((k) => { if (k in o) o[k] = r[k]; }); return o; });
+while (lrows.length < lmin) lrows.push(blank());
+}
 const box = el('section', 'doc');
 const h = el('div', 'doc-h');
-h.appendChild(el('div', 'doc-t', String(e.title || '\u062a\u0623\u0643\u064a\u062f')));
+h.appendChild(el('div', 'doc-t', String(e.title || 'تأكيد')));
 box.appendChild(h);
 const b = el('div', 'doc-b');
 const rows = el('div', 'doc-rows');
 b.appendChild(rows);
+const linesWrap = el('div', 'doc-lines');
+b.appendChild(linesWrap);
 const st = el('div', 'doc-st');
 st.hidden = true;
 box.appendChild(b);
 box.appendChild(st);
 const acts = el('div', 'doc-a');
-const ok = el('button', 'doc-ok', '\u0645\u0648\u0627\u0641\u0642\u060c \u0623\u0636\u0641');
-const ed = el('button', 'doc-ed', '\u062a\u0639\u062f\u064a\u0644');
+const ok = el('button', 'doc-ok', 'موافق، أضف');
+const ed = el('button', 'doc-ed', 'تعديل');
 ok.type = 'button';
 ed.type = 'button';
 acts.append(ok, ed);
 box.appendChild(acts);
-let editing = false, limit = 6;
+let editing = false, limit = 6, done = false;
 const labelOf = (f, v) => {
 const o = (f.options || []).filter((x) => String(x[0]) === String(v))[0];
 return o ? o[1] : v;
+};
+const num = (v) => { const n = Number(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; };
+const sum = (k) => lrows.reduce((n, r) => n + num(r[k]), 0);
+const linesPayload = () => lrows.map((r) => {
+const o = {};
+lcols.forEach((c) => { o[c.key] = (c.type === 'number' || c.key === 'debit' || c.key === 'credit') ? num(r[c.key]) : String(r[c.key] == null ? '' : r[c.key]); });
+return o;
+});
+const paintTotals = () => {
+if (!L) return;
+const bal = linesWrap.querySelector('.doc-bal');
+if (!bal) return;
+const d = sum('debit'), c = sum('credit');
+const must = !(e.totals && e.totals.must_balance === false);
+const diff = Math.round((d - c) * 100) / 100;
+const ccy = (e.totals && e.totals.currency) || '';
+if (!must) { bal.textContent = ''; bal.className = 'doc-bal'; return; }
+if (Math.abs(diff) < 0.005) {
+bal.className = 'doc-bal is-ok';
+bal.textContent = 'متوازن · ' + d.toLocaleString('en-US') + ' ' + ccy;
+} else {
+bal.className = 'doc-bal is-off';
+bal.textContent = 'غير متوازن · الفرق ' + Math.abs(diff).toLocaleString('en-US') + ' ' + ccy;
+}
+};
+const paintLines = () => {
+if (!L) return;
+linesWrap.textContent = '';
+const tb = document.createElement('table');
+tb.className = 'doc-lt';
+const thead = document.createElement('thead');
+const hr = document.createElement('tr');
+lcols.forEach((c) => hr.appendChild(el('th', c.type === 'number' ? 'num' : '', String(c.label || c.key))));
+if (editing) hr.appendChild(el('th', '', ''));
+thead.appendChild(hr);
+tb.appendChild(thead);
+const tbody = document.createElement('tbody');
+lrows.forEach((row, idx) => {
+const tr = document.createElement('tr');
+lcols.forEach((c) => {
+const td = document.createElement('td');
+if (c.type === 'number' || c.key === 'debit' || c.key === 'credit') td.className = 'num';
+if (editing) {
+const inp = document.createElement('input');
+inp.className = 'doc-lin';
+inp.type = (c.type === 'number' || c.key === 'debit' || c.key === 'credit') ? 'number' : 'text';
+if (inp.type === 'number') { inp.setAttribute('inputmode', 'decimal'); inp.dir = 'ltr'; }
+inp.value = row[c.key] == null ? '' : row[c.key];
+inp.addEventListener('input', () => { row[c.key] = inp.value; paintTotals(); });
+td.appendChild(inp);
+} else {
+const v = row[c.key];
+td.textContent = (v == null || v === '') ? '—' : String(v);
+}
+tr.appendChild(td);
+});
+if (editing) {
+const td = document.createElement('td');
+if (lrows.length > lmin) {
+const del = el('button', 'doc-del', '×');
+del.type = 'button';
+del.setAttribute('aria-label', 'حذف السطر');
+del.addEventListener('click', () => { lrows.splice(idx, 1); paintLines(); });
+td.appendChild(del);
+}
+tr.appendChild(td);
+}
+tbody.appendChild(tr);
+});
+tb.appendChild(tbody);
+const tfoot = document.createElement('tfoot');
+const fr = document.createElement('tr');
+fr.className = 'doc-ltot';
+lcols.forEach((c, i) => {
+const td = document.createElement('td');
+if (c.key === 'debit') { td.className = 'num'; td.textContent = sum('debit').toLocaleString('en-US'); }
+else if (c.key === 'credit') { td.className = 'num'; td.textContent = sum('credit').toLocaleString('en-US'); }
+else if (i === 0) td.textContent = 'الإجمالي';
+fr.appendChild(td);
+});
+if (editing) fr.appendChild(document.createElement('td'));
+tfoot.appendChild(fr);
+tb.appendChild(tfoot);
+linesWrap.appendChild(tb);
+if (editing) {
+const add = el('button', 'doc-more', '+ سطر');
+add.type = 'button';
+add.addEventListener('click', () => { lrows.push(blank()); paintLines(); });
+linesWrap.appendChild(add);
+}
+const bal = el('div', 'doc-bal');
+linesWrap.appendChild(bal);
+paintTotals();
 };
 const paint = () => {
 rows.textContent = '';
 fields.slice(0, limit).forEach((f) => {
 const r = el('div', 'doc-r');
-r.appendChild(el('span', 'doc-k', String(f.label || f.key)));
+r.appendChild(el('span', 'doc-k', String(f.label || f.key) + (f.required ? ' *' : '')));
 if (editing) {
 let inp;
 if (f.type === 'select' && f.options && f.options.length) {
 inp = document.createElement('select');
-if (vals[f.key] == null || vals[f.key] === '') { const op0 = document.createElement('option'); op0.value = ''; op0.textContent = '\u0627\u062e\u062a\u0631\u2026'; inp.appendChild(op0); }
+if (vals[f.key] == null || vals[f.key] === '') { const op0 = document.createElement('option'); op0.value = ''; op0.textContent = 'اختر…'; inp.appendChild(op0); }
 f.options.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; inp.appendChild(op); });
 inp.value = vals[f.key] == null ? '' : vals[f.key];
 } else {
@@ -656,37 +798,56 @@ r.appendChild(inp);
 const v = vals[f.key];
 const empty = v == null || v === '';
 const pick = empty && f.editable === true;
-r.appendChild(el('span', 'doc-v' + (pick ? ' doc-pick' : ''), pick ? '\u0627\u062e\u062a\u0631\u2026' : String(empty ? '\u2014' : (f.type === 'select' ? labelOf(f, v) : v))));
+r.appendChild(el('span', 'doc-v' + (pick ? ' doc-pick' : ''), pick ? 'اختر…' : String(empty ? '—' : (f.type === 'select' ? labelOf(f, v) : v))));
 }
 rows.appendChild(r);
 });
 if (fields.length > limit) {
-const more = el('button', 'doc-more', '+' + (fields.length - limit) + ' \u062a\u0627\u0646\u064a\u064a\u0646');
+const more = el('button', 'doc-more', '+' + (fields.length - limit) + ' تانيين');
 more.type = 'button';
 more.addEventListener('click', () => { limit = fields.length; paint(); });
 rows.appendChild(more);
 }
-ed.textContent = editing ? '\u062a\u0645' : '\u062a\u0639\u062f\u064a\u0644';
+ed.textContent = editing ? 'تم' : 'تعديل';
+paintLines();
 };
-ed.addEventListener('click', () => { editing = !editing; paint(); });
+ed.addEventListener('click', () => { if (done) return; editing = !editing; paint(); });
 const show = (txt, okc) => { st.hidden = false; st.textContent = txt; st.className = 'doc-st' + (okc ? ' is-ok' : ''); };
 ok.addEventListener('click', async () => {
 const sm = e.submit || {};
 const fn = window.rpc;
-if (typeof fn !== 'function' || !sm.rpc) { show('\u0645\u0634 \u0642\u0627\u062f\u0631 \u0623\u0633\u062c\u0644\u0647 \u0645\u0646 \u0647\u0646\u0627 \u2014 \u0633\u062c\u0644\u0647 \u0645\u0646 \u0627\u0644\u0634\u0627\u0634\u0629'); return; }
+if (typeof fn !== 'function' || !sm.rpc) { show('مش قادر أسجله من هنا — سجله من الشاشة'); return; }
 const params = {};
 const map = sm.map || {};
+const lp = L ? linesPayload() : null;
+const idem = L ? sha256hex([String(vals.date == null ? '' : vals.date), String(vals.desc == null ? '' : vals.desc), JSON.stringify(lp)].join('|')) : '';
 Object.keys(map).forEach((key) => {
 const src = map[key];
+if (L && src === 'lines') { params[key] = lp; return; }
+if (src === '{idempotency}') { params[key] = idem; return; }
 params[key] = Object.prototype.hasOwnProperty.call(vals, src) ? vals[src] : src;
 });
 ok.disabled = true;
 try {
 const res = await fn(sm.rpc, params);
 const errF = (e.success && e.success.error_field) || 'error';
-if (res && res[errF]) { show(String(res[errF])); ok.disabled = false; return; }
+if (res && res[errF]) {
+const df = e.success && e.success.diff_field;
+show(df && res[df] != null ? String(res[errF]) + ' · الفرق ' + res[df] : String(res[errF]));
+ok.disabled = false;
+return;
+}
+const no = e.success && res ? res[e.success.no_field] : null;
+const lbl = (e.success && e.success.label) || 'تم';
+const dup = e.success && res && e.success.duplicate_field ? res[e.success.duplicate_field] : false;
 const code = e.success && res ? res[e.success.code_field] : null;
-show(((e.success && e.success.label) || '\u062a\u0645') + (code != null ? ' \u00b7 ' + code : ''), true);
+let msg;
+if (dup) msg = 'نفس القيد اتسجل قبل كده · ' + lbl + ' ' + (no != null ? no : '');
+else if (no != null) msg = lbl + ' ' + no;
+else msg = lbl + (code != null ? ' · ' + code : '');
+show(msg, true);
+done = true;
+editing = false;
 ok.hidden = true;
 ed.hidden = true;
 } catch (err) {

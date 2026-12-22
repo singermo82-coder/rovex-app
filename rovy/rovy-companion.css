@@ -126,3 +126,15 @@ to{transform:none;opacity:1}}
 .doc-pick{color:var(--g-text-mute);font-weight:400;font-style:italic}
 .rovy-diag{font-size:10px;color:var(--g-text-mute);padding:0 12px 4px;font-variant-numeric:tabular-nums;direction:ltr;text-align:left;unicode-bidi:isolate}
 .rovy-diag[hidden]{display:none}
+.doc-lines{margin-top:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.doc-lt{width:100%;border-collapse:collapse}
+.doc-lt th{font-size:10.5px;font-weight:500;color:var(--g-text-mute);text-align:right;padding:0 5px 6px;border-bottom:1px solid var(--g-line);white-space:nowrap}
+.doc-lt th.num,.doc-lt td.num{text-align:left;direction:ltr;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.doc-lt td{padding:6px 5px;border-bottom:1px solid var(--g-line-soft);font-size:13px;white-space:nowrap}
+.doc-lt .doc-lin{width:100%;font:inherit;font-size:13px;border:0;border-bottom:1px solid var(--g-line);background:transparent;color:var(--g-text);padding:2px 0;border-radius:0}
+.doc-lt .doc-lin:focus{outline:none;border-bottom-color:var(--g-teal)}
+.doc-ltot td{font-weight:700;border-top:1px solid var(--g-line);border-bottom:0;color:var(--g-text);font-size:13px}
+.doc-del{border:0;background:none;color:var(--g-rose);font:inherit;font-size:15px;line-height:1;cursor:pointer;padding:0 4px}
+.doc-bal{font-size:11px;color:var(--g-text-mute);padding-top:6px}
+.doc-bal.is-ok{color:var(--g-teal)}
+.doc-bal.is-off{color:var(--g-amber)}
