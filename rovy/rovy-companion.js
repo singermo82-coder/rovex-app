@@ -56,6 +56,7 @@ const kb = vv && vv.height < window.innerHeight * 0.75;
 const bar = document.querySelector('[data-rovy-bar], .bottom-bar, .tabbar, nav.fixed');
 const hidden = !!(dlg || typing || kb || bar);
 btn.classList.toggle('is-hidden', hidden);
+if (!btn.classList.contains('is-drag')) { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (!p) dockPos(); }
 };
 ['focusin', 'focusout', 'resize', 'scroll'].forEach((e) => window.addEventListener(e, check, { passive: true }));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
@@ -117,8 +118,20 @@ panel.style.top = top + 'px';
 function restorePos() {
 let p = null;
 try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {}
-if (!p) return;
+if (!p) return false;
 place(p.x * window.innerWidth, p.y * window.innerHeight, false);
+return true;
+}
+function dockPos() {
+if (!btn) return;
+const s = btn.offsetWidth || 80, vw = window.innerWidth, vh = window.innerHeight;
+let x = 12, y = vh - s - 8;
+for (const e of document.body.children) {
+if (e === btn || e.contains(btn)) continue;
+const c = getComputedStyle(e), q = e.getBoundingClientRect();
+if (c.position === 'fixed' && q.width > vw * 0.8 && q.height > 0 && q.height < 120 && q.bottom > vh - 4) y = Math.min(y, q.top - s - 8);
+}
+place(x, y, false);
 }
 let moved = false;
 function makeDraggable() {
@@ -143,7 +156,7 @@ if (moved) { const r = btn.getBoundingClientRect(); place(r.left, r.top, true); 
 };
 btn.addEventListener('pointerup', end);
 btn.addEventListener('pointercancel', end);
-window.addEventListener('resize', () => { const r = btn.getBoundingClientRect(); place(r.left, r.top, true); });
+window.addEventListener('resize', () => { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (p) place(p.x * window.innerWidth, p.y * window.innerHeight, false); else dockPos(); });
 }
 function buildButton() {
 btn = el('button', 'rovy-btn');
@@ -156,7 +169,7 @@ pre.onload = () => im.classList.add('is-ready');
 pre.src = new URL('./rovy-rovy.webp', BASE).href;
 btn.addEventListener('click', (e) => { if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); return; } if (panel) close(); else open(); });
 document.body.appendChild(btn);
-restorePos();
+if (!restorePos()) dockPos();
 makeDraggable();
 autoHide();
 watchScroll();
@@ -237,7 +250,7 @@ const ctx = CFG.getContext() || {};
 const r = await fetch(url, {
 method: 'POST',
 headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (CFG.getToken() || '') },
-body: JSON.stringify({ text: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [], history: mem.slice(-6).map((m) => ({ role: m.role, text: m.text })), screen: (location.pathname.split('/').pop() || '').replace(/\.html$/, '') }),
+body: JSON.stringify({ text: text, question: text, today: ctx.today, suppliers: ctx.suppliers || [], banks: ctx.banks || [], history: mem.slice(-6).map((m) => ({ role: m.role, text: m.text })), screen: (location.pathname.split('/').pop() || '').replace(/\.html$/, '') }),
 signal: ctl.signal
 });
 payload = await r.json().catch(() => null);
