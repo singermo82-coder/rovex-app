@@ -252,6 +252,10 @@
     return null;
   }
 
+  /* حد تأكيد المبالغ الكبيرة: فوق الرقم ده لازم المبلغ يكون مكتوبًا حرفيًا في الجملة،
+     وإلا الطلب بيتوقف ويطلب الرقم صريحًا. الحماية هنا في الكود، مش في الـprompt بس. */
+  var AMOUNT_CONFIRM_THRESHOLD = 10000000;
+
   function parseCommand(text, ctx) {
     ctx = ctx || {};
     var raw = String(text || "");
@@ -271,9 +275,20 @@
     var amount = pickAmount(nums, masked);
     var currency = detectCurrency(t);
 
+    /* مبلغ فوق ١٠ مليون لازم يكون مكتوبًا حرفيًا (أرقام) في الجملة اللي اتقالت.
+       لو اتحسب من كلام — «مليون ونص» أو مجموع — بنوقّف ونطلب الرقم صريحًا. */
+    var amountGuard = null;
+    if (amount && amount > AMOUNT_CONFIRM_THRESHOLD) {
+      var literal = normalize(raw).replace(/[\s,٬]/g, "").indexOf(String(Math.round(amount))) !== -1;
+      if (!literal) {
+        amountGuard = { code: "big_amount_not_literal", value: amount, threshold: AMOUNT_CONFIRM_THRESHOLD };
+        amount = null;
+      }
+    }
+
     var out = {
       kind: kind, transcript: raw, normalized: t,
-      amount: amount, currency: currency,
+      amount: amount, currency: currency, amountGuard: amountGuard,
       date: dateInfo.date, dateSource: dateInfo.source, dateGuessed: !!dateInfo.guessed,
       chequeNo: chequeNo, direction: null,
       supplier: null, bank: null, customer: null,
@@ -381,6 +396,7 @@
     normalize: normalize, extractNumbers: extractNumbers, evalRun: evalRun,
     parseDate: parseDate, matchEntity: matchEntity, parseCommand: parseCommand,
     detectKind: detectKind, fmtMoney: fmtMoney, fmtDateDmy: fmtDateDmy, dice: dice,
+    AMOUNT_CONFIRM_THRESHOLD: AMOUNT_CONFIRM_THRESHOLD,
     decidePayment: decidePayment, fingerprint: fingerprint, duplicateGuard: duplicateGuard
   };
   global.AIntent = API;
