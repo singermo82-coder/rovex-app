@@ -592,7 +592,7 @@ const PRINT_CSS = `
 .print-closing .sign div { border-top:1px solid #d8d8d8; padding-top:8px; text-align:center; }
 .print-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px; margin:8px 0 12px; }
 .print-kpis div { border:1px solid #dfe5ec; border-radius:8px; padding:6px 9px; }
-.print-kpis span { display:block; font-size:10.5px; color:#77828f; }
+.print-kpis span { display:block; font-size:10.5px; color:#5f6b78; }
 .print-kpis b { display:block; font-size:15px; direction:ltr; unicode-bidi:embed; text-align:right; }
 .print-doc h3 { font-size:13px; margin:12px 0 5px; }
 .print-doc table { width:100%; border-collapse:collapse; font-size:10px; font-variant-numeric:tabular-nums; }
@@ -604,7 +604,7 @@ const PRINT_CSS = `
 .print-doc tfoot th, .print-doc tfoot td { background:#f2f7f9; border-top:2px solid #b9cbd5; font-weight:700; }
 .print-doc .num, .print-doc td.n { text-align:right; direction:ltr; unicode-bidi:embed; }
 .print-foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between;
-  border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#77828f; }
+  border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#5f6b78; }
 @media print {
   .sidebar, .section-bar, .nav-panel, .nav-backdrop, .nav-toggle, .nav-current, .page-head, .filters,
   .btn, .notes, .scroll-hint, .noprint { display:none !important; }
@@ -1060,7 +1060,7 @@ function wirePrint() {
         side.appendChild(pdf);
         const hint = document.createElement("div");
         hint.className = "print-hint noprint";
-        hint.style.cssText = "font-size:11.5px;color:#77828f;margin-top:2px;text-align:center;max-width:190px";
+        hint.style.cssText = "font-size:11.5px;color:#5f6b78;margin-top:2px;text-align:center;max-width:190px";
         hint.textContent = "هيفتح مربع الحفظ — اختار حفظ كـ PDF";
         side.appendChild(hint);
       }
