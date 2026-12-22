@@ -17,6 +17,8 @@ return u.href;
 },
 goBack: () => history.back(),
 askUrl: SB + 'assistant-ask',
+voiceUrl: SB + 'assistant-voice',
+voiceMode: 'multipart',
 parseUrl: SB + 'assistant-parse',
 mode: 'ask',
 timeout: 20000,
@@ -42,26 +44,32 @@ btn.classList.toggle('is-think', s === 'think');
 if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s === 'talk' ? 1 : (s === 'think' ? 0.32 : 0) });
 }
 function autoHide() {
-const check = () => {
+let queued = false;
+const run = () => {
+queued = false;
 if (!btn) return;
-const dlg = Array.prototype.filter.call(document.querySelectorAll('dialog[open], .modal, [role="dialog"], [aria-modal="true"]'), (e) => {
-if (e.closest && e.closest('.rovy-panel')) return false;
-const c = getComputedStyle(e), r = e.getBoundingClientRect();
-return c.display !== 'none' && c.visibility !== 'hidden' && r.width > 0 && r.height > 0 && (c.position === 'fixed' || c.position === 'absolute');
-})[0] || (document.body.classList.contains('modal-open') ? document.body : null);
+let dlg = null;
+const cands = document.querySelectorAll('dialog[open], .modal, [role="dialog"], [aria-modal="true"]');
+for (let i = 0; i < cands.length; i++) {
+const e = cands[i];
+if (e.closest && e.closest('.rovy-panel')) continue;
+const r = e.getBoundingClientRect();
+if (r.width > 0 && r.height > 0) { dlg = e; break; }
+}
+if (!dlg && document.body.classList.contains('modal-open')) dlg = document.body;
 const ae = document.activeElement;
 const typing = ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && !ae.closest('.rovy-panel');
 const vv = window.visualViewport;
 const kb = vv && vv.height < window.innerHeight * 0.75;
 const bar = document.querySelector('[data-rovy-bar], .bottom-bar, .tabbar, nav.fixed');
-const hidden = !!(dlg || typing || kb || bar);
-btn.classList.toggle('is-hidden', hidden);
-if (!btn.classList.contains('is-drag')) { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (!p) dockPos(); }
+btn.classList.toggle('is-hidden', !!(dlg || typing || kb || bar));
 };
+const check = () => { if (queued) return; queued = true; setTimeout(run, 16); };
 ['focusin', 'focusout', 'resize', 'scroll'].forEach((e) => window.addEventListener(e, check, { passive: true }));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
-new MutationObserver(check).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['open', 'class'] });
-setInterval(check, 1500);
+new MutationObserver(check).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'aria-modal', 'hidden'] });
+setInterval(check, 500);
+check();
 }
 let scrollT = null;
 function watchScroll() {
@@ -194,11 +202,11 @@ chat = el('div', 'rovy-panel__chat');
 chat.addEventListener('scroll', () => chat.classList.toggle('is-sc', chat.scrollTop > 4), { passive: true });
 renderMem();
 const bar = el('div', 'rovy-panel__bar');
-const mic = el('button', 'rovy-panel__mic', '🎙'); mic.type = 'button';
-mic.addEventListener('click', () => {
-const on = mic.classList.toggle('on');
-setState(on ? 'listen' : 'idle');
-});
+const mic = el('button', 'rovy-panel__mic', '\ud83c\udf99'); mic.type = 'button';
+micEl = mic;
+mic.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a');
+if (!micOK()) mic.hidden = true;
+mic.addEventListener('click', () => { if (rec) stopRec(); else startRec(); });
 const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
@@ -220,6 +228,90 @@ const fix = () => window.dispatchEvent(new Event('resize'));
 requestAnimationFrame(() => { fix(); setTimeout(fix, 120); setTimeout(fix, 400); });
 if (window.__setAngle) window.__setAngle('front');
 } catch (e) { canvasHost.dataset.error = String(e); }
+}
+let rec = null, chunks = [], stream = null, tick = null, micEl = null;
+function micOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+function pickMime() {
+const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/mpeg'];
+for (let i = 0; i < list.length; i++) {
+try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+}
+return '';
+}
+function stopRec() {
+clearInterval(tick);
+if (micEl) { micEl.classList.remove('on'); micEl.textContent = '\ud83c\udf99'; }
+if (!rec) return;
+rec.stop();
+rec = null;
+setState('idle');
+}
+async function sendVoice(blob) {
+const my = ++reqId;
+setState('think');
+showTyping();
+const meta = JSON.stringify({ history: mem.slice(-6).map((m) => ({ role: m.role, text: m.text })), screen: (location.pathname.split('/').pop() || '').replace(/\.html$/, ''), company: CFG.tenant || '' });
+let ok = false, payload = null, errText = '';
+try {
+const h = { Authorization: 'Bearer ' + (CFG.getToken() || '') };
+let body;
+if (CFG.voiceMode === 'base64') {
+const b64 = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.readAsDataURL(blob); });
+h['Content-Type'] = 'application/json';
+body = JSON.stringify({ audio: b64, mime: blob.type, meta: meta });
+} else {
+body = new FormData();
+body.append('audio', blob, 'voice.' + (blob.type.indexOf('mp4') >= 0 ? 'm4a' : 'webm'));
+body.append('meta', meta);
+}
+const r = await fetch(CFG.voiceUrl, { method: 'POST', headers: h, body: body });
+payload = await r.json().catch(() => null);
+ok = !!(r.ok && payload && payload.ok);
+if (!ok) errText = (payload && (payload.error || payload.detail)) || ('HTTP ' + r.status);
+} catch (e) { errText = 'network'; }
+if (my !== reqId) return;
+hideTyping();
+if (!ok) { failed(errText); return; }
+const heard = payload.transcript || payload.text || '';
+if (heard) say(String(heard), 'me');
+const rep = payload.report || (payload.kind === 'report' ? payload : null);
+if (rep) { report(rep); setState('idle'); return; }
+const ent = payload.entry || (payload.kind === 'entry' ? payload : null);
+if (ent) {
+if (payload.reply) say(String(payload.reply), 'rov');
+entryCard(ent); setState('idle'); return;
+}
+const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
+if (!reply) { failed('shape'); return; }
+say(String(reply), 'rov', payload.grounded === false ? 'warn' : null);
+setState('idle');
+}
+function startRec() {
+navigator.mediaDevices.getUserMedia({ audio: true }).then((st) => {
+stream = st;
+const mime = pickMime();
+chunks = [];
+rec = new MediaRecorder(st, mime ? { mimeType: mime } : undefined);
+rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+rec.onstop = () => {
+st.getTracks().forEach((t) => t.stop());
+stream = null;
+if (!chunks.length) return;
+sendVoice(new Blob(chunks, { type: mime || 'audio/webm' }));
+};
+rec.start();
+setState('listen');
+if (micEl) {
+micEl.classList.add('on');
+const t0 = Date.now();
+micEl.textContent = '\u25cf 0';
+tick = setInterval(() => {
+const sec = Math.floor((Date.now() - t0) / 1000);
+if (micEl) micEl.textContent = '\u25cf ' + sec;
+if (sec >= 60) stopRec();
+}, 1000);
+}
+}).catch(() => { say('\u0645\u062d\u062a\u0627\u062c \u0625\u0630\u0646 \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u2014 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d', 'rov', 'warn'); });
 }
 function open() {
 if (!btn) buildButton();
@@ -263,11 +355,6 @@ hideTyping();
 if (!ok) { failed(errText); return; }
 const rep = payload.report || (payload.kind === 'report' ? payload : null);
 if (rep) { report(rep); setState('idle'); return; }
-const ent = payload.entry || (payload.kind === 'entry' ? payload : null);
-if (ent) {
-if (payload.reply) say(String(payload.reply), 'rov');
-entryCard(ent); setState('idle'); return;
-}
 const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
 if (!reply) { failed('shape'); return; }
 const warn = payload.grounded === false;
