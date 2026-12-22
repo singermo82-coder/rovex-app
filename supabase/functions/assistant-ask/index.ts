@@ -146,6 +146,38 @@ const ANSWER_SCHEMA = {
 /* ---------- الوضع المختصر ----------
    ملخص بيتحسب بكود من نفس استعلامات القراءة الحقيقية، والموديل بيصيغ الجملة بس.
    لو الحقل المطلوب مش في الملخص، بنرجع للمسار العادي. */
+/* التقارير على المسار الحتمي: الكود بيحدد النوع ويحسب الأرقام — الموديل مش بيدخل */
+function deterministicKind(q: string): string | null {
+  const t = String(q || "");
+  const has = (...w: string[]) => w.some((x) => t.includes(x));
+  /* طلب كتابة (إضافة/تسجيل/تعديل) مش تقرير — يروح للموديل */
+  if (has("ضيف", "أضف", "اضف", "أضيف", "اضيف", "سجل", "سجّل", "اعمل", "أنشئ", "انشئ", "عدل", "عدّل", "احذف", "امسح", "قيد يدوي")) return null;
+  if (has("كشف حساب", "كشف الحساب")) return "statement";
+  if (has("تقييم", "قيّم", "قييم", "درجة العميل")) return "grade";
+  if (has("شيك", "شيكات")) return "checks";
+  if (has("تسهيل", "تسهيلات")) return "facilities";
+  if (has("متأخر", "تأخير", "أعمار", "اعمار")) return "overdue";
+  if (has("تحصيل", "محصل", "قبض")) return "collections";
+  if (has("مصروف", "مصاريف", "بنود الصرف")) return "expenses";
+  if (has("مبيعات", "فاتور", "إيراد", "ايراد")) return "sales";
+  if (has("رصيد", "أرصدة", "ارصدة", "بنك", "بنوك", "خزينة", "خزنه", "كاش")) return "banks";
+  if (has("مستحق", "قادم", "استحقاق")) return "dues";
+  if (has("عدد العملاء", "كل العملاء", "أكبر عميل", "اكبر عميل", "أسوأ عميل", "اسوأ عميل")) return "customers";
+  return null;
+}
+
+/* لو الموديل مش متاح: بنعرف نوع العملية من الاسم، ونسأل السؤال الأول */
+function writeAskFromText(q: string): { type: string; question: string } | null {
+  const t = String(q || "");
+  const isWrite = /ضيف|أضف|اضف|أضيف|اضيف|سجل|سجّل|اعمل|أنشئ|انشئ/.test(t);
+  if (!isWrite) return null;
+  if (/مورد/.test(t)) return { type: "supplier", question: "اسم المورد؟" };
+  if (/مصروف/.test(t)) return { type: "expense", question: "المصروف على إيه وبكام؟" };
+  if (/تحصيل|سدد|قبض/.test(t)) return { type: "collection", question: "تحصيل من مين وبكام؟" };
+  if (/عميل/.test(t)) return { type: "customer", question: "اسم العميل؟" };
+  return null;
+}
+
 /* مسار سريع للكلام العادي: برومبت قصير جدًا، من غير كتالوج ولا ملخص */
 const CASUAL_SYSTEM = `أنت روفي، مساعد محاسبي مصري شغال جوه ROVEX، بتتكلم عامية مصرية قصيرة وودودة.
 لو الرسالة تحية أو شكر أو سؤال عن نفسك أو كلام عام: رد جملة أو جملتين طبيعية، needs_data=false.
@@ -848,6 +880,11 @@ Deno.serve(async (req) => {
     if (body.mode !== "full" && looksCasual(question)) {
       const tf = Date.now();
       const sys = CASUAL_SYSTEM;
+      if (body.debug_prompt === true) {
+        return json({ ok: true, mode: "debug", prompt_kind: "casual", system: sys, user: "الرسالة: " + question,
+          system_chars: sys.length, user_chars: ("الرسالة: " + question).length,
+          approx_tokens: Math.round((sys.length + question.length) / 3.5), ms: Date.now() - tf });
+      }
       const c = await askLLM(sys, "الرسالة: " + question, CASUAL_SCHEMA, { calls: 0, tokens: 0, deadline: Date.now() + 6000 });
       const cr: any = c.result;
       /* الموديل مش متاح: رد تحية بسيط من غير موديل، من غير ما نكسر */
@@ -915,11 +952,37 @@ Deno.serve(async (req) => {
           : "مفيش كشف حساب في الملخص (السؤال مذكرش اسم عميل موجود في القائمة)",
       ];
       const compactBody = [...ctxLines, "الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n");
+      if (body.debug_prompt === true) {
+        return json({ ok: true, mode: "debug", prompt_kind: "compact",
+          system: COMPACT_SYSTEM, user: compactBody,
+          system_chars: COMPACT_SYSTEM.length, user_chars: compactBody.length,
+          approx_tokens: Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5),
+          digest_lines: lines.length, ms: Date.now() - t0 });
+      }
       const tPrompt = Date.now() - t0;
       const promptTokens = Math.round((COMPACT_SYSTEM.length + compactBody.length) / 3.5);
+      /* ١) تقرير معروف → كود على طول، من غير موديل */
+      const dk = deterministicKind(question);
+      if (dk && body.no_template !== true) {
+        const repD = normalizeKpis(buildReport(dk, digest, today));
+        if (repD) {
+          const txtD = repD.title + " — " + repD.kpis.map((x: any) => `${x.label}: ${x.value}${x.currency ? " " + x.currency : ""}`).join(" · ");
+          return json({ ok: true, kind: "report", mode: "compact-template", deterministic: true,
+            reply: txtD, answer: txtD, report: repD, entry: null, grounded: true, model: null,
+            timings: { t_prompt: Date.now() - t0, t_model: 0, t_total: Date.now() - t0, t_first_token: null },
+            prompt_tokens: 0, ms: Date.now() - t0 });
+        }
+      }
       let c = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, compactBudget);
       /* الموديل مش متاح (حصة/شبكة): نرد من الملخص المحسوب بكود — التقارير تفضل شغالة */
       if (!c.result) {
+        const wq = writeAskFromText(question);
+        if (wq) {
+          return json({ ok: true, kind: "ask", mode: "compact-template", entry_type: wq.type, need: wq.type,
+            reply: wq.question, answer: wq.question, report: null, entry: null, grounded: true, model: null,
+            llm_error: c.error ?? null, quota_hit: String(c.error ?? "").includes("429"),
+            timings: { t_total: Date.now() - t0, t_first_token: null }, prompt_tokens: 0, ms: Date.now() - t0 });
+        }
         const pickT = (has: RegExp, kind: string) => (has.test(question) ? kind : null);
         const kT = pickT(/متأخر|تأخير/, "overdue") || pickT(/رصيد|ارصدة|أرصدة|بنك|بنوك|خزينة|خزنه/, "banks") || pickT(/مبيعات|فاتور|بيع/, "sales")
           || pickT(/مصروف|مصاريف/, "expenses") || pickT(/تحصيل|محصل/, "collections") || pickT(/كشف/, "statement")
