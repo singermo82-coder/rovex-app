@@ -55,6 +55,7 @@ const kb = vv && vv.height < window.innerHeight * 0.75;
 const bar = document.querySelector('[data-rovy-bar], .bottom-bar, .tabbar, nav.fixed');
 const hidden = !!(dlg || typing || kb || bar);
 btn.classList.toggle('is-hidden', hidden);
+if (!btn.classList.contains('is-drag')) { let p = null; try { p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); } catch (e) {} if (!p) dockPos(); }
 };
 ['focusin', 'focusout', 'resize', 'scroll'].forEach((e) => window.addEventListener(e, check, { passive: true }));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', check);
