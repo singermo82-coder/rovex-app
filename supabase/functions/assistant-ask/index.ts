@@ -695,13 +695,16 @@ const GROQ_MODELS = [
   Deno.env.get("GROQ_MODEL_FALLBACK") ?? "qwen/qwen3.8-27b",
 ];
 
-function schemaHint(schema: any): string {
+function schemaHint(schema: any, depth = 0): string {
   const props = schema?.properties ?? {};
   const req = new Set<string>(schema?.required ?? []);
   const parts = Object.entries(props).map(([k, v]: any) => {
-    const t = v?.type ?? "STRING";
+    const t = String(v?.type ?? "STRING");
     const en = v?.enum ? " (واحد من: " + v.enum.join(" | ") + ")" : "";
-    return `"${k}": ${t}${en}${req.has(k) ? " [إجباري]" : ""}`;
+    let inner = "";
+    if (t === "OBJECT" && v?.properties && depth < 2) inner = " " + schemaHint(v, depth + 1);
+    if (t === "ARRAY" && v?.items?.properties && depth < 2) inner = " [مصفوفة من " + schemaHint(v.items, depth + 1) + "]";
+    return `"${k}": ${t}${en}${inner}${req.has(k) ? " [إجباري]" : ""}`;
   });
   return "{" + parts.join(", ") + "}";
 }
@@ -721,7 +724,7 @@ async function groqCall(system: string, user: string, schema: unknown, model: st
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + GROQ_KEY },
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(Math.max(1200, Math.min(4000, ms))),
+    signal: AbortSignal.timeout(Math.max(1200, Math.min(6500, ms))),
   }).catch(() => null);
   return r;
 }
@@ -743,7 +746,7 @@ async function gemini(system: string, user: string, schema: unknown, model: stri
           thinkingConfig: { thinkingBudget: 0 },
         },
       }),
-      signal: AbortSignal.timeout(Math.max(1200, Math.min(4000, ms))),
+      signal: AbortSignal.timeout(Math.max(1200, Math.min(6500, ms))),
     },
   ).catch(() => null);
   return r;
@@ -784,7 +787,8 @@ async function askLLM(system: string, user: string, schema: unknown, budget: { c
       const left = budget.deadline ? budget.deadline - Date.now() : 6000;
       if (left < 800) return { error: "deadline" };
       /* سقف المحاولة ٤ ثواني — الأسرع يفوز */
-      const r = await callLLM(system, user, schema, model, Math.min(4000, left));
+      const cap = attempt === 0 ? 4000 : 6500;
+      const r = await callLLM(system, user, schema, model, Math.min(cap, left));
       if (r.ok) {
         budget.tokens += r.tokens;
         try { return { result: JSON.parse(r.text), model }; } catch {
@@ -943,7 +947,8 @@ Deno.serve(async (req) => {
           system_chars: sys.length, user_chars: ("الرسالة: " + question).length,
           approx_tokens: Math.round((sys.length + question.length) / 3.5), ms: Date.now() - tf });
       }
-      const c = await askLLM(sys, "الرسالة: " + question, CASUAL_SCHEMA, { calls: 0, tokens: 0, deadline: Date.now() + 6000 });
+      const c = await askLLM(sys, "الرسالة: " + question, CASUAL_SCHEMA, { calls: 0, tokens: 0, deadline: Date.now() + 9000 });
+      if (body.debug_llm === true) return json({ ok: true, mode: "debug_llm", stage: "casual", provider: PROVIDER, result: c });
       const cr: any = c.result;
       /* الموديل مش متاح: رد تحية بسيط من غير موديل، من غير ما نكسر */
       if (!cr) {
@@ -954,6 +959,15 @@ Deno.serve(async (req) => {
           report: null, entry: null, grounded: true, model: null, llm_error: c.error ?? null,
           quota_hit: String(c.error ?? "").includes("429"),
           timings: { t_total: Date.now() - tf, t_first_token: null }, ms: Date.now() - tf });
+      }
+      /* الموديل رد: نرجّع الرد السريع فورًا */
+      if (cr.needs_data === false && String(cr.reply ?? "").trim()) {
+        const txt = String(cr.reply).trim();
+        const tk = Math.round((sys.length + question.length) / 3.5);
+        return json({ ok: true, kind: "chat", mode: "fast", reply: txt, answer: txt, report: null, entry: null,
+          grounded: true, model: c.model ?? null,
+          timings: { t_total: Date.now() - tf, t_first_token: null },
+          prompt_tokens: tk, sent_tokens: tk, sent_fields: ["casual"], ms: Date.now() - tf });
       }
       /* لو الموديل شاف إنها محتاجة بيانات → نكمل المسار العادي */
     }
@@ -1052,6 +1066,10 @@ Deno.serve(async (req) => {
       const sentFields = [...wantG];
       const lines = sentFields.flatMap((k) => (g as any)[k] as string[]);
       const compactBody = [...ctxLines, "الملخص (كل رقم فيه محسوب من قاعدة البيانات):", ...lines.map((l) => "- " + l), "السؤال: " + question].join("\n");
+      if (body.debug_llm === true) {
+        const cc = await askLLM(COMPACT_SYSTEM, compactBody, COMPACT_SCHEMA, compactBudget);
+        return json({ ok: true, mode: "debug_llm", stage: "compact", provider: PROVIDER, result: cc, user: compactBody.slice(0, 400) });
+      }
       if (body.debug_prompt === true) {
         return json({ ok: true, mode: "debug", prompt_kind: "compact",
           system: COMPACT_SYSTEM, user: compactBody,
@@ -1129,6 +1147,18 @@ Deno.serve(async (req) => {
               answer: "جاهز — راجع البيانات ودوس موافقة.", report: null, grounded: true,
               cost: { llm_calls: compactBudget.calls, tokens: compactBudget.tokens }, model: c.model, ms: Date.now() - t0 });
           }
+          if (rk === "entry") {
+            const dr = draftEntry(String(cr.entry_type || "none"), cr.draft_values ?? {}, today, question);
+            if (dr.missing.length) {
+              const qq = String(cr.ask_question || "").trim() || dr.question || "كمّل البيانات الناقصة";
+              return json({ ok: true, kind: "ask", mode: "compact", need: dr.missing[0],
+                collected: cr.draft_values ?? {}, reply: qq, answer: qq, report: null, entry: null, grounded: true,
+                model: c.model, sent_fields: sentFields, sent_tokens: promptTokens, ms: Date.now() - t0 });
+            }
+            return json({ ok: true, kind: "entry", mode: "compact", entry: dr.entry,
+              reply: "جاهز — راجع البيانات ودوس موافقة.", answer: "جاهز — راجع البيانات ودوس موافقة.",
+              report: null, grounded: true, model: c.model, sent_fields: sentFields, sent_tokens: promptTokens, ms: Date.now() - t0 });
+          }
           const entry = null;
           return json({ ok: true, kind: entry ? "entry" : report ? "report" : "chat", mode: "compact",
             reply: cr.answer, answer: cr.answer, report, entry, grounded: true,
@@ -1194,6 +1224,12 @@ Deno.serve(async (req) => {
         return json({ ok: true, kind: rep ? "report" : "chat", mode: "compact-fallback", reply: txt, answer: txt,
           report: rep, entry: null, grounded: true, timings: { t_total: Date.now() - t0 }, ms: Date.now() - t0 });
       }
+      const wqFull = writeAskFromText(question);
+      if (wqFull) {
+        return json({ ok: true, kind: "ask", mode: "fallback-ask", entry_type: wqFull.type, need: wqFull.type,
+          reply: wqFull.question, answer: wqFull.question, report: null, entry: null, grounded: true,
+          ms: Date.now() - t0 });
+      }
       return json({ ok: true, kind: "clarify", reply: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
         suggestions: ["أشوف المتأخرات", "مبيعات الشهر", "مصروفات الشهر", "أرصدة الخزينة"],
         needs_clarification: true, question: "مش لاقي السؤال ده في اللي عندي. أقدر أقولك عن العملاء، المتأخرات، المبيعات، المصروفات، التحصيل، الخزينة، الشيكات، أو التسهيلات — تحب أنهي واحد؟",
@@ -1203,6 +1239,13 @@ Deno.serve(async (req) => {
 
     const p: any = plan.result;
     if (p.needs_clarification) {
+      /* طلب كتابة: اسأل الحقل الأول بدل «مش بسجلها لوحدي» */
+      const wq2 = writeAskFromText(question);
+      if (wq2) {
+        return json({ ok: true, kind: "ask", mode: "fallback-ask", entry_type: wq2.type, need: wq2.type,
+          reply: wq2.question, answer: wq2.question, report: null, entry: null, grounded: true,
+          cost: { llm_calls: budget.calls, tokens: budget.tokens }, ms: Date.now() - t0 });
+      }
       return json({ ok: true, needs_clarification: true, question: p.question ?? "محتاج توضيح أكتر للسؤال.",
         tool_calls: [], raw: null, cost: { llm_calls: budget.calls, tokens: budget.tokens }, ms: Date.now() - t0 });
     }
