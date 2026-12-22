@@ -45,6 +45,42 @@ function b64FromBytes(b: Uint8Array): string {
   return btoa(out);
 }
 
+/* Whisper على Groq — بند الخصوصية نفسه (Inputs = أي بيانات مرفوعة، والاتفاقية بتمنع التدريب) */
+async function transcribeGroq(bytes: Uint8Array, mime: string) {
+  const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+  if (!GROQ_KEY) return { transcript: "", error: "no_groq_key" };
+  const model = Deno.env.get("GROQ_STT_MODEL") ?? "whisper-large-v3-turbo";
+  const ext = mime.includes("mp4") ? "m4a" : mime.includes("webm") ? "webm" : mime.includes("ogg") ? "ogg" : mime.includes("wav") ? "wav" : "mp3";
+  const fd = new FormData();
+  fd.append("file", new Blob([bytes], { type: mime }), "audio." + ext);
+  fd.append("model", model);
+  fd.append("language", "ar");
+  fd.append("response_format", "verbose_json");
+  fd.append("temperature", "0");
+  const r = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + GROQ_KEY },
+    body: fd,
+    signal: AbortSignal.timeout(14000),
+  }).catch(() => null);
+  if (!r) return { transcript: "", error: "stt_timeout" };
+  const txt = await r.text();
+  if (!r.ok) return { transcript: "", error: "stt_" + r.status, detail: txt.slice(0, 200) };
+  try {
+    const j = JSON.parse(txt);
+    const text = String(j.text ?? "").trim();
+    /* Whisper بيخترع جمل على الصوت اللي مش كلام — نفلترها */
+    const HALLU = ["ترجمة نانسي قنقر", "شكرا للمشاهدة", "شكراً للمشاهدة", "اشترك في القناة", "ترجمة نانسي", "موسيقى"];
+    const segs = Array.isArray(j.segments) ? j.segments : [];
+    const noSpeech = segs.length ? Math.max(...segs.map((x: any) => Number(x.no_speech_prob ?? 0))) : 0;
+    const hallu = HALLU.some((h) => text.includes(h));
+    if (!text || text.length < 2 || noSpeech > 0.6 || hallu) {
+      return { transcript: "", model, error: "no_speech", detail: "no_speech_prob=" + noSpeech.toFixed(2) };
+    }
+    return { transcript: text, model };
+  } catch { return { transcript: "", error: "stt_parse", detail: txt.slice(0, 200) }; }
+}
+
 async function transcribe(data: string, mime: string) {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: TRANSCRIBE_SYSTEM }] },
@@ -152,7 +188,10 @@ Deno.serve(async (req) => {
   const rid = crypto.randomUUID().slice(0, 8);
   /* مسار نصّي (اختبار/بديل لو المايك مش متاح) — نفس مسار assistant-ask */
   const trStart = Date.now();
-  const tr = typed ? { transcript: typed, model: "text", heard: true } : await transcribe(audio, mime);
+  const useGroqStt = (Deno.env.get("STT_PROVIDER") ?? "groq").toLowerCase() === "groq";
+  const bytes = audio ? Uint8Array.from(atob(audio), (c) => c.charCodeAt(0)) : new Uint8Array(0);
+  const tr = typed ? { transcript: typed, model: "text", heard: true }
+    : useGroqStt ? await transcribeGroq(bytes, mime) : await transcribe(audio, mime);
   const transcribe_ms = Date.now() - trStart;
   if (!tr.transcript) {
     return json({ ok: false, rid, transcript: "", heard: false, code: "transcribe_failed", error: "مسمعتش، جرّب تاني", detail: tr.detail ?? null, timings: { transcribe_ms }, audio_bytes: Math.round(audio.length * 0.75), mime, ms: Date.now() - t0 }, 422);

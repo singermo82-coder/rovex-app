@@ -174,6 +174,7 @@ function writeAskFromText(q: string): { type: string; question: string } | null 
   if (/مورد/.test(t)) return { type: "supplier", question: "اسم المورد؟" };
   if (/مصروف/.test(t)) return { type: "expense", question: "المصروف على إيه وبكام؟" };
   if (/تحصيل|سدد|قبض/.test(t)) return { type: "collection", question: "تحصيل من مين وبكام؟" };
+  if (/قيد/.test(t)) return { type: "manual_entry", question: "بيان القيد إيه؟" };
   if (/عميل/.test(t)) return { type: "customer", question: "اسم العميل؟" };
   return null;
 }
@@ -1116,6 +1117,19 @@ Deno.serve(async (req) => {
         }
       }
       const cr: any = c.result;
+      /* كارت إدخال: نبني المسودة من القيم اللي الموديل استخرجها — قبل أي مسار تاني */
+      if (cr && String(cr.entry_type || "none") !== "none") {
+        const drE = draftEntry(String(cr.entry_type), cr.draft_values ?? {}, today, question);
+        if (drE.missing.length) {
+          const qq = String(cr.ask_question || "").trim() || drE.question || "كمّل البيانات الناقصة";
+          return json({ ok: true, kind: "ask", mode: "compact", need: drE.missing[0],
+            collected: cr.draft_values ?? {}, reply: qq, answer: qq, report: null, entry: null, grounded: true,
+            model: c.model, ms: Date.now() - t0 });
+        }
+        return json({ ok: true, kind: "entry", mode: "compact", entry: drE.entry,
+          reply: "جاهز — راجع البيانات ودوس موافقة.", answer: "جاهز — راجع البيانات ودوس موافقة.",
+          report: null, grounded: true, model: c.model, sent_fields: sentFields, sent_tokens: promptTokens, ms: Date.now() - t0 });
+      }
       /* لو الموديل رد بجملة فيها رقم مش من الملخص، بنبني الجملة من التقرير بالكود */
       if (cr && cr.can_answer && cr.report_kind && cr.report_kind !== "none") {
         const rk0 = String(cr.report_kind);
