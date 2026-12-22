@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=133759">
+<link rel="stylesheet" href="styles.css?v=134236">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -38,8 +38,8 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=133759"></script>
-<script src="i18n.js?v=133759"></script>
+<script src="b-core.js?v=134236"></script>
+<script src="i18n.js?v=134236"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -168,7 +168,7 @@ function dataAtText() {
 
     <section class="kpi-grid">
       ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "")}
-      ${kpi("أرصدة البنوك والخزائن", money(b.opening_egp), "بسعر العملة لكل حساب")}
+      ${kpi("افتتاحي البنوك والخزائن", money(b.opening_egp), `رصيد بداية الفترة ${fmtDate(b.start_date)}`)}
       ${kpi(missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة",
             money(b.closing),
             missing > 0 ? `بعد ${b.days} يوم · يستثني ${money(missing)}` : `بعد ${b.days} يوم`,
@@ -205,8 +205,8 @@ function dataAtText() {
     </div>
 
     <section class="panel">
-      <div class="panel-head"><h2>أرصدة البنوك والخزائن — ${fmtDate(b.start_date)}</h2>
-        <span class="muted small">${(b.bank_balances || []).length} حساب</span></div>
+      <div class="panel-head"><h2>أرصدة البنوك والخزائن — رصيد ${fmtDate((b.bank_balances && b.bank_balances[0] && b.bank_balances[0].balance_date) || b.start_date)}</h2>
+        <span class="muted small">${(b.bank_balances || []).length} حساب · الرصيد كما هو في تاريخه، وليس بداية الفترة</span></div>
       <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>الحساب</th><th>العملة</th><th class="num">الرصيد بالعملة</th><th class="num">السعر</th>
@@ -338,7 +338,7 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=133759"></script>
-<script src="dp.js?v=133759"></script>
+<script src="report-alert.js?v=134236"></script>
+<script src="dp.js?v=134236"></script>
 </body>
 </html>
