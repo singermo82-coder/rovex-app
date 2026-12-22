@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=164007">
+<link rel="stylesheet" href="styles.css?v=165017">
 <style>
   .sp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
   @media (max-width:980px){ .sp-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -55,10 +55,10 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=164007"></script>
-<script src="i18n.js?v=164007"></script>
-<script src="dp.js?v=164007"></script>
-<script src="supplier.js?v=164007"></script>
+<script src="b-core.js?v=165017"></script>
+<script src="i18n.js?v=165017"></script>
+<script src="dp.js?v=165017"></script>
+<script src="supplier.js?v=165017"></script>
 <script>
 (async () => {
   /* مكان واحد للريديركت بعد الحفظ — يتغيّر من هنا أو من ?next= */
@@ -107,7 +107,18 @@
         <span class="st-pill">شيكات مخططة (لم تُسلَّم): <b>${m2(p.planned_checks_total)}</b></span>
         <span class="st-pill">متوسط أيام السداد: <b>${m0(p.avg_payment_days)}</b></span>
         <span class="st-pill">سداد بلا ربط بفاتورة: <b>${m0(unlinkedN)}</b></span>
+        ${(p.statement_totals && Number(p.statement_totals.opening || 0) !== 0) ? `<span class="st-pill">رصيد افتتاحي: <b>${m2(p.statement_totals.opening)}</b></span>` : ""}
+        ${p.next_check_date ? `<span class="st-pill">أقرب شيك: <b>${fmtDate(p.next_check_date)}</b></span>` : ""}
       </div>
+
+      ${(() => {
+        const ti = Array.isArray(p.top_invoices) ? p.top_invoices.slice(0, 5) : [];
+        if (!ti.length) return "";
+        return `<section class="panel" style="margin-top:10px"><div class="panel-head"><h2>أكبر فواتير مفتوحة</h2><span class="muted small">${m0(ti.length)} فاتورة</span></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>التوريد</th><th>الاستحقاق</th><th class="num">المتبقي</th><th>الحالة</th></tr></thead><tbody>` +
+        ti.map(i => `<tr><td>${esc(String(i.supply_date || "—"))}${i.invoice_no ? " · " + esc(String(i.invoice_no)) : ""}</td><td>${esc(String(i.due_date || "—"))}</td><td class="num">${m2(i.remaining)}</td><td>${esc(String(i.state || ""))}</td></tr>`).join("") +
+        `</tbody></table></div></section>`;
+      })()}
 
       ${unlinkedN > 0 ? '<div class="warn">تحذير: فيه ' + m0(unlinkedN) + ' سداد مسجّل بلا ربط بفاتورة. الفرق بين المستحق الفعلي والرصيد المحاسبي = ' + m2(gap) + ' — يعني ' + m2(gap) + ' اتدفعت ولسه ما اترحّلتش على الفواتير المفتوحة.</div>' : ''}
 
