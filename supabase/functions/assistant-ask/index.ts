@@ -687,6 +687,45 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 }
 
+/* ===== مزوّد الكلام: جوجل (افتراضي) أو Groq — التبديل بمتغير بيئة واحد ===== */
+const PROVIDER = (Deno.env.get("LLM_PROVIDER") ?? "gemini").toLowerCase();
+const GROQ_KEY = Deno.env.get("GROQ_API_KEY") ?? "";
+const GROQ_MODELS = [
+  Deno.env.get("GROQ_MODEL") ?? "openai/gpt-oss-120b",
+  Deno.env.get("GROQ_MODEL_FALLBACK") ?? "qwen/qwen3.8-27b",
+];
+
+function schemaHint(schema: any): string {
+  const props = schema?.properties ?? {};
+  const req = new Set<string>(schema?.required ?? []);
+  const parts = Object.entries(props).map(([k, v]: any) => {
+    const t = v?.type ?? "STRING";
+    const en = v?.enum ? " (واحد من: " + v.enum.join(" | ") + ")" : "";
+    return `"${k}": ${t}${en}${req.has(k) ? " [إجباري]" : ""}`;
+  });
+  return "{" + parts.join(", ") + "}";
+}
+
+async function groqCall(system: string, user: string, schema: unknown, model: string, ms = 6000) {
+  const body = {
+    model,
+    temperature: 0,
+    max_tokens: MAX_TOKENS,
+    response_format: { type: "json_object" },
+    messages: [
+      { role: "system", content: system + "\n\nمطلوب JSON فقط بالمفاتيح دي: " + schemaHint(schema) },
+      { role: "user", content: user },
+    ],
+  };
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + GROQ_KEY },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(Math.max(1200, Math.min(4000, ms))),
+  }).catch(() => null);
+  return r;
+}
+
 async function gemini(system: string, user: string, schema: unknown, model: string, ms = 6000) {
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -710,33 +749,52 @@ async function gemini(system: string, user: string, schema: unknown, model: stri
   return r;
 }
 
+/* نداء موحّد: نفس الشكل للمزوّدين */
+async function callLLM(system: string, user: string, schema: unknown, model: string, ms: number) {
+  const r = PROVIDER === "groq"
+    ? await groqCall(system, user, schema, model, ms)
+    : await gemini(system, user, schema, model, ms);
+  if (!r) return { ok: false, status: 0, text: "", tokens: 0 };
+  const raw = await r.text();
+  if (!r.ok) return { ok: false, status: r.status, text: raw.slice(0, 200), tokens: 0 };
+  let text = "";
+  let tokens = 0;
+  try {
+    const d = JSON.parse(raw);
+    if (PROVIDER === "groq") {
+      text = d?.choices?.[0]?.message?.content ?? "";
+      tokens = Number(d?.usage?.total_tokens ?? 0);
+    } else {
+      text = d?.candidates?.[0]?.content?.parts?.map((x: any) => x?.text ?? "").join("") ?? "";
+      tokens = Number(d?.usageMetadata?.totalTokenCount ?? 0);
+    }
+  } catch { return { ok: false, status: 502, text: "", tokens: 0 }; }
+  return { ok: true, status: 200, text, tokens };
+}
+
 /* نداء موديل بإعادة محاولة + موديل بديل */
 async function askLLM(system: string, user: string, schema: unknown, budget: { calls: number; tokens: number; deadline?: number }) {
   if (budget.calls >= MAX_LLM_CALLS) return { error: "llm_budget" };
   if (budget.deadline && Date.now() > budget.deadline) return { error: "deadline" };
-  for (const model of MODELS) {
+  const models = PROVIDER === "groq" ? GROQ_MODELS : MODELS;
+  if (PROVIDER === "groq" && !GROQ_KEY) return { error: "llm_no_key" };
+  for (const model of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
       budget.calls++;
       const left = budget.deadline ? budget.deadline - Date.now() : 6000;
       if (left < 800) return { error: "deadline" };
       /* سقف المحاولة ٤ ثواني — الأسرع يفوز */
-      const r = await gemini(system, user, schema, model, Math.min(4000, left));
-      if (!r) { await new Promise((res) => setTimeout(res, 250)); continue; }
+      const r = await callLLM(system, user, schema, model, Math.min(4000, left));
       if (r.ok) {
-        const d = await r.json();
-        budget.tokens += Number(d?.usageMetadata?.totalTokenCount ?? 0);
-        const raw = d?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-        try { return { result: JSON.parse(raw), model }; } catch {
-          /* لو الرد فيه كلام حوالين الـJSON، بنستخرج أول كائن منه */
-          const m = raw.match(/\{[\s\S]*\}/);
+        budget.tokens += r.tokens;
+        try { return { result: JSON.parse(r.text), model }; } catch {
+          const m = r.text.match(/\{[\s\S]*\}/);
           if (m) { try { return { result: JSON.parse(m[0]), model }; } catch { /* كمّل */ } }
           continue;
         }
       }
-      await r.text();
-      /* 429 = الحصة خلصت — مفيش فايدة من إعادة المحاولة، نرجّع فورًا */
       if (r.status === 429) return { error: "llm_429" };
-      if (r.status !== 503 && r.status !== 500) return { error: "llm_" + r.status };
+      if (r.status && r.status !== 503 && r.status !== 500 && r.status !== 0) return { error: "llm_" + r.status };
       await new Promise((res) => setTimeout(res, 250 * (attempt + 1)));
     }
   }
