@@ -13,17 +13,26 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=144225">
-<link rel="stylesheet" href="banks.css?v=144225">
-<script src="i18n.js?v=144225"></script>
+<link rel="stylesheet" href="styles.css?v=150654">
+<link rel="stylesheet" href="banks.css?v=150654">
+<script src="i18n.js?v=150654"></script>
 </head>
 <body data-tab="entry">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=144225"></script>
+<script src="b-full.js?v=150654"></script>
 <script>
 boot(async () => {
-  const date = qDate();
+  /* ?date= comes from the URL: only a real YYYY-MM-DD is accepted, never trusted raw */
+  const isoOk = (v) => {
+    const t = String(v || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t)) return null;
+    const d = new Date(t + 'T00:00:00');
+    return (!isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t) ? t : null;
+  };
+  const rawDate = qDate();
+  const date = isoOk(rawDate) || TODAY_ISO();
+  const dateWasBad = !isoOk(rawDate) && !!rawDate;
   const [d, ref, mv] = await Promise.all([
     call("bank_daily_data", { p_date: date }),
     call("banks_reference", {}),
@@ -165,53 +174,82 @@ boot(async () => {
   const val = (f, n) => f.querySelector(`[name="${n}"]`).value;
   const reload = () => location.reload();
 
+  /* every save shows its result: success says what was saved, failure shows the server's own words */
+  const note = (kind, text) => {
+    let n = document.getElementById("saveNote");
+    if (!n) {
+      n = document.createElement("div");
+      n.id = "saveNote";
+      const c = document.getElementById("content");
+      if (c) c.prepend(n); else document.body.prepend(n);
+    }
+    n.className = "alert" + (kind === "ok" ? " alert-ok" : "");
+    n.textContent = text;
+    n.style.display = "block";
+    n.style.margin = "10px 0";
+    if (kind === "ok") setTimeout(() => { n.style.display = "none"; }, 4000);
+  };
+  const errText = (err) => {
+    const m = (err && (err.message || err.error_description || err.hint || err.details)) || String(err);
+    const code = err && err.code ? " [" + err.code + "]" : "";
+    return m + code;
+  };
+  const save = async (fn, okMsg) => {
+    try {
+      const out = await fn();
+      note("ok", okMsg);
+      setTimeout(reload, 700);
+      return out;
+    } catch (err) {
+      note("err", errText(err));
+      return null;
+    }
+  };
+  if (dateWasBad) note("err", "التاريخ في الرابط غير صالح — استخدمنا تاريخ النهاردة " + date);
+
   document.getElementById("openForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const f = e.target, payload = {};
     f.querySelectorAll("input[name^='opening_']").forEach(i => {
       if (i.value !== "") payload[i.name.replace("opening_", "")] = i.value;
     });
-    if (!Object.keys(payload).length) return;
-    await call("bank_opening_save", { p_date: date, p_openings: payload });
-    reload();
+    if (!Object.keys(payload).length) { note("err", "مفيش أرصدة افتتاحية في الفورم."); return; }
+    await save(() => call("bank_opening_save", { p_date: date, p_openings: payload }), "تم حفظ الأرصدة الافتتاحية · " + date);
   });
 
   document.getElementById("txnForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = e.target;
-    await call("bank_transaction_save", {
+    await save(() => call("bank_transaction_save", {
       p_date: date, p_bank: val(f, "bank"), p_direction: val(f, "direction"), p_amount: val(f, "amount"),
       p_description: val(f, "description"), p_txn_type: val(f, "txn_type"),
       p_value_date: date, p_reference: val(f, "reference"), p_notes: ""
-    });
-    reload();
+    }), "تم حفظ الحركة · " + val(f, "amount") + " · " + date);
   });
 
   document.getElementById("xferForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = e.target;
-    await call("bank_transfer_save", {
+    await save(() => call("bank_transfer_save", {
       p_date: date, p_from: val(f, "from"), p_to: val(f, "to"), p_amount: val(f, "amount"),
       p_description: val(f, "description"), p_reference: "", p_notes: ""
-    });
-    reload();
+    }), "تم حفظ التحويل · " + val(f, "amount") + " · " + date);
   });
 
   document.getElementById("fxForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = e.target;
-    await call("bank_fx_save", {
+    await save(() => call("bank_fx_save", {
       p_date: date, p_from: val(f, "from"), p_to: val(f, "to"), p_foreign: val(f, "foreign"),
       p_rate: val(f, "rate") || null, p_reference: "", p_notes: ""
-    });
-    reload();
+    }), "تم تنفيذ البيع · " + val(f, "foreign") + " · " + date);
   });
 
   document.getElementById("checkForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = e.target;
-    await call("bank_check_save", {
+    if (!isoOk(val(f, "issue_date")) || !isoOk(val(f, "due_date"))) { note("err", "تاريخ الإصدار والاستحقاق لازم يكونوا تاريخ صحيح."); return; }
+    await save(() => call("bank_check_save", {
       p_bank: val(f, "bank"), p_issue_date: val(f, "issue_date"), p_due_date: val(f, "due_date"),
       p_amount: val(f, "amount"), p_check_no: val(f, "check_no"),
       p_supplier: val(f, "supplier") || null, p_beneficiary: "", p_notes: ""
-    });
-    reload();
+    }), "تم تسجيل الشيك رقم " + val(f, "check_no") + " · " + val(f, "amount"));
   });
 
   window.delTxn = async (id) => { await call("bank_transaction_delete", { p_id: id, p_reason: "حذف من الإدخال اليومي" }); reload(); };
@@ -221,6 +259,6 @@ boot(async () => {
   window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من الإدخال اليومي" }); reload(); };
 });
 </script>
-<script src="dp.js?v=144225"></script>
+<script src="dp.js?v=150654"></script>
 </body>
 </html>

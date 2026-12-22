@@ -1378,3 +1378,24 @@ document.addEventListener("DOMContentLoaded", function () {
     setTimeout(function () { try { reg.update(); } catch (e) {} }, 2500);
   }).catch(function () {});
 })();
+
+/* A save that fails must never be silent: any unhandled rejection shows the server's own words. */
+try {
+  window.addEventListener("unhandledrejection", function (ev) {
+    try {
+      var r = ev.reason || {};
+      var msg = r.message || r.error_description || r.hint || r.details || String(r);
+      var n = document.getElementById("saveFail");
+      if (!n) {
+        n = document.createElement("div");
+        n.id = "saveFail";
+        n.className = "alert";
+        n.style.cssText = "position:fixed;top:12px;right:12px;left:12px;z-index:2147483000;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.18)";
+        n.addEventListener("click", function () { n.style.display = "none"; });
+        document.body.appendChild(n);
+      }
+      n.textContent = "\u0641\u0634\u0644 \u0627\u0644\u062d\u0641\u0638: " + msg;
+      n.style.display = "block";
+    } catch (e) {}
+  });
+} catch (e) {}
