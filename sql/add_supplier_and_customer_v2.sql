@@ -18,7 +18,7 @@ LANGUAGE plpgsql
 SECURITY DEFINER
 SET search_path TO 'public'
 AS $function$
-DECLARE v_name text := btrim(COALESCE(p_name, '')); v_cur text; v_id uuid;
+DECLARE v_name text := btrim(COALESCE(p_name, '')); v_cur text; v_id uuid; v_code integer;
         v_type text := COALESCE(NULLIF(btrim(p_customer_type), ''), 'local');
 BEGIN
     IF api.my_role() NOT IN ('owner','accountant') THEN
@@ -45,15 +45,18 @@ BEGIN
         RETURN jsonb_build_object('ok', false, 'error', 'يوجد عميل بنفس الاسم بالفعل.');
     END IF;
 
-    INSERT INTO customers (tenant_id, name, representative, credit_limit, credit_days, status,
+    PERFORM pg_advisory_xact_lock(hashtext('customers.legacy:' || api.current_tenant()::text));
+    v_code := COALESCE((SELECT max(legacy_id) FROM customers WHERE tenant_id = api.current_tenant()), 0) + 1;
+
+    INSERT INTO customers (tenant_id, legacy_id, name, representative, credit_limit, credit_days, status,
                            customer_type, account_currency, notes, phone, tax_card)
-    VALUES (api.current_tenant(), v_name, btrim(COALESCE(p_representative,'')),
+    VALUES (api.current_tenant(), v_code, v_name, btrim(COALESCE(p_representative,'')),
             COALESCE(p_credit_limit, 0), COALESCE(p_credit_days, 0),
             COALESCE(NULLIF(btrim(p_status), ''), 'نشط'), v_type, v_cur,
             COALESCE(p_notes, ''), COALESCE(btrim(p_phone), ''), COALESCE(btrim(p_tax_number), ''))
     RETURNING id INTO v_id;
 
-    RETURN jsonb_build_object('ok', true, 'id', v_id, 'name', v_name,
+    RETURN jsonb_build_object('ok', true, 'id', v_id, 'code', v_code, 'name', v_name,
                               'account_currency', v_cur,
                               'phone', COALESCE(btrim(p_phone), ''),
                               'tax_number', COALESCE(btrim(p_tax_number), ''));
@@ -90,16 +93,19 @@ BEGIN
         RETURN jsonb_build_object('ok', false, 'error', 'يوجد مورد بنفس الاسم بالفعل.');
     END IF;
 
-    INSERT INTO suppliers (tenant_id, name, phone, contact_person, tax_no, supply_type,
+    PERFORM pg_advisory_xact_lock(hashtext('suppliers.legacy:' || api.current_tenant()::text));
+    v_code := COALESCE((SELECT max(legacy_id) FROM suppliers WHERE tenant_id = api.current_tenant()), 0) + 1;
+
+    INSERT INTO suppliers (tenant_id, legacy_id, name, phone, contact_person, tax_no, supply_type,
                            settlement_currency, credit_days, status, payment_method, notes)
-    VALUES (api.current_tenant(), v_name, COALESCE(btrim(p_phone), ''),
+    VALUES (api.current_tenant(), v_code, v_name, COALESCE(btrim(p_phone), ''),
             COALESCE(btrim(p_contact_person), ''), COALESCE(btrim(p_tax_number), ''),
             COALESCE(btrim(p_supply_type), ''),
             upper(COALESCE(NULLIF(btrim(p_settlement_currency), ''), 'EGP')),
             COALESCE(p_credit_days, 30),
             COALESCE(NULLIF(btrim(p_status), ''), 'نشط'),
             COALESCE(btrim(p_payment_method), ''), COALESCE(p_notes, ''))
-    RETURNING id, legacy_id INTO v_id, v_code;
+    RETURNING id INTO v_id;
 
     RETURN jsonb_build_object('ok', true, 'id', v_id, 'code', v_code, 'name', v_name);
 END $function$;
