@@ -149,6 +149,7 @@ let moved = false;
 function makeDraggable() {
 let sx = 0, sy = 0, ox = 0, oy = 0, dragging = false;
 btn.addEventListener('pointerdown', (e) => {
+try { e.preventDefault(); } catch (err) {}
 const r = btn.getBoundingClientRect();
 dragging = true; moved = false; sx = e.clientX; sy = e.clientY; ox = r.left; oy = r.top;
 try { btn.setPointerCapture(e.pointerId); } catch (err) {}
@@ -156,6 +157,7 @@ btn.classList.add('is-drag');
 });
 btn.addEventListener('pointermove', (e) => {
 if (!dragging) return;
+try { e.preventDefault(); } catch (err) {}
 const dx = e.clientX - sx, dy = e.clientY - sy;
 if (!moved && Math.abs(dx) + Math.abs(dy) > 6) moved = true;
 if (moved) place(ox + dx, oy + dy, false);
@@ -231,7 +233,8 @@ const t = q.value.trim(); q.value = '';
 handle(t);
 });
 bar.append(mic, q);
-panel.append(head, canvasHost, chat, bar);
+dbgEl = el('div', 'rovy-dbg', 'mic: \u2014');
+panel.append(head, dbgEl, canvasHost, chat, bar);
 document.body.appendChild(panel);
 loadViewer();
 }
@@ -254,14 +257,23 @@ else setTimeout(fix, 400);
 if (window.__setAngle) window.__setAngle('front');
 } catch (e) { canvasHost.dataset.error = String(e); }
 }
-let rec = null, chunks = [], stream = null, tick = null, micEl = null;
+let rec = null, chunks = [], stream = null, tick = null, micEl = null, dbgEl = null;
+function dbg(m) { if (dbgEl) dbgEl.textContent = String(m || ''); }
 function micOK() { return !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 function pickMime() {
-const list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/mpeg'];
+if (typeof window.MediaRecorder === 'undefined') return '';
+const list = ['audio/mp4', 'audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mpeg'];
 for (let i = 0; i < list.length; i++) {
-try { if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
+try { if (!MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) {}
 }
 return '';
+}
+function micMsg(name) {
+if (name === 'NotAllowedError' || name === 'SecurityError') return 'اسمح بالميكروفون من إعدادات الآيفون — السفاري → الموقع → الميكروفون';
+if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'مفيش ميكروفون موجود على الجهاز';
+if (name === 'NotReadableError' || name === 'TrackStartError') return 'الميكروفون مشغول في تطبيق تاني';
+if (name === 'AbortError') return 'التسجيل اتقطع';
+return 'حصلت مشكلة: ' + (name || 'غير معروفة');
 }
 function stopRec() {
 clearInterval(tick);
@@ -310,31 +322,47 @@ speakReply(spoken);
 setState('idle');
 }
 function startRec() {
-navigator.mediaDevices.getUserMedia({ audio: true }).then((st) => {
-stream = st;
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { say('المتصفح ده مش بيدعم التسجيل — افتح الموقع على https', 'rov', 'warn'); dbg('mic: no mediaDevices'); return; }
+if (typeof window.MediaRecorder === 'undefined') { say('المتصفح ده مش بيسجل صوت', 'rov', 'warn'); dbg('mic: no MediaRecorder'); return; }
 const mime = pickMime();
+const req = navigator.mediaDevices.getUserMedia({ audio: true });
+dbg('mic: ' + (mime || 'default') + ' · asking');
+let watch = setTimeout(() => { dbg('mic: ' + (mime || 'default') + ' · timeout'); say('الميكروفون مستجابش — اتأكد من الإذن', 'rov', 'warn'); }, 8000);
+req.then((st) => {
+clearTimeout(watch);
+stream = st;
 chunks = [];
-rec = new MediaRecorder(st, mime ? { mimeType: mime } : undefined);
+try { rec = new MediaRecorder(st, mime ? { mimeType: mime } : undefined); }
+catch (e) { say('الميكروفون مش بيبدأ تسجيل على الجهاز ده', 'rov', 'warn'); dbg('mic: ' + (mime || 'default') + ' · ' + (e && e.name)); st.getTracks().forEach((t) => t.stop()); stream = null; return; }
 rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
 rec.onstop = () => {
 st.getTracks().forEach((t) => t.stop());
 stream = null;
-if (!chunks.length) return;
-sendVoice(new Blob(chunks, { type: mime || 'audio/webm' }));
+if (!chunks.length) { say('مفيش تسجيل وصل — جرب تاني', 'rov', 'warn'); dbg('mic: ' + (mime || 'default') + ' · empty'); return; }
+const blob = new Blob(chunks, { type: mime || 'audio/webm' });
+if (!blob.size) { say('التسجيل طلع فاضي — جرب تاني', 'rov', 'warn'); dbg('mic: ' + (mime || 'default') + ' · 0 bytes'); return; }
+dbg('mic: ' + (mime || 'default') + ' · sent ' + Math.round(blob.size / 1024) + 'k');
+sendVoice(blob);
 };
 rec.start();
 setState('listen');
+dbg('mic: ' + (mime || 'default') + ' · rec');
 if (micEl) {
 micEl.classList.add('on');
 const t0 = Date.now();
-micEl.textContent = '\u25cf 0';
+micEl.textContent = '● 0';
 tick = setInterval(() => {
 const sec = Math.floor((Date.now() - t0) / 1000);
-if (micEl) micEl.textContent = '\u25cf ' + sec;
+if (micEl) micEl.textContent = '● ' + sec;
 if (sec >= 60) stopRec();
 }, 1000);
 }
-}).catch(() => { say('\u0645\u062d\u062a\u0627\u062c \u0625\u0630\u0646 \u0627\u0644\u0645\u064a\u0643\u0631\u0648\u0641\u0648\u0646 \u2014 \u0645\u0646 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0645\u062a\u0635\u0641\u062d', 'rov', 'warn'); });
+}).catch((e) => {
+clearTimeout(watch);
+const name = (e && e.name) || '';
+dbg('mic: ' + (mime || 'default') + ' · ' + (name || 'error'));
+say(micMsg(name), 'rov', 'warn');
+});
 }
 function open() {
 if (!btn) buildButton();

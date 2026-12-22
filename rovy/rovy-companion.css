@@ -124,3 +124,4 @@ to{transform:none;opacity:1}}
 @keyframes rovy-f4{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-1.5px) scale(1.03)}}
 @media (prefers-reduced-motion:reduce){.rovy-face,.rovy-panel__stage.is-listen .rovy-face,.rovy-panel__stage.is-talk .rovy-face{animation:none}}
 .doc-pick{color:var(--g-text-mute);font-weight:400;font-style:italic}
+.rovy-btn{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.rovy-dbg{font-size:10px;line-height:1.4;color:var(--g-text-mute,#77828f);padding:2px 12px 4px;direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
