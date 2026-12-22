@@ -100,10 +100,52 @@ function cacheClear() {
   } catch (e) {}
 }
 
+
+/* ---- every write reports its result, and every delete asks first ---- */
+var WRITE_FN = /(_save|_create|_update|_delete|_allocate|_transfer|_new|_bulk|_clear|cancel|_post|_set|_approve|_import)$/i;
+var DELETE_FN = /(delete|cancel|remove|void)$/i;
+var ALREADY_CONFIRMED = { cancel_collection: 1, invoice_delete: 1 };
+function noteBox(kind, text) {
+  try {
+    var n = document.getElementById("saveNote");
+    if (!n) {
+      n = document.createElement("div");
+      n.id = "saveNote";
+      n.style.cssText = "position:fixed;top:12px;right:12px;left:12px;z-index:2147483000;margin:0;padding:12px 40px 12px 14px;border-radius:10px;font-size:14px;font-weight:600;line-height:1.5;box-shadow:0 10px 30px rgba(0,0,0,.18);display:none;direction:rtl";
+      var x = document.createElement("button");
+      x.type = "button"; x.textContent = "\u00d7"; x.setAttribute("aria-label", "\u0625\u063a\u0644\u0627\u0642");
+      x.style.cssText = "position:absolute;left:8px;top:6px;border:0;background:transparent;font-size:20px;line-height:1;cursor:pointer;color:inherit";
+      x.addEventListener("click", function () { n.style.display = "none"; });
+      n.appendChild(x);
+      var t = document.createElement("span"); t.id = "saveNoteText"; n.appendChild(t);
+      document.body.appendChild(n);
+    }
+    var txt = document.getElementById("saveNoteText");
+    if (txt) txt.textContent = (kind === "ok" ? "\u2713 " : "\u26a0 ") + text;
+    n.style.background = kind === "ok" ? "#e9f5f1" : "#fde8e8";
+    n.style.border = kind === "ok" ? "2px solid #7cc3b1" : "2px solid #e79a9a";
+    n.style.color = kind === "ok" ? "#0b6f61" : "#8d2f42";
+    n.style.display = "block";
+    if (kind === "ok") setTimeout(function () { if (n.style.display !== "none") n.style.display = "none"; }, 4500);
+  } catch (e) {}
+}
+window.rovNote = noteBox;
 async function rpc(fn, args) {
+  if (DELETE_FN.test(String(fn)) && !ALREADY_CONFIRMED[String(fn)]) {
+    var okDel = false;
+    try { okDel = window.confirm("\u0645\u062a\u0623\u0643\u062f \u0625\u0646\u0643 \u0639\u0627\u064a\u0632 \u062a\u0646\u0641\u0651\u0630 \u0647\u0630\u0647 \u0627\u0644\u0639\u0645\u0644\u064a\u0629\u061f \u0627\u0644\u062d\u0630\u0641 \u0648\u0627\u0644\u0625\u0644\u063a\u0627\u0621 \u0645\u0628\u064a\u0631\u062c\u0639\u0648\u0634."); } catch (e) { okDel = true; }
+    if (!okDel) { noteBox("err", "\u0623\u0644\u063a\u064a\u062a \u0627\u0644\u0639\u0645\u0644\u064a\u0629 \u2014 \u0645\u0641\u064a\u0634 \u062d\u0627\u062c\u0629 \u0627\u062a\u063a\u064a\u0631\u062a."); throw new Error("cancelled by user"); }
+  }
   const cached = cacheRead(fn, args);
   if (cached) return cached.data;
-  const data = await rpcFetch(fn, args);
+  let data;
+  try {
+    data = await rpcFetch(fn, args);
+  } catch (e) {
+    if (WRITE_FN.test(String(fn))) noteBox("err", "\u0641\u0634\u0644 \u0627\u0644\u062d\u0641\u0638: " + ((e && (e.message || e.hint || e.details)) || String(e)));
+    throw e;
+  }
+  if (WRITE_FN.test(String(fn))) noteBox("ok", "\u062a\u0645 \u0627\u0644\u062d\u0641\u0638 \u2014 " + String(fn).replace(/_/g, " "));
   cacheWrite(fn, args, data);
   if (!RPC_CACHE_TTL[fn]) cacheClear();   // كتابة: كل ما بعده يُقرأ من جديد
   return data;
