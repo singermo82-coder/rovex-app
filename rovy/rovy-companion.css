@@ -25,8 +25,8 @@ to{transform:none;opacity:1}}
 .rovy-panel__stage{height:150px;background:var(--g-bg-soft) url(rovy-rovy.webp) center/contain no-repeat;border-bottom:1px solid var(--g-line-soft);position:relative}
 .rovy-panel__stage canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .rovy-panel__stage[data-error] canvas{display:none}
-.rovy-panel__chat{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--g-line-soft) transparent;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-.rovy-b{max-width:84%;padding:8px 12px;border-radius:12px;font-size:13.5px;line-height:1.55}
+.rovy-panel__chat{flex:1 1 0;min-height:0;overflow-y:auto;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--g-line-soft) transparent;overscroll-behavior:contain;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.rovy-b{max-width:84%;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word;padding:8px 12px;border-radius:12px;font-size:13.5px;line-height:1.55}
 .rovy-b.rov{align-self:flex-start;background:var(--g-bg-soft);color:var(--g-text);border-bottom-right-radius:4px}
 .rovy-b.me{align-self:flex-end;background:var(--g-teal);color:var(--g-panel);border-bottom-left-radius:4px}
 .rovy-b--warn{background:var(--g-bg-soft);color:var(--g-amber);border:1px solid var(--g-amber)}
@@ -148,3 +148,7 @@ to{transform:none;opacity:1}}
 .rovy-mstate{font-size:11px;color:var(--g-text-mute);padding:2px 12px 4px;min-height:14px;text-align:right}
 .rovy-diagtext{margin:0;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto;font-size:10px;line-height:1.45}
 .rovy-diagcopy{margin:4px 0 0;font-size:10px;border:1px solid var(--g-line,#d8d2c4);background:transparent;border-radius:6px;padding:2px 8px;cursor:pointer;color:var(--g-text-mute)}
+.rovy-mstate:empty{display:none}
+.rovy-staterow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 12px 2px}
+.rovy-diagtoggle{font-size:10px;border:1px solid var(--g-line,#d8d2c4);background:transparent;border-radius:6px;padding:1px 7px;cursor:pointer;color:var(--g-text-mute);flex:0 0 auto}
+.rovy-diagtoggle[hidden]{display:none}
