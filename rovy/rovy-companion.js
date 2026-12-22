@@ -19,6 +19,7 @@ goBack: () => history.back(),
 askUrl: SB + 'assistant-ask',
 voiceUrl: SB + 'assistant-voice',
 voiceMode: 'multipart',
+render: '2d',
 parseUrl: SB + 'assistant-parse',
 mode: 'ask',
 timeout: 20000,
@@ -41,6 +42,10 @@ if (!btn) return;
 btn.classList.toggle('is-listen', s === 'listen');
 btn.classList.toggle('is-talk', s === 'talk');
 btn.classList.toggle('is-think', s === 'think');
+if (canvasHost) {
+canvasHost.classList.toggle('is-listen', s === 'listen');
+canvasHost.classList.toggle('is-talk', s === 'talk' || s === 'think');
+}
 if (panel && window.__set) window.__set({ listen: s === 'listen' ? 1 : 0, amp: s === 'talk' ? 1 : (s === 'think' ? 0.32 : 0) });
 }
 function autoHide() {
@@ -193,6 +198,18 @@ CFG.mode = CFG.mode === 'parse' ? 'ask' : 'parse';
 tg.textContent = CFG.mode === 'parse' ? 'أمر' : 'سؤال';
 });
 head.appendChild(tg);
+const tts = el('button', 'rovy-panel__tts' + (ttsOn ? '' : ' is-off'), '\ud83d\udd0a');
+tts.type = 'button';
+tts.setAttribute('aria-pressed', ttsOn ? 'true' : 'false');
+tts.setAttribute('aria-label', '\u0627\u0644\u0635\u0648\u062a');
+tts.addEventListener('click', () => {
+ttsOn = !ttsOn;
+ttsSave();
+tts.classList.toggle('is-off', !ttsOn);
+tts.setAttribute('aria-pressed', ttsOn ? 'true' : 'false');
+if (!ttsOn && window.speechSynthesis) { try { speechSynthesis.cancel(); } catch (e) {} }
+});
+head.appendChild(tts);
 const x = el('button', 'rovy-panel__x', '×');
 x.type = 'button'; x.setAttribute('aria-label', 'إغلاق');
 x.addEventListener('click', close);
@@ -206,7 +223,7 @@ const mic = el('button', 'rovy-panel__mic', '\ud83c\udf99'); mic.type = 'button'
 micEl = mic;
 mic.setAttribute('aria-label', '\u062a\u0633\u062c\u064a\u0644 \u0635\u0648\u062a\u064a');
 if (!micOK()) mic.hidden = true;
-mic.addEventListener('click', () => { if (rec) stopRec(); else startRec(); });
+mic.addEventListener('click', () => { ttsUnlock(); if (rec) stopRec(); else startRec(); });
 const q = el('input', 'rovy-panel__q'); q.placeholder = 'اكتب سؤالك…';
 q.addEventListener('keydown', (e) => {
 if (e.key !== 'Enter' || !q.value.trim()) return;
@@ -219,6 +236,11 @@ document.body.appendChild(panel);
 loadViewer();
 }
 async function loadViewer() {
+if (CFG.render !== '3d') {
+canvasHost.classList.add('is-2d');
+canvasHost.appendChild(el('div', 'rovy-face'));
+return;
+}
 const cv = document.createElement('canvas'); cv.id = 'cv';
 canvasHost.appendChild(cv);
 window.__ROVY_ZOOM = canvasHost.offsetHeight < 130 ? 1.3 : 1.16;
@@ -278,12 +300,13 @@ if (!ok) { failed(errText); return; }
 const heard = payload.transcript || payload.text || '';
 if (heard) say(String(heard), 'me');
 const rep = payload.report || (payload.kind === 'report' ? payload : null);
-if (rep) { report(rep); setState('idle'); return; }
+if (rep) { report(rep); if (payload.reply || payload.question) speakReply(payload.reply || payload.question); setState('idle'); return; }
 const ent = payload.entry || (payload.kind === 'entry' ? payload : null);
-if (ent) { entryCard(ent); setState('idle'); return; }
-const reply = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || '');
-if (!reply) { failed('shape'); return; }
-say(String(reply), 'rov', payload.grounded === false ? 'warn' : null);
+if (ent) { entryCard(ent); if (payload.reply || payload.question) speakReply(payload.reply || payload.question); setState('idle'); return; }
+const txt = payload.needs_clarification ? payload.question : (payload.reply || payload.answer || payload.text || payload.question || '');
+const spoken = String(txt || '\u0645\u0634 \u0641\u0627\u0647\u0645 \u0627\u0644\u0637\u0644\u0628 \u062f\u0647 \u2014 \u062c\u0631\u0628 \u0635\u064a\u063a\u0629 \u062a\u0627\u0646\u064a\u0629.');
+say(spoken, 'rov', payload.grounded === false ? 'warn' : null);
+speakReply(spoken);
 setState('idle');
 }
 function startRec() {
@@ -518,7 +541,7 @@ function entryCard(e) {
 if (!chat) return;
 const fields = e.fields || [];
 const vals = {};
-fields.forEach((f) => { vals[f.key] = f.value != null ? f.value : (f.options && f.options[0] ? f.options[0][0] : ''); });
+fields.forEach((f) => { vals[f.key] = f.value != null ? f.value : (f.editable === true ? '' : (f.options && f.options[0] ? f.options[0][0] : '')); });
 const box = el('section', 'doc');
 const h = el('div', 'doc-h');
 h.appendChild(el('div', 'doc-t', String(e.title || '\u062a\u0623\u0643\u064a\u062f')));
@@ -551,8 +574,9 @@ if (editing) {
 let inp;
 if (f.type === 'select' && f.options && f.options.length) {
 inp = document.createElement('select');
+if (vals[f.key] == null || vals[f.key] === '') { const op0 = document.createElement('option'); op0.value = ''; op0.textContent = '\u0627\u062e\u062a\u0631\u2026'; inp.appendChild(op0); }
 f.options.forEach((o) => { const op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; inp.appendChild(op); });
-inp.value = vals[f.key];
+inp.value = vals[f.key] == null ? '' : vals[f.key];
 } else {
 inp = document.createElement('input');
 inp.type = f.type === 'number' ? 'number' : f.type === 'date' ? 'date' : 'text';
@@ -566,7 +590,9 @@ inp.addEventListener('change', () => { vals[f.key] = inp.value; });
 r.appendChild(inp);
 } else {
 const v = vals[f.key];
-r.appendChild(el('span', 'doc-v', String(v == null || v === '' ? '\u2014' : (f.type === 'select' ? labelOf(f, v) : v))));
+const empty = v == null || v === '';
+const pick = empty && f.editable === true;
+r.appendChild(el('span', 'doc-v' + (pick ? ' doc-pick' : ''), pick ? '\u0627\u062e\u062a\u0631\u2026' : String(empty ? '\u2014' : (f.type === 'select' ? labelOf(f, v) : v))));
 }
 rows.appendChild(r);
 });
@@ -789,6 +815,54 @@ chat.textContent = '';
 chat.appendChild(el('div', 'rovy-b rov', '\u0623\u0646\u0627 ROVY. \u0627\u0633\u0623\u0644\u0646\u064a \u0639\u0646 \u0623\u064a \u062d\u0627\u062c\u0629 \u0641\u064a ROVEX.'));
 tail();
 }
+}
+let ttsOn = true, ttsUnlocked = false;
+try { if (localStorage.getItem('rovy:voice:on') === '0') ttsOn = false; } catch (e) {}
+function ttsSave() { try { localStorage.setItem('rovy:voice:on', ttsOn ? '1' : '0'); } catch (e) {} }
+function ttsPick() {
+if (!window.speechSynthesis) return null;
+let vs = [];
+try { vs = speechSynthesis.getVoices() || []; } catch (e) { return null; }
+let best = null, score = -1;
+vs.forEach((v) => {
+const lg = String(v.lang || '').toLowerCase();
+if (lg.indexOf('ar') !== 0) return;
+let sc = 1;
+if (lg.indexOf('ar-eg') === 0) sc = 3; else if (lg.indexOf('ar-sa') === 0) sc = 2;
+if (/maged|hoda|naayf|zeina|arabic/i.test(String(v.name || ''))) sc += 0.5;
+if (sc > score) { score = sc; best = v; }
+});
+return best;
+}
+function ttsShort(t) {
+let s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim();
+if (!s) return '';
+if (s.length <= 200) return s;
+const parts = s.match(/[^.!?\u061f\n]+[.!?\u061f]?/g) || [s];
+return parts.slice(0, 2).join(' ').slice(0, 220).trim();
+}
+function ttsUnlock() {
+if (ttsUnlocked || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+ttsUnlocked = true;
+try { const u = new SpeechSynthesisUtterance(''); u.volume = 0; u.lang = 'ar-EG'; speechSynthesis.speak(u); } catch (e) {}
+}
+function speakReply(t) {
+if (!ttsOn || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+const s = ttsShort(t);
+if (!s) return;
+try {
+speechSynthesis.cancel();
+const u = new SpeechSynthesisUtterance(s);
+const v = ttsPick();
+u.lang = v && v.lang ? v.lang : 'ar-EG';
+if (v) u.voice = v;
+u.rate = 1;
+u.pitch = 1;
+u.onstart = () => setState('talk');
+u.onend = () => setState('idle');
+u.onerror = () => setState('idle');
+speechSynthesis.speak(u);
+} catch (e) {}
 }
 let lastMe = '', lastMeAt = 0;
 function say(text, who, kind, silent) {
