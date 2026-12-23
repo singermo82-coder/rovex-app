@@ -40,7 +40,7 @@ hrBoot("hr_dash", async () => {
     <div class="hr-grid-2">
       <div class="hr-card">
         <h2>عدد الموظفين وتكلفتهم حسب القسم</h2>
-        <table class="table hr-table">
+        <div class="table-wrap"><table class="table hr-table">
           <thead><tr><th>القسم</th><th>العدد</th><th class="hr-col-bar" style="width:34%"></th><th class="num">تكلفة آخر مسير مرحّل</th></tr></thead>
           <tbody>
             ${d.by_department.map(x => `<tr>
@@ -49,7 +49,7 @@ hrBoot("hr_dash", async () => {
               <td class="hr-col-bar"><div class="hr-bar-track"><div class="hr-bar-fill" style="width:${Math.round(x.n / maxDept * 100)}%"></div></div></td>
               <td class="num hr-money">${hr0(x.cost || 0)}</td></tr>`).join("")}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
       <div class="hr-card">
