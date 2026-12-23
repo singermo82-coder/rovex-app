@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=163213"></script>
-<script src="iconfamilies.js?v=163213"></script><script src="mobcards.js?v=163213"></script>
+<script src="theme.js?v=165038"></script>
+<script src="iconfamilies.js?v=165038"></script><script src="mobcards.js?v=165038"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,10 +16,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=163213">
-<link rel="stylesheet" href="hubfix.css?v=163213">
-<link rel="stylesheet" href="themes.css?v=163213">
-<link rel="stylesheet" href="banks.css?v=163213">
+<link rel="stylesheet" href="styles.css?v=165038">
+<link rel="stylesheet" href="hubfix.css?v=165038">
+<link rel="stylesheet" href="themes.css?v=165038">
+<link rel="stylesheet" href="banks.css?v=165038">
 <style>
   #content{max-width:100%;overflow-x:hidden}
   .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -54,13 +54,13 @@
   .bank-table td:nth-child(1),.bank-table td:nth-child(4),
   .bank-table th:nth-child(1),.bank-table th:nth-child(4){white-space:nowrap}
 </style>
-<script src="i18n.js?v=163213"></script>
-<script src="navsimple.js?v=163213"></script>
+<script src="i18n.js?v=165038"></script>
+<script src="navsimple.js?v=165038"></script>
 </head>
 <body data-tab="accounts">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=163213"></script>
+<script src="b-acct.js?v=165038"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -125,6 +125,6 @@ boot(async () => {
     </table></div>`)}`;
 });
 </script>
-<script src="dp.js?v=163213"></script>
+<script src="dp.js?v=165038"></script>
 </body>
 </html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورة ضريبية — الشكل الثاني</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<style>
+  :root{--ink:#111;--grey:#5f6672;--line:#9aa2ad;--thin:#c8cdd4;--soft:#f3f4f6;--s4:4px;--s8:8px;--s12:12px;--s16:16px;--s24:24px;--s32:32px}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#eceef1;color:var(--ink);font-family:"Cairo",sans-serif}
+  .bar{max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end}
+  .bar a,.bar button{font:inherit;font-size:12px;padding:7px 14px;border:1px solid #ccd2da;background:#fff;border-radius:8px;cursor:pointer;text-decoration:none;color:var(--ink)}
+  .sheet{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:12mm;position:relative}
+  .frame{border:1px solid var(--ink);min-height:calc(297mm - 24mm);padding:10mm;position:relative}
+
+  .h1{font-size:22px;font-weight:700;margin:0;line-height:1.3}
+  .h2{font-size:10px;color:var(--grey);margin-top:var(--s4);line-height:1.9}
+  .rule{border:0;border-top:1px solid var(--ink);margin:var(--s12) 0 var(--s16)}
+  .docline{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:var(--s16)}
+  .docline h2{margin:0;font-size:14px;font-weight:700}
+  .docline .meta{font-size:10px;line-height:1.9}
+  .docline .meta b{direction:ltr;unicode-bidi:embed}
+
+  .parties{display:flex;gap:var(--s16);margin-bottom:var(--s16)}
+  .party{flex:1;border:1px solid var(--thin);padding:var(--s8) var(--s12);font-size:10px;line-height:1.9}
+  .party .t{font-weight:700;font-size:10px;margin-bottom:var(--s4)}
+
+  table.led{width:100%;border-collapse:collapse;font-size:10px;border:1px solid var(--ink)}
+  table.led th,table.led td{border:1px solid var(--thin);padding:6px 8px;text-align:right;vertical-align:top}
+  table.led th{background:var(--soft);font-weight:700;border-bottom:1px solid var(--ink)}
+  table.led td.num,table.led th.num{text-align:left;direction:ltr;white-space:nowrap}
+  table.led tfoot td{font-weight:700;background:#fff}
+
+  .sumwrap{display:flex;justify-content:flex-start;margin-top:0}
+  table.sum{border-collapse:collapse;font-size:10px;margin-right:auto}
+  table.sum td{border:1px solid var(--thin);padding:5px 10px}
+  table.sum td:first-child{color:var(--grey);background:var(--soft)}
+  table.sum td:last-child{direction:ltr;text-align:left;font-weight:600;white-space:nowrap}
+  table.sum tr.g td{background:#fff;font-weight:700;border-top:1px solid var(--ink)}
+
+  .words{margin-top:var(--s12);border:1px solid var(--thin);padding:var(--s8) var(--s12);font-size:10px}
+  .words .k{font-size:9px;color:var(--grey);margin-bottom:2px}
+
+  .sign{display:flex;gap:var(--s24);margin-top:var(--s24);justify-content:flex-start}
+  .sign .b{width:58mm;text-align:center;font-size:9px;color:var(--grey)}
+  .sign .b .l{border-top:1px solid var(--ink);margin-bottom:4px;height:16mm}
+  .stamp{margin-top:var(--s16);font-size:8px;color:#9aa2ad}
+
+  .foot{position:absolute;left:12mm;right:12mm;bottom:6mm;font-size:8.5px;color:var(--grey);display:flex;justify-content:space-between}
+
+  @page{size:A4 portrait;margin:0}
+  @media print{body{background:#fff}.bar{display:none}.sheet{margin:0;padding:12mm}}
+  @media (max-width:700px){
+    .sheet{width:auto;min-height:auto;margin:8px;padding:8px}
+    .frame{padding:12px;min-height:auto}
+    .h1{font-size:18px}
+    .parties{flex-direction:column}
+    table.led{font-size:8.5px}
+    table.led th,table.led td{padding:4px}
+    table.sum{width:100%;margin-right:0}
+    .sign{flex-direction:column;gap:12px}
+    .sign .b{width:100%}
+    .foot{position:static;margin-top:12px}
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="invoices.html">رجوع للفواتير</a>
+  <button onclick="window.print()">طباعة</button>
+</div>
+<div class="sheet">
+  <div class="frame" id="frame"></div>
+  <div class="foot"><div>نموذج للاعتماد — مش فاتورة ضريبية مُصدَرة</div><div>صفحة 1 من 1</div></div>
+</div>
+<script src="invoice-core.js?v=165038"></script>
+<script>
+(function () {
+  var d = window.ROVEX_INV.load(), m = window.ROVEX_INV.money;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
+  var miss = '<span style="color:#b3261e">غير محدد</span>';
+  var txt = function (v) { return (v == null || String(v).trim() === "") ? miss : esc(v); };
+  var ltr = function (v) { return (v == null || String(v).trim() === "") ? miss : '<span dir="ltr" style="unicode-bidi:embed">' + esc(v) + '</span>'; };
+  var co = d.company;
+  var isSup = d.kind === "supplier";
+
+  document.getElementById("frame").innerHTML = `
+    <h1 class="h1">${txt(co.legal_name)}</h1>
+    <div class="h2">${txt(co.address)} — السجل التجاري ${ltr(co.cr_number)} — الرقم الضريبي ${ltr(co.trn)}</div>
+    <hr class="rule">
+
+    <div class="docline">
+      <h2>${isSup ? "فاتورة مورد" : "فاتورة عميل"}</h2>
+      <div class="meta">
+        رقم الفاتورة: <b>${txt(d.no)}</b><br>
+        التاريخ: <b>${txt(d.date)}</b><br>
+        العملة: جنيه مصري
+      </div>
+    </div>
+
+    <div class="parties">
+      <div class="party">
+        <div class="t">${isSup ? "المورد" : "العميل"}</div>
+        الاسم: ${txt(isSup ? d.sellerName : d.buyerName)}<br>
+        الرقم الضريبي: ${ltr(isSup ? d.sellerTrn : d.buyerTrn)}
+      </div>
+      <div class="party">
+        <div class="t">${isSup ? "المشتري" : "البائع"}</div>
+        الاسم: ${txt(isSup ? d.buyerName : d.sellerName)}<br>
+        الرقم الضريبي: ${ltr(isSup ? d.buyerTrn : d.sellerTrn)}
+      </div>
+    </div>
+
+    <table class="led">
+      <thead><tr>
+        <th style="width:28px">م</th><th>البيان</th><th style="width:52px">الوحدة</th>
+        <th class="num" style="width:52px">الكمية</th><th class="num" style="width:66px">السعر</th>
+        <th class="num" style="width:56px">الخصم</th><th class="num" style="width:74px">الإجمالي</th>
+      </tr></thead>
+      <tbody>
+        ${d.lines.map(function (l) {
+          return `<tr>
+            <td>${l.n}</td>
+            <td>${txt(l.description)}${l.item_code ? " — " + esc(l.item_code) : ""}</td>
+            <td>${txt(l.uom)}</td>
+            <td class="num">${l.qty == null ? "—" : m(l.qty)}</td>
+            <td class="num">${m(l.unit_price)}</td>
+            <td class="num">${m(l.discount)}</td>
+            <td class="num">${m(l.line_total)}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+      <tfoot>
+        <tr><td colspan="6">الإجمالي قبل الضريبة</td><td class="num">${m(d.totals.gross)}</td></tr>
+        <tr><td colspan="6">الخصم</td><td class="num">${m(d.totals.discount)}</td></tr>
+        <tr><td colspan="6">ضريبة القيمة المضافة (${d.totals.rate == null ? "غير محددة" : m(d.totals.rate) + "%"})</td><td class="num">${m(d.totals.tax)}</td></tr>
+        <tr><td colspan="6">الإجمالي المستحق</td><td class="num">${m(d.totals.grand)}</td></tr>
+      </tfoot>
+    </table>
+
+    <div class="words"><div class="k">المبلغ بالحروف</div>${esc(d.words)}</div>
+
+    <div class="sign">
+      <div class="b"><div class="l"></div>توقيع البائع</div>
+      <div class="b"><div class="l"></div>توقيع المشتري</div>
+      <div class="b"><div class="l"></div>الختم</div>
+    </div>
+    <div class="stamp">نموذج للاعتماد — مش فاتورة ضريبية مُصدَرة</div>`;
+})();
+</script>
+</body>
+</html>

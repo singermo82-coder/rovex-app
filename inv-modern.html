@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورة ضريبية — الشكل الأول</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
+<style>
+  :root{
+    --ink:#14181d; --navy:#1f2a3a; --grey:#6b7280; --line:#e3e6ea; --soft:#f6f7f9; --brand:#1f2a3a;
+    --s4:4px; --s8:8px; --s12:12px; --s16:16px; --s24:24px; --s32:32px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#eceef1;color:var(--ink);font-family:"Cairo",sans-serif}
+  .sheet{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:0;position:relative;overflow:hidden}
+  .bar{max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end}
+  .bar a,.bar button{font:inherit;font-size:12px;padding:7px 14px;border:1px solid #ccd2da;background:#fff;border-radius:8px;cursor:pointer;text-decoration:none;color:var(--ink)}
+
+  /* هيدر غامق */
+  .head{background:var(--navy);color:#fff;padding:var(--s24) var(--s32);display:flex;justify-content:space-between;align-items:flex-start;gap:var(--s24)}
+  .head .co{display:flex;gap:var(--s16);align-items:flex-start}
+  .mark{width:44px;height:44px;border:2px solid rgba(255,255,255,.55);border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px}
+  .co-name{font-size:21px;font-weight:700;line-height:1.35;margin:0}
+  .co-meta{font-size:10px;line-height:1.9;color:#cfd6df;margin-top:var(--s4)}
+  .doc-title{text-align:left}
+  .doc-title h1{margin:0;font-size:16px;font-weight:700}
+  .doc-title .num{font-size:11px;color:#cfd6df;margin-top:var(--s4)}
+  .doc-title .num b{color:#fff;font-weight:600}
+
+  .body{padding:var(--s24) var(--s32) 0}
+  .strip{display:flex;gap:var(--s32);border-top:1px solid var(--line);padding:var(--s16) 0 var(--s24)}
+  .strip .cell{min-width:120px}
+  .strip .k{font-size:9px;color:var(--grey);letter-spacing:.2px}
+  .strip .v{font-size:11px;font-weight:600;margin-top:2px}
+
+  table.items{width:100%;border-collapse:collapse;font-size:10.5px}
+  table.items th{background:var(--navy);color:#fff;font-weight:600;font-size:10px;padding:9px 10px;text-align:right}
+  table.items td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  table.items tbody tr:nth-child(even){background:var(--soft)}
+  table.items td.num,table.items th.num{text-align:left;direction:ltr;white-space:nowrap}
+  .sub{font-size:8.5px;color:var(--grey);margin-top:2px}
+
+  .bottom{display:flex;justify-content:space-between;gap:var(--s32);margin-top:var(--s24);align-items:flex-start}
+  .words{flex:1;border-top:1px solid var(--line);padding-top:var(--s12);font-size:10px;color:var(--ink)}
+  .words .k{font-size:9px;color:var(--grey);margin-bottom:4px}
+  .totals{width:74mm;font-size:10.5px}
+  .totals .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+  .totals .row span:first-child{color:var(--grey)}
+  .totals .row span:last-child{direction:ltr;font-weight:600}
+  .totals .due{margin-top:var(--s8);background:var(--soft);border:1px solid var(--line);border-right:4px solid var(--brand);padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+  .totals .due span:first-child{font-weight:700;color:var(--ink)}
+  .totals .due span:last-child{direction:ltr;font-weight:700;font-size:13px;color:var(--brand)}
+
+  .foot{position:absolute;bottom:0;left:0;right:0;border-top:1px solid var(--line);padding:var(--s12) var(--s32);display:flex;justify-content:space-between;font-size:9px;color:var(--grey);background:#fff}
+  .stamp{position:absolute;top:calc(100% - 40mm);left:var(--s32);font-size:8px;color:#b9bfc7;border:1px dashed #d7dbe0;border-radius:4px;padding:3px 8px}
+
+  @page{size:A4 portrait;margin:0}
+  @media print{
+    body{background:#fff}
+    .bar{display:none}
+    .sheet{margin:0;box-shadow:none}
+  }
+  @media (max-width:700px){
+    .sheet{width:auto;min-height:auto;margin:8px;padding-bottom:0}
+    .head{flex-direction:column;padding:16px;gap:12px}
+    .body{padding:16px}
+    .strip{flex-wrap:wrap;gap:12px}
+    .bottom{flex-direction:column;gap:16px}
+    .totals{width:100%}
+    .foot{position:static;padding:12px 16px}
+    .stamp{position:static;display:inline-block;margin:12px 16px}
+    table.items{font-size:9px}
+    table.items th,table.items td{padding:6px 5px}
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="invoices.html">رجوع للفواتير</a>
+  <button onclick="window.print()">طباعة</button>
+</div>
+<div class="sheet" id="sheet"></div>
+<script src="invoice-core.js?v=165038"></script>
+<script>
+(function () {
+  var d = window.ROVEX_INV.load(), m = window.ROVEX_INV.money;
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); };
+  var miss = '<span style="color:#b3261e">غير محدد</span>';
+  var txt = function (v) { return (v == null || String(v).trim() === "") ? miss : esc(v); };
+  var ltr = function (v) { return (v == null || String(v).trim() === "") ? miss : '<span dir="ltr" style="unicode-bidi:embed">' + esc(v) + '</span>'; };
+  var co = d.company;
+
+  document.getElementById("sheet").innerHTML = `
+    <div class="head">
+      <div class="co">
+        <div class="mark">R</div>
+        <div>
+          <p class="co-name">${txt(co.legal_name)}</p>
+          <div class="co-meta">${txt(co.address)}</div>
+          <div class="co-meta">السجل التجاري ${ltr(co.cr_number)} · الرقم الضريبي ${ltr(co.trn)}</div>
+        </div>
+      </div>
+      <div class="doc-title">
+        <h1>${d.kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل"}</h1>
+        <div class="num">رقم الفاتورة <b>${txt(d.no)}</b></div>
+        <div class="num">التاريخ <b dir="ltr" style="unicode-bidi:embed">${txt(d.date)}</b></div>
+      </div>
+    </div>
+
+    <div class="body">
+      <div class="strip">
+        <div class="cell"><div class="k">${d.kind === "supplier" ? "المورد" : "العميل"}</div><div class="v">${txt(d.kind === "supplier" ? d.sellerName : d.buyerName)}</div></div>
+        <div class="cell"><div class="k">الرقم الضريبي</div><div class="v">${ltr(d.kind === "supplier" ? d.sellerTrn : d.buyerTrn)}</div></div>
+        <div class="cell"><div class="k">العملة</div><div class="v">جنيه مصري</div></div>
+        <div class="cell"><div class="k">حالة المستند</div><div class="v">نموذج للاعتماد</div></div>
+      </div>
+
+      <table class="items">
+        <thead><tr>
+          <th style="width:34px">م</th><th>البيان</th><th style="width:60px">الوحدة</th>
+          <th class="num" style="width:56px">الكمية</th><th class="num" style="width:74px">السعر</th>
+          <th class="num" style="width:64px">الخصم</th><th class="num" style="width:80px">الإجمالي</th>
+        </tr></thead>
+        <tbody>
+          ${d.lines.map(function (l) {
+            return `<tr>
+              <td>${l.n}</td>
+              <td>${txt(l.description)}${l.item_code ? `<div class="sub">كود الصنف ${esc(l.item_code)}</div>` : ""}</td>
+              <td>${txt(l.uom)}</td>
+              <td class="num">${l.qty == null ? "—" : m(l.qty)}</td>
+              <td class="num">${m(l.unit_price)}</td>
+              <td class="num">${m(l.discount)}</td>
+              <td class="num">${m(l.line_total)}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+
+      <div class="bottom">
+        <div class="words">
+          <div class="k">المبلغ بالحروف</div>
+          <div>${esc(d.words)}</div>
+        </div>
+        <div class="totals">
+          <div class="row"><span>الإجمالي قبل الضريبة</span><span>${m(d.totals.gross)}</span></div>
+          <div class="row"><span>الخصم</span><span>${m(d.totals.discount)}</span></div>
+          <div class="row"><span>الضريبة (${d.totals.rate == null ? "غير محددة" : m(d.totals.rate) + "%"})</span><span>${m(d.totals.tax)}</span></div>
+          <div class="due"><span>المستحق</span><span>${m(d.totals.grand)}</span></div>
+        </div>
+      </div>
+      <div class="stamp">نموذج للاعتماد</div>
+    </div>
+
+    <div class="foot">
+      <div>${txt(co.legal_name)} · ${txt(co.address)}</div>
+      <div>صفحة 1 من 1</div>
+    </div>`;
+})();
+</script>
+</body>
+</html>
