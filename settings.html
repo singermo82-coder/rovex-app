@@ -3,35 +3,37 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الإعدادات — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=101607">
+<link rel="stylesheet" href="styles.css?v=101910">
 <style>
   .st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
   .st-card{display:block;text-decoration:none;color:inherit;background:var(--g-panel);border:1px solid var(--g-line);
     border-radius:14px;padding:14px 15px;transition:border-color .15s,transform .15s}
   .st-card:hover{border-color:#9fd3c9;transform:translateY(-1px)}
-  .st-card .t{font-weight:700;font-size:14.5px;margin-bottom:4px}
+  .st-card .t{font-weight:700;font-size:14.5px;margin-bottom:4px;display:flex;align-items:center;gap:7px}
+  .st-card .t .hb-ico{color:var(--g-teal);display:inline-flex}
   .st-card .d{color:var(--g-text-mute);font-size:12px;line-height:1.7}
   .st-card .go{margin-top:9px;font-size:12px;font-weight:700;color:var(--g-teal)}
 </style>
-<script src="b-full.js?v=101607"></script>
-<script src="i18n.js?v=101607"></script>
+<script src="b-full.js?v=101910"></script>
+<script src="i18n.js?v=101910"></script>
+<script src="hbicons.js?v=101910"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
 (async () => {
   await boot(async () => {
-    const card = (href, title, desc) =>
-      '<a class="st-card" href="' + href + '"><div class="t">' + title + '</div>' +
+    const card = (href, ico, title, desc) =>
+      '<a class="st-card" href="' + href + '"><div class="t"><span class="hb-ico">' + hbIcon(ico) + '</span>' + title + '</div>' +
       '<div class="d">' + desc + '</div><div class="go">افتح ›</div></a>';
     document.getElementById("content").innerHTML =
       head("الإعدادات", "الإعدادات",
         "كل إعدادات الشركة في مكان واحد", "") +
       panel("الأقسام", '<div class="st-grid">' +
-        card("shortcuts-settings.html", "اختصاراتي", "اختار الشاشات اللي بتحتاجها كل يوم تظهر في تاب «اختصارات»") +
-        card("nav-settings.html", "عناصر القايمة", "إخفاء أو إظهار أي شاشة من القايمة — الشاشات نفسها تفضل شغالة") +
-        card("users.html", "صلاحيات المستخدمين", "المستخدمون والأدوار والصلاحيات وصلاحية كل شاشة") +
-        card("notifications.html", "الإشعارات", "إشعارات الشركة والتنبيهات") +
-        card("account.html", "الحساب", "اسمك وكلمة المرور وجلساتك") +
+        card("shortcuts-settings.html", "star", "اختصاراتي", "اختار الشاشات اللي بتحتاجها كل يوم تظهر في تاب «اختصارات»") +
+        card("nav-settings.html", "layout", "عناصر القايمة", "إخفاء أو إظهار أي شاشة من القايمة — الشاشات نفسها تفضل شغالة") +
+        card("users.html", "userplus", "صلاحيات المستخدمين", "المستخدمون والأدوار والصلاحيات وصلاحية كل شاشة") +
+        card("notifications.html", "bell", "الإشعارات", "إشعارات الشركة والتنبيهات") +
+        card("account.html", "user", "الحساب", "اسمك وكلمة المرور وجلساتك") +
       '</div>');
   });
 })();

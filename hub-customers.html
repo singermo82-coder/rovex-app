@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>العملاء — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=101607">
+<link rel="stylesheet" href="styles.css?v=101910">
 <style>
   .hb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
   .hb-card{display:flex;gap:11px;align-items:flex-start;text-decoration:none;color:inherit;background:var(--g-panel);
@@ -14,18 +14,19 @@
   .hb-d{color:var(--g-text-mute);font-size:12px;line-height:1.7}
   @media (max-width:560px){ .hb-grid{grid-template-columns:1fr} }
 </style>
-<script src="b-full.js?v=101607"></script>
-<script src="i18n.js?v=101607"></script>
+<script src="b-full.js?v=101910"></script>
+<script src="i18n.js?v=101910"></script>
+<script src="hbicons.js?v=101910"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
-const HUB = [{"href": "customers-dashboard.html", "key": "custdash", "label": "داش بورد العملاء", "desc": "داشبورد العملاء"}, {"href": "collections.html", "key": "collections", "label": "التحصيل", "desc": "تسجيل تحصيل من عميل"}, {"href": "customers.html", "key": "customers", "label": "كل العملاء", "desc": "كل العملاء وأرصدتهم"}, {"href": "due-schedule.html", "key": "due", "label": "جدول الاستحقاقات", "desc": "جدول استحقاقات العملاء"}, {"href": "upcoming-dues.html", "key": "upcoming", "label": "الاستحقاقات القادمة", "desc": "الاستحقاقات القادمة"}, {"href": "weekly-overdue.html", "key": "weekly", "label": "التقرير الأسبوعي", "desc": "التقرير الأسبوعي للمتأخرات"}, {"href": "statement.html", "key": "statement", "label": "كشف حساب عميل", "desc": "كشف حساب عميل"}, {"href": "invoices.html", "key": "invoices", "label": "الفواتير", "desc": "فواتير العملاء"}, {"href": "weekly-control.html", "key": "wcontrol", "label": "اعتماد الأسابيع", "desc": "اعتماد الأسابيع ومتابعتها"}, {"href": "delay-manual.html", "key": "delay", "label": "أسابيع التأخير", "desc": "أسابيع التأخير اليدوية"}, {"href": "period-compare.html", "key": "periodcmp", "label": "المقارنات الزمنية", "desc": "المقارنات الزمنية"}, {"href": "customer-360.html", "key": "c360", "label": "ملف العميل", "desc": "ملف العميل الكامل"}, {"href": "invoice-import.html", "key": "import", "label": "استيراد فواتير", "desc": "استيراد فواتير العملاء"}];
+const HUB = [{"href": "customers-dashboard.html", "key": "custdash", "ico": "users", "label": "داش بورد العملاء", "desc": "داشبورد العملاء"}, {"href": "collections.html", "key": "collections", "ico": "money", "label": "التحصيل", "desc": "تسجيل تحصيل من عميل"}, {"href": "customers.html", "key": "customers", "ico": "idcard", "label": "كل العملاء", "desc": "كل العملاء وأرصدتهم"}, {"href": "due-schedule.html", "key": "due", "ico": "caldot", "label": "جدول الاستحقاقات", "desc": "جدول استحقاقات العملاء"}, {"href": "upcoming-dues.html", "key": "upcoming", "ico": "calarrow", "label": "الاستحقاقات القادمة", "desc": "الاستحقاقات القادمة"}, {"href": "weekly-overdue.html", "key": "weekly", "ico": "week", "label": "التقرير الأسبوعي", "desc": "التقرير الأسبوعي للمتأخرات"}, {"href": "statement.html", "key": "statement", "ico": "table", "label": "كشف حساب عميل", "desc": "كشف حساب عميل"}, {"href": "invoices.html", "key": "invoices", "ico": "paper", "label": "الفواتير", "desc": "فواتير العملاء"}, {"href": "weekly-control.html", "key": "wcontrol", "ico": "gauge", "label": "اعتماد الأسابيع", "desc": "اعتماد الأسابيع ومتابعتها"}, {"href": "delay-manual.html", "key": "delay", "ico": "hourglass", "label": "أسابيع التأخير", "desc": "أسابيع التأخير اليدوية"}, {"href": "period-compare.html", "key": "periodcmp", "ico": "columns", "label": "المقارنات الزمنية", "desc": "المقارنات الزمنية"}, {"href": "customer-360.html", "key": "c360", "ico": "target", "label": "ملف العميل", "desc": "ملف العميل الكامل"}, {"href": "invoice-import.html", "key": "import", "ico": "upload", "label": "استيراد فواتير", "desc": "استيراد فواتير العملاء"}];
 (async () => {
   await boot(async () => {
     document.getElementById("content").innerHTML =
       head("القسم", "العملاء", "اختار الشاشة اللي محتاجها", "") +
       panel("الشاشات", '<div class="hb-grid">' + HUB.map(function (l) {
-        return '<a class="hb-card" href="' + l.href + '"><span class="hb-ico">' + (navIcon(l.key) || navIcon("customers")) + '</span>' +
+        return '<a class="hb-card" href="' + l.href + '"><span class="hb-ico">' + hbIcon(l.ico) + '</span>' +
           '<span><span class="hb-t">' + l.label + '</span><span class="hb-d">' + l.desc + '</span></span></a>';
       }).join("") + '</div>');
   });
