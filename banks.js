@@ -82,7 +82,12 @@ if (typeof window.esc !== "function") {
   window.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 if (typeof window.kpi !== "function") {
-  window.kpi = (label, value, foot, cls) => `<div class="kpi ${cls || ""}"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${foot ? `<div class="kpi-foot">${foot}</div>` : ""}</div>`;
+  window.kpi = (label, value, foot, cls, href) => {
+    const inner = `<div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${foot ? `<div class="kpi-foot">${foot}</div>` : ""}`;
+    return href
+      ? `<a class="kpi ${cls || ""}" href="${href}" style="text-decoration:none;color:inherit">${inner}</a>`
+      : `<div class="kpi ${cls || ""}">${inner}</div>`;
+  };
 }
 
 if (typeof window.money2 !== "function") {

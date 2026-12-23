@@ -521,12 +521,13 @@ function pageHead(eyebrow, title, sub, actions) {
   </div>`;
 }
 
-function kpi(label, value, foot, cls) {
-  return `<div class="kpi ${cls || ""}">
-    <span class="kpi-label">${esc(label)}</span>
+function kpi(label, value, foot, cls, href) {
+  const inner = `<span class="kpi-label">${esc(label)}</span>
     <span class="kpi-value">${value}</span>
-    <span class="kpi-foot">${foot || ""}</span>
-  </div>`;
+    <span class="kpi-foot">${foot || ""}</span>`;
+  return href
+    ? `<a class="kpi ${cls || ""}" href="${esc(href)}" style="text-decoration:none;color:inherit">${inner}</a>`
+    : `<div class="kpi ${cls || ""}">${inner}</div>`;
 }
 
 function errorBox(msg) {
