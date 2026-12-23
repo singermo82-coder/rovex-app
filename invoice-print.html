@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=141707">
+<link rel="stylesheet" href="styles.css?v=143443">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
   body{margin:0;background:#eef0f3;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
   .sheet{width:210mm;min-height:297mm;margin:14px auto;background:#fff;padding:15mm;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+  .sheet{position:relative}
+  .sheet > *{position:relative;z-index:1}
+  .sheet.draft::before{content:"نموذج للاعتماد";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-28deg);font-size:46pt;font-weight:700;color:#000;opacity:.07;pointer-events:none;z-index:0;letter-spacing:2mm}
+  .draftbar{background:#fff3cd;border:1px solid #f0dca8;color:#7a5b00;padding:2.5mm 3mm;border-radius:2mm;font-size:9pt;text-align:center;margin-bottom:5mm;font-weight:600}
+  @media print{.draftbar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
   .top{display:flex;justify-content:space-between;gap:12mm;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:6mm}
   .co-name{font-size:17pt;font-weight:700;margin:0 0 2mm}
   .co-line{font-size:9.5pt;line-height:1.6;color:#222}
@@ -72,7 +77,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=141707"></script>
+<script src="b-core.js?v=143443"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -162,7 +167,15 @@ function render(company, inv, lines, err) {
   const docDate = it.invoice_date || it.date || null;
   const docNo = it.invoice_no_text || it.invoice_no || it.number || null;
   const kind = (it.invoice_kind === "supplier" || (new URLSearchParams(location.search).get("kind") === "supplier")) ? "supplier" : "customer";
+  const params = new URLSearchParams(location.search);
+  const issued = params.get("issued") === "1";
+  const isLegacy = !hasLines;
+  const showDraft = !issued;
+  const docTitle = isLegacy ? "إجمالي مسجّل من غير تفصيل ضريبي"
+                            : (kind === "supplier" ? "فاتورة ضريبية — مورد" : "فاتورة ضريبية — عميل");
+  sheet.classList.toggle("draft", showDraft);
   sheet.innerHTML = `
+    ${showDraft ? `<div class="draftbar">نموذج للاعتماد — مش فاتورة ضريبية مُصدَرة. العلامة دي بتتشال لما الفاتورة تبقى حقيقية ومُصدَرة.</div>` : ``}
     <div class="top">
       <div>
         <p class="co-name">${txt(co.legal_name)}</p>
@@ -172,7 +185,7 @@ function render(company, inv, lines, err) {
         ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${escH(co.phone)}</div>` : ``}
       </div>
       <div class="doc">
-        <h2>${kind === "supplier" ? "فاتورة ضريبية — مورد" : "فاتورة ضريبية — عميل"}</h2>
+        <h2>${docTitle}</h2>
         <table>
           <tr><td>رقم الفاتورة</td><td>${txt(docNo)}</td></tr>
           <tr><td>التاريخ</td><td>${docDate ? String(docDate).split("-").reverse().join("/") : MISS}</td></tr>
@@ -221,10 +234,12 @@ function render(company, inv, lines, err) {
 
     <div class="totals">
       <table>
+        ${isLegacy ? `
+        <tr class="grand"><td>الإجمالي المسجّل (من غير تفصيل ضريبي)</td><td>${money(grand)}</td></tr>` : `
         <tr><td>الإجمالي قبل الضريبة</td><td>${money(subtotal)}</td></tr>
         <tr><td>الخصم</td><td>${money(discount)}</td></tr>
         <tr><td>الضريبة ${co.tax_rate == null ? "(غير محددة)" : "(" + money(co.tax_rate) + "%)"}</td><td>${money(tax)}</td></tr>
-        <tr class="grand"><td>الإجمالي المستحق</td><td>${money(grand)}</td></tr>
+        <tr class="grand"><td>الإجمالي المستحق</td><td>${money(grand)}</td></tr>`}
       </table>
     </div>
 
@@ -236,7 +251,8 @@ function render(company, inv, lines, err) {
     </div>
 
     <div class="legal">
-      فاتورة ضريبية صادرة طبقًا لأحكام قانون الضريبة على القيمة المضافة ولائحته التنفيذية.
+      ${isLegacy ? "إجمالي مسجّل في النظام من غير تفصيل ضريبي — مش مستند ضريبي، ومينفعش يتقدّم لمصلحة الضرائب."
+                 : "فاتورة ضريبية صادرة طبقًا لأحكام قانون الضريبة على القيمة المضافة ولائحته التنفيذية."}
       ${co.prices_include_tax === true ? "الأسعار المعروضة شاملة ضريبة القيمة المضافة." : ""}
       ${co.prices_include_tax === false ? "الأسعار المعروضة قبل إضافة ضريبة القيمة المضافة." : ""}
     </div>`;
