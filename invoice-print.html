@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=163050">
+<link rel="stylesheet" href="styles.css?v=163208">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -121,7 +121,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=163050"></script>
+<script src="b-core.js?v=163208"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -207,6 +207,7 @@ function render(company, inv, lines, err) {
     grand = num(it.grand_total);
     if (grand == null) { legacy = num(it.legacy_total) != null ? num(it.legacy_total) : num(it.amount); grand = legacy; }
   }
+  const ltr = (v) => (v == null || String(v).trim() === "") ? MISS : '<span dir="ltr" style="unicode-bidi:embed">' + escH(v) + '</span>';
   const buyerName = it.customer_name || it.customer || it.supplier_name || null;
   const buyerTrn = it.buyer_tax_number || it.customer_trn || null;
   const buyerNat = it.buyer_national_id || null;
@@ -244,14 +245,14 @@ function render(company, inv, lines, err) {
       <div class="party">
         <h3>بيانات المشتري</h3>
         <div>الاسم: ${txt(kind === "supplier" ? co.legal_name : buyerName)}</div>
-        <div>الرقم الضريبي: ${txt(kind === "supplier" ? co.trn : buyerTrn)}</div>
+        <div>الرقم الضريبي: ${ltr(kind === "supplier" ? co.trn : buyerTrn)}</div>
         ${(kind !== "supplier" && buyerNat) ? `<div>الرقم القومي: ${escH(buyerNat)}</div>` : ``}
         <div>العنوان: ${txt(kind === "supplier" ? co.address : (it.customer_address || it.supplier_address))}</div>
       </div>
       <div class="party">
         <h3>بيانات البائع</h3>
         <div>الاسم: ${txt(kind === "supplier" ? buyerName : co.legal_name)}</div>
-        <div>الرقم الضريبي: ${txt(kind === "supplier" ? buyerTrn : co.trn)}</div>
+        <div>الرقم الضريبي: ${ltr(kind === "supplier" ? buyerTrn : co.trn)}</div>
         <div>العنوان: ${txt(kind === "supplier" ? (it.supplier_address || it.customer_address) : co.address)}</div>
       </div>
     </div>
