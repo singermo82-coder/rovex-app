@@ -44,7 +44,13 @@
   .dash-hero .sub{opacity:.85;font-size:12.5px}
   .dash-hero .stamp{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.7}
   .dcards{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:8px;margin-bottom:12px}
-  .dcard{border-radius:12px;padding:9px 11px;border:1px solid transparent;min-width:0}
+  .dcard{border-radius:12px;padding:9px 11px;border:1px solid transparent;min-width:0;display:block;text-decoration:none;color:inherit}
+  a.dcard{cursor:pointer;transition:transform .12s,box-shadow .12s}
+  a.dcard:hover{transform:translateY(-1px);box-shadow:0 3px 12px rgba(15,23,42,.12)}
+  a.dcard:focus-visible{outline:2px solid var(--g-brand,#0f8b7a);outline-offset:2px}
+  .dcards-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+  .dcards-link{font-size:12px;font-weight:600;color:var(--g-brand,#0f8b7a);text-decoration:none;white-space:nowrap}
+  .dcards-link:hover{text-decoration:underline}
   .dcard .lbl{font-size:11px;font-weight:600;opacity:.85}
   .dcard .val{font-size:19px;font-weight:700;margin:3px 0 1px;letter-spacing:-.3px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
   .dcard .foot{font-size:10.5px;opacity:.8;line-height:1.5}
@@ -460,15 +466,16 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </div>
     </div>
 
+    <div class="dcards-head"><a class="dcards-link" href="cash-flow.html">مركز السيولة ←</a></div>
     <div class="dcards">
       ${inNow === null ? missing("الداخل هذا الشهر") : `<div class="dcard c-teal"><div class="lbl">الداخل هذا الشهر</div><div class="val">${money(inNow)}</div>${deltaChip(inNow, inPrev)}</div>`}
       ${outNow === null ? missing("الخارج هذا الشهر") : `<div class="dcard c-rose"><div class="lbl">الخارج هذا الشهر</div><div class="val">${money(outNow)}</div>${deltaChip(outNow, outPrev)}</div>`}
       ${netNow === null ? missing("الصافي هذا الشهر") : `<div class="dcard ${netNow >= 0 ? "c-green" : "c-amber"}"><div class="lbl">الصافي هذا الشهر</div><div class="val">${money(netNow)}</div>${deltaChip(netNow, netPrev)}</div>`}
-      ${D ? `<div class="dcard c-blue"><div class="lbl">المتأخرات على العملاء</div><div class="val">${money(D.overdue_total)}</div><div class="foot">رصيد مُرحّل أسبوعيًا لـ ${(D.overdue_rows || []).length} عميل · حتى ${fmtDate(D.position_date)}</div></div>` : missing("المتأخرات على العملاء")}
+      ${D ? `<a class="dcard c-blue" href="weekly-overdue.html" aria-label="فتح شاشة التقرير الأسبوعي للمتأخرات"><div class="lbl">المتأخرات على العملاء</div><div class="val">${money(D.overdue_total)}</div><div class="foot">رصيد مُرحّل أسبوعيًا لـ ${(D.overdue_rows || []).length} عميل · حتى ${fmtDate(D.position_date)}</div></a>` : missing("المتأخرات على العملاء")}
     </div>
 
     <div class="dcards">
-      ${CF ? `<div class="dcard c-slate"><div class="lbl">أرصدة البنوك والخزائن</div><div class="val">${money(CF.opening_egp)}</div><div class="foot">بسعر العملة لكل حساب · ${fmtDate(CF.start_date)}</div></div>` : missing("أرصدة البنوك")}
+      ${CF ? `<a class="dcard c-slate" href="hub-banks.html" aria-label="فتح شاشة البنوك والخزينة"><div class="lbl">أرصدة البنوك والخزائن</div><div class="val">${money(CF.opening_egp)}</div><div class="foot">بسعر العملة لكل حساب · ${fmtDate(CF.start_date)}</div></a>` : missing("أرصدة البنوك")}
       ${CF ? `<div class="dcard ${num(CF.position) >= 0 ? "c-green" : "c-amber"}"><div class="lbl">النقد بعد الالتزامات المرحّلة</div><div class="val">${money(CF.position)}</div><div class="foot">لا يشمل مستحقات العملاء ${money(CF.management ? CF.management.customer_receivables : null)}</div></div>` : missing("النقد بعد الالتزامات")}
       ${CF ? `<div class="dcard ${num(CF.closing) >= 0 ? "c-green" : "c-rose"}"><div class="lbl">الإقفال المتوقع — ${fmtDate(CF.end_date)}</div><div class="val">${money(CF.closing)}</div><div class="foot">بعد ${CF.days} يوم من ${fmtDate(CF.start_date)}${sameFloor ? " · لا حركة بعد " + fmtDate(CF.lowest_date) : ""}</div></div>` : missing("الإقفال المتوقع")}
       ${CF ? `<div class="dcard c-violet"><div class="lbl">أدنى رصيد متوقع — ${CF.lowest_date ? fmtDate(CF.lowest_date) : "—"}</div><div class="val">${money(CF.lowest_balance)}</div><div class="foot">${sameFloor ? "هو نفسه الإقفال: لا حركة مجدولة بعد هذا اليوم" : "أقل رصيد داخل الفترة"}</div></div>` : missing("أدنى رصيد")}
