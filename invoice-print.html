@@ -26,9 +26,9 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div class="loading">جارٍ تحميل الفاتورة…</div></div>
 
-<script src="b-core.js?v=170134"></script>
-<script src="invoice-core.js?v=170134"></script>
-<script src="invoice-official-view.js?v=170134"></script>
+<script src="b-core.js?v=170445"></script>
+<script src="invoice-core.js?v=170445"></script>
+<script src="invoice-official-view.js?v=170445"></script>
 <script>
 (function () {
   var INV = window.ROVEX_INV, VIEW = window.ROVEX_OFFICIAL;
@@ -122,14 +122,25 @@
           co2.tax_rate = null;   // مفيش تفصيل ضريبي للفاتورة القديمة
           mapped = [{ line_no: 1, description: "إجمالي مسجّل من غير تفصيل ضريبي", item_code: "", uom: "", qty: 1, unit_price: legacy == null ? 0 : legacy, discount: 0 }];
         }
+        // اسم الطرف مش مخزّن على الفاتورة نفسها — بنجيبه من ملف العميل
+        var pname = it.customer_name || it.supplier_name || "";
+        var ptrn = it.buyer_tax_number || "";
+        var paddr = it.customer_address || it.supplier_address || "";
+        if (!pname && it.customer_id) {
+          try {
+            var cl = await race(rpc("customers_list", { p_q: "" }), 8000);
+            var c = (cl || []).filter(function (x) { return String(x.id) === String(it.customer_id); })[0];
+            if (c) { pname = c.name || ""; ptrn = ptrn || c.tax_card || ""; paddr = paddr || c.address || ""; }
+          } catch (e2) {}
+        }
         var payload2 = {
           company: co2,
           party: {
             kind: kind,
-            name: it.customer_name || it.supplier_name || "",
-            trn: it.buyer_tax_number || "",
+            name: pname,
+            trn: ptrn,
             nat: it.buyer_national_id || "",
-            address: it.customer_address || it.supplier_address || ""
+            address: paddr
           },
           no: it.invoice_no_text || it.invoice_no || "",
           date: ddmm(it.invoice_date),
