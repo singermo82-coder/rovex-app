@@ -63,8 +63,10 @@
   }
   @page{size:A4 portrait;margin:0}
   @media print{
+    html,body{background:#fff!important}
     .sheet{margin:0;box-shadow:none;width:auto;min-height:auto;padding:12mm 12mm 16mm}
     .bar{display:none!important}
+    body > *:not(.sheet){display:none!important}
   }`;
 
   function esc(s) {
