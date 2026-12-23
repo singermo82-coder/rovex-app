@@ -1474,7 +1474,9 @@ window.navHideInit = async function () {
     var set = {};
     hidden.forEach(function (k) { set[String(k)] = 1; });
     document.querySelectorAll("[data-navkey]").forEach(function (a) {
-      a.classList.toggle("nav-off", !!set[a.getAttribute("data-navkey")]);
+      var k = a.getAttribute("data-navkey");
+      /* التبويبات بتتخزن بـ tab: والشاشات بمفتاحها — عشان إخفاء تاب مش يخفي كارت شاشة بنفس الاسم */
+      a.classList.toggle("nav-off", !!(set[k] || set["tab:" + k]));
     });
   } catch (e) { /* القايمة تفضل زي ما هي */ }
 };

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>عناصر القايمة — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=101910">
+<link rel="stylesheet" href="styles.css?v=102021">
 <style>
   .nv-card{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--g-line-soft)}
   .nv-card:last-child{border-bottom:0}
@@ -12,49 +12,66 @@
   .nv-acts .btn{min-width:62px;justify-content:center}
   .nv-acts .btn[disabled]{opacity:.38}
   .nv-req{font-size:11px;color:var(--g-text-mute);margin-inline-start:6px;font-weight:400}
+  .nv-off{font-size:11px;color:#b45309;margin-inline-start:6px;font-weight:700}
+  .nv-name{display:flex;align-items:center;gap:7px}
+  .nv-name .nav-ico{flex:0 0 auto;width:18px;height:18px;opacity:.75}
   @media (max-width:560px){
     .nv-card{flex-direction:column;align-items:stretch;gap:8px}
     .nv-acts{display:grid;grid-template-columns:1fr 1fr}
   }
 </style>
-<script src="b-full.js?v=101910"></script>
-<script src="i18n.js?v=101910"></script>
+<script src="b-full.js?v=102021"></script>
+<script src="hubs.js?v=102021"></script>
+<script src="hbicons.js?v=102021"></script>
+<script src="i18n.js?v=102021"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
 (async () => {
   await boot(async () => {
-    const LOCKED = { dash: "لوحة الإدارة", settings: "الإعدادات", account: "الحساب" };
+    /* المقفول: التبويبات الأساسية + أساسيات الإعدادات */
+    const LOCKED = { dash: "لوحة الإدارة", settings: "الإعدادات", account: "الحساب", shortcuts: "اختصارات" };
+
     let hidden = [];
     try { hidden = (await rpc("nav_hidden_list")) || []; } catch (e) { hidden = []; }
     const set = new Set(hidden.map(String));
 
-    /* القايمة بقت ١١ عنصر — صفحة التحكم بتشتغل على نفس الـ١١ */
-    const groups = [{ label: "عناصر القايمة", links: NAV_SIMPLE.map(function (it) { return { key: it[1], label: it[2] }; }) }];
+    /* مجموعات: التبويبات الرئيسية + كل قسم بشاشاته */
+    const groups = [{ label: "التبويبات الرئيسية", ico: "layout", items: NAV_SIMPLE.map(function (it) { return { key: "tab:" + it[1], base: it[1], label: it[2], ico: null }; }) }];
+    Object.keys(HUB_META).forEach(function (k) {
+      const m = HUB_META[k];
+      groups.push({ label: m.title, ico: m.ico, items: (HUBS[k] || []).map(function (c) { return { key: c.key, label: c.label, ico: c.ico }; }) });
+    });
     let cur = 0;
 
     document.getElementById("content").innerHTML =
       head("الإعدادات", "عناصر القايمة",
-        "اختار القسم، وبعدين إخفاء أو إظهار جنب كل شاشة — الشاشات نفسها تفضل شغالة والصلاحيات زي ما هي",
-        '<button class="btn btn-ghost" type="button" id="nvAll">إرجاع الكل</button>') +
+        "اختار التبويبات الرئيسية أو أي قسم، وبعدين إخفاء أو إظهار جنب كل شاشة — الشاشات نفسها تفضل شغالة والصلاحيات زي ما هي",
+        '<button class="btn btn-ghost" type="button" id="nvSec">إرجاع القسم</button> <button class="btn btn-ghost" type="button" id="nvAll">إرجاع الكل</button>') +
       panel("عناصر القايمة", `
-        <div class="form-row" style="max-width:420px;display:none">
+        <div class="form-row" style="max-width:460px">
           <label>القسم</label>
           <select id="nvGroup">${groups.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join("")}</select>
         </div>
-        <div id="nvList" style="margin-top:12px"></div>
-        <p class="muted small" style="margin:12px 0 0">الإخفاء بيخص الشركة كلها، وبيتطبق على القايمة فورًا من غير تحديث الصفحة.</p>`);
+        <div id="nvCount" class="muted small" style="margin:10px 0 0"></div>
+        <div id="nvList" style="margin-top:8px"></div>
+        <p class="muted small" style="margin:12px 0 0">الإخفاء بيخص الشركة كلها، وبيتطبق على القايمة وكروت القسم فورًا من غير تحديث الصفحة.</p>`);
 
     const list = document.getElementById("nvList");
     const sel = document.getElementById("nvGroup");
+    const cnt = document.getElementById("nvCount");
 
     function render() {
-      const g = groups[cur] || { links: [] };
-      list.innerHTML = g.links.map((l) => {
-        const locked = Object.prototype.hasOwnProperty.call(LOCKED, l.key);
+      const g = groups[cur] || { items: [] };
+      const hiddenHere = g.items.filter(function (l) { return set.has(l.key); }).length;
+      cnt.textContent = g.items.length + " شاشة في «" + g.label + "» — مخفي منها " + hiddenHere;
+      list.innerHTML = g.items.map(function (l) {
+        const base = l.base || l.key;
+        const locked = Object.prototype.hasOwnProperty.call(LOCKED, base);
         const off = set.has(l.key);
+        const icon = l.ico ? hbIcon(l.ico) : (window.navIcon ? navIcon(l.key) : "");
         return '<div class="nv-card">' +
-          '<div class="nv-name">' + esc(l.label) + (locked ? '<span class="nv-req">مطلوب</span>' : '') + '</div>' +
+          '<div class="nv-name"><span class="nv-ico">' + icon + '</span>' + esc(l.label) + (locked ? '<span class="nv-req">مطلوب</span>' : '') + (off ? '<span class="nv-off">مخفي</span>' : '') + '</div>' +
           '<div class="nv-acts">' +
             '<button type="button" class="btn btn-sm btn-ghost" data-hide="' + esc(l.key) + '"' +
               (locked || off ? " disabled" : "") + '>إخفاء</button>' +
@@ -80,8 +97,20 @@
       catch (err) { alert((err && err.message) || "تعذّر الحفظ."); render(); }
     });
     sel.addEventListener("change", () => { cur = Number(sel.value) || 0; render(); });
+    document.getElementById("nvSec").addEventListener("click", async () => {
+      const g = groups[cur]; if (!g) return;
+      const keys = g.items.filter(function (l) { return set.has(l.key) && !Object.prototype.hasOwnProperty.call(LOCKED, l.key); }).map(function (l) { return l.key; });
+      if (!keys.length) { alert("مفيش شاشات مخفية في القسم ده."); return; }
+      if (!confirm("ترجّع " + keys.length + " شاشة مخفية في «" + g.label + "»؟")) return;
+      try {
+        for (const k of keys) await rpc("nav_hidden_set", { p_key: k, p_hidden: false });
+        keys.forEach(function (k) { set.delete(k); });
+        render();
+        if (window.navHideInit) window.navHideInit();
+      } catch (err) { alert((err && err.message) || "تعذّر الإرجاع."); }
+    });
     document.getElementById("nvAll").addEventListener("click", async () => {
-      if (!confirm("ترجّع كل العناصر المخفية؟")) return;
+      if (!confirm("ترجّع كل العناصر المخفية في كل الأقسام؟")) return;
       try {
         await rpc("nav_hidden_clear", {});
         set.clear(); render();
