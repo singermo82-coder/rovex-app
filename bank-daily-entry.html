@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=090225">
-<link rel="stylesheet" href="banks.css?v=090225">
-<script src="i18n.js?v=090225"></script>
+<link rel="stylesheet" href="styles.css?v=091032">
+<link rel="stylesheet" href="banks.css?v=091032">
+<script src="i18n.js?v=091032"></script>
 </head>
 <body data-tab="entry">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=090225"></script>
+<script src="b-full.js?v=091032"></script>
 <script>
 boot(async () => {
   /* ?date= comes from the URL: only a real YYYY-MM-DD is accepted, never trusted raw */
@@ -113,7 +113,7 @@ boot(async () => {
           <div class="table-wrap"><table class="table bank-table">
             <thead><tr><th>المستفيد</th><th>رقم الشيك</th><th class="num">القيمة</th><th>الاستحقاق</th><th></th></tr></thead>
             <tbody>${pend || `<tr><td colspan="5" class="empty">لا شيكات معلقة.</td></tr>`}</tbody>
-          </table></div>`)}
+          </table></div>`, `<button class="btn btn-primary btn-xs" onclick="openAddCheck()">+ إضافة شيك</button>`)}
       </div>
 
       <div>
@@ -170,6 +170,34 @@ boot(async () => {
             </div>
             <div class="form-actions"><button class="btn btn-primary" type="submit">تسجيل الشيك</button></div>
           </form>`)}
+      </div>
+    </div>
+
+    <div id="acWrap" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:90;align-items:flex-start;justify-content:center;padding:12px;overflow:auto">
+      <div style="background:#fff;border-radius:14px;max-width:520px;width:100%;padding:14px;margin-top:18px;box-shadow:0 20px 50px rgba(0,0,0,.28)">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">
+          <strong>إضافة شيك</strong>
+          <button class="btn btn-ghost btn-xs" type="button" onclick="closeAddCheck()">إغلاق</button>
+        </div>
+        <form class="form" id="acForm">
+          <div class="form-row"><label>المورد</label>
+            <select name="supplier" required><option value="">اختر المورد</option>
+              ${suppliers.map(s => `<option value="${s.id}">${esc(s.name)}</option>`).join("")}</select></div>
+          <div class="form-2">
+            <div class="form-row"><label>القيمة</label><input name="amount" type="number" step="0.01" min="0.01" required></div>
+            <div class="form-row"><label>رقم الشيك</label><input name="check_no" required></div>
+          </div>
+          <div class="form-2">
+            <div class="form-row"><label>تاريخ الاستحقاق</label><input name="due_date" type="date" value="${date}" required></div>
+            <div class="form-row"><label>البنك</label><select name="bank" required>${bankOpts()}</select></div>
+          </div>
+          <div class="form-row"><label>ملاحظات</label><input name="notes" placeholder="اختياري"></div>
+          <div class="hint" id="acHint">الشيك بيتسجل «معلق» على البنك المختار، ومن غير أي خطة أو تسليم.</div>
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">حفظ الشيك</button>
+            <button class="btn btn-ghost" type="button" onclick="closeAddCheck()">إلغاء</button>
+          </div>
+        </form>
       </div>
     </div>`;
 
@@ -247,11 +275,50 @@ boot(async () => {
   document.getElementById("checkForm").addEventListener("submit", async (e) => {
     e.preventDefault(); const f = e.target;
     if (!isoOk(val(f, "issue_date")) || !isoOk(val(f, "due_date"))) { note("err", "تاريخ الإصدار والاستحقاق لازم يكونوا تاريخ صحيح."); return; }
-    await save(() => call("bank_check_save", {
+    const r = await save(() => call("bank_check_add", {
       p_bank: val(f, "bank"), p_issue_date: val(f, "issue_date"), p_due_date: val(f, "due_date"),
       p_amount: val(f, "amount"), p_check_no: val(f, "check_no"),
-      p_supplier: val(f, "supplier") || null, p_beneficiary: "", p_notes: ""
+      p_supplier: val(f, "supplier") || null, p_notes: ""
     }), "تم تسجيل الشيك رقم " + val(f, "check_no") + " · " + val(f, "amount"));
+    if (r && r.duplicate) note("err", r.message);
+  });
+
+  /* إضافة شيك: نفس الـRPC، بنفس التحقق، ومن غير خطة أو تسليم */
+  window.openAddCheck = () => {
+    const w = document.getElementById("acWrap");
+    w.style.display = "flex";
+    const f = document.getElementById("acForm");
+    f.querySelector("[name=supplier]").focus();
+  };
+  window.closeAddCheck = () => { document.getElementById("acWrap").style.display = "none"; };
+  document.getElementById("acForm").addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target;
+    if (!isoOk(val(f, "due_date"))) { note("err", "تاريخ الاستحقاق لازم يكون تاريخ صحيح."); return; }
+    const payload = () => ({
+      p_bank: val(f, "bank"), p_due_date: val(f, "due_date"), p_issue_date: date,
+      p_amount: val(f, "amount"), p_check_no: val(f, "check_no"),
+      p_supplier: val(f, "supplier"), p_notes: val(f, "notes")
+    });
+    try {
+      let r = await call("bank_check_add", payload());
+      if (r && r.duplicate && !r.inserted) {
+        if (!confirm(r.message + "\n\nأكمّل الحفظ؟")) { note("err", "الشيك ما اتسجلش."); return; }
+        r = await call("bank_check_add", Object.assign(payload(), { p_confirm: true }));
+      }
+      note("ok", "تم تسجيل الشيك رقم " + val(f, "check_no") + " · " + val(f, "amount") +
+        (r && r.financing_source === "adib_facility" ? " · تسهيلات ADIB" : ""));
+      document.getElementById("acWrap").style.display = "none";
+      setTimeout(reload, 800);
+    } catch (err) { note("err", errText(err)); }
+  });
+  document.getElementById("acForm").querySelector("[name=bank]").addEventListener("change", (e) => {
+    const t = e.target.selectedOptions[0] ? e.target.selectedOptions[0].textContent : "";
+    const h = document.getElementById("acHint");
+    h.textContent = /أبو ظبي الإسلامي|ADIB/i.test(t)
+      ? "البنك ده بنك تسهيلات — الشيك هيتسجل تحت تسهيلات ADIB ويظهر في أهلية الشيكات."
+      : (/ساييب|سايب|سييب|SAIB/i.test(t)
+        ? "بنك سايب: الشيك هيتسجل معلق عادي، بس لسه مش بيدخل تسهيلات (المسار مش موجود)."
+        : "الشيك بيتسجل «معلق» على البنك المختار، ومن غير أي خطة أو تسليم.");
   });
 
   window.delTxn = async (id) => { await call("bank_transaction_delete", { p_id: id, p_reason: "حذف من الإدخال اليومي" }); reload(); };
@@ -261,6 +328,6 @@ boot(async () => {
   window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من الإدخال اليومي" }); reload(); };
 });
 </script>
-<script src="dp.js?v=090225"></script>
+<script src="dp.js?v=091032"></script>
 </body>
 </html>
