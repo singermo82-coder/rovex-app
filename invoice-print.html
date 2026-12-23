@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=162246">
+<link rel="stylesheet" href="styles.css?v=162306">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -121,7 +121,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=162246"></script>
+<script src="b-core.js?v=162306"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -241,16 +241,16 @@ function render(company, inv, lines, err) {
     <div class="parties">
       <div class="party">
         <h3>بيانات المشتري</h3>
-        <div>الاسم: ${txt(buyerName)}</div>
-        <div>الرقم الضريبي: ${txt(buyerTrn)}</div>
-        ${buyerNat ? `<div>الرقم القومي: ${escH(buyerNat)}</div>` : ``}
-        <div>العنوان: ${txt(it.customer_address || it.supplier_address)}</div>
+        <div>الاسم: ${txt(kind === "supplier" ? co.legal_name : buyerName)}</div>
+        <div>الرقم الضريبي: ${txt(kind === "supplier" ? co.trn : buyerTrn)}</div>
+        ${(kind !== "supplier" && buyerNat) ? `<div>الرقم القومي: ${escH(buyerNat)}</div>` : ``}
+        <div>العنوان: ${txt(kind === "supplier" ? co.address : (it.customer_address || it.supplier_address))}</div>
       </div>
       <div class="party">
         <h3>بيانات البائع</h3>
-        <div>الاسم: ${txt(co.legal_name)}</div>
-        <div>الرقم الضريبي: ${txt(co.trn)}</div>
-        <div>العنوان: ${txt(co.address)}</div>
+        <div>الاسم: ${txt(kind === "supplier" ? buyerName : co.legal_name)}</div>
+        <div>الرقم الضريبي: ${txt(kind === "supplier" ? buyerTrn : co.trn)}</div>
+        <div>العنوان: ${txt(kind === "supplier" ? (it.supplier_address || it.customer_address) : co.address)}</div>
       </div>
     </div>
 
