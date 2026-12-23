@@ -1,21 +1,45 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
-<script src="theme.js?v=110224"></script>
+<script src="theme.js?v=110404"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الاستايلات — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=110224">
+<link rel="stylesheet" href="styles.css?v=110404">
 <style>
   .th-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
   .th-card{display:block;text-align:start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
     box-shadow:var(--shadow);padding:13px;cursor:pointer;font:inherit;color:inherit;width:100%}
   .th-card.on{outline:2px solid var(--accent);outline-offset:1px}
   .th-name{font-weight:800;font-size:14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .th-demo{display:flex;align-items:center;gap:8px;padding:8px;border:1px solid var(--border);border-radius:calc(var(--radius) - 4px);background:#fbfbf9}
-  .th-ico{width:28px;height:28px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
-  .th-line{font-size:12px;font-weight:700}
   .th-sub{font-size:10.5px;color:var(--g-text-mute)}
-  .th-btn{margin-top:8px;display:inline-block;background:var(--accent);color:#fff;border-radius:calc(var(--radius) - 4px);padding:6px 14px;font-size:11.5px;font-weight:700}
+  /* ===== معاينة مصغّرة حقيقية لكل ستايل ===== */
+  .pv{display:flex;align-items:center;gap:8px;padding:9px;margin-bottom:9px}
+  .pv-ico{position:relative;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--pa)}
+  .pv-ico::before{content:"";position:absolute;inset:0;background:var(--pa);opacity:.14;border-radius:inherit}
+  .pv-ico svg{position:relative;z-index:1}
+  .pv-t{font-size:12px;font-weight:700;flex:1 1 auto;text-align:start}
+  .pv-a{font-size:11px;font-weight:700;flex:0 0 auto;padding:5px 12px}
+  .pv-orig{background:#fbfaf6;border:1px solid #eee9dd;border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.07)}
+  .pv-orig .pv-ico{border-radius:8px}
+  .pv-orig .pv-a{background:var(--pa);color:#fff;border-radius:8px}
+  .pv-slate{background:#fff;border:1px solid #d7dde4;border-radius:4px;box-shadow:none}
+  .pv-slate .pv-ico{border-radius:4px;color:#6b7280}
+  .pv-slate .pv-ico::before{opacity:0}
+  .pv-slate .pv-a{background:transparent;color:var(--pa);border:1px solid var(--pa);border-radius:4px}
+  .pv-nova{background:#fff;border:1px solid #eef1f5;border-radius:16px;box-shadow:0 8px 18px rgba(15,23,42,.10)}
+  .pv-nova .pv-ico{border-radius:999px}
+  .pv-nova .pv-a{background:var(--pa);color:#fff;border-radius:999px;padding:5px 14px}
+  .pv-pure{background:#fff;border:1px solid #e9e9e9;border-radius:2px;box-shadow:none}
+  .pv-pure .pv-ico{border-radius:0;color:#17191B}
+  .pv-pure .pv-ico::before{opacity:0}
+  .pv-pure .pv-a{background:transparent;color:#17191B;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+  /* ===== صف اللون ===== */
+  .sw-box{padding:11px 13px;background:#fbfaf9;border:1px solid var(--border);border-radius:10px;width:fit-content;max-width:100%}
+  .save-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+  .save-btn{font:inherit;font-size:13px;font-weight:800;padding:10px 22px;border-radius:calc(var(--radius) - 2px);
+    background:var(--accent);color:#fff;border:1px solid var(--accent);cursor:pointer}
+  .save-btn:disabled{background:#dfe4ea;border-color:#dfe4ea;color:#8b95a1;cursor:default}
+  .save-ok{font-size:12.5px;font-weight:800;color:var(--accent)}
   .th-pick{font-size:11px;font-weight:800;color:var(--accent)}
   .sw-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
   .sw-lab{font-size:12.5px;font-weight:800;color:var(--g-text-mute);flex:0 0 auto;min-width:44px}
@@ -28,68 +52,83 @@
   @media (max-width:420px){ .sw-row{gap:9px} .sw-hex{width:92px} .sw-sw button{width:30px;height:30px} }
   .note{font-size:12px;color:var(--g-text-mute);margin:10px 0 0}
 </style>
-<script src="b-full.js?v=110224"></script>
-<script src="i18n.js?v=110224"></script>
-<script src="navsimple.js?v=110224"></script>
+<script src="b-full.js?v=110404"></script>
+<script src="i18n.js?v=110404"></script>
+<script src="navsimple.js?v=110404"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
 (async () => {
   await boot(async () => {
     var ICONS = {
-      bank:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8"/><path d="M3 21h18"/></svg>'
+      bank:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8"/><path d="M3 21h18"/></svg>',
+      box:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+      chart:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4M4 20h16"/><path d="M8 16.5v-4M12 16.5V8.5M16 16.5v-6"/></svg>',
+      user:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.3-3.6 4.2-5.2 7.5-5.2S18.2 16.4 19.5 20"/></svg>'
     };
     var STYLES = [
-      {k:"odoo", n:"ROVEX Original", d:"أيقونة في مربع باهت · حواف ١٢px · ظل خفيف"},
-      {k:"fiori", n:"ROVEX Slate", d:"مسطّح · حدود ١px · حواف ٤px · مفيش ظل"},
-      {k:"saas", n:"ROVEX Nova", d:"كارت أبيض · ظل ناعم · حواف كبيرة · زرار مدوّر"},
-      {k:"minimal", n:"ROVEX Pure", d:"أبيض وأسود · خطوط رفيعة · مفيش ظلال"}
+      {k:"odoo",    n:"ROVEX Original", d:"أيقونة في مربع باهت · حواف ١٢px · ظل خفيف",        pv:"pv-orig",  ic:"bank",  t:"البنوك والخزينة", a:"حفظ"},
+      {k:"fiori",   n:"ROVEX Slate",    d:"مسطّح · حدود ١px · حواف ٤px · مفيش ظل",            pv:"pv-slate", ic:"box",   t:"المخازن",        a:"فتح"},
+      {k:"saas",    n:"ROVEX Nova",     d:"كارت أبيض · ظل ناعم · حواف كبيرة · زرار مدوّر",     pv:"pv-nova",  ic:"chart", t:"التقارير",       a:"حفظ"},
+      {k:"minimal", n:"ROVEX Pure",     d:"أبيض وأسود · خطوط رفيعة · مفيش ظلال",               pv:"pv-pure",  ic:"user",  t:"العملاء",        a:"تعديل"}
     ];
     var ACCENTS = ["#0f766e", "#1d4ed8", "#6d28d9", "#b45309", "#0e7490", "#be123c"];
+    var draft = null, savedOk = "";
 
     function draw() {
       var p = getPrefs();
+      if (!draft) draft = { style: p.style, accent: p.accent };
+      var dirty = draft.style !== p.style || String(draft.accent).toLowerCase() !== String(p.accent).toLowerCase();
       var cards = STYLES.map(function (s) {
-        return '<button type="button" class="th-card' + (p.style === s.k ? " on" : "") + '" data-style="' + s.k + '">' +
-          '<div class="th-name">' + s.n + (p.style === s.k ? '<span class="th-pick">مختار</span>' : '') + '</div>' +
-          '<div class="th-demo"><span class="th-ico">' + ICONS.bank + '</span>' +
-            '<span><span class="th-line">البنوك والخزينة</span><br><span class="th-sub">اختار الشاشة</span></span></div>' +
-          '<div class="th-btn">حفظ</div>' +
-          '<div class="th-sub" style="margin-top:7px">' + s.d + '</div>' +
+        var on = draft.style === s.k;
+        return '<button type="button" class="th-card' + (on ? " on" : "") + '" data-style="' + s.k + '">' +
+          '<div class="th-name"><span>' + s.n + '</span>' + (on ? '<span class="th-pick">مختار</span>' : '') + '</div>' +
+          '<div class="pv ' + s.pv + '" style="--pa:' + draft.accent + '">' +
+            '<span class="pv-ico">' + ICONS[s.ic] + '</span>' +
+            '<span class="pv-t">' + s.t + '</span>' +
+            '<span class="pv-a">' + s.a + '</span>' +
+          '</div>' +
+          '<div class="th-sub">' + s.d + '</div>' +
         '</button>';
       }).join("");
       var sw = ACCENTS.map(function (c) {
-        return '<button type="button" data-accent="' + c + '" class="' + (p.accent.toLowerCase() === c ? "on" : "") +
+        return '<button type="button" data-accent="' + c + '" class="' + (String(draft.accent).toLowerCase() === c ? "on" : "") +
           '" style="background:' + c + '" aria-label="' + c + '"></button>';
       }).join("");
       document.getElementById("content").innerHTML =
         head("الإعدادات", "الاستايلات", "اختار ستايل البرنامج ولونه — بيتحفظ لحسابك ويفتح بيه على أي جهاز", "") +
         panel("ستايل البرنامج", '<div class="th-grid">' + cards + '</div>' +
           '<p class="note">اختيارك بيتحفظ على حسابك، وبيتطبق على طول من غير تحديث.</p>') +
-        panel("لون البرنامج", '<div class="sw-row">' +
+        panel("لون البرنامج", '<div class="sw-box"><div class="sw-row">' +
           '<span class="sw-lab">اللون</span>' +
           '<div class="sw-sw">' + sw + '</div>' +
-          '<input class="sw-hex" id="thHex" value="' + p.accent + '" aria-label="كود اللون" spellcheck="false">' +
-          '<input class="sw-free" type="color" id="thColor" value="' + p.accent + '" aria-label="لون مخصص">' +
-          '</div>' +
-          '<p class="note">اللون بيغيّر الزراير الأساسية والتحديد في القايمة وخط الـhub.</p>');
+          '<input class="sw-hex" id="thHex" value="' + draft.accent + '" aria-label="كود اللون" spellcheck="false">' +
+          '<input class="sw-free" type="color" id="thColor" value="' + draft.accent + '" aria-label="لون مخصص">' +
+          '</div></div>' +
+          '<p class="note">اللون بيغيّر الزراير الأساسية والتحديد في القايمة وخط الـhub.</p>' +
+          '<div class="save-bar">' +
+            '<button type="button" class="save-btn" id="thSave"' + (dirty ? '' : ' disabled') + '>حفظ الاختيار</button>' +
+            (savedOk ? '<span class="save-ok">' + savedOk + '</span>' : '') +
+          '</div>');
 
       document.querySelectorAll("[data-style]").forEach(function (b) {
-        b.addEventListener("click", function () { setPrefs({ style: b.getAttribute("data-style") }); draw(); });
+        b.addEventListener("click", function () { draft.style = b.getAttribute("data-style"); savedOk = ""; draw(); });
       });
       document.querySelectorAll("[data-accent]").forEach(function (b) {
-        b.addEventListener("click", function () { setPrefs({ accent: b.getAttribute("data-accent") }); draw(); });
+        b.addEventListener("click", function () { draft.accent = b.getAttribute("data-accent"); savedOk = ""; draw(); });
       });
-      var inp = document.getElementById("thColor");
-      var hx = document.getElementById("thHex");
-      if (inp) inp.addEventListener("input", function () {
-        if (hx) hx.value = inp.value;
-        setPrefs({ accent: inp.value });
-      });
+      var inp = document.getElementById("thColor"), hx = document.getElementById("thHex");
+      if (inp) inp.addEventListener("input", function () { draft.accent = inp.value; savedOk = ""; draw(); });
       if (hx) hx.addEventListener("change", function () {
         var v = (hx.value || "").trim();
-        if (!/^#[0-9a-fA-F]{6}$/.test(v)) { hx.value = getPrefs().accent; return; }
-        setPrefs({ accent: v.toLowerCase() }); draw();
+        if (!/^#[0-9a-fA-F]{6}$/.test(v)) { hx.value = draft.accent; return; }
+        draft.accent = v.toLowerCase(); savedOk = ""; draw();
+      });
+      var sv = document.getElementById("thSave");
+      if (sv) sv.addEventListener("click", function () {
+        setPrefs({ style: draft.style, accent: draft.accent });
+        savedOk = "اتحفظ ✓ واتطبق على الشاشات";
+        draw();
       });
     }
     draw();
