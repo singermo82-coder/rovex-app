@@ -509,10 +509,11 @@ a.nav-off,nav .nav-off{display:none}
 .hub-hero h1{margin:0 0 4px;font-size:clamp(20px,6vw,26px);font-weight:800}
 .hub-hero p{margin:0;font-size:12.5px}
 @media (max-width:560px){
-  .hub-hero{padding:14px 14px 16px}
-  .hub-hero-ico{inset-inline-start:-18px;opacity:.10}
-  .hub-hero-ico svg{width:96px;height:96px}
-  .hub-hero-txt{max-width:calc(100% - 96px)}
+  .hub-hero{padding:14px 14px 16px;min-height:104px;display:flex;align-items:center}
+  /* الأيقونة جوه البانر بهوامش من الأربع جهات — مش بره الحد */
+  .hub-hero-ico{inset-inline-start:12px;top:50%;transform:translateY(-50%);opacity:.12}
+  .hub-hero-ico svg{width:64px;height:64px}
+  .hub-hero-txt{max-width:calc(100% - 88px);margin-inline-start:auto}
 }
 
 /* ===== توكنز الستايل واللون (theme.js) — كل الشاشات بتقرا من هنا ===== */
@@ -534,3 +535,11 @@ html[data-style="saas"] .btn-primary,html[data-style="saas"] .btn{border-radius:
 html[data-style="minimal"] .panel,html[data-style="minimal"] .hb-card{box-shadow:none}
 html[data-style="minimal"] .hb-ico svg{opacity:.85}
 html[data-style="fiori"] .nav-btn.is-here{box-shadow:inset -3px 0 0 var(--accent)}
+
+/* ===== توحيد الأسطح مع الستايل: خلفية الهيدر والقايمة والبانر بتتبع التوكن ===== */
+:root{--tint:#FBF7EC}
+html[data-style="saas"]{--tint:#FFFFFF}
+html[data-style="minimal"]{--tint:#FFFFFF}
+.rx-topbar{background:var(--tint)}
+.nav-btn{background:var(--surface);border-color:var(--border)}
+.hub-hero{background:var(--tint);border-color:var(--border)}
