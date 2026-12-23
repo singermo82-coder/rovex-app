@@ -104,6 +104,20 @@
   }
 
 
+
+  function mobileTotals(d) {
+    var m = money, t = d.totals;
+    var rows = [
+      ["الإجمالي قبل الضريبة", m(t.gross)],
+      ["الخصم", m(t.discount)],
+      ["الضريبة (" + (t.rate == null ? "غير محددة" : m(t.rate) + "%") + ")", m(t.tax)],
+      ["المستحق", m(t.grand)]
+    ];
+    return '<div class="mt-box">' + rows.map(function (r, i) {
+      return '<div class="mt-row' + (i === rows.length - 1 ? " mt-due" : "") + '"><span>' + r[0] + '</span><b dir="ltr">' + r[1] + '</b></div>';
+    }).join("") + '</div>';
+  }
+
   function mobileList(d) {
     var m = money;
     return (d.lines || []).map(function (l) {
@@ -123,6 +137,7 @@
     build: build,
     money: money,
     mobileList: mobileList,
+    mobileTotals: mobileTotals,
     tafqeet: tafqeet,
     hasData: function () { return !!(fromHash() || fromStore()); }
   };
