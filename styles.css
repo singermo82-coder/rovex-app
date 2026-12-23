@@ -533,4 +533,4 @@ html[data-style="minimal"]{--tint:#FFFFFF}
 .hub-hero .eyebrow{display:none}
 
 /* على صفحات الـhub: اسم القسم في البانر بس — نخفي شارة الهيدر الموبايل المكررة */
-.hub-page .nav-current{display:none}
+body.hub-page .sidebar .nav-current{display:none!important}
