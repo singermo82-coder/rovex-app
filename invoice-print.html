@@ -5,81 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=165625">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap">
 <style>
-  :root{--ink:#111;--line:#c9ced6;--muted:#666}
-  *{box-sizing:border-box}
-  body{margin:0;background:#eef0f3;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
-  .sheet{width:210mm;min-height:297mm;margin:14px auto;background:#fff;padding:15mm;box-shadow:0 2px 14px rgba(0,0,0,.12)}
-  .sheet{position:relative;overflow:hidden;max-width:100%}
-  .sheet > *{position:relative;z-index:1}
-  .sheet.draft::before{content:"نموذج للاعتماد";white-space:nowrap;overflow:hidden;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transform:rotate(-28deg);font-size:46pt;font-weight:700;color:#000;opacity:.07;pointer-events:none;z-index:0;letter-spacing:2mm}
-  .draftbar{background:#fff3cd;border:1px solid #f0dca8;color:#7a5b00;padding:2.5mm 3mm;border-radius:2mm;font-size:9pt;text-align:center;margin-bottom:5mm;font-weight:600}
-  @media print{.draftbar{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
-  .top{display:flex;justify-content:space-between;gap:12mm;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:6mm}
-  .co-name{font-size:17pt;font-weight:700;margin:0 0 2mm}
-  .co-line{font-size:9.5pt;line-height:1.6;color:#222}
-  .co-line b{font-weight:600}
-  .doc{text-align:left;min-width:58mm}
-  .doc h2{margin:0 0 3mm;font-size:14pt}
-  .doc table{font-size:9.5pt;border-collapse:collapse;width:100%}
-  .doc td{padding:1mm 0}
-  .doc td:first-child{color:var(--muted);padding-left:4mm}
-  .parties{display:flex;gap:8mm;margin:6mm 0}
-  .party{flex:1;border:1px solid var(--line);border-radius:2mm;padding:3mm 4mm;font-size:9.5pt;line-height:1.7}
-  .party h3{margin:0 0 2mm;font-size:10.5pt}
-  .party .miss{color:#b3261e;font-weight:700}
-  table.lines{width:100%;border-collapse:collapse;font-size:9.5pt}
-  table.lines th,table.lines td{border:1px solid var(--line);padding:2mm 2.5mm;text-align:right;vertical-align:top}
-  table.lines th{background:#f3f5f8;font-weight:600}
-  table.lines td.num,table.lines th.num{text-align:left;white-space:nowrap;direction:ltr}
-  table.lines td.desc{width:auto}
-  .totals{margin-top:4mm;display:flex;justify-content:flex-start}
-  .totals table{border-collapse:collapse;font-size:10pt;min-width:78mm}
-  .totals td{padding:1.6mm 3mm;border-bottom:1px solid var(--line)}
-  .totals td:first-child{color:var(--muted)}
-  .totals td:last-child{text-align:left;direction:ltr;font-weight:600;white-space:nowrap}
-  .totals tr.grand td{border-bottom:none;border-top:2px solid var(--ink);font-weight:700;font-size:11pt}
-  .words{margin-top:5mm;font-size:10pt;border:1px dashed var(--line);border-radius:2mm;padding:3mm 4mm}
-  .foot{margin-top:8mm;display:flex;justify-content:space-between;gap:8mm;font-size:9pt;color:#333}
-  .sign{width:60mm;border-top:1px solid var(--ink);padding-top:2mm;text-align:center}
-  .legal{margin-top:6mm;font-size:8.5pt;color:var(--muted);line-height:1.7;border-top:1px solid var(--line);padding-top:3mm}
-  .bar{max-width:210mm;margin:10px auto 0;display:flex;gap:8px;justify-content:flex-end}
-  .bar button,.bar a{padding:8px 14px;border-radius:8px;border:1px solid #ccd2da;background:#fff;font:inherit;cursor:pointer;text-decoration:none;color:#111}
-  .warn{max-width:210mm;margin:10px auto 0;background:#fff8e6;border:1px solid #f0dca8;border-radius:8px;padding:8px 12px;font-size:12px}
-  @media (max-width:700px){
-    .sheet{width:auto;max-width:100%;min-height:auto;margin:8px;padding:6mm;box-shadow:none}
-    .top{flex-direction:column;gap:4mm}
-    .doc{text-align:right;min-width:0}
-    .parties{flex-direction:column;gap:3mm}
-    table.lines{font-size:8pt}
-    table.lines th,table.lines td{padding:1.2mm}
-    table.lines{display:block;overflow-x:auto;white-space:nowrap}
-    .totals table{min-width:0;width:100%}
-    .co-name{font-size:14pt}
-    .bar{justify-content:center}
-    .foot{flex-direction:column;gap:6mm}
-    .sign{width:100%}
-  }
-  .panel{max-width:210mm;margin:10px auto;background:#fff;border:1px solid #dfe3e8;border-radius:10px;padding:12px}
-  .panel h3{margin:0 0 8px;font-size:14px}
-  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
-  .pgrid label{display:block;font-size:11.5px;color:#556}
-  .pgrid input,.pgrid select{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #dfe3e8;border-radius:7px;font:inherit;font-size:12.5px}
-  .le{margin-top:10px;font-size:12px}
-  .le table{width:100%;border-collapse:collapse}
-  .le th,.le td{border:1px solid #e6e9ee;padding:3px}
-  .le input{width:100%;box-sizing:border-box;border:0;padding:3px;font:inherit;font-size:12px}
-  .pactions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
-  .pactions button{padding:7px 12px;border-radius:8px;border:1px solid #ccd2da;background:#f7f8fa;font:inherit;cursor:pointer}
-  @media (max-width:700px){.pgrid{grid-template-columns:1fr}}
-  @media print{.panel{display:none!important}}
-  @page{size:A4 portrait;margin:0}
-  @media print{
-    body{background:#fff}
-    .sheet{margin:0;box-shadow:none;width:auto;min-height:auto;padding:15mm}
-    .bar,.warn{display:none!important}
-  }
+  html,body{margin:0;padding:0;background:#eceef1;color:#0f1115;font-family:"Cairo",sans-serif}
+  .bar{max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end}
+  .bar a,.bar button{font:inherit;font-size:12px;padding:7px 14px;border:1px solid #ccd2da;background:#fff;border-radius:8px;cursor:pointer;text-decoration:none;color:#0f1115}
+  .warn{max-width:210mm;margin:8px auto;background:#fff8e6;border:1px solid #f0dca8;border-radius:8px;padding:8px 12px;font-size:12px;color:#6b5200}
+  .loading{max-width:210mm;margin:40px auto;text-align:center;color:#7a828d;font-size:13px}
+  @media print{.warn,.loading{display:none!important}}
+  @media (max-width:700px){.bar{margin:8px;justify-content:flex-start}}
 </style>
 </head>
 <body>
@@ -87,386 +23,138 @@
   <a href="invoices.html">رجوع للفواتير</a>
   <button onclick="window.print()">طباعة</button>
 </div>
-<div class="panel" id="panel">
-  <h3>بيانات الفاتورة (للمعاينة — مش بتتطبع)</h3>
-  <div class="pgrid">
-    <label>اسم الشركة<input id="c_name"></label>
-    <label>العنوان<input id="c_addr"></label>
-    <label>السجل التجاري<input id="c_cr"></label>
-    <label>الرقم الضريبي<input id="c_trn"></label>
-    <label>نسبة الضريبة %<input id="c_rate"></label>
-    <label>الأسعار<select id="c_inc"><option value="false">قبل الضريبة</option><option value="true">شاملة الضريبة</option></select></label>
-    <label>نوع الفاتورة<select id="p_kind"><option value="customer">عميل</option><option value="supplier">مورد</option></select></label>
-    <label>عميل من البرنامج<select id="p_cust"><option value="">— اختيار —</option></select></label>
-    <label>اسم الطرف الآخر<input id="p_name"></label>
-    <label>الرقم الضريبي للطرف<input id="p_trn"></label>
-    <label>الرقم القومي للطرف<input id="p_nat"></label>
-    <label>رقم الفاتورة<input id="p_no"></label>
-    <label>التاريخ (يوم/شهر/سنة)<input id="p_date" placeholder="23/12/2026"></label>
-  </div>
-  <div class="le">
-    <table>
-      <thead><tr><th style="width:36px">م</th><th>البيان</th><th style="width:80px">كود الصنف</th><th style="width:60px">الوحدة</th><th style="width:60px">الكمية</th><th style="width:80px">السعر</th><th style="width:70px">الخصم</th><th style="width:30px"></th></tr></thead>
-      <tbody id="leBody"></tbody>
-    </table>
-    <div class="pactions"><button type="button" id="leAdd">+ بند</button></div>
-  </div>
-  <div class="pactions">
-    <button type="button" id="apply">تحديث الورقة</button>
-    <button type="button" id="save">حفظ في المتصفح</button>
-    <button type="button" id="share">رابط مشاركة</button>
-    <button type="button" onclick="window.print()">طباعة</button>
-  </div>
-</div>
 <div id="warn" class="warn" style="display:none"></div>
-<div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
+<div class="sheet" id="sheet"><div class="loading">جارٍ تحميل الفاتورة…</div></div>
 
-<script src="b-core.js?v=165625"></script>
-<script>
-const MISS = '<span class="miss">غير محدد</span>';
-const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const txt = (s) => (s == null || String(s).trim() === "") ? MISS : String(s);
-const escH = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-/* تفقيط المبلغ بالعربي */
-function tafqeet(amount) {
-  const n = Math.floor(Math.abs(Number(amount) || 0));
-  const fils = Math.round((Math.abs(Number(amount) || 0) - n) * 100);
-  const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة",
-    "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
-  const tens = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
-  const hundreds = ["", "مائة", "مائتان", "ثلاثمائة", "أربعمائة", "خمسمائة", "ستمائة", "سبعمائة", "ثمانمائة", "تسعمائة"];
-  function under1000(x) {
-    const h = Math.floor(x / 100), r = x % 100, out = [];
-    if (h) out.push(hundreds[h]);
-    if (r) {
-      if (r < 20) out.push(ones[r]);
-      else { const t = Math.floor(r / 10), u = r % 10; out.push(u ? ones[u] + " و" + tens[t] : tens[t]); }
-    }
-    return out.join(" و");
-  }
-  function group(x, name) {
-    if (!x) return "";
-    if (x === 1) return name === "ألف" ? "ألف" : (name === "مليون" ? "مليون" : "جنيه");
-    if (x === 2) return name === "ألف" ? "ألفان" : (name === "مليون" ? "مليونان" : "جنيهان");
-    if (x <= 10) return under1000(x) + " " + (name === "ألف" ? "آلاف" : (name === "مليون" ? "ملايين" : "جنيهات"));
-    return under1000(x) + " " + name;
-  }
-  const millions = Math.floor(n / 1000000), thousands = Math.floor((n % 1000000) / 1000), rest = n % 1000;
-  const parts = [];
-  if (millions) parts.push(group(millions, "مليون"));
-  if (thousands) parts.push(group(thousands, "ألف"));
-  if (rest) parts.push(under1000(rest));
-  let s = parts.length ? parts.join(" و") : "صفر";
-  s += n === 1 || n === 2 ? " جنيهًا مصريًا" : " جنيهًا مصريًا";
-  if (fils) s += " و" + under1000(fils) + " قرشًا";
-  s += " لا غير";
-  return s;
-}
-
-function render(company, inv, lines, err) {
-  const sheet = document.getElementById("sheet");
-  const warn = document.getElementById("warn");
-  const co = company || {}, it = inv || {};
-  const missing = [];
-  if (!co.legal_name) missing.push("اسم الشركة");
-  if (!co.trn) missing.push("الرقم الضريبي");
-  if (co.tax_rate == null) missing.push("نسبة الضريبة");
-  const msgs = [];
-  if (missing.length) msgs.push("بيانات الشركة ناقصة: " + missing.join("، ") + " — تكمّل من شاشة إعدادات الشركة قبل الطباعة.");
-  if (err) msgs.push("تعذّر تحميل البيانات: " + err);
-  if (msgs.length) { warn.style.display = ""; warn.textContent = msgs.join(" | "); } else { warn.style.display = "none"; }
-
-  const num = (x) => (x == null || x === "" || isNaN(Number(x))) ? null : Number(x);
-  const L = (lines || []).map((l) => ({
-    line_no: l.line_no, description: l.description || l.item || l.name || "",
-    item_code: l.item_code || "", uom: l.uom || "",
-    qty: num(l.qty), unit_price: num(l.unit_price), discount: num(l.discount),
-    tax_rate: num(l.tax_rate), tax_amount: num(l.tax_amount),
-    line_total: (num(l.line_total) != null ? num(l.line_total)
-                 : ((num(l.qty) || 0) * (num(l.unit_price) || 0) - (num(l.discount) || 0)))
-  }));
-  const hasLines = L.length > 0;
-  const rows = hasLines ? L : [{ line_no: 1, description: "—", item_code: "", uom: "", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
-
-  // الحساب في الكود: الإجمالي من البنود، مش من رقم مخزّن.
-  let subtotal = null, discount = null, tax = null, grand = null, legacy = null;
-  if (hasLines) {
-    const gross = L.reduce((a, l) => a + ((l.qty || 0) * (l.unit_price || 0)), 0);
-    discount = L.reduce((a, l) => a + (l.discount || 0), 0);
-    subtotal = gross;
-    const net = gross - discount;
-    const anyTax = L.some((l) => l.tax_amount != null);
-    if (anyTax) tax = L.reduce((a, l) => a + (l.tax_amount || 0), 0);
-    else if (co.tax_rate != null) tax = net * Number(co.tax_rate) / 100;
-    grand = net + (tax || 0);
-  } else {
-    subtotal = num(it.subtotal);
-    discount = num(it.discount_total);
-    tax = num(it.tax_total);
-    grand = num(it.grand_total);
-    if (grand == null) { legacy = num(it.legacy_total) != null ? num(it.legacy_total) : num(it.amount); grand = legacy; }
-  }
-  const ltr = (v) => (v == null || String(v).trim() === "") ? MISS : '<span dir="ltr" style="unicode-bidi:embed">' + escH(v) + '</span>';
-  const buyerName = it.customer_name || it.customer || it.supplier_name || null;
-  const buyerTrn = it.buyer_tax_number || it.customer_trn || null;
-  const buyerNat = it.buyer_national_id || null;
-  const docDate = it.invoice_date || it.date || null;
-  const docNo = it.invoice_no_text || it.invoice_no || it.number || null;
-  const kind = (it.invoice_kind === "supplier" || (new URLSearchParams(location.search).get("kind") === "supplier")) ? "supplier" : "customer";
-  const params = new URLSearchParams(location.search);
-  const issued = params.get("issued") === "1";
-  const isLegacy = !hasLines;
-  const showDraft = !issued;
-  const docTitle = isLegacy ? "إجمالي مسجّل من غير تفصيل ضريبي"
-                            : (kind === "supplier" ? "فاتورة ضريبية — مورد" : "فاتورة ضريبية — عميل");
-  sheet.classList.toggle("draft", showDraft);
-  sheet.innerHTML = `
-    ${showDraft ? `<div class="draftbar">نموذج للاعتماد — مش فاتورة ضريبية مُصدَرة. العلامة دي بتتشال لما الفاتورة تبقى حقيقية ومُصدَرة.</div>` : ``}
-    <div class="top">
-      <div>
-        <p class="co-name">${txt(co.legal_name)}</p>
-        <div class="co-line">${txt(co.address)}</div>
-        <div class="co-line"><b>السجل التجاري:</b> ${txt(co.cr_number)}</div>
-        <div class="co-line"><b>الرقم الضريبي:</b> ${ltr(co.trn)}</div>
-        ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${escH(co.phone)}</div>` : ``}
-      </div>
-      <div class="doc">
-        <h2>${docTitle}</h2>
-        <table>
-          <tr><td>رقم الفاتورة</td><td>${txt(docNo)}</td></tr>
-          <tr><td>التاريخ</td><td>${docDate ? String(docDate).split("-").reverse().join("/") : MISS}</td></tr>
-          <tr><td>نوع الفاتورة</td><td>${isLegacy ? "إجمالي مسجّل — بدون تفصيل ضريبي" : (kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل")}</td></tr>
-        </table>
-      </div>
-    </div>
-
-    <div class="parties">
-      <div class="party">
-        <h3>بيانات المشتري</h3>
-        <div>الاسم: ${txt(kind === "supplier" ? co.legal_name : buyerName)}</div>
-        <div>الرقم الضريبي: ${ltr(kind === "supplier" ? co.trn : buyerTrn)}</div>
-        ${(kind !== "supplier" && buyerNat) ? `<div>الرقم القومي: ${escH(buyerNat)}</div>` : ``}
-        <div>العنوان: ${txt(kind === "supplier" ? co.address : (it.customer_address || it.supplier_address))}</div>
-      </div>
-      <div class="party">
-        <h3>بيانات البائع</h3>
-        <div>الاسم: ${txt(kind === "supplier" ? buyerName : co.legal_name)}</div>
-        <div>الرقم الضريبي: ${ltr(kind === "supplier" ? buyerTrn : co.trn)}</div>
-        <div>العنوان: ${txt(kind === "supplier" ? (it.supplier_address || it.customer_address) : co.address)}</div>
-      </div>
-    </div>
-
-    <table class="lines">
-      <thead>
-        <tr>
-          <th style="width:10mm">م</th><th class="desc">البيان</th>
-          <th class="num" style="width:18mm">الكمية</th><th class="num" style="width:26mm">السعر</th>
-          <th class="num" style="width:22mm">الخصم</th><th class="num" style="width:20mm">الضريبة %</th>
-          <th class="num" style="width:28mm">الإجمالي</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${rows.map((l, i) => `<tr>
-          <td>${l.line_no || i + 1}</td>
-          <td class="desc">${txt(l.description)}${(l.item_code || l.uom) ? `<div style="font-size:7.5pt;color:#666;margin-top:1mm">${l.item_code ? "كود: " + escH(l.item_code) : ""}${(l.item_code && l.uom) ? " · " : ""}${l.uom ? "الوحدة: " + escH(l.uom) : ""}</div>` : ``}</td>
-          <td class="num">${l.qty == null ? "—" : money(l.qty)}</td>
-          <td class="num">${money(l.unit_price)}</td>
-          <td class="num">${money(l.discount)}</td>
-          <td class="num">${l.tax_rate == null ? (co.tax_rate == null ? "غير محددة" : money(co.tax_rate)) : money(l.tax_rate)}</td>
-          <td class="num">${money(l.line_total)}</td>
-        </tr>`).join("")}
-      </tbody>
-    </table>
-
-    <div class="totals">
-      <table>
-        ${isLegacy ? `
-        <tr class="grand"><td>الإجمالي المسجّل (من غير تفصيل ضريبي)</td><td>${money(grand)}</td></tr>` : `
-        <tr><td>الإجمالي قبل الضريبة</td><td>${money(subtotal)}</td></tr>
-        <tr><td>الخصم</td><td>${money(discount)}</td></tr>
-        <tr><td>الضريبة ${co.tax_rate == null ? "(غير محددة)" : "(" + money(co.tax_rate) + "%)"}</td><td>${money(tax)}</td></tr>
-        <tr class="grand"><td>الإجمالي المستحق</td><td>${money(grand)}</td></tr>`}
-      </table>
-    </div>
-
-    <div class="words"><b>المبلغ بالحروف:</b> ${grand == null ? "—" : esc(tafqeet(grand))}</div>
-
-    <div class="foot">
-      <div class="sign">توقيع البائع</div>
-      <div class="sign">توقيع المشتري</div>
-    </div>
-
-    <div class="legal">
-      ${isLegacy ? "إجمالي مسجّل في النظام من غير تفصيل ضريبي — مش مستند ضريبي، ومينفعش يتقدّم لمصلحة الضرائب."
-                 : "فاتورة ضريبية صادرة طبقًا لأحكام قانون الضريبة على القيمة المضافة ولائحته التنفيذية."}
-      ${co.prices_include_tax === true ? "الأسعار المعروضة شاملة ضريبة القيمة المضافة." : ""}
-      ${co.prices_include_tax === false ? "الأسعار المعروضة قبل إضافة ضريبة القيمة المضافة." : ""}
-    </div>`;
-}
-
-(async () => {
-  const id = new URLSearchParams(location.search).get("id");
-  render(null, null, [], null);   // الورقة تطلع فورًا، والبيانات تتحط عليها لما توصل
-  if ((location.hash || "").indexOf("#d=") === 0) return;   // بيانات جاهزة في الرابط — مفيش نداء للسيرفر
-  const race = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال")), ms))]);
-  let company = null, inv = null, lines = [], err = null;
-  try { const cs = await race(rpc("company_settings_get", {}), 7000); company = (cs && cs.settings) || null; }
-  catch (e) { err = (e && e.message) ? e.message : String(e); }
-  if (id) {
-    try {
-      const v = await race(rpc("invoice_tax_view", { p_id: id }), 7000);
-      if (v && v.ok) { inv = v.invoice; lines = v.lines || []; company = v.company || company; }
-      else err = (v && v.error) || "الفاتورة مش موجودة";
-    } catch (e) { err = (e && e.message) ? e.message : String(e); }
-  }
-  render(company, inv, lines, err);
-})();
-</script>
+<script src="b-core.js?v=170134"></script>
+<script src="invoice-core.js?v=170134"></script>
+<script src="invoice-official-view.js?v=170134"></script>
 <script>
 (function () {
-  var LS = "rovex_invoice_preview_v1";
-  var DEFAULT = {
-    company: { legal_name: "مصانع نصار للمواسير والبلاستيك",
-               address: "القليوبية، مدينة العبور، المنطقة الصناعية الأولى، قطعة 15",
-               cr_number: "5547 استثمار القاهرة", trn: "431314160",
-               tax_rate: 14, prices_include_tax: false },
-    party: { kind: "customer", name: "", trn: "", nat: "" },
-    no: "", date: "",
-    lines: [{ description: "بند 1", item_code: "", uom: "عدد", qty: 1, unit_price: 0, discount: 0 }]
+  var INV = window.ROVEX_INV, VIEW = window.ROVEX_OFFICIAL;
+  var sheet = document.getElementById("sheet");
+  var warnEl = document.getElementById("warn");
+  function warn(msg) { if (!msg) { warnEl.style.display = "none"; return; } warnEl.style.display = ""; warnEl.textContent = msg; }
+  function mount(payload, opts) {
+    var d = INV.build(payload);
+    VIEW.mount(sheet, d, opts || {});
+  }
+  function ddmm(iso) {
+    if (!iso) return "";
+    var s = String(iso).slice(0, 10), p = s.split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s;
+  }
+  function num(x) { return (x == null || x === "" || isNaN(Number(x))) ? null : Number(x); }
+  function coPayload(cs) {
+    var c = cs || {};
+    return {
+      legal_name: c.legal_name || "", address: c.address || "", cr_number: c.cr_number || "",
+      trn: c.trn || "", tax_rate: num(c.tax_rate), prices_include_tax: !!c.prices_include_tax
+    };
+  }
+  var race = function (p, ms) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error("انتهت مهلة الاتصال")), ms; }, ms); })]);
   };
-  function $(id) { return document.getElementById(id); }
-  function load() { try { return JSON.parse(localStorage.getItem(LS)) || DEFAULT; } catch (e) { return DEFAULT; } }
-  function ddmm(d) { if (!d) return ""; var p = String(d).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : String(d); }
-  function iso(d) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(d || "").trim()); return m ? m[3] + "-" + m[2] + "-" + m[1] : null; }
 
-  function fromHash() {
-    try {
-      var h = location.hash || "";
-      if (h.indexOf("#d=") !== 0) return null;
-      var bin = atob(h.slice(3));
-      var pct = Array.prototype.map.call(bin, function (c) { return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2); }).join("");
-      return JSON.parse(decodeURIComponent(pct));
-    } catch (e) { return null; }
-  }
-  function shareLink() {
-    collect();
-    var bin = unescape(encodeURIComponent(JSON.stringify(st)));
-    return location.origin + location.pathname + "#d=" + btoa(bin);
-  }
-  var st = fromHash() || load();
-  window.ROVEX_SHARE_LINK = shareLink;
-  function fill() {
-    $("c_name").value = st.company.legal_name || "";
-    $("c_addr").value = st.company.address || "";
-    $("c_cr").value = st.company.cr_number || "";
-    $("c_trn").value = st.company.trn || "";
-    $("c_rate").value = st.company.tax_rate == null ? "" : st.company.tax_rate;
-    $("c_inc").value = st.company.prices_include_tax ? "true" : "false";
-    $("p_kind").value = st.party.kind || "customer";
-    $("p_name").value = st.party.name || "";
-    $("p_trn").value = st.party.trn || "";
-    $("p_nat").value = st.party.nat || "";
-    $("p_no").value = st.no || "";
-    $("p_date").value = st.date || "";
-    drawLines();
-  }
-  function drawLines() {
-    var b = $("leBody");
-    b.innerHTML = st.lines.map(function (l, i) {
-      return '<tr><td>' + (i + 1) + '</td>' +
-        '<td><input data-i="' + i + '" data-f="description" value="' + String(l.description || "").replace(/"/g, "&quot;") + '"></td>' +
-        '<td><input data-i="' + i + '" data-f="item_code" value="' + String(l.item_code || "") + '"></td>' +
-        '<td><input data-i="' + i + '" data-f="uom" value="' + String(l.uom || "") + '"></td>' +
-        '<td><input data-i="' + i + '" data-f="qty" value="' + (l.qty == null ? "" : l.qty) + '"></td>' +
-        '<td><input data-i="' + i + '" data-f="unit_price" value="' + (l.unit_price == null ? "" : l.unit_price) + '"></td>' +
-        '<td><input data-i="' + i + '" data-f="discount" value="' + (l.discount == null ? "" : l.discount) + '"></td>' +
-        '<td><button type="button" data-del="' + i + '">×</button></td></tr>';
-    }).join("");
-  }
-  function collect() {
-    st.company = {
-      legal_name: $("c_name").value.trim(), address: $("c_addr").value.trim(),
-      cr_number: $("c_cr").value.trim(), trn: $("c_trn").value.trim(),
-      tax_rate: $("c_rate").value === "" ? null : Number($("c_rate").value),
-      prices_include_tax: $("c_inc").value === "true"
-    };
-    st.party = { kind: $("p_kind").value, name: $("p_name").value.trim(), trn: $("p_trn").value.trim(), nat: $("p_nat").value.trim() };
-    st.no = $("p_no").value.trim();
-    st.date = $("p_date").value.trim();
-    return st;
-  }
-  function apply() {
-    collect();
-    var inv = {
-      invoice_kind: st.party.kind,
-      invoice_no_text: st.no || null,
-      invoice_date: iso(st.date),
-      customer_name: st.party.name || null,
-      buyer_tax_number: st.party.trn || null,
-      buyer_national_id: st.party.nat || null
-    };
-    render(st.company, inv, st.lines, null);
-  }
-  document.addEventListener("click", function (e) {
-    var del = e.target.getAttribute && e.target.getAttribute("data-del");
-    if (del !== null && del !== undefined) { st.lines.splice(Number(del), 1); if (!st.lines.length) st.lines.push({ description: "", qty: 1, unit_price: 0, discount: 0 }); drawLines(); apply(); }
-  });
-  document.addEventListener("input", function (e) {
-    var i = e.target.getAttribute && e.target.getAttribute("data-i");
-    if (i === null || i === undefined) return;
-    var f = e.target.getAttribute("data-f"), v = e.target.value;
-    if (f === "qty" || f === "unit_price" || f === "discount") v = v === "" ? null : Number(v);
-    st.lines[Number(i)][f] = v;
-  });
-  $("leAdd").onclick = function () { st.lines.push({ description: "", item_code: "", uom: "", qty: 1, unit_price: 0, discount: 0 }); drawLines(); };
-  $("apply").onclick = apply;
-  $("save").onclick = function () { collect(); localStorage.setItem(LS, JSON.stringify(st)); apply(); };
-  $("share").onclick = function () { var u = shareLink(); prompt("رابط الفاتورة:", u); };
-  fill();
-  setTimeout(apply, 900);
-  // لو مفيش بيانات محفوظة ولا في الرابط: اقرا إعدادات الشركة من الداتابيز
-  if (!fromHash() && !localStorage.getItem(LS)) {
-    setTimeout(function () {
+  // 1) بيانات جاهزة في الرابط
+  if ((location.hash || "").indexOf("#d=") === 0) { mount(INV.load(), {}); return; }
+
+  var p = new URLSearchParams(location.search);
+  var id = p.get("id"), supId = p.get("sup"), issued = p.get("issued") === "1";
+
+  (async function () {
+    var company = null, err = null;
+    try { var cs = await race(rpc("company_settings_get", {}), 8000); company = (cs && cs.settings) || null; }
+    catch (e) { err = (e && e.message) ? e.message : String(e); }
+
+    // 2) فاتورة مورد (توريد): إحنا المشتري والمورد البائع
+    if (supId) {
       try {
-        rpc("company_settings_get", {}).then(function (d) {
-          var c = d && d.settings;
-          if (!c) return;
-          st.company = { legal_name: c.legal_name || "", address: c.address || "", cr_number: c.cr_number || "",
-                         trn: c.trn || "", tax_rate: c.tax_rate == null ? null : Number(c.tax_rate),
-                         prices_include_tax: !!c.prices_include_tax };
-          fill(); apply();
-        }).catch(function () {});
-      } catch (e) {}
-    }, 700);
-  }
-  setTimeout(apply, 2200);
-
-  // قائمة العملاء الحقيقية من البرنامج (لو الدالة متاحة)
-  if ((location.hash || "").indexOf("#d=") === 0) return;
-  setTimeout(function () {
-    try {
-      rpc("customers_list", { p_q: "" }).then(function (d) {
-        var rows = (d && (d.customers || d.rows || d)) || [];
-        if (!Array.isArray(rows)) return;
-        var sel = $("p_cust");
-        rows.slice(0, 400).forEach(function (c) {
-          var o = document.createElement("option");
-          o.value = c.name || c.customer || "";
-          o.textContent = (c.name || c.customer || "") + (c.tax_number ? " — " + c.tax_number : "");
-          o.setAttribute("data-trn", c.tax_number || "");
-          sel.appendChild(o);
-        });
-        sel.onchange = function () {
-          var opt = sel.options[sel.selectedIndex];
-          if (!opt || !opt.value) return;
-          $("p_name").value = opt.value;
-          if (opt.getAttribute("data-trn")) $("p_trn").value = opt.getAttribute("data-trn");
-          apply();
+        var rows = await race(rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }), 9000);
+        var r = (rows || []).filter(function (x) { return String(x.id) === String(supId); })[0];
+        if (!r) { warn("التوريد مش موجود. ارجع لقائمة التوريدات وافتحه تاني."); sheet.innerHTML = ""; return; }
+        var dir = await rpc("supplier_directory", {}).catch(function () { return []; });
+        var srow = (dir || []).filter(function (s) { return String(s.id) === String(r.supplier_id); })[0] || {};
+        var co = coPayload(company);
+        var rate = num(co.tax_rate);
+        var total = num(r.amount) || 0;
+        var net = total, tax = 0;
+        if (rate != null && rate > 0) { net = Math.round(total / (1 + rate / 100) * 100) / 100; tax = Math.round((total - net) * 100) / 100; }
+        var payload = {
+          company: co,
+          party: { kind: "supplier", name: r.supplier_name || srow.name || "", trn: srow.tax_no || srow.tax_number || srow.trn || "", nat: "", address: srow.address || "" },
+          no: r.invoice_no || r.supplier_invoice_no || "",
+          date: ddmm(r.supply_date || r.due_date || ""),
+          lines: [{ description: "قيمة التوريد" + (r.invoice_no ? " رقم " + r.invoice_no : ""), item_code: "", uom: "عدد", qty: 1, unit_price: net, discount: 0 }]
         };
-      }).catch(function () {});
-    } catch (e) {}
-  }, 1200);
+        var d = INV.build(payload);
+        d.totals.net = net; d.totals.tax = tax; d.totals.grand = total;
+        d.lines[0].line_total = net;
+        d.words = INV.tafqeet(total);
+        VIEW.mount(sheet, d, { issued: issued });
+        if (err) warn("تعذّر تحميل إعدادات الشركة: " + err);
+        return;
+      } catch (e) {
+        warn("تعذّر تحميل التوريد: " + ((e && e.message) ? e.message : String(e)));
+        sheet.innerHTML = "";
+        return;
+      }
+    }
+
+    // 3) فاتورة عميل
+    if (id) {
+      try {
+        var v = await race(rpc("invoice_tax_view", { p_id: id }), 9000);
+        if (!v || !v.ok) { warn((v && v.error) || "الفاتورة مش موجودة."); sheet.innerHTML = ""; return; }
+        var it = v.invoice || {}, lines = v.lines || [];
+        company = v.company || company;
+        var co2 = coPayload(company);
+        var kind = (it.invoice_kind === "supplier") ? "supplier" : "customer";
+        var hasLines = lines.length > 0;
+        var mapped = lines.map(function (l, i) {
+          return {
+            line_no: l.line_no || i + 1, description: l.description || "", item_code: l.item_code || "",
+            uom: l.uom || "", qty: num(l.qty), unit_price: num(l.unit_price), discount: num(l.discount) || 0
+          };
+        });
+        if (!hasLines) {
+          var legacy = num(it.legacy_total) != null ? num(it.legacy_total) : num(it.amount);
+          co2.tax_rate = null;   // مفيش تفصيل ضريبي للفاتورة القديمة
+          mapped = [{ line_no: 1, description: "إجمالي مسجّل من غير تفصيل ضريبي", item_code: "", uom: "", qty: 1, unit_price: legacy == null ? 0 : legacy, discount: 0 }];
+        }
+        var payload2 = {
+          company: co2,
+          party: {
+            kind: kind,
+            name: it.customer_name || it.supplier_name || "",
+            trn: it.buyer_tax_number || "",
+            nat: it.buyer_national_id || "",
+            address: it.customer_address || it.supplier_address || ""
+          },
+          no: it.invoice_no_text || it.invoice_no || "",
+          date: ddmm(it.invoice_date),
+          lines: mapped
+        };
+        VIEW.mount(sheet, INV.build(payload2), { issued: issued });
+        if (err) warn("تعذّر تحميل إعدادات الشركة: " + err);
+        return;
+      } catch (e) {
+        warn("تعذّر تحميل الفاتورة: " + ((e && e.message) ? e.message : String(e)));
+        sheet.innerHTML = "";
+        return;
+      }
+    }
+
+    // 4) معاينة قالب من غير فاتورة محددة: بيانات الشركة الحقيقية ومستند فاضي
+    var co3 = coPayload(company);
+    VIEW.mount(sheet, INV.build({
+      company: co3,
+      party: { kind: "customer", name: "", trn: "", nat: "", address: "" },
+      no: "", date: "",
+      lines: [{ description: "بند", uom: "عدد", qty: 1, unit_price: 0, discount: 0 }]
+    }), { issued: false });
+    warn(err ? ("تعذّر تحميل إعدادات الشركة: " + err) : "دي معاينة قالب بس — من غير فاتورة محددة. افتح فاتورة من شاشة الفواتير واطبعها.");
+  })();
 })();
 </script>
 </body>
