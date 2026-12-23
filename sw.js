@@ -3,7 +3,7 @@
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا.
    إضافة هذه النسخة: استقبال Web Push وعرض الإشعار والانتقال للصفحة الصح عند الضغط. */
-const BUILD = "112115";
+const BUILD = "112234";
 const SHELL_CACHE = "rovex-v2-" + BUILD;
 const META_CACHE = "rovex-v2-meta-" + BUILD;
 const PRECACHE = [
@@ -39,9 +39,12 @@ function isData(url) {
   return url.origin !== self.location.origin || /\/rest\/|\/auth\/|\/rpc\//.test(url.pathname);
 }
 
+/* الصفحات (HTML) مش بتتخزن خالص: أي نسخة قديمة من صفحة = شريط/كود قديم
+   بيفضل ظاهر للمستخدم بعد ما يتشال من الكود. الصفحة دائمًا من الشبكة،
+   ولو مفيش شبكة بنستخدم آخر نسخة محفوظة (لو موجودة) وإلا رسالة عدم اتصال. */
 function cacheable(url) {
-  return /\.(html|js|css|png|jpg|jpeg|webp|svg|woff2?|ttf|json|webmanifest)$/i.test(url.pathname) ||
-         url.pathname.endsWith("/");
+  if (/\.html$/i.test(url.pathname) || url.pathname.endsWith("/")) return false;
+  return /\.(js|css|png|jpg|jpeg|webp|svg|woff2?|ttf|json|webmanifest)$/i.test(url.pathname);
 }
 
 self.addEventListener("fetch", (event) => {
