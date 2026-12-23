@@ -1,10 +1,10 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
-<script src="theme.js?v=110623"></script>
+<script src="theme.js?v=110743"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الاستايلات — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=110623">
+<link rel="stylesheet" href="styles.css?v=110743">
 <style>
   .th-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   @media (max-width:640px){.th-grid{grid-template-columns:1fr}}
@@ -13,33 +13,40 @@
   .th-card.on{outline:2px solid var(--accent);outline-offset:1px}
   .th-name{font-weight:800;font-size:14px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:8px}
   .th-sub{font-size:10.5px;color:var(--g-text-mute)}
-  /* ===== معاينة مصغّرة حقيقية لكل ستايل ===== */
-  .pv{display:flex;align-items:center;gap:8px;padding:9px;margin-bottom:9px}
-  .pv-ico{position:relative;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--pa)}
+  /* ===== باكدج مصغّر لكل ستايل ===== */
+  .pv{padding:9px;margin-bottom:9px}
+  .pv-sw{display:flex;gap:5px;align-items:center;margin-bottom:8px}
+  .pv-sw i{width:13px;height:13px;border-radius:999px;display:inline-block;border:1px solid rgba(0,0,0,.07)}
+  .pv-card{display:flex;align-items:center;gap:7px;padding:7px 8px}
+  .pv-ico{position:relative;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;color:var(--pa)}
   .pv-ico::before{content:"";position:absolute;inset:0;background:var(--pa);opacity:.14;border-radius:inherit}
   .pv-ico svg{position:relative;z-index:1}
-  .pv-t{font-size:12px;font-weight:700;flex:1 1 auto;text-align:start}
-  .pv-a{font-size:11px;font-weight:700;flex:0 0 auto;padding:5px 12px}
+  .pv-t{font-size:11.5px;font-weight:800;line-height:1.25;text-align:start}
+  .pv-s{font-size:9.5px;opacity:.65;display:block;font-weight:600}
+  .pv-btns{display:flex;gap:6px;margin-top:8px}
+  .pv-btns span{font-size:10.5px;font-weight:800;padding:4px 11px;flex:0 0 auto}
   .pv-orig{background:#fbfaf6;border:1px solid #eee9dd;border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.07)}
+  .pv-orig .pv-card{background:#fff;border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.06)}
   .pv-orig .pv-ico{border-radius:8px}
-  .pv-orig .pv-a{background:var(--pa);color:#fff;border-radius:8px}
+  .pv-orig .pv-b1{background:var(--pa);color:#fff;border-radius:8px}
+  .pv-orig .pv-b2{background:#fff;color:var(--pa);border:1px solid #cfd8dd;border-radius:8px}
   .pv-slate{background:#fff;border:1px solid #d7dde4;border-radius:4px;box-shadow:none}
+  .pv-slate .pv-card{background:#fff;border:1px solid #e4e8ec;border-radius:4px}
   .pv-slate .pv-ico{border-radius:4px;color:#6b7280}
   .pv-slate .pv-ico::before{opacity:0}
-  .pv-slate .pv-a{background:transparent;color:var(--pa);border:1px solid var(--pa);border-radius:4px}
+  .pv-slate .pv-b1{background:transparent;color:var(--pa);border:1px solid var(--pa);border-radius:4px}
+  .pv-slate .pv-b2{background:transparent;color:#6b7280;border:1px solid #d7dde4;border-radius:4px}
   .pv-nova{background:#fff;border:1px solid #eef1f5;border-radius:16px;box-shadow:0 8px 18px rgba(15,23,42,.10)}
+  .pv-nova .pv-card{background:#f8fafc;border-radius:14px;border:1px solid #eef1f5}
   .pv-nova .pv-ico{border-radius:999px}
-  .pv-nova .pv-a{background:var(--pa);color:#fff;border-radius:999px;padding:5px 14px}
+  .pv-nova .pv-b1{background:var(--pa);color:#fff;border-radius:999px;padding:4px 14px}
+  .pv-nova .pv-b2{background:#f1f5f9;color:#475569;border-radius:999px;padding:4px 14px}
   .pv-pure{background:#fff;border:1px solid #e9e9e9;border-radius:2px;box-shadow:none}
+  .pv-pure .pv-card{background:#fff;border:0;border-bottom:1px solid #e9e9e9;border-radius:0;padding-bottom:9px}
   .pv-pure .pv-ico{border-radius:0;color:#17191B}
   .pv-pure .pv-ico::before{opacity:0}
-  .pv-pure .pv-a{background:transparent;color:#17191B;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
-  /* ===== صف اللون ===== */
-  .sw-box{padding:11px 13px;background:#fbfaf9;border:1px solid var(--border);border-radius:10px;width:fit-content;max-width:100%}
-  .save-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
-  .save-btn{font:inherit;font-size:13px;font-weight:800;padding:10px 22px;border-radius:calc(var(--radius) - 2px);
-    background:var(--accent);color:#fff;border:1px solid var(--accent);cursor:pointer}
-  .save-btn:disabled{background:#dfe4ea;border-color:#dfe4ea;color:#8b95a1;cursor:default}
+  .pv-pure .pv-b1{background:transparent;color:#17191B;border:0;padding:0;text-decoration:underline;text-underline-offset:3px}
+  .pv-pure .pv-b2{background:transparent;color:#6b7280;border:0;padding:0}
   .save-ok{font-size:12.5px;font-weight:800;color:var(--accent)}
   .th-pick{font-size:11px;font-weight:800;color:var(--accent)}
   .sw-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
@@ -53,9 +60,9 @@
   @media (max-width:420px){ .sw-row{gap:9px} .sw-hex{width:92px} .sw-sw button{width:30px;height:30px} }
   .note{font-size:12px;color:var(--g-text-mute);margin:10px 0 0}
 </style>
-<script src="b-full.js?v=110623"></script>
-<script src="i18n.js?v=110623"></script>
-<script src="navsimple.js?v=110623"></script>
+<script src="b-full.js?v=110743"></script>
+<script src="i18n.js?v=110743"></script>
+<script src="navsimple.js?v=110743"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
@@ -68,10 +75,10 @@
       user:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c1.3-3.6 4.2-5.2 7.5-5.2S18.2 16.4 19.5 20"/></svg>'
     };
     var STYLES = [
-      {k:"odoo",    n:"ROVEX Original", d:"أيقونة في مربع باهت · حواف ١٢px · ظل خفيف",        pv:"pv-orig",  ic:"bank",  t:"البنوك والخزينة", a:"حفظ"},
-      {k:"fiori",   n:"ROVEX Slate",    d:"مسطّح · حدود ١px · حواف ٤px · مفيش ظل",            pv:"pv-slate", ic:"box",   t:"المخازن",        a:"فتح"},
-      {k:"saas",    n:"ROVEX Nova",     d:"كارت أبيض · ظل ناعم · حواف كبيرة · زرار مدوّر",     pv:"pv-nova",  ic:"chart", t:"التقارير",       a:"حفظ"},
-      {k:"minimal", n:"ROVEX Pure",     d:"أبيض وأسود · خطوط رفيعة · مفيش ظلال",               pv:"pv-pure",  ic:"user",  t:"العملاء",        a:"تعديل"}
+      {k:"odoo",    n:"ROVEX Original", d:"أيقونة في مربع باهت · حواف ١٢px · ظل خفيف",    pv:"pv-orig",  ic:"bank",  t:"البنوك والخزينة", pal:["#fbfaf6","#eee9dd","@","#0f172a"]},
+      {k:"fiori",   n:"ROVEX Slate",    d:"مسطّح · حدود ١px · حواف ٤px · مفيش ظل",        pv:"pv-slate", ic:"box",   t:"المخازن",        pal:["#ffffff","#d7dde4","@","#6b7280"]},
+      {k:"saas",    n:"ROVEX Nova",     d:"كارت أبيض · ظل ناعم · حواف كبيرة · زرار مدوّر", pv:"pv-nova",  ic:"chart", t:"التقارير",       pal:["#ffffff","#eef1f5","@","#0f172a"]},
+      {k:"minimal", n:"ROVEX Pure",     d:"أبيض وأسود · خطوط رفيعة · مفيش ظلال",           pv:"pv-pure",  ic:"user",  t:"العملاء",        pal:["#ffffff","#e9e9e9","@","#17191B"]}
     ];
     var ACCENTS = ["#0f766e", "#1d4ed8", "#6d28d9", "#b45309", "#0e7490", "#be123c"];
     var draft = null, savedOk = "";
@@ -85,9 +92,12 @@
         return '<button type="button" class="th-card' + (on ? " on" : "") + '" data-style="' + s.k + '">' +
           '<div class="th-name"><span>' + s.n + '</span>' + (on ? '<span class="th-pick">مختار</span>' : '') + '</div>' +
           '<div class="pv ' + s.pv + '" style="--pa:' + draft.accent + '">' +
-            '<span class="pv-ico">' + ICONS[s.ic] + '</span>' +
-            '<span class="pv-t">' + s.t + '</span>' +
-            '<span class="pv-a">' + s.a + '</span>' +
+            '<div class="pv-sw">' + s.pal.map(function (c) {
+              return '<i style="background:' + (c === "@" ? draft.accent : c) + '"></i>';
+            }).join("") + '</div>' +
+            '<div class="pv-card"><span class="pv-ico">' + ICONS[s.ic] + '</span>' +
+              '<span class="pv-t">' + s.t + '<span class="pv-s">اختار الشاشة</span></span></div>' +
+            '<div class="pv-btns"><span class="pv-b1">حفظ</span><span class="pv-b2">إلغاء</span></div>' +
           '</div>' +
           '<div class="th-sub">' + s.d + '</div>' +
         '</button>';
@@ -112,25 +122,34 @@
             (savedOk ? '<span class="save-ok">' + savedOk + '</span>' : '') +
           '</div>');
 
+      function preview() {
+        try { if (window.applyPrefs) window.applyPrefs({ style: draft.style, accent: draft.accent }); } catch (e) {}
+      }
       document.querySelectorAll("[data-style]").forEach(function (b) {
-        b.addEventListener("click", function () { draft.style = b.getAttribute("data-style"); savedOk = ""; draw(); });
+        b.addEventListener("click", function () {
+          draft.style = b.getAttribute("data-style"); savedOk = ""; draw(); preview();
+        });
       });
       document.querySelectorAll("[data-accent]").forEach(function (b) {
-        b.addEventListener("click", function () { draft.accent = b.getAttribute("data-accent"); savedOk = ""; draw(); });
+        b.addEventListener("click", function () {
+          draft.accent = b.getAttribute("data-accent"); savedOk = ""; draw(); preview();
+        });
       });
       var inp = document.getElementById("thColor"), hx = document.getElementById("thHex");
-      if (inp) inp.addEventListener("input", function () { draft.accent = inp.value; savedOk = ""; draw(); });
+      if (inp) inp.addEventListener("input", function () { draft.accent = inp.value; savedOk = ""; draw(); preview(); });
       if (hx) hx.addEventListener("change", function () {
         var v = (hx.value || "").trim();
         if (!/^#[0-9a-fA-F]{6}$/.test(v)) { hx.value = draft.accent; return; }
-        draft.accent = v.toLowerCase(); savedOk = ""; draw();
+        draft.accent = v.toLowerCase(); savedOk = ""; draw(); preview();
       });
       var sv = document.getElementById("thSave");
       if (sv) sv.addEventListener("click", function () {
-        setPrefs({ style: draft.style, accent: draft.accent });
+        var out = setPrefs({ style: draft.style, accent: draft.accent });
+        draft = { style: out.style, accent: out.accent };
         savedOk = "اتحفظ ✓ واتطبق على الشاشات";
         draw();
       });
+      if (savedOk) { try { console.log("rvx-saved", draft.style, draft.accent); } catch (e) {} }
     }
     draw();
   });
