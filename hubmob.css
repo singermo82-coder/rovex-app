@@ -1,7 +1,1 @@
-/* hubmob.css — على الموبايل: شيل الفراغ الميت تحت شريط الهوية في صفحات الـhub.
-   السبب: .shell جريد بـ min-height:100vh وصفوف auto، فالفاضي بيتوزّع على صف السايدبار
-   فيطلع ~150px بياض قبل أول محتوى. الحل: الصفوف تبدأ من فوق والسايدبار ما يتمددش. */
-@media (max-width:900px){
-  .shell{align-content:start!important}
-  .sidebar{align-self:start!important}
-}
+/* hubmob.css — فاضي عن قصد: قاعدة الفراغ الميت بقت عامة في styles.css. */

@@ -534,3 +534,16 @@ html[data-style="minimal"]{--tint:#FFFFFF}
 
 /* على صفحات الـhub: اسم القسم في البانر بس — نخفي شارة الهيدر الموبايل المكررة */
 body.hub-page .sidebar .nav-current{display:none!important}
+
+/* ── MROVY 1251 ─────────────────────────────────────────────── */
+/* 1) على الموبايل: صفوف الجريد ما تتمددش، فما يبقاش فيه بياض ميت فوق المحتوى.
+   (.shell عنده min-height:100vh وصفوف auto، فالفاضي كان بيتوزّع على صف السايدبار) */
+@media (max-width:900px){
+  .shell{align-content:start!important}
+  .sidebar{align-self:start!important}
+}
+/* 2) ROVY: عنصر في تخطيط الصفحة في آخرها — مش عائم فوق الكروت والجداول */
+.rovy-btn{position:static!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  display:block!important;width:64px!important;height:64px!important;margin:18px auto 26px!important;
+  opacity:1!important;transform:none!important;pointer-events:auto!important;cursor:pointer}
+.rovy-btn.is-scrolling,.rovy-btn.is-hidden{opacity:1!important;pointer-events:auto!important;transform:none!important}
