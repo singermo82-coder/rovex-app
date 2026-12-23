@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=141047">
+<link rel="stylesheet" href="styles.css?v=141155">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -58,7 +58,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=141047"></script>
+<script src="b-core.js?v=141155"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -101,46 +101,24 @@ function tafqeet(amount) {
   return s;
 }
 
-(async () => {
-  const warn = document.getElementById("warn");
+function render(company, inv, lines, err) {
   const sheet = document.getElementById("sheet");
-  const id = new URLSearchParams(location.search).get("id");
-
-  let company = null, inv = null, lines = [], err = null;
-  try {
-    const cs = await rpc("company_settings_get", {});
-    company = (cs && cs.settings) || null;
-  } catch (e) { err = e && e.message ? e.message : String(e); }
-
-  if (id) {
-    try {
-      const v = await rpc("invoice_tax_view", { p_id: id });
-      if (v && v.ok) { inv = v.invoice; lines = v.lines || []; company = v.company || company; }
-      else err = (v && v.error) || "الفاتورة مش موجودة";
-    } catch (e) { err = e && e.message ? e.message : String(e); }
-  }
-
+  const warn = document.getElementById("warn");
+  const co = company || {}, it = inv || {};
   const missing = [];
-  if (!company || !company.legal_name) missing.push("اسم الشركة");
-  if (!company || !company.trn) missing.push("الرقم الضريبي");
-  if (!company || company.tax_rate == null) missing.push("نسبة الضريبة");
-  if (missing.length) {
-    warn.style.display = "";
-    warn.textContent = "بيانات الشركة ناقصة: " + missing.join("، ") + " — تكمّل من شاشة إعدادات الشركة قبل الطباعة.";
-  }
-  if (err) {
-    warn.style.display = "";
-    warn.textContent = (warn.textContent ? warn.textContent + " | " : "") + "تعذّر تحميل البيانات: " + err;
-  }
+  if (!co.legal_name) missing.push("اسم الشركة");
+  if (!co.trn) missing.push("الرقم الضريبي");
+  if (co.tax_rate == null) missing.push("نسبة الضريبة");
+  const msgs = [];
+  if (missing.length) msgs.push("بيانات الشركة ناقصة: " + missing.join("، ") + " — تكمّل من شاشة إعدادات الشركة قبل الطباعة.");
+  if (err) msgs.push("تعذّر تحميل البيانات: " + err);
+  if (msgs.length) { warn.style.display = ""; warn.textContent = msgs.join(" | "); } else { warn.style.display = "none"; }
 
-  const co = company || {};
-  const it = inv || {};
-  const rows = lines.length ? lines : [{ line_no: 1, description: "—", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
+  const rows = (lines && lines.length) ? lines : [{ line_no: 1, description: "—", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
   const subtotal = it.subtotal != null ? it.subtotal : null;
   const discount = it.discount_total != null ? it.discount_total : null;
   const tax = it.tax_total != null ? it.tax_total : null;
   const grand = it.grand_total != null ? it.grand_total : null;
-
   sheet.innerHTML = `
     <div class="top">
       <div>
@@ -218,6 +196,23 @@ function tafqeet(amount) {
       ${co.prices_include_tax === true ? "الأسعار المعروضة شاملة ضريبة القيمة المضافة." : ""}
       ${co.prices_include_tax === false ? "الأسعار المعروضة قبل إضافة ضريبة القيمة المضافة." : ""}
     </div>`;
+}
+
+(async () => {
+  const id = new URLSearchParams(location.search).get("id");
+  render(null, null, [], null);   // الورقة تطلع فورًا، والبيانات تتحط عليها لما توصل
+  const race = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال")), ms))]);
+  let company = null, inv = null, lines = [], err = null;
+  try { const cs = await race(rpc("company_settings_get", {}), 7000); company = (cs && cs.settings) || null; }
+  catch (e) { err = (e && e.message) ? e.message : String(e); }
+  if (id) {
+    try {
+      const v = await race(rpc("invoice_tax_view", { p_id: id }), 7000);
+      if (v && v.ok) { inv = v.invoice; lines = v.lines || []; company = v.company || company; }
+      else err = (v && v.error) || "الفاتورة مش موجودة";
+    } catch (e) { err = (e && e.message) ? e.message : String(e); }
+  }
+  render(company, inv, lines, err);
 })();
 </script>
 </body>
