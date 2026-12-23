@@ -531,3 +531,6 @@ html[data-style="minimal"]{--tint:#FFFFFF}
 .hub-page .crumb-path{display:none}
 .hub-page .crumb{border-bottom:0;justify-content:flex-end;padding-bottom:2px}
 .hub-hero .eyebrow{display:none}
+
+/* على صفحات الـhub: اسم القسم في البانر بس — نخفي شارة الهيدر الموبايل المكررة */
+.hub-page .nav-current{display:none}
