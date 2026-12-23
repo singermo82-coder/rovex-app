@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=102959">
-<link rel="stylesheet" href="banks.css?v=102959">
+<link rel="stylesheet" href="styles.css?v=103527">
+<link rel="stylesheet" href="banks.css?v=103527">
 <style>
   /* شيكات معلقة: كروت على الموبايل بدل جدول بيتقطع */
   .pend-cards{display:none}
@@ -30,13 +30,13 @@
     .pend-acts .btn{flex:1}
   }
 </style>
-<script src="i18n.js?v=102959"></script>
-<script src="navsimple.js?v=102959"></script>
+<script src="i18n.js?v=103527"></script>
+<script src="navsimple.js?v=103527"></script>
 </head>
 <body data-tab="entry">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=102959"></script>
+<script src="b-full.js?v=103527"></script>
 <script>
 boot(async () => {
   /* ?date= comes from the URL: only a real YYYY-MM-DD is accepted, never trusted raw */
@@ -365,6 +365,6 @@ boot(async () => {
   window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من الإدخال اليومي" }); reload(); };
 });
 </script>
-<script src="dp.js?v=102959"></script>
+<script src="dp.js?v=103527"></script>
 </body>
 </html>

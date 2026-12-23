@@ -78,14 +78,11 @@
   }
   function dropAccount() {
     try {
-      /* الحساب جوه الإعدادات بس — مفيش بلوك «محمد صلاح / مالك / خروج» في القايمة */
-      document.querySelectorAll(".nav .nav-user, .nav .nav-account, .nav .nav-logout, .nav .nav-foot").forEach(function (el) {
-        var t = (el.textContent || "");
-        if (/خروج|تسجيل الخروج|مالك|owner/i.test(t) || el.querySelector('a[href*="account"]')) el.style.display = "none";
-      });
-      document.querySelectorAll('.nav a[href*="account.html"], .nav a[href*="logout"]').forEach(function (a) {
-        var box = a.closest(".nav-user, .nav-account, .nav-foot, li, div");
-        if (box) box.style.display = "none"; else a.style.display = "none";
+      /* الحساب جوه الإعدادات بس. الحجب محصور في عنصر الحساب نفسه —
+         ممنوع closest("div") لأنه بيوصل لحاوية الشل ويخفي الصفحة كلها. */
+      document.querySelectorAll('.nav a[href*="account.html"], .nav a[href*="logout"], .nav [data-account], .nav .nav-user, .nav .nav-account, .nav .nav-foot').forEach(function (el) {
+        var host = el.closest(".nav-user, .nav-account, .nav-foot");
+        (host || el).style.display = "none";
       });
     } catch (e) {}
   }
