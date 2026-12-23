@@ -1504,26 +1504,8 @@ const NAV_SIMPLE = [
 
 /* كل شاشات القسم الحالي كشرائح فوق المحتوى — عشان مفيش شاشة تبقى مش متاحة */
 function secTabsInit() {
-  try {
-    var here = (location.pathname.split("/").pop() || "dashboard.html");
-    var mod = null;
-    NAV_MODULES.forEach(function (m) {
-      if (m.type === "link") return;
-      if (m.sections.some(function (s) { return s.links.some(function (l) { return l.href === here; }); })) mod = m;
-    });
-    if (!mod) return;
-    var links = [];
-    mod.sections.forEach(function (s) { s.links.forEach(function (l) { links.push(l); }); });
-    if (links.length < 2) return;
-    var main = document.querySelector(".main");
-    if (!main || main.querySelector(".sec-tabs")) return;
-    var bar = document.createElement("div");
-    bar.className = "sec-tabs";
-    bar.innerHTML = links.map(function (l) {
-      return '<a class="sec-tab' + (l.href === here ? " is-here" : "") + '" href="' + l.href + '">' + l.label + "</a>";
-    }).join("");
-    main.insertBefore(bar, main.firstChild);
-  } catch (e) { /* بدون شرائح */ }
+  /* شريط التابات الأفقي اتشال: التنقل من القايمة الـ١٢ وكروت القسم بس */
+  return;
 }
 
 /* القايمة الجانبية: ١١ زرار بس، مفيش مجموعات ولا فرعيات */

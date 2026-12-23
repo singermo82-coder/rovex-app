@@ -496,3 +496,6 @@ a.nav-off,nav .nav-off{display:none}
 .panel,.panel *,.hb-card,.hb-card *,.cl-row,.cl-row *,.kpi,.kpi *,.stat,.stat *,td,th,li{min-width:0}
 .hb-card .hb-t,.hb-card .hb-d,.cl-meta,.cl-name,.kpi .val,.stat .val,td,.num,.cl-num,.nav-txt{overflow-wrap:anywhere;word-break:break-word}
 .num,.cl-num,.val,.amount,td.num{font-variant-numeric:tabular-nums}
+
+/* شريط التابات الأفقي القديم — ملغي: التنقل من القايمة الجانبية وكروت القسم */
+.sec-tabs{display:none !important}
