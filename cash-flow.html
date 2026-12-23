@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=091805">
+<link rel="stylesheet" href="styles.css?v=092133">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -38,8 +38,8 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=091805"></script>
-<script src="i18n.js?v=091805"></script>
+<script src="b-core.js?v=092133"></script>
+<script src="i18n.js?v=092133"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -157,9 +157,9 @@ function dataAtText() {
       <div class="panel-head"><h2>المركز الافتتاحي المعتمد — ${fmtDate(b.management.as_of)}</h2>
         <span class="muted small">مصدر المستحق لنا: ${esc(b.management.customer_receivables_source)}</span></div>
       <div class="kpi-grid">
-        ${kpi("المستحق لنا من العملاء (+)", money(b.management.customer_receivables), "حسب لقطة المتأخرات")}
-        ${kpi("أرصدة البنوك والخزائن (+)", money(b.management.bank), "بسعر العملة لكل حساب")}
-        ${kpi("المستحق علينا (−)", money(b.management.supplier_payables), "استحقاقات موردين قبل تاريخ البداية")}
+        ${kpi("المستحق لنا من العملاء (+)", money(b.management.customer_receivables), "حسب لقطة المتأخرات", "", "customers.html")}
+        ${kpi("أرصدة البنوك والخزائن (+)", money(b.management.bank), "بسعر العملة لكل حساب", "", "banks.html")}
+        ${kpi("المستحق علينا (−)", money(b.management.supplier_payables), "استحقاقات موردين قبل تاريخ البداية", "", "supplier-due-schedule.html")}
         ${kpi("صافي المركز الافتتاحي", money(b.management.net), "الثلاثة معًا", Number(b.management.net) < 0 ? "kpi-rose" : "")}
       </div>
       <div class="notes">هذا هو الرقم الذي كانت تفتح به شاشتك القديمة. الحركة اليومية تبدأ من تاريخ البداية،
@@ -167,16 +167,16 @@ function dataAtText() {
     </section>
 
     <section class="kpi-grid">
-      ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "")}
-      ${kpi("افتتاحي البنوك والخزائن", money(b.opening_egp), `رصيد بداية الفترة ${fmtDate(b.start_date)}`)}
+      ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "", "position.html")}
+      ${kpi("افتتاحي البنوك والخزائن", money(b.opening_egp), `رصيد بداية الفترة ${fmtDate(b.start_date)}`, "", "banks.html")}
       ${kpi(missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة",
             money(b.closing),
             missing > 0 ? `بعد ${b.days} يوم · يستثني ${money(missing)}` : `بعد ${b.days} يوم`,
-            Number(b.closing) < 0 ? "kpi-rose" : "")}
-      ${kpi("المرحّل لنا", money(b.carry_in), "مستحقات سابقة غير محصلة")}
-      ${kpi("المرحّل علينا", money(b.carry_out), "التزامات وشيكات وموردون مستحقون قبل بداية الفترة")}
+            Number(b.closing) < 0 ? "kpi-rose" : "", "cash-flow-details.html")}
+      ${kpi("المرحّل لنا", money(b.carry_in), "مستحقات سابقة غير محصلة", "", "weekly-overdue.html")}
+      ${kpi("المرحّل علينا", money(b.carry_out), "التزامات وشيكات وموردون مستحقون قبل بداية الفترة", "", "supplier-due-schedule.html")}
       ${kpi("أدنى رصيد متوقع", money(b.lowest_balance), b.lowest_date ? `يوم ${fmtDate(b.lowest_date)}` : "—",
-            Number(b.lowest_balance) < Number(b.safe_cash || 0) ? "kpi-rose" : "")}
+            Number(b.lowest_balance) < Number(b.safe_cash || 0) ? "kpi-rose" : "", "cash-flow-details.html")}
     </section>
 
     <div class="grid-2">
@@ -193,9 +193,9 @@ function dataAtText() {
       <section class="panel">
         <div class="panel-head"><h2>الموقف الآن</h2></div>
         <div class="kpi-grid kpi-grid-3">
-          ${kpi("تحصيلات مفتوحة", money(b.customer_receivables_total), "فواتير العملاء داخل الفترة")}
-          ${kpi("التزامات مفتوحة", money(b.total_out), "كل المنصرف المتوقع داخل الفترة")}
-          ${kpi("شيكات معلقة (7 أيام)", money(b.checks_7), "حجز سيولة لا يخصم من الرصيد")}
+          ${kpi("تحصيلات مفتوحة", money(b.customer_receivables_total), "فواتير العملاء داخل الفترة", "", "collections.html")}
+          ${kpi("التزامات مفتوحة", money(b.total_out), "كل المنصرف المتوقع داخل الفترة", "", "supplier-due-schedule.html")}
+          ${kpi("شيكات معلقة (7 أيام)", money(b.checks_7), "حجز سيولة لا يخصم من الرصيد", "", "bank-due-checks.html")}
         </div>
         <div class="notes">
           إجمالي الوارد داخل الفترة <b>${money(b.total_in)}</b> · إجمالي المنصرف <b>${money(b.total_out)}</b>
@@ -338,7 +338,7 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=091805"></script>
-<script src="dp.js?v=091805"></script>
+<script src="report-alert.js?v=092133"></script>
+<script src="dp.js?v=092133"></script>
 </body>
 </html>

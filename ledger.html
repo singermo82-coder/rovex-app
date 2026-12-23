@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=091805">
-<link rel="stylesheet" href="banks.css?v=091805">
+<link rel="stylesheet" href="styles.css?v=092133">
+<link rel="stylesheet" href="banks.css?v=092133">
 <style>
   .ledger-wrap{overflow-x:auto}
   .tb-total td{font-weight:700;border-top:2px solid var(--g-text)}
@@ -35,12 +35,12 @@
     .bank-table .badge,.bank-table .chip{white-space:nowrap}
   }
 </style>
-<script src="i18n.js?v=091805"></script>
+<script src="i18n.js?v=092133"></script>
 </head>
 <body data-tab="ledger">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=091805"></script>
+<script src="b-acct.js?v=092133"></script>
 <script>
 /* Every call carries a deadline: a page that hangs is worse than one that errors. */
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -124,10 +124,10 @@ boot(async () => {
       `<a class="btn btn-ghost" href="ledger.html?date=${date}&from=${from}&to=${to}">اليوم</a>`)}
 
     <div class="kpi-grid">
-      ${kpi("مجموع المدين", fmt2(totDr), `${tbRows.length} حسابًا`)}
-      ${kpi("مجموع الدائن", fmt2(totCr), "يجب أن يساوي المدين")}
-      ${kpi("فرق الميزان", fmt2(gap), Math.abs(gap) < 0.005 ? "متوازن" : "غير متوازن")}
-      ${kpi("قيود يتيمة الآن", String(oc), `${live.entries || 0} قيدًا مفحوصًا · فحص حي ${liveAt}`)}
+      ${kpi("مجموع المدين", fmt2(totDr), `${tbRows.length} حسابًا`, "", "print-trial-balance.html")}
+      ${kpi("مجموع الدائن", fmt2(totCr), "يجب أن يساوي المدين", "", "print-trial-balance.html")}
+      ${kpi("فرق الميزان", fmt2(gap), Math.abs(gap) < 0.005 ? "متوازن" : "غير متوازن", "", "print-trial-balance.html")}
+      ${kpi("قيود يتيمة الآن", String(oc), `${live.entries || 0} قيدًا مفحوصًا · فحص حي ${liveAt}`, "", "before-close.html")}
     </div>
 
     ${orphanBox}
@@ -203,6 +203,6 @@ boot(async () => {
   }
 });
 </script>
-<script src="dp.js?v=091805"></script>
+<script src="dp.js?v=092133"></script>
 </body>
 </html>
