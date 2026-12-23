@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=143627">
+<link rel="stylesheet" href="styles.css?v=143743">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -77,7 +77,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=143627"></script>
+<script src="b-core.js?v=143743"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -189,7 +189,7 @@ function render(company, inv, lines, err) {
         <table>
           <tr><td>رقم الفاتورة</td><td>${txt(docNo)}</td></tr>
           <tr><td>التاريخ</td><td>${docDate ? String(docDate).split("-").reverse().join("/") : MISS}</td></tr>
-          <tr><td>نوع الفاتورة</td><td>${kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل"}</td></tr>
+          <tr><td>نوع الفاتورة</td><td>${isLegacy ? "إجمالي مسجّل — بدون تفصيل ضريبي" : (kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل")}</td></tr>
         </table>
       </div>
     </div>
