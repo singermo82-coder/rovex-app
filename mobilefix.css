@@ -1,0 +1,6 @@
+/* mobilefix.css — قواعد الموبايل اللي لازم تغلب ملفات الأقسام (banks.css / hr.css).
+   ملف جديد عشان كاش GitHub Pages بيخدّم نفس المسار قديم. */
+@media (max-width:760px){
+  .mod-tabs{flex-wrap:wrap!important;overflow-x:visible!important;padding-bottom:4px}
+  .mod-tabs a{flex:0 1 auto!important;white-space:normal!important}
+}
