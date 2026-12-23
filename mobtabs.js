@@ -88,5 +88,10 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sync);
   else sync();
   window.addEventListener("resize", later);
+  // شريط التبويبات بيرسم بعد تحميل البيانات، فنتابع ظهوره
+  try {
+    var host = document.getElementById("content") || document.body;
+    new MutationObserver(later).observe(host, { childList: true, subtree: true });
+  } catch (e) {}
   window.roxMobTabs = sync;
 })();
