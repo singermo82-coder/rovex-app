@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=085504">
+<link rel="stylesheet" href="styles.css?v=085518">
 <style>
   /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
   .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -100,12 +100,12 @@
   .sc-inline input.sc-id{max-width:140px}
   @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
 </style>
-<script src="dp.js?v=085504"></script>
+<script src="dp.js?v=085518"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=085504"></script>
-<script src="i18n.js?v=085504"></script>
-<script src="supplier.js?v=085504"></script>
+<script src="b-core.js?v=085518"></script>
+<script src="i18n.js?v=085518"></script>
+<script src="supplier.js?v=085518"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -123,12 +123,14 @@
     ];
     const st = { q: "", status: "مخطط", rows: [], banks: [], busy: false, purge: {}, purgeCount: 0, meta: {} };  /* يفتح على «مخطط» — قائمة شغل مش أرشيف */
 
+    const isCashed = (m) => (m || {}).check_status === "تم الصرف";
     const tabCount = (v) => {
       const all = Object.keys(st.meta).map((k) => st.meta[k]);
       if (v === "purge") return st.purgeCount;
-      if (v === "cashed") return all.filter((m) => m.check_status === "تم الصرف").length;
+      if (v === "cashed") return all.filter(isCashed).length;
       if (v === "") return all.length;
-      return all.filter((m) => m.plan_status === v).length;
+      /* الأرشيف (المصروف) مش بيتعدّ في تابات الشغل — مكانه «تم الصرف» و«الكل» */
+      return all.filter((m) => m.plan_status === v && !isCashed(m)).length;
     };
     const tabsHtml = () => TABS.map(([v, label]) =>
       '<button type="button" class="sc-tab" data-status="' + v + '" aria-pressed="' +
@@ -209,15 +211,14 @@
           const m0s = Array.isArray(sc0) ? sc0 : [];
           const cnt = (v) => v === "cashed"
             ? m0s.filter((x) => x && x.check_status === "تم الصرف").length
-            : m0s.filter((x) => x && x.plan_status === v).length;
+            : m0s.filter((x) => x && x.plan_status === v && x.check_status !== "تم الصرف").length;
           if (cnt(st.status) === 0) {
             const first = ["مخطط", "مكتوب", "مسلم", "ملغي", "cashed"].find((v) => cnt(v) > 0);
             if (first) st.status = first;
           }
         } catch (e) {}
       }
-      const clientSide = st.status === "purge" || st.status === "cashed" || st.status === "";
-      const apiStatus = clientSide ? "" : st.status;
+      const apiStatus = "";   /* بنجيب الكل مرة واحدة وبفلتر محليًا — الأرشيف ما يزحمش تاب الشغل */
       const [rows, scan] = await Promise.all([
         rpc("supplier_check_conversion_v2", { p_q: st.q, p_status: apiStatus }),
         rpc("supplier_check_plan_purge_scan", {}).catch(() => [])
@@ -230,9 +231,11 @@
         if (x.can_purge) st.purge[String(x.id)] = true;
       });
       st.purgeCount = Object.keys(st.purge).length;
+      const meta = (r) => st.meta[String(r.id)] || {};
       if (st.status === "purge") st.rows = arr.filter((r) => st.purge[String(r.id)]);
-      else if (st.status === "cashed") st.rows = arr.filter((r) => (st.meta[String(r.id)] || {}).check_status === "تم الصرف");
-      else st.rows = arr;
+      else if (st.status === "cashed") st.rows = arr.filter((r) => isCashed(meta(r)));
+      else if (st.status === "") st.rows = arr;
+      else st.rows = arr.filter((r) => meta(r).plan_status === st.status && !isCashed(meta(r)));
       const tabsEl = document.getElementById("scTabs");
       if (tabsEl) tabsEl.innerHTML = tabsHtml();
       draw();
