@@ -1,0 +1,7 @@
+/* hubfix.css — قواعد بتتقدّم على كاش GitHub Pages (ملف بمسار جديد).
+   على صفحات الـhub: اسم القسم يظهر مرة واحدة بس، في البانر. */
+body.hub-page .sidebar .nav-current,
+body.hub-page .nav-current{display:none!important}
+body.hub-page .crumb-path{display:none!important}
+body.hub-page .crumb{border-bottom:0!important;justify-content:flex-end!important;padding-bottom:2px!important}
+.hub-hero .eyebrow{display:none!important}
