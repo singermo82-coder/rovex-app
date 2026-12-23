@@ -1,0 +1,120 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة الستايلات — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<style>
+  :root{ --bg:#F6F3EA; --ink:#1F2421; --mute:#6B7280; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  .wrap{max-width:1200px;margin:0 auto;padding:14px}
+  h1{font-size:18px;margin:6px 0 4px}
+  .lead{color:var(--mute);font-size:12.5px;margin:0 0 14px}
+  .sec{margin:0 0 22px;padding:14px;border-radius:14px;background:#fff}
+  .sec h2{font-size:15px;margin:0 0 3px}
+  .sec .tag{font-size:11.5px;color:var(--mute);margin:0 0 12px}
+  .grid{display:grid;grid-template-columns:1fr;gap:10px}
+  @media (min-width:760px){ .grid{grid-template-columns:repeat(2,1fr)} }
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .lbl{font-size:11px;color:var(--mute);margin:10px 0 5px}
+  .num{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+
+  /* ===== A — Odoo ===== */
+  .theme-a{--t-bg:#fff;--t-ink:#2B2B2B;--t-line:#E6E1D8;--t-accent:#0F8B7A;--t-soft:#E8F4F1;--t-radius:12px;--t-shadow:0 1px 2px rgba(16,24,40,.06);--t-ico-bg:#EAF3F1;--t-ico:#0F8B7A}
+  .theme-a .card{background:var(--t-bg);border:1px solid var(--t-line);border-radius:var(--t-radius);box-shadow:var(--t-shadow);padding:12px}
+  .theme-a .navitem{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;border:1px solid transparent;background:#fff}
+  .theme-a .navitem.on{background:var(--t-soft);border-color:#CFE7E2;font-weight:700}
+  .theme-a .ico{width:30px;height:30px;border-radius:9px;background:var(--t-ico-bg);color:var(--t-ico);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .theme-a .btn{border:1px solid var(--t-accent);background:var(--t-accent);color:#fff;border-radius:10px;padding:9px 16px;font:inherit;font-weight:700}
+  .theme-a .btn.ghost{background:#fff;color:var(--t-accent)}
+  .theme-a .btn.danger{background:#C0392B;border-color:#C0392B;color:#fff}
+
+  /* ===== B — SAP Fiori ===== */
+  .theme-b{--t-bg:#fff;--t-ink:#32363A;--t-line:#D9D9D9;--t-accent:#0A6ED1;--t-radius:4px;--t-ico:#6A6D70}
+  .theme-b .card{background:#fff;border:1px solid var(--t-line);border-radius:var(--t-radius);padding:12px}
+  .theme-b .navitem{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:var(--t-radius);background:#fff;border:1px solid transparent;position:relative}
+  .theme-b .navitem.on{background:#F5F6F7;font-weight:700;box-shadow:inset -3px 0 0 var(--t-accent)}
+  .theme-b .ico{width:26px;height:26px;color:var(--t-ico);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .theme-b .btn{border:1px solid var(--t-accent);background:var(--t-accent);color:#fff;border-radius:var(--t-radius);padding:9px 16px;font:inherit;font-weight:700}
+  .theme-b .btn.ghost{background:#fff;color:var(--t-accent)}
+  .theme-b .btn.danger{background:#BB0000;border-color:#BB0000;color:#fff}
+
+  /* ===== C — Modern SaaS ===== */
+  .theme-c{--t-bg:#fff;--t-ink:#111827;--t-line:#EEF0F4;--t-accent:#4F46E5;--t-radius:16px;--t-soft:#EEF2FF;--t-ico:#4F46E5;--t-shadow:0 8px 24px rgba(17,24,39,.07)}
+  .theme-c .card{background:#fff;border:1px solid var(--t-line);border-radius:var(--t-radius);box-shadow:var(--t-shadow);padding:14px}
+  .theme-c .navitem{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid transparent}
+  .theme-c .navitem.on{background:var(--t-soft);border-color:#DDE1FF;font-weight:700}
+  .theme-c .ico{width:32px;height:32px;border-radius:999px;background:var(--t-soft);color:var(--t-ico);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .theme-c .btn{border:0;background:var(--t-accent);color:#fff;border-radius:999px;padding:10px 20px;font:inherit;font-weight:700}
+  .theme-c .btn.ghost{background:#fff;color:var(--t-accent);box-shadow:inset 0 0 0 1px #DDE1FF}
+  .theme-c .btn.danger{background:#DC2626;color:#fff}
+
+  /* ===== D — Minimal / Sharp ===== */
+  .theme-d{--t-bg:#fff;--t-ink:#111;--t-line:#E5E5E5;--t-accent:#111;--t-radius:2px}
+  .theme-d .card{background:#fff;border:1px solid var(--t-line);border-radius:var(--t-radius);padding:12px}
+  .theme-d .navitem{display:flex;align-items:center;gap:9px;padding:10px 8px;border-bottom:2px solid transparent;background:#fff}
+  .theme-d .navitem.on{font-weight:800;border-bottom-color:var(--t-accent)}
+  .theme-d .ico{width:24px;height:24px;color:#111;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .theme-d .btn{border:1px solid #111;background:#111;color:#fff;border-radius:var(--t-radius);padding:9px 16px;font:inherit;font-weight:700}
+  .theme-d .btn.ghost{background:#fff;color:#111}
+  .theme-d .btn.danger{background:#fff;color:#B00020;border-color:#B00020}
+</style>
+</head><body>
+<div class="wrap">
+  <h1>معاينة الستايلات</h1>
+  <p class="lead">أربع ستايلات كاملة — نفس العناصر في كل واحد. اختار واحد ونطبّقه على البرنامج كله.</p>
+  <div id="host"></div>
+</div>
+<script>
+var I = {
+  bank:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M10 10v8M14 10v8M19 10v8"/><path d="M3 21h18"/></svg>',
+  cheque:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 11h6M7 14.5h4"/></svg>',
+  truck:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h10.5v9H3z"/><path d="M13.5 10h4l3.5 3.5V16h-7.5"/><circle cx="7" cy="18.5" r="1.8"/><circle cx="17" cy="18.5" r="1.8"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16.5v-4M12 16.5V8.5M16 16.5v-6"/></svg>',
+  cash:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h13l-3.2-3.2"/><path d="M20.5 15.5h-13l3.2 3.2"/></svg>'
+};
+var STYLES = [
+  {c:'theme-a', n:'A — Odoo', t:'أيقونة داخل مربع بلون باهت · حواف ١٢px · ظل خفيف · زرار مليان بلون القسم'},
+  {c:'theme-b', n:'B — SAP Fiori', t:'مسطّح · حدود ١px · حواف ٤px · أيقونات رمادية · التحديد شريط على اليمين'},
+  {c:'theme-c', n:'C — Modern SaaS', t:'كروت بيضا بظل ناعم · أيقونة في دايرة ملوّنة · حواف ١٦px · زرار بحواف كاملة'},
+  {c:'theme-d', n:'D — Minimal / Sharp', t:'أبيض وأسود وأكسنت واحد · خطوط رفيعة · مفيش ظلال · حواف ٢px · التحديد خط سفلي'}
+];
+function block(s){
+  return '<section class="sec ' + s.c + '" id="' + s.c + '">' +
+    '<h2>' + s.n + '</h2><p class="tag">' + s.t + '</p>' +
+    '<div class="grid">' +
+      '<div>' +
+        '<div class="lbl">عناصر القايمة</div>' +
+        '<div class="card" style="padding:6px">' +
+          '<div class="navitem">' + '<span class="ico">' + I.bank + '</span>البنوك والخزينة</div>' +
+          '<div class="navitem on">' + '<span class="ico">' + I.cash + '</span>التدفق النقدي</div>' +
+          '<div class="navitem">' + '<span class="ico">' + I.truck + '</span>الموردين</div>' +
+        '</div>' +
+        '<div class="lbl">كروت القسم</div>' +
+        '<div class="card" style="display:flex;gap:10px;align-items:flex-start">' +
+          '<span class="ico">' + I.cheque + '</span>' +
+          '<span><b style="display:block;font-size:13.5px">الشيكات المستحقة</b><span style="font-size:12px;color:#6B7280">كل الشيكات المعلقة ومستحقاتها</span></span>' +
+        '</div>' +
+        '<div class="card" style="display:flex;gap:10px;align-items:flex-start;margin-top:8px">' +
+          '<span class="ico">' + I.chart + '</span>' +
+          '<span><b style="display:block;font-size:13.5px">التقرير اليومي</b><span style="font-size:12px;color:#6B7280">تقرير اليوم لكل حساب</span></span>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="lbl">أزرار</div>' +
+        '<div class="card"><div class="row">' +
+          '<button class="btn" type="button">حفظ</button>' +
+          '<button class="btn ghost" type="button">إلغاء</button>' +
+          '<button class="btn danger" type="button">حذف</button>' +
+        '</div></div>' +
+        '<div class="lbl">أرقام في كارت</div>' +
+        '<div class="card">' +
+          '<div style="font-size:11.5px;color:#6B7280">الرصيد المتاح</div>' +
+          '<div class="num" style="font-size:24px;font-weight:800">1,234,567.89</div>' +
+          '<div style="font-size:11.5px;color:#6B7280;margin-top:4px">ج.م · آخر تحديث اليوم</div>' +
+        '</div>' +
+      '</div>' +
+    '</div></section>';
+}
+document.getElementById('host').innerHTML = STYLES.map(block).join('');
+</script>
+</body></html>
