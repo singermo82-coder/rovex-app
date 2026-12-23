@@ -148,7 +148,9 @@
     txt.setAttribute("autocomplete", "off");
     txt.className = "dp-txt";
     if (_w && _w !== "auto") txt.style.width = _w;
-    if (_mw && _mw !== "none") txt.style.maxWidth = _mw;
+    /* سقف العرض: الحقل المخفي بيقيس عرضه في سياق تاني، فلما ننسخه بالبكسل
+       كان بيتعدى خليته ويدوس على الحقل اللي جانبه (مثال: كارت «تسجيل تحصيل»). */
+    txt.style.maxWidth = (_mw && _mw !== "none") ? "min(" + _mw + ",100%)" : "100%";
     txt.setAttribute("data-dp-txt", "1");
     txt.setAttribute("placeholder", "يوم/شهر/سنة");
     txt.setAttribute("dir", "ltr");
