@@ -547,3 +547,22 @@ body.hub-page .sidebar .nav-current{display:none!important}
   display:block!important;width:64px!important;height:64px!important;margin:18px auto 26px!important;
   opacity:1!important;transform:none!important;pointer-events:auto!important;cursor:pointer}
 .rovy-btn.is-scrolling,.rovy-btn.is-hidden{opacity:1!important;pointer-events:auto!important;transform:none!important}
+
+/* شريط تبويبات القسم (.section-bar) على الموبايل: سطر واحد + «المزيد» — نفس سلوك .mod-tabs */
+@media (max-width:760px){
+  .section-bar{flex-wrap:nowrap!important;overflow:visible!important;align-items:center;gap:6px}
+  .section-bar.mt-ready > a:not(.is-active):not(.on){display:none!important}
+  .mt-more{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;
+    border:1px solid var(--border,#d5dbe1);background:var(--g-panel,#fff);color:var(--g-text,#1f2933);
+    font:inherit;font-size:13px;cursor:pointer;flex:0 0 auto}
+  .mt-more .mt-chev{display:inline-block;transform:rotate(90deg);font-size:14px;opacity:.65}
+  .mt-sheet{position:fixed;inset:0;z-index:950;display:flex;align-items:flex-end;background:rgba(15,23,32,.45)}
+  .mt-sheet[hidden]{display:none}
+  .mt-box{width:100%;max-height:72vh;overflow:auto;background:var(--g-panel,#fff);
+    border-radius:16px 16px 0 0;padding:14px 14px 18px;box-shadow:0 -12px 40px rgba(16,24,40,.25)}
+  .mt-head{font-size:13px;font-weight:700;opacity:.7;margin-bottom:10px}
+  .mt-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .mt-grid a{display:block;padding:11px 10px;border:1px solid var(--border,#d5dbe1);border-radius:10px;
+    text-align:center;font-size:13px;color:var(--g-text,#1f2933);text-decoration:none;background:var(--g-panel,#fff)}
+  .mt-grid a.on{background:var(--accent,#0f766e);border-color:var(--accent,#0f766e);color:#fff;font-weight:700}
+}

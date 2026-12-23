@@ -5,8 +5,9 @@
   var MQ = window.matchMedia("(max-width:760px)");
   var sheet = null;
 
+  var BARS = ".mod-tabs, .section-bar";
   function activeOf(bar) {
-    var on = bar.querySelector("a.on");
+    var on = bar.querySelector("a.on, a.is-active");
     return on || bar.querySelector("a");
   }
 
@@ -25,7 +26,7 @@
       var c = document.createElement("a");
       c.href = a.getAttribute("href");
       c.textContent = (a.textContent || "").trim();
-      if (a.classList.contains("on")) c.className = "on";
+      if (a.classList.contains("on") || a.classList.contains("is-active")) c.className = "on";
       grid.appendChild(c);
     }
     var box = document.createElement("div");
@@ -55,7 +56,7 @@
   });
 
   function sync() {
-    var bars = document.querySelectorAll(".mod-tabs");
+    var bars = document.querySelectorAll(BARS);
     for (var i = 0; i < bars.length; i++) {
       var bar = bars[i];
       var more = bar.querySelector(".mt-more");
