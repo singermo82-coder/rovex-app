@@ -208,3 +208,9 @@ html[data-style="minimal"] .nav-btn.is-active,html[data-style="minimal"] .nav-li
 html[data-style="fiori"] .dsec > *,html[data-style="fiori"] .panel,html[data-style="fiori"] .card,html[data-style="fiori"] .hb-card{background:#ffffff!important}
 html[data-style="minimal"] .dsec > *,html[data-style="minimal"] .panel,html[data-style="minimal"] .card,html[data-style="minimal"] .hb-card{background:#ffffff!important}
 html[data-style="saas"] .dsec > *,html[data-style="saas"] .hb-card{background:#ffffff!important}
+
+/* شبكة كروت الـhub: الخلفية الرمادية كانت inline في الصفحة وبتظهر كشرايط بين الكروت */
+html[data-style="odoo"] .hb-grid{background:#f3ecda!important}
+html[data-style="fiori"] .hb-grid{background:transparent!important}
+html[data-style="saas"] .hb-grid{background:transparent!important}
+html[data-style="minimal"] .hb-grid{background:transparent!important}
