@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=162326">
+<link rel="stylesheet" href="styles.css?v=162729">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -121,7 +121,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=162326"></script>
+<script src="b-core.js?v=162729"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -182,7 +182,9 @@ function render(company, inv, lines, err) {
     line_no: l.line_no, description: l.description || l.item || l.name || "",
     item_code: l.item_code || "", uom: l.uom || "",
     qty: num(l.qty), unit_price: num(l.unit_price), discount: num(l.discount),
-    tax_rate: num(l.tax_rate), tax_amount: num(l.tax_amount), line_total: num(l.line_total)
+    tax_rate: num(l.tax_rate), tax_amount: num(l.tax_amount),
+    line_total: (num(l.line_total) != null ? num(l.line_total)
+                 : ((num(l.qty) || 0) * (num(l.unit_price) || 0) - (num(l.discount) || 0)))
   }));
   const hasLines = L.length > 0;
   const rows = hasLines ? L : [{ line_no: 1, description: "—", item_code: "", uom: "", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
@@ -266,7 +268,7 @@ function render(company, inv, lines, err) {
       <tbody>
         ${rows.map((l, i) => `<tr>
           <td>${l.line_no || i + 1}</td>
-          <td class="desc">${txt(l.description)}</td>
+          <td class="desc">${txt(l.description)}${(l.item_code || l.uom) ? `<div style="font-size:7.5pt;color:#666;margin-top:1mm">${l.item_code ? "كود: " + escH(l.item_code) : ""}${(l.item_code && l.uom) ? " · " : ""}${l.uom ? "الوحدة: " + escH(l.uom) : ""}</div>` : ``}</td>
           <td class="num">${l.qty == null ? "—" : money(l.qty)}</td>
           <td class="num">${money(l.unit_price)}</td>
           <td class="num">${money(l.discount)}</td>
