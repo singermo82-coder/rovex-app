@@ -64,8 +64,9 @@ function hbIcon(name, size) {
 
 function hubHero(ico, title, sub) {
   var col = (HB_COLORS && HB_COLORS[ico]) || "#0f766e";
+  try { document.body.classList.add("hub-page"); } catch (e) {}
   return '<div class="hub-hero" style="--hub-accent:' + col + '">' +
     '<span class="hub-hero-ico">' + hbIcon(ico, 132) + '</span>' +
-    '<div class="hub-hero-txt"><div class="eyebrow">القسم</div><h1>' + esc(title) + '</h1>' +
+    '<div class="hub-hero-txt"><h1>' + esc(title) + '</h1>' +
     '<p class="muted">' + esc(sub || "اختار الشاشة") + '</p></div></div>';
 }

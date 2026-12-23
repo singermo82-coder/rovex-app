@@ -526,3 +526,8 @@ html[data-style="minimal"]{--tint:#FFFFFF}
 .sc-del[disabled]{opacity:.42;cursor:not-allowed}
 .sc-del{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
 @media (max-width:560px){ .sc-card-acts .sc-del{flex:1 1 100%} }
+
+/* اسم القسم مرة واحدة بس: نشيل شريط المسار المكرر فوق بانر الـhub */
+.hub-page .crumb-path{display:none}
+.hub-page .crumb{border-bottom:0;justify-content:flex-end;padding-bottom:2px}
+.hub-hero .eyebrow{display:none}
