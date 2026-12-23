@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=162306">
+<link rel="stylesheet" href="styles.css?v=162326">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -121,7 +121,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=162306"></script>
+<script src="b-core.js?v=162326"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -305,6 +305,7 @@ function render(company, inv, lines, err) {
 (async () => {
   const id = new URLSearchParams(location.search).get("id");
   render(null, null, [], null);   // الورقة تطلع فورًا، والبيانات تتحط عليها لما توصل
+  if ((location.hash || "").indexOf("#d=") === 0) return;   // بيانات جاهزة في الرابط — مفيش نداء للسيرفر
   const race = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال")), ms))]);
   let company = null, inv = null, lines = [], err = null;
   try { const cs = await race(rpc("company_settings_get", {}), 7000); company = (cs && cs.settings) || null; }
@@ -424,6 +425,7 @@ function render(company, inv, lines, err) {
   setTimeout(apply, 2200);
 
   // قائمة العملاء الحقيقية من البرنامج (لو الدالة متاحة)
+  if ((location.hash || "").indexOf("#d=") === 0) return;
   setTimeout(function () {
     try {
       rpc("customers_list", { p_q: "" }).then(function (d) {
