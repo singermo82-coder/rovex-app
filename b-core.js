@@ -291,7 +291,7 @@ const NAV_MODULES = [
           { href: "bank-statement.html", key: "statement", label: "كشوف الحسابات" },
           { href: "bank-import.html", key: "import", label: "استيراد الكشوف" },
           { href: "bank-connectivity.html", key: "conn", label: "مركز المطابقة" },
-          { href: "bank-settlements.html", key: "settle", label: "تسويات الشبكات" },
+          { href: "bank-settlements.html", key: "settle", label: "تسويات الشيكات" },
           { href: "bank-rates.html", key: "rates", label: "أسعار العملات" } ] },
       { label: "التسهيلات", links: [
           { href: "credit-facilities.html", key: "facilities", label: "التسهيلات المصرفية" },
