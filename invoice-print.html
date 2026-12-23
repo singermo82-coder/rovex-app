@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=140837">
+<link rel="stylesheet" href="styles.css?v=141040">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -58,12 +58,12 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=140837"></script>
+<script src="b-core.js?v=141040"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const txt = (s) => (s == null || String(s).trim() === "") ? MISS : String(s);
-const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const escH = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* تفقيط المبلغ بالعربي */
 function tafqeet(amount) {
@@ -148,7 +148,7 @@ function tafqeet(amount) {
         <div class="co-line">${txt(co.address)}</div>
         <div class="co-line"><b>السجل التجاري:</b> ${txt(co.cr_number)}</div>
         <div class="co-line"><b>الرقم الضريبي:</b> ${txt(co.trn)}</div>
-        ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${esc(co.phone)}</div>` : ``}
+        ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${escH(co.phone)}</div>` : ``}
       </div>
       <div class="doc">
         <h2>فاتورة ضريبية</h2>
