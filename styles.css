@@ -513,3 +513,23 @@ a.nav-off,nav .nav-off{display:none}
   .hub-hero-ico{inset-inline-start:-26px;opacity:.11}
   .hub-hero-txt{max-width:calc(100% - 104px)}
 }
+
+/* ===== توكنز الستايل واللون (theme.js) — كل الشاشات بتقرا من هنا ===== */
+:root{--accent:#0f766e;--accent-rgb:15,118,110;--accent-soft:rgba(15,118,110,.12);
+  --radius:12px;--shadow:0 1px 2px rgba(16,24,40,.06);--border:#e6e1d8;--surface:#fff}
+html[data-style="odoo"]{--radius:12px;--shadow:0 1px 2px rgba(16,24,40,.06);--border:#e6e1d8}
+html[data-style="fiori"]{--radius:4px;--shadow:none;--border:#d9d9d9}
+html[data-style="saas"]{--radius:16px;--shadow:0 8px 24px rgba(17,24,39,.07);--border:#eef0f4}
+html[data-style="minimal"]{--radius:2px;--shadow:none;--border:#e5e5e5}
+
+.panel{border-radius:var(--radius);box-shadow:var(--shadow);border-color:var(--border)}
+.hb-card{border-radius:var(--radius);box-shadow:var(--shadow);border-color:var(--border)}
+.nav-btn{border-radius:calc(var(--radius) - 2px)}
+.nav-btn.is-here{background:var(--accent-soft);border-color:var(--accent-soft)}
+.btn{border-radius:calc(var(--radius) - 2px)}
+.btn-primary{background:var(--accent);border-color:var(--accent)}
+.hub-hero{border-radius:var(--radius);border-bottom-color:var(--accent)}
+html[data-style="saas"] .btn-primary,html[data-style="saas"] .btn{border-radius:999px}
+html[data-style="minimal"] .panel,html[data-style="minimal"] .hb-card{box-shadow:none}
+html[data-style="minimal"] .hb-ico svg{opacity:.85}
+html[data-style="fiori"] .nav-btn.is-here{box-shadow:inset -3px 0 0 var(--accent)}
