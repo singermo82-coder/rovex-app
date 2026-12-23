@@ -353,7 +353,8 @@ const NAV_MODULES = [
   { type: "module", key: "settings", label: "الإعدادات", href: "settings.html", sections: [
       { label: "عام", links: [
           { href: "settings.html", key: "set_hub", label: "كل الإعدادات" },
-          { href: "nav-settings.html", key: "set_nav", label: "عناصر القايمة" } ] },
+          { href: "nav-settings.html", key: "set_nav", label: "عناصر القايمة" },
+          { href: "company-settings.html", key: "set_company", label: "إعدادات الشركة" } ] },
       { label: "المستخدمون", links: [
           { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] },
       { label: "الإشعارات", links: [

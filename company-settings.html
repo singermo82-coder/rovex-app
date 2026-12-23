@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+
+<script src="theme.js?v=140837"></script>
+<script src="iconfamilies.js?v=140837"></script><script src="mobcards.js?v=140837"></script>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إعدادات الشركة — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="styles.css?v=140837">
+<link rel="stylesheet" href="hubfix.css?v=140837">
+<link rel="stylesheet" href="themes.css?v=140837">
+<meta name="apple-mobile-web-app-title" content="ROVEX ERP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script src="navsimple.js?v=140837"></script>
+<style>
+  .cs-form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .cs-form .full{grid-column:1 / -1}
+  .cs-form label{display:block;font-size:12.5px;color:var(--muted,#667);margin-bottom:5px}
+  .cs-form input,.cs-form select{width:100%;max-width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid var(--line,#dfe3e8);border-radius:9px;font:inherit;background:var(--card,#fff)}
+  .cs-form .hint{font-size:11.5px;color:#8a8f98;margin-top:4px}
+  .cs-note{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:14px}
+  .cs-miss{color:#b3261e;font-weight:600}
+  .cs-actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+  @media (max-width:640px){.cs-form{grid-template-columns:1fr}}
+  @media print{.sidebar,.nav,.cs-actions,.cs-note{display:none!important}}
+</style>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js?v=140837"></script>
+<script src="mobtabs.js?v=140837" defer></script>
+<script src="i18n.js?v=140837"></script>
+<script>
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("set_company", me);
+  document.getElementById("boot").remove();
+  const box = document.getElementById("content");
+
+  let d = null, loadErr = null;
+  try { d = await rpc("company_settings_get", {}); } catch (e) { loadErr = e && e.message ? e.message : String(e); }
+  const cs = (d && d.settings) || {};
+  const v = (k) => (cs[k] == null ? "" : String(cs[k]));
+
+  box.innerHTML = `
+    <div class="page-head"><h1>إعدادات الشركة</h1>
+      <p class="sub">البيانات اللي تطلع على الفاتورة الضريبية. اللي هنا هو اللي بيتطبع، مفيش قيمة جاهزة في البرنامج.</p>
+    </div>
+    ${loadErr ? `<div class="cs-note">الإعدادات مش مقروءة من الداتابيز: ${esc(loadErr)}<br>الشاشة محتاجة تنفيذ ملف الـmigration الأول (بموافقة محمد).</div>` : ``}
+    ${!loadErr && !d?.settings ? `<div class="cs-note">مفيش بيانات محفوظة لسه. املأ الخانات واحفظ.</div>` : ``}
+    <div class="panel">
+      <div class="cs-form">
+        <div class="full"><label>الاسم القانوني</label>
+          <input id="legal_name" value="${esc(v("legal_name"))}" placeholder="اسم الشركة كما في السجل"></div>
+        <div class="full"><label>العنوان</label>
+          <input id="address" value="${esc(v("address"))}" placeholder="المحافظة، المدينة، المنطقة، القطعة"></div>
+        <div><label>الرقم الضريبي (TRN)</label>
+          <input id="trn" value="${esc(v("trn"))}" inputmode="numeric" placeholder="لسه مستني تأكيد">
+          <div class="hint">${v("trn") ? "اتأكد إن الرقم صح قبل أول فاتورة." : "الرقم الضريبي غير محدد."}</div></div>
+        <div><label>السجل التجاري</label>
+          <input id="cr_number" value="${esc(v("cr_number"))}" placeholder="رقم السجل والجهة"></div>
+        <div><label>نسبة الضريبة %</label>
+          <input id="tax_rate" value="${v("tax_rate")}" inputmode="decimal" placeholder="غير محددة">
+          <div class="hint">${v("tax_rate") ? "" : "نسبة الضريبة غير محددة — الفاتورة هتقول كده لحد ما تدخلها."}</div></div>
+        <div><label>الأسعار شاملة الضريبة؟</label>
+          <select id="prices_include_tax">
+            <option value=""${v("prices_include_tax") === "" ? " selected" : ""}>غير محدد</option>
+            <option value="true"${v("prices_include_tax") === "true" ? " selected" : ""}>شاملة الضريبة</option>
+            <option value="false"${v("prices_include_tax") === "false" ? " selected" : ""}>قبل الضريبة</option>
+          </select></div>
+        <div><label>بادئة رقم الفاتورة</label>
+          <input id="invoice_prefix" value="${esc(v("invoice_prefix") || "INV")}"></div>
+        <div><label>تليفون</label><input id="phone" value="${esc(v("phone"))}"></div>
+        <div class="full"><label>إيميل</label><input id="email" value="${esc(v("email"))}"></div>
+      </div>
+      <div class="cs-actions">
+        <button class="btn" id="save">حفظ</button>
+        <a class="btn btn-ghost" href="invoice-print.html">معاينة قالب الفاتورة</a>
+      </div>
+      <div id="msg" class="hint" style="margin-top:10px"></div>
+    </div>`;
+
+  document.getElementById("save").onclick = async () => {
+    const g = (id) => { const el = document.getElementById(id); return el && el.value !== "" ? el.value : null; };
+    const inc = document.getElementById("prices_include_tax").value;
+    const args = {
+      p_legal_name: g("legal_name"), p_address: g("address"), p_trn: g("trn"), p_cr_number: g("cr_number"),
+      p_tax_rate: g("tax_rate") == null ? null : Number(g("tax_rate")),
+      p_prices_include_tax: inc === "" ? null : inc === "true",
+      p_invoice_prefix: g("invoice_prefix"), p_phone: g("phone"), p_email: g("email")
+    };
+    const msg = document.getElementById("msg");
+    msg.textContent = "جارٍ الحفظ…";
+    try {
+      const r = await rpc("company_settings_save", args);
+      msg.textContent = r && r.ok ? "اتحفظ." : ("مش اتحفظ: " + ((r && r.error) || "خطأ غير معروف"));
+    } catch (e) { msg.textContent = "مش اتحفظ: " + (e && e.message ? e.message : e); }
+  };
+})();
+</script>
+</body>
+</html>

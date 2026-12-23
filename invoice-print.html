@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فاتورة ضريبية — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="stylesheet" href="styles.css?v=140837">
+<style>
+  :root{--ink:#111;--line:#c9ced6;--muted:#666}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef0f3;font-family:"Segoe UI",Tahoma,Arial,sans-serif;color:var(--ink)}
+  .sheet{width:210mm;min-height:297mm;margin:14px auto;background:#fff;padding:15mm;box-shadow:0 2px 14px rgba(0,0,0,.12)}
+  .top{display:flex;justify-content:space-between;gap:12mm;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:6mm}
+  .co-name{font-size:17pt;font-weight:700;margin:0 0 2mm}
+  .co-line{font-size:9.5pt;line-height:1.6;color:#222}
+  .co-line b{font-weight:600}
+  .doc{text-align:left;min-width:58mm}
+  .doc h2{margin:0 0 3mm;font-size:14pt}
+  .doc table{font-size:9.5pt;border-collapse:collapse;width:100%}
+  .doc td{padding:1mm 0}
+  .doc td:first-child{color:var(--muted);padding-left:4mm}
+  .parties{display:flex;gap:8mm;margin:6mm 0}
+  .party{flex:1;border:1px solid var(--line);border-radius:2mm;padding:3mm 4mm;font-size:9.5pt;line-height:1.7}
+  .party h3{margin:0 0 2mm;font-size:10.5pt}
+  .party .miss{color:#b3261e;font-weight:700}
+  table.lines{width:100%;border-collapse:collapse;font-size:9.5pt}
+  table.lines th,table.lines td{border:1px solid var(--line);padding:2mm 2.5mm;text-align:right;vertical-align:top}
+  table.lines th{background:#f3f5f8;font-weight:600}
+  table.lines td.num,table.lines th.num{text-align:left;white-space:nowrap;direction:ltr}
+  table.lines td.desc{width:auto}
+  .totals{margin-top:4mm;display:flex;justify-content:flex-start}
+  .totals table{border-collapse:collapse;font-size:10pt;min-width:78mm}
+  .totals td{padding:1.6mm 3mm;border-bottom:1px solid var(--line)}
+  .totals td:first-child{color:var(--muted)}
+  .totals td:last-child{text-align:left;direction:ltr;font-weight:600;white-space:nowrap}
+  .totals tr.grand td{border-bottom:none;border-top:2px solid var(--ink);font-weight:700;font-size:11pt}
+  .words{margin-top:5mm;font-size:10pt;border:1px dashed var(--line);border-radius:2mm;padding:3mm 4mm}
+  .foot{margin-top:8mm;display:flex;justify-content:space-between;gap:8mm;font-size:9pt;color:#333}
+  .sign{width:60mm;border-top:1px solid var(--ink);padding-top:2mm;text-align:center}
+  .legal{margin-top:6mm;font-size:8.5pt;color:var(--muted);line-height:1.7;border-top:1px solid var(--line);padding-top:3mm}
+  .bar{max-width:210mm;margin:10px auto 0;display:flex;gap:8px;justify-content:flex-end}
+  .bar button,.bar a{padding:8px 14px;border-radius:8px;border:1px solid #ccd2da;background:#fff;font:inherit;cursor:pointer;text-decoration:none;color:#111}
+  .warn{max-width:210mm;margin:10px auto 0;background:#fff8e6;border:1px solid #f0dca8;border-radius:8px;padding:8px 12px;font-size:12px}
+  @page{size:A4 portrait;margin:0}
+  @media print{
+    body{background:#fff}
+    .sheet{margin:0;box-shadow:none;width:auto;min-height:auto;padding:15mm}
+    .bar,.warn{display:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="invoices.html">رجوع للفواتير</a>
+  <button onclick="window.print()">طباعة</button>
+</div>
+<div id="warn" class="warn" style="display:none"></div>
+<div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
+
+<script src="b-core.js?v=140837"></script>
+<script>
+const MISS = '<span class="miss">غير محدد</span>';
+const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const txt = (s) => (s == null || String(s).trim() === "") ? MISS : String(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/* تفقيط المبلغ بالعربي */
+function tafqeet(amount) {
+  const n = Math.floor(Math.abs(Number(amount) || 0));
+  const fils = Math.round((Math.abs(Number(amount) || 0) - n) * 100);
+  const ones = ["", "واحد", "اثنان", "ثلاثة", "أربعة", "خمسة", "ستة", "سبعة", "ثمانية", "تسعة",
+    "عشرة", "أحد عشر", "اثنا عشر", "ثلاثة عشر", "أربعة عشر", "خمسة عشر", "ستة عشر", "سبعة عشر", "ثمانية عشر", "تسعة عشر"];
+  const tens = ["", "", "عشرون", "ثلاثون", "أربعون", "خمسون", "ستون", "سبعون", "ثمانون", "تسعون"];
+  const hundreds = ["", "مائة", "مائتان", "ثلاثمائة", "أربعمائة", "خمسمائة", "ستمائة", "سبعمائة", "ثمانمائة", "تسعمائة"];
+  function under1000(x) {
+    const h = Math.floor(x / 100), r = x % 100, out = [];
+    if (h) out.push(hundreds[h]);
+    if (r) {
+      if (r < 20) out.push(ones[r]);
+      else { const t = Math.floor(r / 10), u = r % 10; out.push(u ? ones[u] + " و" + tens[t] : tens[t]); }
+    }
+    return out.join(" و");
+  }
+  function group(x, name) {
+    if (!x) return "";
+    if (x === 1) return name === "ألف" ? "ألف" : (name === "مليون" ? "مليون" : "جنيه");
+    if (x === 2) return name === "ألف" ? "ألفان" : (name === "مليون" ? "مليونان" : "جنيهان");
+    if (x <= 10) return under1000(x) + " " + (name === "ألف" ? "آلاف" : (name === "مليون" ? "ملايين" : "جنيهات"));
+    return under1000(x) + " " + name;
+  }
+  const millions = Math.floor(n / 1000000), thousands = Math.floor((n % 1000000) / 1000), rest = n % 1000;
+  const parts = [];
+  if (millions) parts.push(group(millions, "مليون"));
+  if (thousands) parts.push(group(thousands, "ألف"));
+  if (rest) parts.push(under1000(rest));
+  let s = parts.length ? parts.join(" و") : "صفر";
+  s += n === 1 || n === 2 ? " جنيهًا مصريًا" : " جنيهًا مصريًا";
+  if (fils) s += " و" + under1000(fils) + " قرشًا";
+  s += " لا غير";
+  return s;
+}
+
+(async () => {
+  const warn = document.getElementById("warn");
+  const sheet = document.getElementById("sheet");
+  const id = new URLSearchParams(location.search).get("id");
+
+  let company = null, inv = null, lines = [], err = null;
+  try {
+    const cs = await rpc("company_settings_get", {});
+    company = (cs && cs.settings) || null;
+  } catch (e) { err = e && e.message ? e.message : String(e); }
+
+  if (id) {
+    try {
+      const v = await rpc("invoice_tax_view", { p_id: id });
+      if (v && v.ok) { inv = v.invoice; lines = v.lines || []; company = v.company || company; }
+      else err = (v && v.error) || "الفاتورة مش موجودة";
+    } catch (e) { err = e && e.message ? e.message : String(e); }
+  }
+
+  const missing = [];
+  if (!company || !company.legal_name) missing.push("اسم الشركة");
+  if (!company || !company.trn) missing.push("الرقم الضريبي");
+  if (!company || company.tax_rate == null) missing.push("نسبة الضريبة");
+  if (missing.length) {
+    warn.style.display = "";
+    warn.textContent = "بيانات الشركة ناقصة: " + missing.join("، ") + " — تكمّل من شاشة إعدادات الشركة قبل الطباعة.";
+  }
+  if (err) {
+    warn.style.display = "";
+    warn.textContent = (warn.textContent ? warn.textContent + " | " : "") + "تعذّر تحميل البيانات: " + err;
+  }
+
+  const co = company || {};
+  const it = inv || {};
+  const rows = lines.length ? lines : [{ line_no: 1, description: "—", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
+  const subtotal = it.subtotal != null ? it.subtotal : null;
+  const discount = it.discount_total != null ? it.discount_total : null;
+  const tax = it.tax_total != null ? it.tax_total : null;
+  const grand = it.grand_total != null ? it.grand_total : null;
+
+  sheet.innerHTML = `
+    <div class="top">
+      <div>
+        <p class="co-name">${txt(co.legal_name)}</p>
+        <div class="co-line">${txt(co.address)}</div>
+        <div class="co-line"><b>السجل التجاري:</b> ${txt(co.cr_number)}</div>
+        <div class="co-line"><b>الرقم الضريبي:</b> ${txt(co.trn)}</div>
+        ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${esc(co.phone)}</div>` : ``}
+      </div>
+      <div class="doc">
+        <h2>فاتورة ضريبية</h2>
+        <table>
+          <tr><td>رقم الفاتورة</td><td>${txt(it.invoice_no_text || it.number || it.invoice_no)}</td></tr>
+          <tr><td>التاريخ</td><td>${it.date ? String(it.date).split("-").reverse().join("/") : MISS}</td></tr>
+          <tr><td>نوع الفاتورة</td><td>${it.invoice_kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل"}</td></tr>
+        </table>
+      </div>
+    </div>
+
+    <div class="parties">
+      <div class="party">
+        <h3>بيانات المشتري</h3>
+        <div>الاسم: ${txt(it.customer_name || it.supplier_name)}</div>
+        <div>الرقم الضريبي: ${txt(it.customer_trn || it.supplier_trn)}</div>
+        <div>العنوان: ${txt(it.customer_address || it.supplier_address)}</div>
+      </div>
+      <div class="party">
+        <h3>بيانات البائع</h3>
+        <div>الاسم: ${txt(co.legal_name)}</div>
+        <div>الرقم الضريبي: ${txt(co.trn)}</div>
+        <div>العنوان: ${txt(co.address)}</div>
+      </div>
+    </div>
+
+    <table class="lines">
+      <thead>
+        <tr>
+          <th style="width:10mm">م</th><th class="desc">البيان</th>
+          <th class="num" style="width:18mm">الكمية</th><th class="num" style="width:26mm">السعر</th>
+          <th class="num" style="width:22mm">الخصم</th><th class="num" style="width:20mm">الضريبة %</th>
+          <th class="num" style="width:28mm">الإجمالي</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${rows.map((l, i) => `<tr>
+          <td>${l.line_no || i + 1}</td>
+          <td class="desc">${txt(l.description)}</td>
+          <td class="num">${l.qty == null ? "—" : money(l.qty)}</td>
+          <td class="num">${money(l.unit_price)}</td>
+          <td class="num">${money(l.discount)}</td>
+          <td class="num">${l.tax_rate == null ? (co.tax_rate == null ? "غير محددة" : money(co.tax_rate)) : money(l.tax_rate)}</td>
+          <td class="num">${money(l.line_total)}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>
+
+    <div class="totals">
+      <table>
+        <tr><td>الإجمالي قبل الضريبة</td><td>${money(subtotal)}</td></tr>
+        <tr><td>الخصم</td><td>${money(discount)}</td></tr>
+        <tr><td>الضريبة ${co.tax_rate == null ? "(غير محددة)" : "(" + money(co.tax_rate) + "%)"}</td><td>${money(tax)}</td></tr>
+        <tr class="grand"><td>الإجمالي المستحق</td><td>${money(grand)}</td></tr>
+      </table>
+    </div>
+
+    <div class="words"><b>المبلغ بالحروف:</b> ${grand == null ? "—" : esc(tafqeet(grand))}</div>
+
+    <div class="foot">
+      <div class="sign">توقيع البائع</div>
+      <div class="sign">توقيع المشتري</div>
+    </div>
+
+    <div class="legal">
+      فاتورة ضريبية صادرة طبقًا لأحكام قانون الضريبة على القيمة المضافة ولائحته التنفيذية.
+      ${co.prices_include_tax === true ? "الأسعار المعروضة شاملة ضريبة القيمة المضافة." : ""}
+      ${co.prices_include_tax === false ? "الأسعار المعروضة قبل إضافة ضريبة القيمة المضافة." : ""}
+    </div>`;
+})();
+</script>
+</body>
+</html>
