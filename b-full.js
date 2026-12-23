@@ -1237,6 +1237,7 @@ function boot(fn) {
       wireNavModules();
       if (b) b.remove();
       await fn(me);
+      if (window.navHideInit) setTimeout(function () { window.navHideInit(); }, 0);
     } catch (e) {
       if (b) b.innerHTML = alertBox(e.message || "تعذّر تحميل الصفحة.");
     }
