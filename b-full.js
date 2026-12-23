@@ -1481,6 +1481,7 @@ window.navHideInit = async function () {
 /* ================= القايمة المبسّطة: ١١ عنصر بالترتيب اللي محمد طلبه ================= */
 const NAV_SIMPLE = [
   ["dashboard.html", "dash", "لوحة الإدارة"],
+  ["shortcuts.html", "shortcuts", "اختصارات"],
   ["position.html", "position", "الموقف المالي"],
   ["banks.html", "banks", "البنوك والخزينة"],
   ["hub-cashflow.html", "cashflow", "التدفق النقدي"],
