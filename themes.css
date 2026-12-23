@@ -115,3 +115,14 @@ html[data-style="minimal"] input,html[data-style="minimal"] select,html[data-sty
 html[data-style="minimal"] table th{background:#fff;border-bottom:1px solid #111;font-weight:800;font-size:12px}
 html[data-style="minimal"] table td{border-bottom:1px solid #ededed}
 html[data-style="minimal"] h1,html[data-style="minimal"] h2,html[data-style="minimal"] h3{font-family:var(--head-font);font-weight:700;letter-spacing:0}
+
+/* الشريط العلوي: القيمة الأصلية في styles.css أقوى، فبنثبّتها لكل ثيم */
+html[data-style="odoo"] .rx-topbar{background:#fbf7e8!important;border-bottom:1px solid #eee9dd!important}
+html[data-style="fiori"] .rx-topbar{background:#ffffff!important;border-bottom:1px solid #c8d0d8!important}
+html[data-style="saas"] .rx-topbar{background:#ffffff!important;border-bottom:1px solid #e8edf5!important;box-shadow:0 6px 18px rgba(21,44,84,.06)!important}
+html[data-style="minimal"] .rx-topbar{background:#ffffff!important;border-bottom:1px solid #111111!important}
+/* خلفية الصفحة نفسها (الحاوية .shell كانت بتغطي خلفية body) */
+html[data-style="odoo"] .shell{background:#f7f4ea}
+html[data-style="fiori"] .shell{background:#eef1f4}
+html[data-style="saas"] .shell{background:linear-gradient(180deg,#f2f6fd 0%,#eef2fa 100%)}
+html[data-style="minimal"] .shell{background:#ffffff}
