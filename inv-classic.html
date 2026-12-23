@@ -51,6 +51,13 @@
 
   .foot{position:absolute;left:12mm;right:12mm;bottom:6mm;font-size:8.5px;color:var(--grey);display:flex;justify-content:space-between}
 
+  .m-only{display:none}
+  .ml{border-bottom:1px solid #e3e6ea;padding:8px 0}
+  .ml-t{font-size:11px;font-weight:600;line-height:1.6}
+  .ml-c{font-size:9px;color:#6b7280;font-weight:400}
+  .ml-g{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;margin-top:4px;font-size:10px;color:#6b7280}
+  .ml-g b{color:#14181d;font-weight:600}
+  @media (max-width:700px){ table.items,table.led{display:none} .m-only{display:block} }
   @page{size:A4 portrait;margin:0}
   @media print{body{background:#fff}.bar{display:none}.sheet{margin:0;padding:12mm}}
   @media (max-width:700px){
@@ -76,7 +83,7 @@
   <div class="frame" id="frame"></div>
   <div class="foot"><div>نموذج للاعتماد — مش فاتورة ضريبية مُصدَرة</div><div>صفحة 1 من 1</div></div>
 </div>
-<script src="invoice-core.js?v=165200"></script>
+<script src="invoice-core.js?v=165329"></script>
 <script>
 (function () {
   var d = window.ROVEX_INV.load(), m = window.ROVEX_INV.money;
@@ -140,6 +147,8 @@
         <tr><td colspan="6">الإجمالي المستحق</td><td class="num">${m(d.totals.grand)}</td></tr>
       </tfoot>
     </table>
+
+    <div class="m-only">${window.ROVEX_INV.mobileList(d)}</div>
 
     <div class="words"><div class="k">المبلغ بالحروف</div>${esc(d.words)}</div>
 

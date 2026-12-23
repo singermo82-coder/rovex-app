@@ -103,10 +103,26 @@
     };
   }
 
+
+  function mobileList(d) {
+    var m = money;
+    return (d.lines || []).map(function (l) {
+      return '<div class="ml">' +
+        '<div class="ml-t">' + l.n + '. ' + (l.description || "") + (l.item_code ? ' <span class="ml-c">' + l.item_code + '</span>' : '') + '</div>' +
+        '<div class="ml-g">' +
+          '<span>الكمية <b dir="ltr">' + (l.qty == null ? "—" : m(l.qty)) + '</b></span>' +
+          '<span>السعر <b dir="ltr">' + m(l.unit_price) + '</b></span>' +
+          '<span>الخصم <b dir="ltr">' + m(l.discount) + '</b></span>' +
+          '<span>الإجمالي <b dir="ltr">' + m(l.line_total) + '</b></span>' +
+        '</div></div>';
+    }).join("");
+  }
+
   window.ROVEX_INV = {
     load: function () { return build(fromHash() || fromStore() || DEFAULT); },
     build: build,
     money: money,
+    mobileList: mobileList,
     tafqeet: tafqeet,
     hasData: function () { return !!(fromHash() || fromStore()); }
   };
