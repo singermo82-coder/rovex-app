@@ -307,7 +307,10 @@ const NAV_MODULES = [
   { type: "module", key: "fleet", label: "أسطول الشركة", sections: [
       { label: "الأسطول", links: [
           { href: "fleet.html", key: "fleet", label: "الأسطول" } ] } ] },
-  { type: "module", key: "settings", label: "الإعدادات", sections: [
+  { type: "module", key: "settings", label: "الإعدادات", href: "settings.html", sections: [
+      { label: "عام", links: [
+          { href: "settings.html", key: "set_hub", label: "كل الإعدادات" },
+          { href: "nav-settings.html", key: "set_nav", label: "عناصر القايمة" } ] },
       { label: "المستخدمون", links: [
           { href: "users.html", key: "users", label: "صلاحيات المستخدمين" } ] },
       { label: "الإشعارات", links: [
@@ -1088,7 +1091,7 @@ function banksShell(active, me) {
     ["hr.html", "hr", "الموارد البشرية"],
     ["budget.html", "budget", "البادجت"],
     ["fleet.html", "fleet", "أسطول الشركة"],
-    ["users.html", "settings", "الإعدادات"],
+    ["settings.html", "settings", "الإعدادات"],
     ["account.html", "account", "الحساب"],
   ];
   const role = { owner: "مالك", accountant: "محاسب", viewer: "مشاهد" }[me && me.role] || "";
