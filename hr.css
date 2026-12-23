@@ -66,8 +66,8 @@
 
 /* the tab strip scrolls on a phone instead of clipping its first item */
 @media (max-width:760px){
-  .mod-tabs{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
-  .mod-tabs a{flex:0 0 auto;white-space:nowrap}
+  .mod-tabs{flex-wrap:wrap;overflow-x:visible;padding-bottom:2px}
+  .mod-tabs a{flex:0 1 auto;white-space:normal}
 }
 
 /* ---------- attendance month grid ---------- */
