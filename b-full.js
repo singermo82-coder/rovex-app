@@ -1463,7 +1463,7 @@ window.navHideInit = async function () {
     var box = panel && panel.querySelector(".nav-panel-links");
     if (box) {
       box.innerHTML = NAV_SIMPLE.map(function (it) {
-        return '<a class="nav-link" data-navkey="' + it[1] + '" href="' + it[0] + '">' + it[2] + "</a>";
+        return '<a class="nav-link" data-navkey="' + it[1] + '" href="' + it[0] + '">' + navIcon(it[1], "nav-ico-sm") + '<span class="nav-txt">' + it[2] + "</span></a>";
       }).join("");
     }
     secTabsInit();
@@ -1535,6 +1535,27 @@ function navMarkup(active) {
   return NAV_SIMPLE.map(function (it) {
     var on = (inHref ? it[0] === inHref : it[1] === activeKey);
     return '<a class="nav-btn' + (on ? " is-here" : "") + '" data-navkey="' + it[1] + '" href="' + it[0] + '">' +
-      it[2] + "</a>";
+      navIcon(it[1]) + '<span class="nav-txt">' + it[2] + "</span></a>";
   }).join("");
+}
+
+/* أيقونات القايمة — SVG inline، خطوط بس، نفس المقاس */
+const NAV_ICONS = {
+  dash: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  position: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-6"/><path d="M22 20H2"/>',
+  banks: '<path d="M3 10l9-6 9 6"/><path d="M5 10v8"/><path d="M10 10v8"/><path d="M14 10v8"/><path d="M19 10v8"/><path d="M3 21h18"/>',
+  cashflow: '<path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/>',
+  acct: '<path d="M4 5.5A2.5 2.5 0 016.5 3H20v18H6.5A2.5 2.5 0 014 18.5z"/><path d="M8 3v18"/><path d="M12 8h5"/><path d="M12 12h5"/>',
+  customers: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 20a5.5 5.5 0 0111 0"/><circle cx="17" cy="9" r="2.4"/><path d="M15.5 20a4.5 4.5 0 015.5-4.4"/>',
+  sup_hub: '<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18.5" r="1.8"/><circle cx="17.5" cy="18.5" r="1.8"/>',
+  budget: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+  hr: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5a3.6 3.6 0 016.4 0"/><path d="M14.5 10h4"/><path d="M14.5 13.5h4"/>',
+  fleet: '<path d="M3 16V9l3-4h8l3 4h3a1 1 0 011 1v6"/><circle cx="7" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/><path d="M9 17.5h6"/>',
+  settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.2l2 1.2M17.5 15.6l2 1.2M4.5 16.8l2-1.2M17.5 8.4l2-1.2"/>'
+};
+function navIcon(key, cls) {
+  var p = NAV_ICONS[key];
+  if (!p) return "";
+  return '<svg class="nav-ico ' + (cls || "") + '" viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
 }

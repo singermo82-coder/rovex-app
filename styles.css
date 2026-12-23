@@ -461,3 +461,12 @@ a.nav-off,nav .nav-off{display:none}
 .sec-tab:hover{border-color:#9fd3c9;color:var(--g-text)}
 .sec-tab.is-here{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
 @media (max-width:560px){ .sec-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px} .sec-tab{white-space:nowrap} }
+
+/* أيقونات القايمة */
+.nav-btn .nav-ico{flex:0 0 auto;width:20px;height:20px;opacity:.75}
+.nav-btn.is-here .nav-ico{opacity:1}
+.nav-btn .nav-txt{flex:1 1 auto;min-width:0}
+.nav-panel-links .nav-link{display:flex;align-items:center;gap:9px}
+.nav-panel-links .nav-ico{width:18px;height:18px;flex:0 0 auto;opacity:.7}
+.nav-panel-links .nav-link.is-here .nav-ico,.nav-panel-links .nav-link.active .nav-ico{opacity:1}
+@media (max-width:560px){ .nav-btn .nav-ico{width:18px;height:18px} }
