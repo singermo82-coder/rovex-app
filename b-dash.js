@@ -1223,32 +1223,67 @@ function applyMe(me) {
   } catch (e) {}
 })();
 
-/* ===== تنبيه «فيه نسخة جديدة»: محمد بيفتح التطبيق من الشاشة الرئيسية ومش بيعمل refresh ===== */
+/* ===== تنبيه «فيه نسخة جديدة» + تحديث قسري =====
+   محمد بيفتح التطبيق من الشاشة الرئيسية ومش بيعمل refresh، والـHTML على GitHub Pages
+   بيتكاش ١٠ دقايق. فالصفحة نفسها بتقارن رقم البناء اللي في sw.js بالرقم اللي في وسم السكربت،
+   ولو مختلف: شريط فوق ثابت + reload تلقائي مرة واحدة لكل بناء. */
 (function () {
   if (!("serviceWorker" in navigator)) return;
-  var shown = false;
-  function show() {
-    if (shown || document.getElementById("rx-upd")) return;
-    shown = true;
-    var d = document.createElement("div");
-    d.id = "rx-upd";
-    d.setAttribute("dir", "rtl");
-    d.style.cssText = "position:fixed;inset-inline:0;bottom:0;z-index:9999;display:flex;gap:12px;align-items:center;justify-content:center;background:#17191B;color:#fff;font:700 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:10px 14px;box-shadow:0 -6px 18px rgba(0,0,0,.25)";
-    d.innerHTML = '<span>فيه نسخة جديدة من البرنامج</span><button type="button" id="rx-upd-btn" style="background:#0F8B7A;color:#fff;border:0;border-radius:8px;padding:7px 16px;font:inherit;cursor:pointer">حدّث الآن</button>';
-    document.body.appendChild(d);
+  var reloaded = false;
+  function bar(txt, withBtn) {
+    var d = document.getElementById("rx-upd");
+    if (!d) {
+      d = document.createElement("div");
+      d.id = "rx-upd";
+      d.setAttribute("dir", "rtl");
+      d.style.cssText = "position:fixed;inset-inline:0;top:0;z-index:2147483000;display:flex;gap:12px;align-items:center;justify-content:center;background:#17191B;color:#fff;font:700 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)";
+      (document.body || document.documentElement).appendChild(d);
+    }
+    d.innerHTML = '<span>' + txt + '</span>' + (withBtn ? '<button type="button" id="rx-upd-btn" style="background:#0F8B7A;color:#fff;border:0;border-radius:8px;padding:7px 16px;font:inherit;cursor:pointer">حدّث الآن</button>' : "");
     var b = d.querySelector("#rx-upd-btn");
-    b.onclick = function () { b.textContent = "بنحدّث…"; location.reload(); };
+    if (b) b.onclick = function () { b.textContent = "بنحدّث…"; hardReload(); };
   }
-  navigator.serviceWorker.addEventListener("controllerchange", show);
-  navigator.serviceWorker.ready.then(function (reg) {
-    if (reg.waiting) show();
-    reg.addEventListener("updatefound", function () {
-      var w = reg.installing;
-      if (!w) return;
-      w.addEventListener("statechange", function () {
-        if (w.state === "installed" && navigator.serviceWorker.controller) show();
-      });
-    });
-    setTimeout(function () { try { reg.update(); } catch (e) {} }, 2500);
-  }).catch(function () {});
+  function hardReload() {
+    var u;
+    try { u = new URL(location.href); } catch (e) { location.reload(); return; }
+    u.searchParams.set("r", String(Date.now()));
+    location.replace(u.toString());
+  }
+  function myBuild() {
+    var s = document.querySelector('script[src*="?v="]');
+    var m = s && String(s.getAttribute("src")).match(/[?]v=([0-9]+)/);
+    return m ? m[1] : null;
+  }
+  function check() {
+    fetch("sw.js?t=" + Date.now(), { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.text() : ""; })
+      .then(function (t) {
+        var m = t && t.match(/const BUILD = "([^"]+)"/);
+        if (!m) return;
+        var server = m[1], mine = myBuild();
+        if (!mine || mine === server) return;
+        bar("فيه نسخة جديدة (" + server + ") — بنحدّث…", true);
+        if (reloaded) return;
+        reloaded = true;
+        var k = "rx_upd_" + server;
+        try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
+        setTimeout(hardReload, 2200);
+      })
+      .catch(function () {});
+  }
+  function register() {
+    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      if (reg.waiting) bar("فيه نسخة جديدة — بنحدّث…", true);
+      try { reg.update(); } catch (e) {}
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 60000);
+    }).catch(function () {});
+  }
+  navigator.serviceWorker.addEventListener("controllerchange", function () {
+    bar("اتحدّث البرنامج — بنعيد التحميل…", false);
+    if (!reloaded) { reloaded = true; setTimeout(hardReload, 900); }
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+  register();
+  check();
+  setTimeout(check, 4000);
 })();
