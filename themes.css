@@ -214,3 +214,9 @@ html[data-style="odoo"] .hb-grid{background:#f3ecda!important}
 html[data-style="fiori"] .hb-grid{background:transparent!important}
 html[data-style="saas"] .hb-grid{background:transparent!important}
 html[data-style="minimal"] .hb-grid{background:transparent!important}
+
+/* القاعدة العامة في theme.css بتملي خلفية أي div جوه .panel؛ شبكة الكروت بتاخد سطح الثيم */
+html[data-style="odoo"] .panel > .hb-grid:not(#roxg){background:#f3ecda!important}
+html[data-style="fiori"] .panel > .hb-grid:not(#roxg){background:transparent!important}
+html[data-style="saas"] .panel > .hb-grid:not(#roxg){background:transparent!important}
+html[data-style="minimal"] .panel > .hb-grid:not(#roxg){background:transparent!important}
