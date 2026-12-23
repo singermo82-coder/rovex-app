@@ -149,7 +149,7 @@ html[data-style="odoo"] body.rx,html[data-style="odoo"] body{
   --pos:#4f7a44; --chart-1:#0f766e; --chart-2:#b08b4f; --chart-3:#d9c29a; --chart-4:#6b8f71; --chart-5:#b8865b;
 }
 html[data-style="fiori"] body.rx,html[data-style="fiori"] body{
-  --tint-green:#33475b; --tint-honey:#33475b; --tint-olive:#33475b; --tint-red:#8a5a5a;
+  --tint-green:#ffffff; --tint-honey:#ffffff; --tint-olive:#ffffff; --tint-red:#ffffff;
   --rx-soft:#eef2f5; --rx-soft-2:#f7f9fb;
   --rx-bg:#eef1f4; --rx-surface:#ffffff; --rx-surface-2:#f7f9fb;
   --rx-line:#c8d0d8; --rx-line-soft:#dde3e9;
