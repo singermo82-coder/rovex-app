@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=085428">
+<link rel="stylesheet" href="styles.css?v=085504">
 <style>
   /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
   .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -38,7 +38,9 @@
   .sc-table .inv{display:block;color:var(--g-text-mute);font-size:11px;margin-top:2px}
   .sc-acts{display:flex;gap:4px;flex-wrap:wrap}
   .sc-acts .btn{padding:4px 8px;font-size:11.5px;border-radius:8px;line-height:1.35}
-  .sc-empty{padding:26px 10px;text-align:center;color:var(--g-text-mute);font-size:13px}
+  .sc-empty-title{font-weight:700;font-size:15px;margin-bottom:6px}
+    .sc-empty-sub{color:var(--muted);font-size:12.5px;line-height:1.8}
+    .sc-empty{padding:26px 10px;text-align:center;color:var(--g-text-mute);font-size:13px}
   /* بطاقات الموبايل */
   .sc-card{background:var(--g-panel);border:1px solid var(--g-line);border-radius:14px;padding:11px 12px}
   .sc-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
@@ -98,12 +100,12 @@
   .sc-inline input.sc-id{max-width:140px}
   @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
 </style>
-<script src="dp.js?v=085428"></script>
+<script src="dp.js?v=085504"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=085428"></script>
-<script src="i18n.js?v=085428"></script>
-<script src="supplier.js?v=085428"></script>
+<script src="b-core.js?v=085504"></script>
+<script src="i18n.js?v=085504"></script>
+<script src="supplier.js?v=085504"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -200,6 +202,20 @@
     /* القراءة                                                            */
     /* ---------------------------------------------------------------- */
     async function load() {
+      if (!st.autoPicked && !st.q) {
+        st.autoPicked = true;
+        try {
+          const sc0 = await rpc("supplier_check_plan_purge_scan", {});
+          const m0s = Array.isArray(sc0) ? sc0 : [];
+          const cnt = (v) => v === "cashed"
+            ? m0s.filter((x) => x && x.check_status === "تم الصرف").length
+            : m0s.filter((x) => x && x.plan_status === v).length;
+          if (cnt(st.status) === 0) {
+            const first = ["مخطط", "مكتوب", "مسلم", "ملغي", "cashed"].find((v) => cnt(v) > 0);
+            if (first) st.status = first;
+          }
+        } catch (e) {}
+      }
       const clientSide = st.status === "purge" || st.status === "cashed" || st.status === "";
       const apiStatus = clientSide ? "" : st.status;
       const [rows, scan] = await Promise.all([
@@ -266,9 +282,14 @@
 
       if (!rows.length) {
         elTable.innerHTML = "";
+        const metaAll = Object.keys(st.meta).map((k) => st.meta[k]);
+        const nCashed = metaAll.filter((m) => m.check_status === "تم الصرف").length;
+        const nCancelled = metaAll.filter((m) => m.plan_status === "ملغي").length;
         elCards.innerHTML = '<div class="sc-empty">' +
           (st.status === "مخطط" && !st.q
-            ? "مفيش شيكات مخطططة دلوقتي — أي شيك تخطيطي جديد من ملف المورد هيظهر هنا." +
+            ? '<div class="sc-empty-title">مفيش شيك محتاج إجراء دلوقتي</div>' +
+              '<div class="sc-empty-sub">فيه ' + m0(nCashed) + ' شيك مصروف و' + m0(nCancelled) +
+              ' ملغي — تقدر تشوفهم من التابات فوق.</div>' +
               '<div style="margin-top:10px"><a class="btn btn-primary" href="suppliers-directory.html">افتح ملف مورد</a></div>'
             : "مفيش شيكات مطابقة" + (st.q ? ' للبحث «' + esc(st.q) + '»' : " في الحالة دي") + ".") + "</div>";
         return;
