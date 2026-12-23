@@ -137,11 +137,18 @@
     /* الحقل الظاهر بقى حقل نص بصيغة يوم/شهر/سنة، والحقل الأصلي (type=date)
        بيفضل موجود ومخفي بيحمل نفس الـname والقيمة ISO — فالكود القديم والفورم
        مش بيتغيروا، والقيمة اللي بتوصل للسيرفر لسه YYYY-MM-DD. */
+    /* الأبعاد بتتقرا من الحقل الأصلي قبل ما يتخفي، لأن الصندوق الظاهر مش هياخد
+       نفس الـclass: لو خده، أي كود بيدور على الحقل بـclass (زي .sc-id) هيلاقي
+       الصندوق النصي بصيغة يوم/شهر/سنة ويبعتها للسيرفر بدل ISO. */
+    var _cs = window.getComputedStyle(el);
+    var _w = _cs.width, _mw = _cs.maxWidth;
     var txt = document.createElement("input");
     txt.type = "text";
     txt.setAttribute("inputmode", "numeric");
     txt.setAttribute("autocomplete", "off");
-    txt.className = (el.className ? el.className + " " : "") + "dp-txt";
+    txt.className = "dp-txt";
+    if (_w && _w !== "auto") txt.style.width = _w;
+    if (_mw && _mw !== "none") txt.style.maxWidth = _mw;
     txt.setAttribute("data-dp-txt", "1");
     txt.setAttribute("placeholder", "يوم/شهر/سنة");
     txt.setAttribute("dir", "ltr");
