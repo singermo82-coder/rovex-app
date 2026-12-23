@@ -1,6 +1,6 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=110110"></script>
+<script src="theme.js?v=110224"></script>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>معاينة الستايلات — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -20,7 +20,7 @@
   .lbl{font-size:11px;color:var(--mute);margin:10px 0 5px}
   .num{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
 
-  /* ===== أ — الأصلي ===== */
+  /* ===== ROVEX Original ===== */
   .theme-a{--t-bg:#fff;--t-ink:#2B2B2B;--t-line:#E6E1D8;--t-accent:#0F8B7A;--t-soft:#E8F4F1;--t-radius:12px;--t-shadow:0 1px 2px rgba(16,24,40,.06);--t-ico-bg:#EAF3F1;--t-ico:#0F8B7A}
   .theme-a .card{background:var(--t-bg);border:1px solid var(--t-line);border-radius:var(--t-radius);box-shadow:var(--t-shadow);padding:12px}
   .theme-a .navitem{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:10px;border:1px solid transparent;background:#fff}
@@ -30,7 +30,7 @@
   .theme-a .btn.ghost{background:#fff;color:var(--t-accent)}
   .theme-a .btn.danger{background:#C0392B;border-color:#C0392B;color:#fff}
 
-  /* ===== ب — المسطّح ===== */
+  /* ===== ROVEX Slate ===== */
   .theme-b{--t-bg:#fff;--t-ink:#32363A;--t-line:#D9D9D9;--t-accent:#0A6ED1;--t-radius:4px;--t-ico:#6A6D70}
   .theme-b .card{background:#fff;border:1px solid var(--t-line);border-radius:var(--t-radius);padding:12px}
   .theme-b .navitem{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:var(--t-radius);background:#fff;border:1px solid transparent;position:relative}
@@ -40,7 +40,7 @@
   .theme-b .btn.ghost{background:#fff;color:var(--t-accent)}
   .theme-b .btn.danger{background:#BB0000;border-color:#BB0000;color:#fff}
 
-  /* ===== ج — العصري ===== */
+  /* ===== ROVEX Nova ===== */
   .theme-c{--t-bg:#fff;--t-ink:#111827;--t-line:#EEF0F4;--t-accent:#4F46E5;--t-radius:16px;--t-soft:#EEF2FF;--t-ico:#4F46E5;--t-shadow:0 8px 24px rgba(17,24,39,.07)}
   .theme-c .card{background:#fff;border:1px solid var(--t-line);border-radius:var(--t-radius);box-shadow:var(--t-shadow);padding:14px}
   .theme-c .navitem{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid transparent}
@@ -50,7 +50,7 @@
   .theme-c .btn.ghost{background:#fff;color:var(--t-accent);box-shadow:inset 0 0 0 1px #DDE1FF}
   .theme-c .btn.danger{background:#DC2626;color:#fff}
 
-  /* ===== د — البسيط ===== */
+  /* ===== ROVEX Pure ===== */
   .theme-d{--t-bg:#fff;--t-ink:#111;--t-line:#E5E5E5;--t-accent:#111;--t-radius:2px}
   .theme-d .card{background:#fff;border:1px solid var(--t-line);border-radius:var(--t-radius);padding:12px}
   .theme-d .navitem{display:flex;align-items:center;gap:9px;padding:10px 8px;border-bottom:2px solid transparent;background:#fff}
@@ -75,10 +75,10 @@ var I = {
   cash:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5h13l-3.2-3.2"/><path d="M20.5 15.5h-13l3.2 3.2"/></svg>'
 };
 var STYLES = [
-  {c:'theme-a', n:'أ — الأصلي', t:'أيقونة داخل مربع بلون باهت · حواف ١٢px · ظل خفيف · زرار مليان بلون القسم'},
-  {c:'theme-b', n:'ب — المسطّح', t:'مسطّح · حدود ١px · حواف ٤px · أيقونات رمادية · التحديد شريط على اليمين'},
-  {c:'theme-c', n:'ج — العصري', t:'كروت بيضا بظل ناعم · أيقونة في دايرة ملوّنة · حواف ١٦px · زرار بحواف كاملة'},
-  {c:'theme-d', n:'د — البسيط', t:'أبيض وأسود وأكسنت واحد · خطوط رفيعة · مفيش ظلال · حواف ٢px · التحديد خط سفلي'}
+  {c:'theme-a', n:'ROVEX Original', t:'أيقونة داخل مربع بلون باهت · حواف ١٢px · ظل خفيف · زرار مليان بلون القسم'},
+  {c:'theme-b', n:'ROVEX Slate', t:'مسطّح · حدود ١px · حواف ٤px · أيقونات رمادية · التحديد شريط على اليمين'},
+  {c:'theme-c', n:'ROVEX Nova', t:'كروت بيضا بظل ناعم · أيقونة في دايرة ملوّنة · حواف ١٦px · زرار بحواف كاملة'},
+  {c:'theme-d', n:'ROVEX Pure', t:'أبيض وأسود وأكسنت واحد · خطوط رفيعة · مفيش ظلال · حواف ٢px · التحديد خط سفلي'}
 ];
 function block(s){
   return '<section class="sec ' + s.c + '" id="' + s.c + '">' +
