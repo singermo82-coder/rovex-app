@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=092307">
+<link rel="stylesheet" href="styles.css?v=092719">
 <style>
   .dpw{position:relative;display:block}
   .dpw input{width:100%}
@@ -39,10 +39,10 @@
 </style>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=092307"></script>
-<script src="i18n.js?v=092307"></script>
-<script src="dp.js?v=092307"></script>
-<script src="supplier.js?v=092307"></script>
+<script src="b-core.js?v=092719"></script>
+<script src="i18n.js?v=092719"></script>
+<script src="dp.js?v=092719"></script>
+<script src="supplier.js?v=092719"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -75,7 +75,7 @@
         'أدخل الرصيد المتبقي فقط عند تاريخ القطع. الحركات المسجلة بعد التاريخ تُستبعد تلقائيًا، ولا تعدّل الفواتير أو السدادات القديمة.',
         '<a class="btn" href="suppliers-home.html">قسم الموردين</a>')}
 
-      <div class="rules"><b>قواعد الحماية:</b> تاريخ القطع هو نهاية اليوم المحاسبي؛ أي فواتير أو سدادات في هذا اليوم أو قبله تُعتبر ضمن الرصيد الافتتاحي ولا يُعاد احتسابها. الشيكات المخططة لا تُخصم من الرصيد، والشيكات الفعلية تظهر كتغطية منفصلة حتى لا يحدث خصم مزدوج.</div>
+      <div class="rules"><b>الرصيد الافتتاحي بيشمّل كل الحركات قبل تاريخه — حط الرقم الصافي اللي عليه في التاريخ ده.</b><br><b>قواعد الحماية:</b> تاريخ القطع هو نهاية اليوم المحاسبي؛ أي فواتير أو سدادات في هذا اليوم أو قبله تُعتبر ضمن الرصيد الافتتاحي ولا يُعاد احتسابها. الشيكات المخططة لا تُخصم من الرصيد، والشيكات الفعلية تظهر كتغطية منفصلة حتى لا يحدث خصم مزدوج.</div>
 
       <div class="bar">
         <label>تاريخ القطع الموحد
