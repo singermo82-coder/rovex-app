@@ -187,12 +187,7 @@ function banksShell(active, me) {
     backdrop.addEventListener("click", shut);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") shut(); });
   })();
-  const c = document.getElementById("content");
-  if (c) {
-    c.insertAdjacentHTML("beforebegin",
-      `<div class="mod-tabs">${MOD_TABS.map(([href, key, label]) =>
-        `<a class="${key === active ? "on" : ""}" href="${href}${BQ.get("date") ? "?date=" + BQ.get("date") : ""}">${label}</a>`).join("")}</div>`);
-  }
+  /* شريط تبويبات الوحدة (.mod-tabs) اتشال: التنقل من السايدبار وكروت الـhub */
 }
 
 function head(eyebrow, title, sub, actions) {

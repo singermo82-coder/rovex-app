@@ -5,7 +5,7 @@
   var MQ = window.matchMedia("(max-width:760px)");
   var sheet = null;
 
-  var BARS = ".mod-tabs, .section-bar";
+  var BARS = ".mod-tabs";
   function activeOf(bar) {
     var on = bar.querySelector("a.on, a.is-active");
     return on || bar.querySelector("a");

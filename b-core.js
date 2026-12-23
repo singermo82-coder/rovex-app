@@ -472,7 +472,7 @@ function shell(active, me, opts) {
           <span></span><span></span><span></span>
         </button>
       </aside>
-      <div class="main">${customersBarHtml(active)}<main class="content" id="content"></main></div>
+      <div class="main"><main class="content" id="content"></main></div>
     </div>
     <div class="nav-backdrop" id="nav-backdrop" hidden></div>
     <nav class="nav-panel" id="nav-panel" aria-hidden="true" aria-label="القائمة">
