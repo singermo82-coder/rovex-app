@@ -501,42 +501,19 @@ a.nav-off,nav .nav-off{display:none}
 .sec-tabs{display:none !important}
 
 /* ===== هيدر قسم الـhub: أيقونة القسم كبيرة وباهتة على الشمال + خط أكسنت ===== */
-.hub-hero{position:relative;overflow:hidden;background:var(--g-panel);border:1px solid var(--g-line);
-  border-radius:14px;padding:18px 18px 20px;margin-bottom:16px;border-bottom:3px solid var(--hub-accent,#0f766e)}
-.hub-hero-ico{position:absolute;inset-inline-start:14px;top:50%;transform:translateY(-50%);opacity:.13;pointer-events:none;line-height:0}
-.hub-hero-ico svg{width:96px;height:96px}
-.hub-hero-txt{position:relative;z-index:1;max-width:calc(100% - 120px);margin-inline-start:auto}
+.hub-hero{position:relative;overflow:hidden;background:var(--g-panel);border:1px solid var(--border,var(--g-line));
+  border-radius:var(--radius,14px);padding:18px 18px 20px;margin-bottom:16px;border-bottom:3px solid var(--hub-accent,#0f766e);
+  display:flex;align-items:center;gap:16px}
+.hub-hero-txt{order:0;flex:1 1 auto;min-width:0;position:relative;z-index:1}
+.hub-hero-ico{order:1;flex:0 0 auto;opacity:.16;pointer-events:none;line-height:0}
+.hub-hero-ico svg{width:88px;height:88px}
 .hub-hero .eyebrow{font-size:11.5px;font-weight:800;letter-spacing:.08em;opacity:.7;margin-bottom:2px}
 .hub-hero h1{margin:0 0 4px;font-size:clamp(20px,6vw,26px);font-weight:800}
 .hub-hero p{margin:0;font-size:12.5px}
 @media (max-width:560px){
-  .hub-hero{padding:14px 14px 16px;min-height:104px;display:flex;align-items:center}
-  /* الأيقونة جوه البانر بهوامش من الأربع جهات — مش بره الحد */
-  .hub-hero-ico{inset-inline-start:12px;top:50%;transform:translateY(-50%);opacity:.12}
-  .hub-hero-ico svg{width:64px;height:64px}
-  .hub-hero-txt{max-width:calc(100% - 88px);margin-inline-start:auto}
+  .hub-hero{padding:13px 14px 15px;gap:10px}
+  .hub-hero-ico svg{width:56px;height:56px}
 }
-
-/* ===== توكنز الستايل واللون (theme.js) — كل الشاشات بتقرا من هنا ===== */
-:root{--accent:#0f766e;--accent-rgb:15,118,110;--accent-soft:rgba(15,118,110,.12);
-  --radius:12px;--shadow:0 1px 2px rgba(16,24,40,.06);--border:#e6e1d8;--surface:#fff}
-html[data-style="odoo"]{--radius:12px;--shadow:0 1px 2px rgba(16,24,40,.06);--border:#e6e1d8}
-html[data-style="fiori"]{--radius:4px;--shadow:none;--border:#d9d9d9}
-html[data-style="saas"]{--radius:16px;--shadow:0 8px 24px rgba(17,24,39,.07);--border:#eef0f4}
-html[data-style="minimal"]{--radius:2px;--shadow:none;--border:#e5e5e5}
-
-.panel{border-radius:var(--radius);box-shadow:var(--shadow);border-color:var(--border)}
-.hb-card{border-radius:var(--radius);box-shadow:var(--shadow);border-color:var(--border)}
-.nav-btn{border-radius:calc(var(--radius) - 2px)}
-.nav-btn.is-here{background:var(--accent-soft);border-color:var(--accent-soft)}
-.btn{border-radius:calc(var(--radius) - 2px)}
-.btn-primary{background:var(--accent);border-color:var(--accent)}
-.hub-hero{border-radius:var(--radius);border-bottom-color:var(--accent)}
-html[data-style="saas"] .btn-primary,html[data-style="saas"] .btn{border-radius:999px}
-html[data-style="minimal"] .panel,html[data-style="minimal"] .hb-card{box-shadow:none}
-html[data-style="minimal"] .hb-ico svg{opacity:.85}
-html[data-style="fiori"] .nav-btn.is-here{box-shadow:inset -3px 0 0 var(--accent)}
-
 /* ===== توحيد الأسطح مع الستايل: خلفية الهيدر والقايمة والبانر بتتبع التوكن ===== */
 :root{--tint:#FBF7EC}
 html[data-style="saas"]{--tint:#FFFFFF}
