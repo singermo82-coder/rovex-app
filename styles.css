@@ -433,3 +433,17 @@ h2{font-size:16px}
 }
 .cd-grid-4{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media (max-width:1100px){.cd-grid-4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* إخفاء عناصر القايمة — عرض فقط، الشاشات نفسها شغالة */
+.np-item{display:flex;align-items:center;gap:6px}
+.np-item>a{flex:1 1 auto;min-width:0}
+.np-eye{border:0;background:transparent;color:var(--g-text-mute);font-size:15px;line-height:1;
+  padding:6px 8px;border-radius:8px;cursor:pointer;opacity:0;transition:opacity .15s}
+.np-eye:hover{background:var(--g-panel-2);color:var(--g-text)}
+.nav-panel:hover .np-eye,.nav-editing .np-eye{opacity:1}
+@media (max-width:900px){ .np-eye{opacity:1} }
+.np-edit{margin:6px 12px 0;align-self:flex-start}
+.np-item.nav-off{display:none}
+.nav-editing .np-item.nav-off{display:flex;opacity:.42}
+.nav-editing .np-item.nav-off .np-eye{opacity:1}
+a.nav-off,nav .nav-off{display:none}

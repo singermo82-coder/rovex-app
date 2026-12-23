@@ -487,6 +487,7 @@ function shell(active, me, opts) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
+  if (window.navHideInit) window.navHideInit();
   /* الشريط الأصفر لازم يفضل فوق: بعض الصفحات بتبني الهيكل بعد ما الشريط يتحط، فيقع تحته */
   var _tb = document.querySelector(".rx-topbar");
   if (_tb && _tb.parentNode === document.body && document.body.firstElementChild !== _tb) document.body.insertBefore(_tb, document.body.firstChild);
@@ -1396,3 +1397,26 @@ function applyMe(me) {
     setTimeout(function () { try { reg.update(); } catch (e) {} }, 2500);
   }).catch(function () {});
 })();
+
+/* ---------------- إخفاء عناصر القايمة (tenant) — عرض فقط ---------------- */
+window.navHideInit = async function () {
+  try {
+    var keyByHref = {};
+    NAV_MODULES.forEach(function (m) {
+      if (m.type === "link") { keyByHref[m.href] = m.key; }
+      else { m.sections.forEach(function (s) { s.links.forEach(function (l) { keyByHref[l.href] = l.key; }); }); }
+    });
+    [].slice.call(document.querySelectorAll(".nav a, .nav-panel-links a")).forEach(function (a) {
+      var h = (a.getAttribute("href") || "").split("?")[0];
+      var k = keyByHref[h];
+      if (k) a.setAttribute("data-navkey", k);
+    });
+    var hidden = [];
+    try { hidden = (await rpc("nav_hidden_list")) || []; } catch (e) { return; }
+    var set = {};
+    hidden.forEach(function (k) { set[String(k)] = 1; });
+    document.querySelectorAll("[data-navkey]").forEach(function (a) {
+      a.classList.toggle("nav-off", !!set[a.getAttribute("data-navkey")]);
+    });
+  } catch (e) { /* القايمة تفضل زي ما هي */ }
+};
