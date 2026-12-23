@@ -37,12 +37,7 @@
   var APP_PATH = "/rovex-app/";
   var CACHE_PREFIX = "rovex-";
   try {
-    if ("serviceWorker" in navigator) {
-      var all = await navigator.serviceWorker.getRegistrations();
-      var mine = all.filter(function (r) { return String(r.scope || "").indexOf(APP_PATH) !== -1; });
-      for (var i = 0; i < mine.length; i++) { await mine[i].unregister(); }
-      lines.push("اتشال " + mine.length + " service worker بتاع ROVEX (اتساب " + (all.length - mine.length) + " لغيره)");
-    }
+    if (false) { /* الـservice worker اتشال */ }
     if (window.caches) {
       var keys = await caches.keys();
       var ours = keys.filter(function (k) { return k.indexOf(CACHE_PREFIX) === 0; });

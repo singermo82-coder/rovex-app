@@ -140,7 +140,7 @@
   async function ensureReg() {
     if (swReg) return swReg;
     if (!supported) return null;
-    swReg = await navigator.serviceWorker.register("sw.js");
+    swReg = null; /* الـservice worker اتشال */
     await navigator.serviceWorker.ready;
     return swReg;
   }

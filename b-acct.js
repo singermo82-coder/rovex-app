@@ -491,9 +491,21 @@ window.ROVEX_BUILD = "101246b";
     }).catch(function () {});
   } catch (e) {}
 })();
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) { try { reg.update(); } catch (e) {} document.addEventListener("visibilitychange", function () { if (!document.hidden) { try { reg.update(); } catch (e) {} } }); }).catch(function () {}); });
-}
+/* الـservice worker اتشال نهائيًا (قرار محمد): البرنامج بيقرأ من الشبكة كل مرة.
+   أي تسجيل قديم بيتشال، وأي كاش ROVEX قديم بيتمسح — عشان مفيش صفحة قديمة تفضل شغالة. */
+(function () {
+  try {
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.getRegistrations().then(function (rs) {
+      rs.forEach(function (r) { try { r.unregister(); } catch (e) {} });
+    }).catch(function () {});
+    if (window.caches && caches.keys) {
+      caches.keys().then(function (ks) {
+        ks.forEach(function (k) { if (k.indexOf("rovex-") === 0) { try { caches.delete(k); } catch (e) {} } });
+      }).catch(function () {});
+    }
+  } catch (e) {}
+})();
 document.addEventListener("DOMContentLoaded", function () {
   setTimeout(function () {
     var f = document.querySelector(".sidebar-foot");
