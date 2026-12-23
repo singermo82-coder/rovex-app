@@ -55,6 +55,7 @@ var HB_ICONS = {
 };
 var HB_COLORS = {"pencil": "#475569", "cheque": "#b45309", "docchart": "#475569", "table": "#475569", "bank": "#0f766e", "download": "#0f766e", "scale": "#6d28d9", "checkdoc": "#b45309", "coin": "#0f766e", "building": "#6d28d9", "chequecheck": "#b45309", "plus": "#0f766e", "book": "#475569", "receipt": "#b45309", "tree": "#475569", "clock": "#475569", "lock": "#475569", "door": "#475569", "box": "#475569", "flow": "#0f766e", "bars": "#475569", "users": "#1d4ed8", "money": "#0f766e", "idcard": "#1d4ed8", "caldot": "#b45309", "calarrow": "#b45309", "week": "#b45309", "paper": "#475569", "gauge": "#6d28d9", "hourglass": "#b45309", "columns": "#475569", "target": "#6d28d9", "upload": "#0f766e", "calcheck": "#b45309", "moneybag": "#0f766e", "sliders": "#1d4ed8", "star": "#1d4ed8", "layout": "#1d4ed8", "userplus": "#1d4ed8", "bell": "#1d4ed8", "user": "#1d4ed8", "truck": "#6d28d9", "swap": "#0f766e", "banknote": "#0f766e", "calalert": "#b45309", "calclock": "#b45309", "addressbook": "#1d4ed8", "form": "#475569", "gear": "#1d4ed8", "network": "#1d4ed8", "grid": "#475569", "broom": "#b45309"};
 function hbIcon(name, size) {
+  if (window.roxIcon) { try { return window.roxIcon(name, size || 24, "hb-svg"); } catch (e) {} }
   var p = HB_ICONS[name] || HB_ICONS.grid;
   var sz = size || 24;
   var col = HB_COLORS[name] || "#475569";

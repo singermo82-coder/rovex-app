@@ -39,7 +39,7 @@
     cashflow: "#0f766e", acct: "#475569", customers: "#1d4ed8", sup_hub: "#6d28d9",
     budget: "#475569", hr: "#1d4ed8", fleet: "#6d28d9", settings: "#1d4ed8"
   };
-  function icon(key, cls) {
+  function icon(key, cls) { if (window.roxIcon) { try { return window.roxIcon(key, 20, cls); } catch (e) {} }
     var p = NAV_ICONS[key];
     if (!p) return "";
     return '<svg class="nav-ico ' + (cls || "") + '" viewBox="0 0 24 24" width="20" height="20" fill="none" ' +

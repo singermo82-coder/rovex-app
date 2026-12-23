@@ -1128,7 +1128,7 @@ function wirePrint() {
 }
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
-window.ROVEX_BUILD = "114122";
+window.ROVEX_BUILD = "114333";
 /* ختم البناء في الفوتر يقرأ رقم البناء الحقيقي من sw.js — نفس الرقم اللي بيتغيّر مع كل رفع */
 (function () {
   function paint(v) {
@@ -1494,6 +1494,7 @@ const NAV_ICONS = {
   settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.2l2 1.2M17.5 15.6l2 1.2M4.5 16.8l2-1.2M17.5 8.4l2-1.2"/>'
 };
 function navIcon(key, cls) {
+  if (window.roxIcon) { try { return window.roxIcon(key, 20, cls); } catch (e) {} }
   var p = NAV_ICONS[key];
   if (!p) return "";
   return '<svg class="nav-ico ' + (cls || "") + '" viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
