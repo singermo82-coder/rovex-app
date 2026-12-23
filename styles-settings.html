@@ -82,19 +82,28 @@
       {k:"minimal", n:"ROVEX Pure",     d:"أبيض وأسود · خطوط رفيعة · مفيش ظلال",           pv:"pv-pure",  ic:"user",  t:"العملاء",        pal:["#ffffff","#e9e9e9","@","#17191B"]}
     ];
     var ACCENTS = ["#0f766e", "#1d4ed8", "#6d28d9", "#b45309", "#0e7490", "#be123c"];
-    var draft = null, savedOk = "", savedTs = 0;
+    var DEF_ACCENT = "#0f766e";
+    var draft = null, built = false;
 
-    function draw() {
+    /* أي لون محفوظ بايظ أو مش hex → نرجع للافتراضي بدل ما نرسم خرب */
+    function safeAccent(v) {
+      v = String(v || "").trim().toLowerCase();
+      return /^#[0-9a-f]{6}$/.test(v) ? v : DEF_ACCENT;
+    }
+    function safeStyle(k) {
+      for (var i = 0; i < STYLES.length; i++) if (STYLES[i].k === k) return k;
+      return "odoo";
+    }
+
+    function build() {
       var p = getPrefs();
-      if (!draft) draft = { style: p.style, accent: p.accent };
-      var dirty = draft.style !== p.style || String(draft.accent).toLowerCase() !== String(p.accent).toLowerCase();
+      draft = { style: safeStyle(p.style), accent: safeAccent(p.accent) };
       var cards = STYLES.map(function (s) {
-        var on = draft.style === s.k;
-        return '<button type="button" class="th-card' + (on ? " on" : "") + '" data-style="' + s.k + '">' +
-          '<div class="th-name"><span>' + s.n + '</span>' + (on ? '<span class="th-pick">مختار</span>' : '') + '</div>' +
-          '<div class="pv ' + s.pv + '" style="--pa:' + draft.accent + '">' +
+        return '<button type="button" class="th-card" data-style="' + s.k + '">' +
+          '<div class="th-name"><span>' + s.n + '</span><span class="th-pick" style="display:none">مختار</span></div>' +
+          '<div class="pv ' + s.pv + '">' +
             '<div class="pv-sw">' + s.pal.map(function (c) {
-              return '<i style="background:' + (c === "@" ? draft.accent : c) + '"></i>';
+              return '<i' + (c === "@" ? ' data-a="1"' : '') + ' style="background:' + (c === "@" ? DEF_ACCENT : c) + '"></i>';
             }).join("") + '</div>' +
             '<div class="pv-card"><span class="pv-ico">' + ICONS[s.ic] + '</span>' +
               '<span class="pv-t">' + s.t + '<span class="pv-s">اختار الشاشة</span></span></div>' +
@@ -104,8 +113,7 @@
         '</button>';
       }).join("");
       var sw = ACCENTS.map(function (c) {
-        return '<button type="button" data-accent="' + c + '" class="' + (String(draft.accent).toLowerCase() === c ? "on" : "") +
-          '" style="background:' + c + '" aria-label="' + c + '"></button>';
+        return '<button type="button" data-accent="' + c + '" style="background:' + c + '" aria-label="' + c + '"></button>';
       }).join("");
       document.getElementById("content").innerHTML =
         head("الإعدادات", "الاستايلات", "اختار ستايل البرنامج ولونه — بيتحفظ لحسابك ويفتح بيه على أي جهاز", "") +
@@ -119,51 +127,89 @@
           '</div></div>' +
           '<p class="note">اللون بيغيّر الزراير الأساسية والتحديد في القايمة وخط الـhub.</p>' +
           '<div class="save-bar">' +
-            '<button type="button" class="save-btn" id="thSave"' + (dirty ? '' : ' disabled') + '>حفظ الاختيار</button>' +
+            '<button type="button" class="save-btn" id="thSave" disabled>حفظ الاختيار</button>' +
           '</div>');
+      built = true;
+      bind();
+      sync();
+    }
 
-      function preview() {
-        try { if (window.applyPrefs) window.applyPrefs({ style: draft.style, accent: draft.accent }); } catch (e) {}
+    /* تبديل التوكنز بس: مفيش إعادة رسم، مفيش innerHTML، مفيش إعادة ربط */
+    function sync() {
+      var p = getPrefs();
+      var i, el;
+      for (i = 0; i < STYLES.length; i++) {
+        el = document.querySelector('.th-card[data-style="' + STYLES[i].k + '"]');
+        if (!el) continue;
+        var on = draft.style === STYLES[i].k;
+        if (on) el.classList.add("on"); else el.classList.remove("on");
+        var badge = el.querySelector(".th-pick");
+        if (badge) badge.style.display = on ? "" : "none";
+        var pv = el.querySelector(".pv");
+        if (pv) pv.style.setProperty("--pa", draft.accent);
+        var dots = el.querySelectorAll('.pv-sw i[data-a="1"]');
+        for (var d = 0; d < dots.length; d++) dots[d].style.background = draft.accent;
       }
-      document.querySelectorAll("[data-style]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          draft.style = b.getAttribute("data-style"); savedOk = ""; draw(); preview();
+      var sws = document.querySelectorAll("[data-accent]");
+      for (i = 0; i < sws.length; i++) {
+        if (sws[i].getAttribute("data-accent") === draft.accent) sws[i].classList.add("on");
+        else sws[i].classList.remove("on");
+      }
+      var hx = document.getElementById("thHex");
+      if (hx && document.activeElement !== hx) hx.value = draft.accent;
+      var pk = document.getElementById("thColor");
+      if (pk && document.activeElement !== pk) pk.value = draft.accent;
+      var sv = document.getElementById("thSave");
+      var dirty = draft.style !== safeStyle(p.style) || draft.accent !== safeAccent(p.accent);
+      if (sv) sv.disabled = !dirty;
+      try { if (window.applyPrefs) window.applyPrefs({ style: draft.style, accent: draft.accent }); } catch (e) {}
+    }
+
+    function toast(msg) {
+      var old = document.getElementById("thOk");
+      if (old && old.parentNode) old.parentNode.removeChild(old);
+      var sp = document.createElement("div");
+      sp.id = "thOk";
+      sp.textContent = msg;
+      sp.style.cssText = "position:fixed;inset-inline-start:18px;bottom:18px;z-index:9999;background:var(--accent);color:#fff;" +
+        "font-weight:800;font-size:13px;line-height:1.5;padding:11px 18px;border-radius:10px;box-shadow:0 10px 24px rgba(15,23,42,.22)";
+      document.body.appendChild(sp);
+      setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 5000);
+    }
+
+    function bind() {
+      var cards = document.querySelectorAll(".th-card");
+      for (var i = 0; i < cards.length; i++) {
+        cards[i].addEventListener("click", function () {
+          draft.style = safeStyle(this.getAttribute("data-style"));
+          sync();
         });
-      });
-      document.querySelectorAll("[data-accent]").forEach(function (b) {
-        b.addEventListener("click", function () {
-          draft.accent = b.getAttribute("data-accent"); savedOk = ""; draw(); preview();
+      }
+      var sws = document.querySelectorAll("[data-accent]");
+      for (i = 0; i < sws.length; i++) {
+        sws[i].addEventListener("click", function () {
+          draft.accent = safeAccent(this.getAttribute("data-accent"));
+          sync();
         });
-      });
-      var inp = document.getElementById("thColor"), hx = document.getElementById("thHex");
-      if (inp) inp.addEventListener("input", function () { draft.accent = inp.value; savedOk = ""; draw(); preview(); });
+      }
+      var pk = document.getElementById("thColor");
+      if (pk) pk.addEventListener("input", function () { draft.accent = safeAccent(pk.value); sync(); });
+      var hx = document.getElementById("thHex");
       if (hx) hx.addEventListener("change", function () {
-        var v = (hx.value || "").trim();
+        var v = String(hx.value || "").trim();
         if (!/^#[0-9a-fA-F]{6}$/.test(v)) { hx.value = draft.accent; return; }
-        draft.accent = v.toLowerCase(); savedOk = ""; draw(); preview();
+        draft.accent = v.toLowerCase(); sync();
       });
       var sv = document.getElementById("thSave");
       if (sv) sv.addEventListener("click", function () {
         var out = setPrefs({ style: draft.style, accent: draft.accent });
-        draft = { style: out.style, accent: out.accent };
-        savedOk = "اتحفظ ✓ واتطبق على الشاشات"; savedTs = Date.now();
-        draw(); showOk(); setTimeout(showOk, 120); setTimeout(showOk, 600);
+        draft = { style: safeStyle(out.style), accent: safeAccent(out.accent) };
+        sync();
+        toast("اتحفظ ✓ واتطبق على الشاشات");
       });
-      function showOk() {
-        if (!savedOk) return;
-        var old = document.getElementById("thOk");
-        if (old) old.remove();
-        var sp = document.createElement("div");
-        sp.id = "thOk";
-        sp.textContent = savedOk;
-        sp.style.cssText = "position:fixed;inset-inline-start:18px;bottom:18px;z-index:9999;background:var(--accent);color:#fff;" +
-          "font:800 13px/1.5 inherit;padding:11px 18px;border-radius:10px;box-shadow:0 10px 24px rgba(15,23,42,.22)";
-        document.body.appendChild(sp);
-        setTimeout(function () { if (sp.parentNode) sp.remove(); }, 5000);
-      }
-      if (savedOk) showOk();
     }
-    draw();
+
+    build();
   });
 })();
 </script>
