@@ -1,0 +1,52 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختصارات — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="stylesheet" href="styles.css?v=101147">
+<style>
+  .hb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .hb-card{display:flex;gap:11px;align-items:flex-start;text-decoration:none;color:inherit;background:var(--g-panel);
+    border:1px solid var(--g-line);border-radius:14px;padding:13px 14px;transition:border-color .15s,transform .15s}
+  .hb-card:hover{border-color:#9fd3c9;transform:translateY(-1px)}
+  .hb-ico{flex:0 0 auto;color:var(--g-teal);margin-top:2px}
+  .hb-t{font-weight:700;font-size:14px;margin-bottom:3px}
+  .hb-d{color:var(--g-text-mute);font-size:12px;line-height:1.7}
+  @media (max-width:560px){ .hb-grid{grid-template-columns:1fr} }
+</style>
+<script src="b-full.js?v=101147"></script>
+<script src="i18n.js?v=101147"></script>
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script>
+function navIndex() {
+  var map = {};
+  NAV_MODULES.forEach(function (m) {
+    if (m.type === "link") return;
+    m.sections.forEach(function (s) {
+      s.links.forEach(function (l) { map[l.key] = { href: l.href, label: l.label, section: m.label, mkey: m.key }; });
+    });
+  });
+  return map;
+}
+(async () => {
+  await boot(async () => {
+    var idx = navIndex(), keys = [];
+    try { keys = (await rpc("nav_shortcuts_list")) || []; } catch (e) { keys = []; }
+    var items = keys.map(function (k) { return idx[k]; }).filter(Boolean);
+    var body = items.length
+      ? '<div class="hb-grid">' + items.map(function (l) {
+          return '<a class="hb-card" href="' + l.href + '"><span class="hb-ico">' + (navIcon(l.mkey) || "") + '</span>' +
+            '<span><span class="hb-t">' + l.label + '</span><span class="hb-d">' + l.section + '</span></span></a>';
+        }).join("") + '</div>'
+      : '<div class="empty" style="padding:26px 10px;text-align:center">' +
+        '<div style="font-weight:700;margin-bottom:6px">لسه مفيش اختصارات</div>' +
+        '<div class="muted small" style="margin-bottom:12px">ضيفها من الإعدادات → اختصاراتي</div>' +
+        '<a class="btn btn-primary" href="shortcuts-settings.html">إضافة اختصارات</a></div>';
+    document.getElementById("content").innerHTML =
+      head("اختصارات", "اختصارات", "كوكتيل من كل الأقسام — الشاشات اللي بتحتاجها كل يوم في مكان واحد", "") +
+      panel("الشاشات", body);
+  });
+})();
+</script>
+</body></html>

@@ -1079,7 +1079,8 @@ function banksShell(active, me) {
   /* نفس بنود الشريط الجانبي في ui.js: من داخل البنوك لازم يوصل لأي قسم */
   const nav = [
     ["dashboard.html", "dash", "لوحة الإدارة"],
-    ["position.html", "position", "الموقف المالي"],
+    ["shortcuts.html", "shortcuts", "اختصارات"],
+  ["position.html", "position", "الموقف المالي"],
     ["customers.html", "customers", "العملاء"],
     ["hub-banks.html", "banks", "البنوك والخزينة"],
     ["accounts.html", "acct", "الحسابات العامة"],
@@ -1551,6 +1552,7 @@ const NAV_ICONS = {
   budget: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
   hr: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.5a3.6 3.6 0 016.4 0"/><path d="M14.5 10h4"/><path d="M14.5 13.5h4"/>',
   fleet: '<path d="M3 16V9l3-4h8l3 4h3a1 1 0 011 1v6"/><circle cx="7" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/><path d="M9 17.5h6"/>',
+  shortcuts: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
   settings: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.4M12 18.8v2.4M4.5 7.2l2 1.2M17.5 15.6l2 1.2M4.5 16.8l2-1.2M17.5 8.4l2-1.2"/>'
 };
 function navIcon(key, cls) {

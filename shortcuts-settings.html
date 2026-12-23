@@ -1,0 +1,72 @@
+<!doctype html><html lang="ar" dir="rtl"><head>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اختصاراتي — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="stylesheet" href="styles.css?v=101147">
+<style>
+  .nv-card{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--g-line-soft)}
+  .nv-card:last-child{border-bottom:0}
+  .nv-name{flex:1 1 auto;font-size:13.5px;font-weight:600;min-width:0}
+  .nv-acts{display:flex;gap:6px;flex:0 0 auto}
+  .nv-acts .btn{min-width:110px;justify-content:center}
+  @media (max-width:560px){
+    .nv-card{flex-direction:column;align-items:stretch;gap:8px}
+    .nv-acts .btn{width:100%}
+  }
+</style>
+<script src="b-full.js?v=101147"></script>
+<script src="i18n.js?v=101147"></script>
+</head><body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script>
+(async () => {
+  await boot(async () => {
+    var groups = [];
+    NAV_MODULES.forEach(function (m) {
+      if (m.type === "link") return;
+      groups.push({ label: m.label, links: m.sections.reduce(function (a, s) { return a.concat(s.links); }, []) });
+    });
+    var cur = 0, on = [];
+    try { on = (await rpc("nav_shortcuts_list")) || []; } catch (e) { on = []; }
+    var set = new Set(on);
+
+    document.getElementById("content").innerHTML =
+      head("الإعدادات", "اختصاراتي", "اختار القسم وضيف الشاشات اللي بتحتاجها كل يوم", "") +
+      panel("الشاشات", `
+        <div class="form-row" style="max-width:420px">
+          <label>القسم</label>
+          <select id="scGroup">${groups.map(function (g, i) { return '<option value="' + i + '">' + g.label + '</option>'; }).join("")}</select>
+        </div>
+        <div id="scList" style="margin-top:12px"></div>`);
+
+    var list = document.getElementById("scList"), sel = document.getElementById("scGroup");
+    function render() {
+      var g = groups[cur] || { links: [] };
+      list.innerHTML = g.links.map(function (l) {
+        var has = set.has(l.key);
+        return '<div class="nv-card"><div class="nv-name">' + l.label + '</div>' +
+          '<div class="nv-acts">' +
+          (has
+            ? '<button class="btn btn-sm btn-ghost" data-rm="' + l.key + '">إزالة</button>'
+            : '<button class="btn btn-sm btn-primary" data-add="' + l.key + '">إضافة للاختصارات</button>') +
+          '</div></div>';
+      }).join("") || '<div class="empty">مفيش شاشات في القسم ده.</div>';
+    }
+    list.addEventListener("click", async function (e) {
+      var a = e.target.closest("[data-add]"), r = e.target.closest("[data-rm]");
+      var b = a || r; if (!b) return;
+      var k = a ? a.getAttribute("data-add") : r.getAttribute("data-rm");
+      b.disabled = true;
+      try {
+        await rpc("nav_shortcuts_set", { p_key: k, p_on: !!a });
+        if (a) set.add(k); else set.delete(k);
+        render();
+      } catch (err) { alert((err && err.message) || "تعذّر الحفظ."); b.disabled = false; }
+    });
+    sel.addEventListener("change", function () { cur = Number(sel.value) || 0; render(); });
+    render();
+  });
+})();
+</script>
+</body></html>
