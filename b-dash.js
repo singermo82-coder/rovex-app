@@ -1223,83 +1223,14 @@ function applyMe(me) {
   } catch (e) {}
 })();
 
-/* ===== تنبيه «فيه نسخة جديدة» + تحديث قسري =====
-   محمد بيفتح التطبيق من الشاشة الرئيسية ومش بيعمل refresh، والـHTML على GitHub Pages
-   بيتكاش ١٠ دقايق. فالصفحة نفسها بتقارن رقم البناء اللي في sw.js بالرقم اللي في وسم السكربت،
-   ولو مختلف: شريط فوق ثابت + reload تلقائي مرة واحدة لكل بناء. */
+/* ===== تسجيل عامل الخدمة بهدوء =====
+   مفيش أي شريط أو رسالة «فيه نسخة جديدة» ومفيش reload تلقائي تحت إيد المستخدم.
+   التحديث بياخد مفعوله في التنقل الجاي: skipWaiting + clients.claim + اسم كاش بالبناء. */
 (function () {
   if (!("serviceWorker" in navigator)) return;
-  var reloaded = false;
-  function bar(txt, withBtn) {
-    var d = document.getElementById("rx-upd");
-    if (!d) {
-      d = document.createElement("div");
-      d.id = "rx-upd";
-      d.setAttribute("dir", "rtl");
-      d.style.cssText = "position:fixed;inset-inline:0;top:0;z-index:2147483000;display:flex;gap:12px;align-items:center;justify-content:center;background:#17191B;color:#fff;font:700 13px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;padding:10px 14px;box-shadow:0 6px 18px rgba(0,0,0,.25)";
-      (document.body || document.documentElement).appendChild(d);
-    }
-    d.innerHTML = '<span>' + txt + '</span>' + (withBtn ? '<button type="button" id="rx-upd-btn" style="background:#0F8B7A;color:#fff;border:0;border-radius:8px;padding:7px 16px;font:inherit;cursor:pointer">حدّث الآن</button>' : "");
-    var b = d.querySelector("#rx-upd-btn");
-    if (b) b.onclick = function () { b.textContent = "بنحدّث…"; hardReload(); };
-  }
-  function hardReload() {
-    var u;
-    try { u = new URL(location.href); } catch (e) { u = null; }
-    function go() {
-      if (u) { u.searchParams.set("r", String(Date.now())); location.replace(u.toString()); }
-      else location.reload();
-    }
-    try {
-      var jobs = [];
-      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
-        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
-          return Promise.all(rs.map(function (r) { return r.unregister(); }));
-        }));
-      }
-      if (window.caches && caches.keys) {
-        jobs.push(caches.keys().then(function (ks) {
-          return Promise.all(ks.filter(function (k) { return k.indexOf("rovex-") === 0; }).map(function (k) { return caches.delete(k); }));
-        }));
-      }
-      Promise.all(jobs).then(go).catch(go);
-    } catch (e) { go(); }
-  }
-  function myBuild() {
-    var s = document.querySelector('script[src*="?v="]');
-    var m = s && String(s.getAttribute("src")).match(/[?]v=([0-9]+)/);
-    return m ? m[1] : null;
-  }
-  function check() {
-    fetch("sw.js?t=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { return r.ok ? r.text() : ""; })
-      .then(function (t) {
-        var m = t && t.match(/const BUILD = "([^"]+)"/);
-        if (!m) return;
-        var server = m[1], mine = myBuild();
-        if (!mine || mine === server) return;
-        bar("فيه نسخة جديدة (" + server + ") — بنحدّث…", true);
-        if (reloaded) return;
-        reloaded = true;
-        var k = "rx_upd_" + server;
-        try { if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch (e) {}
-        setTimeout(hardReload, 2200);
-      })
-      .catch(function () {});
-  }
-  function register() {
+  try {
     navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
-      if (reg.waiting) bar("فيه نسخة جديدة — بنحدّث…", true);
       try { reg.update(); } catch (e) {}
-      setInterval(function () { try { reg.update(); } catch (e) {} }, 60000);
     }).catch(function () {});
-  }
-  navigator.serviceWorker.addEventListener("controllerchange", function () {
-    bar("اتحدّث البرنامج — بنعيد التحميل…", false);
-    if (!reloaded) { reloaded = true; setTimeout(hardReload, 900); }
-  });
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
-  register();
-  check();
-  setTimeout(check, 4000);
+  } catch (e) {}
 })();
