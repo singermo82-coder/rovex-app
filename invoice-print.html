@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=163208">
+<link rel="stylesheet" href="styles.css?v=163213">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -121,7 +121,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=163208"></script>
+<script src="b-core.js?v=163213"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -228,7 +228,7 @@ function render(company, inv, lines, err) {
         <p class="co-name">${txt(co.legal_name)}</p>
         <div class="co-line">${txt(co.address)}</div>
         <div class="co-line"><b>السجل التجاري:</b> ${txt(co.cr_number)}</div>
-        <div class="co-line"><b>الرقم الضريبي:</b> ${txt(co.trn)}</div>
+        <div class="co-line"><b>الرقم الضريبي:</b> ${ltr(co.trn)}</div>
         ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${escH(co.phone)}</div>` : ``}
       </div>
       <div class="doc">
