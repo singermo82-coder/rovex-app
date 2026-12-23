@@ -510,8 +510,9 @@ a.nav-off,nav .nav-off{display:none}
 .hub-hero p{margin:0;font-size:12.5px}
 @media (max-width:560px){
   .hub-hero{padding:14px 14px 16px}
-  .hub-hero-ico{inset-inline-start:-26px;opacity:.11}
-  .hub-hero-txt{max-width:calc(100% - 104px)}
+  .hub-hero-ico{inset-inline-start:-18px;opacity:.10}
+  .hub-hero-ico svg{width:96px;height:96px}
+  .hub-hero-txt{max-width:calc(100% - 96px)}
 }
 
 /* ===== توكنز الستايل واللون (theme.js) — كل الشاشات بتقرا من هنا ===== */
