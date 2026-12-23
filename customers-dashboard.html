@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=174730">
+<link rel="stylesheet" href="styles.css?v=175100">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -78,11 +78,11 @@ html,body{overflow-x:hidden;max-width:100%}
 @media (max-width:760px){
   .cdx-hero{padding:16px 16px;border-radius:18px}
   .cdx-hero h1{font-size:21px}
-  .cdx-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
-  .cdx-stat{padding:8px 9px}
-  .cdx-stat b{font-size:15px}
-  .cdx-stat span{font-size:10.5px}
-  .cdx-stat small{display:none}
+  .cdx-stats{grid-template-columns:1fr;gap:8px;margin-top:12px}
+  .cdx-stat{padding:9px 12px;display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;row-gap:2px}
+  .cdx-stat b{font-size:17px;margin-inline-start:auto}
+  .cdx-stat span{font-size:11.5px}
+  .cdx-stat small{display:block;flex:1 1 100%;font-size:11px}
   .cdx-gate{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .cdx-tile{padding:11px;gap:6px}
   .cdx-tile b{font-size:12.5px}
@@ -100,9 +100,9 @@ html,body{overflow-x:hidden;max-width:100%}
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=174730"></script>
-<script src="i18n.js?v=174730"></script>
-<script src="grade-standard.js?v=174730"></script>
+<script src="b-core.js?v=175100"></script>
+<script src="i18n.js?v=175100"></script>
+<script src="grade-standard.js?v=175100"></script>
 <script>
 /* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
