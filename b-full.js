@@ -115,7 +115,7 @@ function cacheClear() {
 }
 
 var DELETE_FN = /(delete|cancel|remove|void)$/i;
-var ALREADY_CONFIRMED = { cancel_collection: 1, invoice_delete: 1 };
+var ALREADY_CONFIRMED = { cancel_collection: 1, invoice_delete: 1, supplier_check_plan_delete: 1, supplier_cleanup_delete: 1 };
 async function rpc(fn, args) {
   if (DELETE_FN.test(String(fn)) && !ALREADY_CONFIRMED[String(fn)]) {
     var okDel = false;

@@ -50,7 +50,8 @@ var HB_ICONS = {
   "form": "<rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"/><path d=\"M8 8h8M8 12h5M8 16h3\"/><path d=\"M16.5 15v4M14.5 17h4\"/>",
   "gear": "<circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3.2v3M12 17.8v3M3.2 12h3M17.8 12h3M5.8 5.8l2.1 2.1M16.1 16.1l2.1 2.1M18.2 5.8l-2.1 2.1M7.9 16.1l-2.1 2.1\"/>",
   "network": "<circle cx=\"12\" cy=\"5\" r=\"2.2\"/><circle cx=\"5\" cy=\"18.5\" r=\"2.2\"/><circle cx=\"19\" cy=\"18.5\" r=\"2.2\"/><path d=\"M12 7.2v4.3M12 11.5L6.5 16.6M12 11.5l5.5 5.1\"/>",
-  "grid": "<rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/>",
+  "broom":'<path d="M14.5 3.5l6 6"/><path d="M13 5l6 6-6.5 6.5-6-6z"/><path d="M7 12.5L4 20l7.5-3"/>',
+"grid": "<rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"1.5\"/>",
 };
 function hbIcon(name, cls) {
   var p = HB_ICONS[name];

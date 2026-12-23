@@ -117,7 +117,7 @@ function cacheClear() {
 /* ---- every write reports its result, and every delete asks first ---- */
 var WRITE_FN = /(_save|_create|_update|_delete|_allocate|_transfer|_new|_bulk|_clear|cancel|_post|_set|_approve|_import)$/i;
 var DELETE_FN = /(delete|cancel|remove|void)$/i;
-var ALREADY_CONFIRMED = { cancel_collection: 1, invoice_delete: 1 };
+var ALREADY_CONFIRMED = { cancel_collection: 1, invoice_delete: 1, supplier_check_plan_delete: 1, supplier_cleanup_delete: 1 };
 function noteBox(kind, text) {
   try {
     var n = document.getElementById("saveNote");
