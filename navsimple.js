@@ -76,6 +76,18 @@
         icon(it[1], "nav-ico-sm") + '<span class="nav-txt">' + it[2] + "</span></a>";
     }).join("");
   }
+  function dropDupHeading() {
+    try {
+      /* مفيش عنوان قسم مكرر فوق العنصر الفعّال بنفس الاسم */
+      var act = document.querySelector(".nav .nav-btn.is-here .nav-txt");
+      if (!act) return;
+      var txt = (act.textContent || "").trim();
+      [].slice.call(document.querySelectorAll(".nav > *")).forEach(function (el) {
+        if (el.classList.contains("nav-btn") || el.querySelector(".nav-btn")) return;
+        if ((el.textContent || "").trim() === txt) el.style.display = "none";
+      });
+    } catch (e) {}
+  }
   function dropAccount() {
     try {
       /* الحساب جوه الإعدادات بس — مفيش بلوك «محمد صلاح / مالك / خروج» في القايمة */
@@ -92,6 +104,7 @@
   function paint() {
     try {
       dropAccount();
+      dropDupHeading();
       var nav = document.querySelector(".nav");
       if (nav && nav.querySelectorAll(".nav-btn").length !== NAV_SIMPLE.length) {
         nav.innerHTML = desktopMarkup();
