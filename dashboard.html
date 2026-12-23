@@ -59,6 +59,11 @@
   .dpanel{background:#fff;border:1px solid var(--g-line);border-radius:14px;padding:14px}
   .dpanel h2{font-size:14px;margin:0 0 2px}
   .dpanel .cap{color:var(--g-text-dim);font-size:11.5px;margin-bottom:10px}
+  .dpanel[data-goto]{position:relative;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .dpanel[data-goto]:hover{border-color:var(--g-brand,#0f8b7a);box-shadow:0 2px 12px rgba(15,23,42,.07)}
+  .dpanel[data-goto]:focus-visible{outline:2px solid var(--g-brand,#0f8b7a);outline-offset:2px}
+  .dpanel[data-goto]>h2{padding-inline-end:22px}
+  .dpanel[data-goto]::after{content:"\2039";position:absolute;inset-inline-end:11px;top:9px;font-size:20px;line-height:1;color:var(--g-text-dim);opacity:.65}
   .bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:6px}
   .bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
   .bars .b i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#12a58f,#0b6f61)}
@@ -475,7 +480,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="cap">كل المصادر، من جدول الأسابيع في مركز السيولة · ${CF ? fmtDate(CF.start_date) + " — " + fmtDate(CF.end_date) : "—"}</div>
         <div class="bars">${barsHtml}</div>
       </section>
-      <section class="dpanel">
+      <section class="dpanel" data-goto="weekly-overdue.html" role="link" tabindex="0" aria-label="فتح شاشة التقرير الأسبوعي للمتأخرات">
         <h2>أعمار المتأخرات</h2>
         <div class="cap">الفواتير المتأخرة فقط · ${D ? money(agingTotal) : "—"} حتى ${D ? fmtDate(D.position_date) : "—"}</div>
         <div class="aging">${agingHtml}</div>
@@ -483,13 +488,13 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     </div>
 
     <div class="dsec">
-      <section class="dpanel">
+      <section class="dpanel" data-goto="position.html" role="link" tabindex="0" aria-label="فتح شاشة الموقف المالي">
         <h2>أكبر المتأخرات</h2>
         <div class="cap">رصيد مُرحّل لكل عميل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
         <table class="dt dt-3"><thead><tr><th>العميل</th><th>المندوب</th><th class="num">المتأخرات</th></tr></thead>
         <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td data-no-i18n>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted" style="text-align:center">مفيش استحقاقات قريبة</td></tr>`}</tbody></table>
       </section>
-      <section class="dpanel">
+      <section class="dpanel" data-goto="customers.html" role="link" tabindex="0" aria-label="فتح شاشة العملاء">
         <h2>أكبر العملاء رصيدًا</h2>
         <div class="cap">من دليل العملاء، الرصيد المفتوح لكل عميل</div>
         <table class="dt"><thead><tr><th>العميل</th><th class="num">الرصيد</th></tr></thead>
@@ -498,7 +503,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     </div>
 
     <div class="dsec">
-      <section class="dpanel">
+      <section class="dpanel" data-goto="hub-suppliers.html" role="link" tabindex="0" aria-label="فتح شاشة الموردين">
         <h2>الموردون والمستحقات</h2>
         <div class="cap">أرقام لوحة الموردين · حتى ${fmtDate(today)}</div>
         <div class="mini">
@@ -510,7 +515,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         ${supNext.length ? `<table class="dt dt-3" style="margin-top:10px"><thead><tr><th>استحقاق قريب</th><th>المورد</th><th class="num">المبلغ</th></tr></thead>
         <tbody>${supNext.map((r) => `<tr><td>${esc(r.due_date ? fmtDate(r.due_date) : (r.date ? fmtDate(r.date) : "—"))}</td><td>${esc(r.supplier_name || r.name || "—")}</td><td class="num">${money(r.amount != null ? r.amount : r.remaining)}</td></tr>`).join("")}</tbody></table>` : `<div class="muted" style="margin-top:10px;font-size:12.5px">مفيش استحقاقات قريبة</div>`}
       </section>
-      <section class="dpanel">
+      <section class="dpanel" data-goto="collections.html" role="link" tabindex="0" aria-label="فتح شاشة التحصيل">
         <h2>التحصيل والائتمان</h2>
         <div class="cap">من لوحة المتابعة · الفترة ${D ? fmtDate(D.period_start) + " — " + fmtDate(D.period_end) : "—"}</div>
         <div class="mini">
@@ -591,6 +596,22 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
 
 })();
+
+document.addEventListener('click', function (e) {
+  if (e.target.closest('a,button,input,select,textarea')) return;
+  var c = e.target.closest('.dpanel[data-goto]');
+  if (!c) return;
+  location.href = c.getAttribute('data-goto');
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (!e.target.closest) return;
+  if (e.target.closest('a,button,input,select,textarea')) return;
+  var c = e.target.closest('.dpanel[data-goto]');
+  if (!c) return;
+  e.preventDefault();
+  location.href = c.getAttribute('data-goto');
+});
 </script>
 </body>
 </html>
