@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=175100">
+<link rel="stylesheet" href="styles.css?v=175340">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -100,9 +100,9 @@ html,body{overflow-x:hidden;max-width:100%}
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=175100"></script>
-<script src="i18n.js?v=175100"></script>
-<script src="grade-standard.js?v=175100"></script>
+<script src="b-core.js?v=175340"></script>
+<script src="i18n.js?v=175340"></script>
+<script src="grade-standard.js?v=175340"></script>
 <script>
 /* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
@@ -186,7 +186,7 @@ html,body{overflow-x:hidden;max-width:100%}
         </div>
       </div>
       <div class="cdx-stats">
-        <a class="cdx-stat" href="weekly-overdue.html" style="text-decoration:none;color:inherit"><span>متأخرات آخر الفترة (فواتير)</span><b>${fmtMoney(t.due_invoice)}</b><small>${dueInvRows.length} ${L("عميل عليهم متأخرات", "customers with overdue")} · ${rows.length} ${L("في التقرير", "in the report")}</small></a>
+        <a class="cdx-stat" href="weekly-overdue.html" style="text-decoration:none;color:inherit"><span>متأخرات فواتير حقيقية</span><b>${fmtMoney(t.due_invoice)}</b><small>${dueInvRows.length} ${L("عميل", "customers")} · ${L("المتبقي بعد خصم المعلّق", "remaining after pending")} ${fmtMoney(t.remaining)}</small></a>
         <a class="cdx-stat" href="collections.html" style="text-decoration:none;color:inherit"><span>تحصيل الشهر</span><b>${fmtMoney(coll ? coll.month_total : 0)}</b><small>${L("تحصيل الأسبوع", "Collections this week")} ${fmtMoney(coll ? coll.day_total.total : 0)}</small></a>
         <a class="cdx-stat" href="delay-weeks.html" style="text-decoration:none;color:inherit"><span>أسابيع التأخير</span><b>${weeksOverdue} / ${weeksTotal}</b><small>${fmtPct(weekPct)} ${L("من أسابيع النشاط", "of activity weeks")}</small></a>
       </div>
