@@ -14,7 +14,7 @@
   }
   *{box-sizing:border-box}
   html,body{margin:0;padding:0;background:#eceef1;color:var(--ink);font-family:"Cairo",sans-serif}
-  .sheet{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:0;position:relative;overflow:hidden}
+  .sheet{width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:0;position:relative;overflow:hidden;display:flex;flex-direction:column}
   .bar{max-width:210mm;margin:10px auto;display:flex;gap:8px;justify-content:flex-end}
   .bar a,.bar button{font:inherit;font-size:12px;padding:7px 14px;border:1px solid #ccd2da;background:#fff;border-radius:8px;cursor:pointer;text-decoration:none;color:var(--ink)}
 
@@ -29,7 +29,7 @@
   .doc-title .num{font-size:11px;color:#cfd6df;margin-top:var(--s4)}
   .doc-title .num b{color:#fff;font-weight:600}
 
-  .body{padding:var(--s24) var(--s32) 0}
+  .body{padding:var(--s24) var(--s32) 0;flex:1;display:flex;flex-direction:column}
   .strip{display:flex;gap:var(--s32);border-top:1px solid var(--line);padding:var(--s16) 0 var(--s24)}
   .strip .cell{min-width:120px}
   .strip .k{font-size:9px;color:var(--grey);letter-spacing:.2px}
@@ -53,8 +53,8 @@
   .totals .due span:first-child{font-weight:700;color:var(--ink)}
   .totals .due span:last-child{direction:ltr;font-weight:700;font-size:13px;color:var(--brand)}
 
-  .foot{position:absolute;bottom:0;left:0;right:0;border-top:1px solid var(--line);padding:var(--s12) var(--s32);display:flex;justify-content:space-between;font-size:9px;color:var(--grey);background:#fff}
-  .stamp{position:absolute;top:calc(100% - 40mm);left:var(--s32);font-size:8px;color:#b9bfc7;border:1px dashed #d7dbe0;border-radius:4px;padding:3px 8px}
+  .foot{margin-top:auto;border-top:1px solid var(--line);padding:var(--s12) var(--s32);display:flex;justify-content:space-between;font-size:9px;color:var(--grey);background:#fff}
+  .stamp{position:static;align-self:flex-start;margin-top:var(--s24);font-size:8px;color:#b9bfc7;border:1px dashed #d7dbe0;border-radius:4px;padding:3px 8px}
 
   @page{size:A4 portrait;margin:0}
   @media print{
@@ -82,7 +82,7 @@
   <button onclick="window.print()">طباعة</button>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="invoice-core.js?v=165038"></script>
+<script src="invoice-core.js?v=165200"></script>
 <script>
 (function () {
   var d = window.ROVEX_INV.load(), m = window.ROVEX_INV.money;
@@ -150,6 +150,7 @@
           <div class="due"><span>المستحق</span><span>${m(d.totals.grand)}</span></div>
         </div>
       </div>
+      <div style="flex:1"></div>
       <div class="stamp">نموذج للاعتماد</div>
     </div>
 
