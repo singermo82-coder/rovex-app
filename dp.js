@@ -203,6 +203,19 @@
       open(el, btn);
     });
     host.appendChild(btn);
+    /* الزر بيتثبت على الصندوق الظاهر نفسه. لو الحقل جوه صندوق فيه أكتر من عنصر
+       (تاريخ + رقم جانب بعض)، كان الزر بيقع فوق العنصر التاني بدل التاريخ. */
+    var placeBtn = function () {
+      if (!btn.isConnected) return;
+      var r = txt.getBoundingClientRect(), h = host.getBoundingClientRect();
+      if (!r.height) return;
+      btn.style.left = (r.left - h.left + 3) + "px";
+      btn.style.top = (r.top - h.top + r.height / 2) + "px";
+      btn.style.transform = "translateY(-50%)";
+    };
+    placeBtn();
+    window.addEventListener("resize", placeBtn);
+    try { if (window.ResizeObserver) new ResizeObserver(placeBtn).observe(txt); } catch (e) {}
     el.__dpBtn = btn;
     el.__dpSync = sync;
   }
