@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=162120">
+<link rel="stylesheet" href="styles.css?v=162246">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -114,13 +114,14 @@
   <div class="pactions">
     <button type="button" id="apply">تحديث الورقة</button>
     <button type="button" id="save">حفظ في المتصفح</button>
+    <button type="button" id="share">رابط مشاركة</button>
     <button type="button" onclick="window.print()">طباعة</button>
   </div>
 </div>
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=162120"></script>
+<script src="b-core.js?v=162246"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -335,7 +336,22 @@ function render(company, inv, lines, err) {
   function ddmm(d) { if (!d) return ""; var p = String(d).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : String(d); }
   function iso(d) { var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(d || "").trim()); return m ? m[3] + "-" + m[2] + "-" + m[1] : null; }
 
-  var st = load();
+  function fromHash() {
+    try {
+      var h = location.hash || "";
+      if (h.indexOf("#d=") !== 0) return null;
+      var bin = atob(h.slice(3));
+      var pct = Array.prototype.map.call(bin, function (c) { return "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2); }).join("");
+      return JSON.parse(decodeURIComponent(pct));
+    } catch (e) { return null; }
+  }
+  function shareLink() {
+    collect();
+    var bin = unescape(encodeURIComponent(JSON.stringify(st)));
+    return location.origin + location.pathname + "#d=" + btoa(bin);
+  }
+  var st = fromHash() || load();
+  window.ROVEX_SHARE_LINK = shareLink;
   function fill() {
     $("c_name").value = st.company.legal_name || "";
     $("c_addr").value = st.company.address || "";
@@ -402,6 +418,7 @@ function render(company, inv, lines, err) {
   $("leAdd").onclick = function () { st.lines.push({ description: "", item_code: "", uom: "", qty: 1, unit_price: 0, discount: 0 }); drawLines(); };
   $("apply").onclick = apply;
   $("save").onclick = function () { collect(); localStorage.setItem(LS, JSON.stringify(st)); apply(); };
+  $("share").onclick = function () { var u = shareLink(); prompt("رابط الفاتورة:", u); };
   fill();
   setTimeout(apply, 900);
   setTimeout(apply, 2200);
