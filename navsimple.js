@@ -121,3 +121,18 @@
     if (e.target && e.target.closest && e.target.closest("#nav-toggle, .nav-open, [data-nav-open]")) setTimeout(apply, 60);
   }, true);
 })();
+
+/* على صفحات الـhub: اسم القسم مرة واحدة بس (في البانر) — نشيل شارة السايدبار المكررة */
+(function () {
+  function hideDup() {
+    try {
+      if (!document.body || !document.body.classList.contains("hub-page")) return;
+      document.querySelectorAll(".nav-current").forEach(function (n) {
+        n.style.setProperty("display", "none", "important");
+      });
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hideDup);
+  hideDup();
+  setTimeout(hideDup, 400); setTimeout(hideDup, 1500);
+})();
