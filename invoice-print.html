@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=162729">
+<link rel="stylesheet" href="styles.css?v=163050">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -121,7 +121,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=162729"></script>
+<script src="b-core.js?v=163050"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -424,6 +424,21 @@ function render(company, inv, lines, err) {
   $("share").onclick = function () { var u = shareLink(); prompt("رابط الفاتورة:", u); };
   fill();
   setTimeout(apply, 900);
+  // لو مفيش بيانات محفوظة ولا في الرابط: اقرا إعدادات الشركة من الداتابيز
+  if (!fromHash() && !localStorage.getItem(LS)) {
+    setTimeout(function () {
+      try {
+        rpc("company_settings_get", {}).then(function (d) {
+          var c = d && d.settings;
+          if (!c) return;
+          st.company = { legal_name: c.legal_name || "", address: c.address || "", cr_number: c.cr_number || "",
+                         trn: c.trn || "", tax_rate: c.tax_rate == null ? null : Number(c.tax_rate),
+                         prices_include_tax: !!c.prices_include_tax };
+          fill(); apply();
+        }).catch(function () {});
+      } catch (e) {}
+    }, 700);
+  }
   setTimeout(apply, 2200);
 
   // قائمة العملاء الحقيقية من البرنامج (لو الدالة متاحة)
