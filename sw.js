@@ -3,9 +3,9 @@
    كل نسخة كاش مربوطة برقم بناء؛ بناء جديد = كاش جديد، والقديم يُمسح عند التنشيط.
    لا يُخزَّن أي رقم: كل ما يأتي من قاعدة البيانات يمرّ إلى الشبكة دائمًا.
    إضافة هذه النسخة: استقبال Web Push وعرض الإشعار والانتقال للصفحة الصح عند الضغط. */
-const BUILD = "102826";
-const SHELL_CACHE = "rovex-shell-" + BUILD;
-const META_CACHE = "rovex-meta-" + BUILD;
+const BUILD = "102959";
+const SHELL_CACHE = "rovex-v2-" + BUILD;
+const META_CACHE = "rovex-v2-meta-" + BUILD;
 const PRECACHE = [
   "styles.css", "banks.css",
   "b-core.js", "b-full.js", "b-acct.js", "b-api.js", "b-dash.js", "backup.js", "i18n.js",

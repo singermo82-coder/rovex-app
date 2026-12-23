@@ -76,8 +76,22 @@
         icon(it[1], "nav-ico-sm") + '<span class="nav-txt">' + it[2] + "</span></a>";
     }).join("");
   }
+  function dropAccount() {
+    try {
+      /* الحساب جوه الإعدادات بس — مفيش بلوك «محمد صلاح / مالك / خروج» في القايمة */
+      document.querySelectorAll(".nav .nav-user, .nav .nav-account, .nav .nav-logout, .nav .nav-foot").forEach(function (el) {
+        var t = (el.textContent || "");
+        if (/خروج|تسجيل الخروج|مالك|owner/i.test(t) || el.querySelector('a[href*="account"]')) el.style.display = "none";
+      });
+      document.querySelectorAll('.nav a[href*="account.html"], .nav a[href*="logout"]').forEach(function (a) {
+        var box = a.closest(".nav-user, .nav-account, .nav-foot, li, div");
+        if (box) box.style.display = "none"; else a.style.display = "none";
+      });
+    } catch (e) {}
+  }
   function paint() {
     try {
+      dropAccount();
       var nav = document.querySelector(".nav");
       if (nav && nav.querySelectorAll(".nav-btn").length !== NAV_SIMPLE.length) {
         nav.innerHTML = desktopMarkup();
@@ -102,7 +116,7 @@
       });
     }).catch(function () {});
   }
-  function apply() { paint(); setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(hide, 1400); }
+  function apply() { paint(); setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(hide, 1400); setTimeout(paint, 2000); }
   window.navSimpleApply = apply;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
   else apply();

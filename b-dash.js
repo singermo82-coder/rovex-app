@@ -1245,9 +1245,25 @@ function applyMe(me) {
   }
   function hardReload() {
     var u;
-    try { u = new URL(location.href); } catch (e) { location.reload(); return; }
-    u.searchParams.set("r", String(Date.now()));
-    location.replace(u.toString());
+    try { u = new URL(location.href); } catch (e) { u = null; }
+    function go() {
+      if (u) { u.searchParams.set("r", String(Date.now())); location.replace(u.toString()); }
+      else location.reload();
+    }
+    try {
+      var jobs = [];
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+        jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) {
+          return Promise.all(rs.map(function (r) { return r.unregister(); }));
+        }));
+      }
+      if (window.caches && caches.keys) {
+        jobs.push(caches.keys().then(function (ks) {
+          return Promise.all(ks.filter(function (k) { return k.indexOf("rovex-") === 0; }).map(function (k) { return caches.delete(k); }));
+        }));
+      }
+      Promise.all(jobs).then(go).catch(go);
+    } catch (e) { go(); }
   }
   function myBuild() {
     var s = document.querySelector('script[src*="?v="]');
