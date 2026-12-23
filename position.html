@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=084311">
+<link rel="stylesheet" href="styles.css?v=084855">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084311"></script>
-<script src="i18n.js?v=084311"></script>
+<script src="b-core.js?v=084855"></script>
+<script src="i18n.js?v=084855"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -49,12 +49,12 @@
       `الموقف حتى ${fmtDate(d.position_date)} · فترة التحصيل ${fmtDate(d.period_start)} — ${fmtDate(d.period_end)}`,
       `<a class="btn btn-primary" href="collections.html">تسجيل تحصيل</a>`)}
     <section class="kpi-grid">
-      ${kpi("المتأخرات", fmtMoney(d.overdue_total), `رصيد مُرحّل أسبوعيًا لـ ${(d.overdue_rows || []).length} عميل`, "kpi-rose")}
-      ${kpi("تحصيل الفترة", fmtMoney(d.collected_period), "نقدية فعلية داخل الفترة")}
-      ${kpi("تحصيل من بداية السنة", fmtMoney(d.collected_ytd), `من 1 يناير إلى ${fmtDate(d.position_date)}`)}
-      ${kpi("الرصيد المفتوح", fmtMoney(d.total_open), "يشمل غير المستحق بعد")}
-      ${kpi("استخدام حد الائتمان", fmtPct(d.credit_util), `حدود نشطة ${fmtMoney(d.credit_limits)}`)}
-      ${kpi("عملاء نشطون", d.customers_count, `مستحق خلال 7 أيام ${fmtMoney(d.due7)}`)}
+      ${kpi("المتأخرات", fmtMoney(d.overdue_total), `رصيد مُرحّل أسبوعيًا لـ ${(d.overdue_rows || []).length} عميل`, "kpi-rose", "weekly-overdue.html")}
+      ${kpi("تحصيل الفترة", fmtMoney(d.collected_period), "نقدية فعلية داخل الفترة", "", "collections.html")}
+      ${kpi("تحصيل من بداية السنة", fmtMoney(d.collected_ytd), `من 1 يناير إلى ${fmtDate(d.position_date)}`, "", "collections.html")}
+      ${kpi("الرصيد المفتوح", fmtMoney(d.total_open), "يشمل غير المستحق بعد", "", "customers.html")}
+      ${kpi("استخدام حد الائتمان", fmtPct(d.credit_util), `حدود نشطة ${fmtMoney(d.credit_limits)}`, "", "customers.html")}
+      ${kpi("عملاء نشطون", d.customers_count, `مستحق خلال 7 أيام ${fmtMoney(d.due7)}`, "", "customers.html")}
     </section>
     <div class="grid-2">
       <section class="panel">
@@ -77,6 +77,6 @@
       ليست مجموع الفواتير المتأخرة، ولا تُقرأ من الفواتير مباشرة.</div>`;
 })();
 </script>
-<script src="report-alert.js?v=084311"></script>
+<script src="report-alert.js?v=084855"></script>
 </body>
 </html>
