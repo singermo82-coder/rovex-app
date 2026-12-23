@@ -447,3 +447,17 @@ h2{font-size:16px}
 .nav-editing .np-item.nav-off{display:flex;opacity:.42}
 .nav-editing .np-item.nav-off .np-eye{opacity:1}
 a.nav-off,nav .nav-off{display:none}
+
+/* القايمة المبسّطة: ١١ زرار */
+.nav-btn{display:flex;align-items:center;gap:8px;padding:10px 13px;margin:3px 0;border-radius:11px;
+  border:1px solid var(--g-line);background:var(--g-panel);color:var(--g-text);font-size:13.5px;font-weight:600;
+  text-decoration:none;line-height:1.2}
+.nav-btn:hover{border-color:#9fd3c9;background:var(--g-panel-2)}
+.nav-btn.is-here{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
+.nav-btn.nav-off{display:none}
+.sec-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0}
+.sec-tab{border:1px solid var(--g-line);background:var(--g-panel);color:var(--g-text-dim);border-radius:999px;
+  padding:6px 12px;font-size:12.5px;font-weight:600;text-decoration:none;line-height:1.2}
+.sec-tab:hover{border-color:#9fd3c9;color:var(--g-text)}
+.sec-tab.is-here{background:var(--g-teal);border-color:var(--g-teal);color:#fff}
+@media (max-width:560px){ .sec-tabs{overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px} .sec-tab{white-space:nowrap} }

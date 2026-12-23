@@ -1414,6 +1414,15 @@ window.navHideInit = async function () {
       var k = keyByHref[h];
       if (k) a.setAttribute("data-navkey", k);
     });
+    /* الموبايل: نفس الـ١١ زرار بنفس الترتيب */
+    var panel = document.getElementById("nav-panel");
+    var box = panel && panel.querySelector(".nav-panel-links");
+    if (box) {
+      box.innerHTML = NAV_SIMPLE.map(function (it) {
+        return '<a class="nav-link" data-navkey="' + it[1] + '" href="' + it[0] + '">' + it[2] + "</a>";
+      }).join("");
+    }
+    secTabsInit();
     var hidden = [];
     try { hidden = (await rpc("nav_hidden_list")) || []; } catch (e) { return; }
     var set = {};
@@ -1423,3 +1432,65 @@ window.navHideInit = async function () {
     });
   } catch (e) { /* القايمة تفضل زي ما هي */ }
 };
+
+/* ================= القايمة المبسّطة: ١١ عنصر بالترتيب اللي محمد طلبه ================= */
+const NAV_SIMPLE = [
+  ["dashboard.html", "dash", "لوحة الإدارة"],
+  ["position.html", "position", "الموقف المالي"],
+  ["banks.html", "banks", "البنوك والخزينة"],
+  ["cash-flow.html", "cashflow", "التدفق النقدي"],
+  ["ledger.html", "acct", "الحسابات العامة"],
+  ["customers-dashboard.html", "customers", "العملاء"],
+  ["suppliers.html", "sup_hub", "الموردين"],
+  ["budget.html", "budget", "البادجيت"],
+  ["hr.html", "hr", "الموارد البشرية"],
+  ["fleet.html", "fleet", "اسطول الشركة"],
+  ["settings.html", "settings", "الاعدادات"]
+];
+
+/* كل شاشات القسم الحالي كشرائح فوق المحتوى — عشان مفيش شاشة تبقى مش متاحة */
+function secTabsInit() {
+  try {
+    var here = (location.pathname.split("/").pop() || "dashboard.html");
+    var mod = null;
+    NAV_MODULES.forEach(function (m) {
+      if (m.type === "link") return;
+      if (m.sections.some(function (s) { return s.links.some(function (l) { return l.href === here; }); })) mod = m;
+    });
+    if (!mod) return;
+    var links = [];
+    mod.sections.forEach(function (s) { s.links.forEach(function (l) { links.push(l); }); });
+    if (links.length < 2) return;
+    var main = document.querySelector(".main");
+    if (!main || main.querySelector(".sec-tabs")) return;
+    var bar = document.createElement("div");
+    bar.className = "sec-tabs";
+    bar.innerHTML = links.map(function (l) {
+      return '<a class="sec-tab' + (l.href === here ? " is-here" : "") + '" href="' + l.href + '">' + l.label + "</a>";
+    }).join("");
+    main.insertBefore(bar, main.firstChild);
+  } catch (e) { /* بدون شرائح */ }
+}
+
+/* القايمة الجانبية: ١١ زرار بس، مفيش مجموعات ولا فرعيات */
+function navMarkup(active) {
+  var here = (location.pathname.split("/").pop() || "dashboard.html");
+  var activeKey = active || "";
+  var inHref = null;
+  NAV_SIMPLE.forEach(function (it) { if (it[0] === here) inHref = it[0]; });
+  if (!inHref) {
+    NAV_MODULES.forEach(function (m) {
+      if (m.type === "link") return;
+      m.sections.forEach(function (s) {
+        s.links.forEach(function (l) {
+          if (l.href === here) NAV_SIMPLE.forEach(function (it) { if (it[1] === m.key) inHref = it[0]; });
+        });
+      });
+    });
+  }
+  return NAV_SIMPLE.map(function (it) {
+    var on = (inHref ? it[0] === inHref : it[1] === activeKey);
+    return '<a class="nav-btn' + (on ? " is-here" : "") + '" data-navkey="' + it[1] + '" href="' + it[0] + '">' +
+      it[2] + "</a>";
+  }).join("");
+}
