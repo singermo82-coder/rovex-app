@@ -247,3 +247,9 @@ html[data-style="odoo"] .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b
 html[data-style="fiori"] .dash-hero{background:#fff!important;color:var(--g-text)!important;border:1px solid #d5dbe1;border-radius:4px;box-shadow:none}
 html[data-style="saas"] .dash-hero{background:#fff!important;color:var(--g-text)!important;border:1px solid #e6ebf2;border-radius:18px;box-shadow:0 10px 28px rgba(16,24,40,.09)}
 html[data-style="minimal"] .dash-hero{background:#fff!important;color:#111!important;border:1px solid #111;border-radius:0;box-shadow:none}
+
+/* بانر الداشبورد: قاعدة theme.css القديمة (body.rx .panel > div[class]!important) أعلى سبيسيفيكتي، فبنغلبها بنفس الشكل */
+html[data-style="fiori"] body.rx .panel > div.dash-hero,html[data-style="fiori"] body.rx .dash-hero{background:#fff!important;color:var(--g-text)!important;border:1px solid #d5dbe1;border-radius:4px;box-shadow:none}
+html[data-style="saas"] body.rx .panel > div.dash-hero,html[data-style="saas"] body.rx .dash-hero{background:#fff!important;color:var(--g-text)!important;border:1px solid #e6ebf2;border-radius:18px;box-shadow:0 10px 28px rgba(16,24,40,.09)}
+html[data-style="minimal"] body.rx .panel > div.dash-hero,html[data-style="minimal"] body.rx .dash-hero{background:#fff!important;color:#111!important;border:1px solid #111;border-radius:0;box-shadow:none}
+html[data-style="odoo"] body.rx .panel > div.dash-hero,html[data-style="odoo"] body.rx .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61)!important;color:#fff!important}
