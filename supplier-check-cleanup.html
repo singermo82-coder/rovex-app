@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تنضيف خطط الشيكات — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=102409">
+<link rel="stylesheet" href="styles.css?v=102536">
 <style>
   .cl-row{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--g-line-soft);flex-wrap:wrap}
   .cl-row:last-child{border-bottom:0}
@@ -17,8 +17,8 @@
   .cl-sum b{font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
   @media (max-width:560px){ .cl-acts{width:100%} .cl-acts .btn{width:100%} }
 </style>
-<script src="b-full.js?v=102409"></script>
-<script src="i18n.js?v=102409"></script>
+<script src="b-full.js?v=102536"></script>
+<script src="i18n.js?v=102536"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
@@ -35,13 +35,13 @@
       const body = rows.length
         ? '<div class="cl-sum"><span>موردين: <b>' + rows.length + '</b></span>' +
           '<span>خطط مفتوحة: <b>' + plans + '</b></span>' +
-          '<span>إجمالي المبالغ: <b>' + fmt(total) + ' ج.م</b></span></div>' +
+          '<span>إجمالي المبالغ: <b>' + fmt2(total) + ' ج.م</b></span></div>' +
           rows.map(function (r) {
             return '<div class="cl-row">' +
               '<div class="cl-main"><div class="cl-name">' + esc(r.name || "—") + '</div>' +
-                '<div class="cl-meta">الرصيد: <span class="cl-num cl-neg">' + fmt(r.outstanding) + '</span>' +
+                '<div class="cl-meta">الرصيد: <span class="cl-num cl-neg">' + fmt2(r.outstanding) + '</span>' +
                 ' · خطط مفتوحة: <b>' + Number(r.plan_count || 0) + '</b>' +
-                ' · إجمالي: <span class="cl-num">' + fmt(r.plan_total) + '</span></div></div>' +
+                ' · إجمالي: <span class="cl-num">' + fmt2(r.plan_total) + '</span></div></div>' +
               '<div class="cl-acts"><button type="button" class="btn btn-sm btn-danger" data-del="' + esc(r.id) + '"' +
                 ' data-name="' + esc(r.name || "") + '" data-cnt="' + Number(r.plan_count || 0) + '"' +
                 ' data-tot="' + Number(r.plan_total || 0) + '">حذف كل خطط المورد</button></div>' +
@@ -62,7 +62,7 @@
         b.addEventListener("click", async function () {
           const id = b.getAttribute("data-del"), nm = b.getAttribute("data-name");
           const cnt = b.getAttribute("data-cnt"), tot = b.getAttribute("data-tot");
-          const msg = "حذف كل خطط الشيكات المفتوحة للمورد:\n\n" + nm + "\nعدد الخطط: " + cnt + "\nالإجمالي: " + fmt(tot) + " ج.م\n\nالحذف نهائي (DELETE) ومش بيرجع. تكمل؟";
+          const msg = "حذف كل خطط الشيكات المفتوحة للمورد:\n\n" + nm + "\nعدد الخطط: " + cnt + "\nالإجمالي: " + fmt2(tot) + " ج.م\n\nالحذف نهائي (DELETE) ومش بيرجع. تكمل؟";
           if (!confirm(msg)) return;
           b.disabled = true;
           try {

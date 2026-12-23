@@ -475,3 +475,24 @@ a.nav-off,nav .nav-off{display:none}
 .hb-t{display:block}
 .hb-d{display:block;margin-top:2px}
 .hb-card>span:last-child{min-width:0}
+
+/* ===== ألوان أيقونات القايمة الجانبية (لون لكل قسم) ===== */
+.nav-btn .nav-ico,.nav-panel-links .nav-ico{opacity:1}
+[data-navkey="dash"] .nav-ico{color:#475569}
+[data-navkey="shortcuts"] .nav-ico{color:#1d4ed8}
+[data-navkey="position"] .nav-ico{color:#475569}
+[data-navkey="banks"] .nav-ico{color:#0f766e}
+[data-navkey="cashflow"] .nav-ico{color:#0f766e}
+[data-navkey="acct"] .nav-ico{color:#475569}
+[data-navkey="customers"] .nav-ico{color:#1d4ed8}
+[data-navkey="sup_hub"] .nav-ico{color:#6d28d9}
+[data-navkey="budget"] .nav-ico{color:#475569}
+[data-navkey="hr"] .nav-ico{color:#1d4ed8}
+[data-navkey="fleet"] .nav-ico{color:#6d28d9}
+[data-navkey="settings"] .nav-ico{color:#1d4ed8}
+@media (max-width:560px){ .nav-panel-links .nav-ico{width:20px;height:20px} }
+
+/* ===== قاعدة: مفيش رقم يخرج بره حدود الكارت ===== */
+.panel,.panel *,.hb-card,.hb-card *,.cl-row,.cl-row *,.kpi,.kpi *,.stat,.stat *,td,th,li{min-width:0}
+.hb-card .hb-t,.hb-card .hb-d,.cl-meta,.cl-name,.kpi .val,.stat .val,td,.num,.cl-num,.nav-txt{overflow-wrap:anywhere;word-break:break-word}
+.num,.cl-num,.val,.amount,td.num{font-variant-numeric:tabular-nums}
