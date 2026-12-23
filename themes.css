@@ -1,0 +1,117 @@
+/* themes.css — أربع ثيمات كاملة لروڤكس. مش لون زرار: أسطح، حدود، ظلال،
+   زراير، جداول، أيقونات (سُمك وخط وتغليف)، خطوط، وكثافة.
+   بيتحمّل بعد styles.css، وبيتغطى على المكوّنات نفسها بـ html[data-style="..."]. */
+
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Almarai:wght@400;700;800&family=Tajawal:wght@300;400;500;700&family=Amiri:wght@400;700&display=swap');
+
+/* ============ 1) ROVEX Original — كريمي دافي وأخضر، حواف ١٢، ظل خفيف ============ */
+html[data-style="odoo"]{
+  --surface:#ffffff; --surface-2:#fbfaf6; --border:#eee9dd; --radius:12px;
+  --shadow:0 1px 2px rgba(16,24,40,.07);
+  --g-text:#20302a; --g-text-mute:#6b7a72;
+  --page-bg:#f7f4ea; --head-font:'IBM Plex Sans Arabic',system-ui,sans-serif;
+  --body-font:'IBM Plex Sans Arabic',system-ui,sans-serif;
+}
+html[data-style="odoo"] body{background:var(--page-bg);font-family:var(--body-font);color:var(--g-text)}
+html[data-style="odoo"] .rx-topbar{background:#fbf7e8;border-bottom:1px solid #eee9dd}
+html[data-style="odoo"] .sidebar{background:#fffdf7;border-inline-start:1px solid #eee9dd}
+html[data-style="odoo"] .nav-btn,html[data-style="odoo"] .nav-link{background:#fff;border:1px solid #eee9dd;border-radius:12px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+html[data-style="odoo"] .nav-btn.is-active,html[data-style="odoo"] .nav-link.is-active{background:var(--accent);color:#fff;border-color:var(--accent)}
+html[data-style="odoo"] .hub-hero{background:#fffdf7;border:1px solid #eee9dd;border-radius:16px;box-shadow:var(--shadow)}
+html[data-style="odoo"] .hub-hero-ico{background:var(--accent-soft);color:var(--accent);border-radius:12px}
+html[data-style="odoo"] .hb-card{background:#fff;border:1px solid #eee9dd;border-radius:12px;box-shadow:var(--shadow)}
+html[data-style="odoo"] .hb-ico{background:var(--accent-soft);border-radius:10px}
+html[data-style="odoo"] .panel{background:#fff;border:1px solid #eee9dd;border-radius:14px;box-shadow:var(--shadow)}
+html[data-style="odoo"] .btn{border-radius:10px}
+html[data-style="odoo"] .btn-primary{background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:10px}
+html[data-style="odoo"] .btn-ghost{background:#fff;border:1px solid #e3ddd0;color:var(--g-text);border-radius:10px}
+html[data-style="odoo"] table th{background:#f6f2e6;border-bottom:1px solid #e6dfcf}
+html[data-style="odoo"] table td{border-bottom:1px solid #f0ece1}
+html[data-style="odoo"] h1,html[data-style="odoo"] h2,html[data-style="odoo"] h3{font-family:var(--head-font);font-weight:800;letter-spacing:0}
+
+/* ============ 2) ROVEX Slate — رمادي بارد، مسطّح، ٤px، بلا ظل، كثيف ============ */
+html[data-style="fiori"]{
+  --surface:#ffffff; --surface-2:#f4f6f8; --border:#d5dbe1; --radius:4px;
+  --shadow:none;
+  --g-text:#1f2933; --g-text-mute:#66727e;
+  --page-bg:#eef1f4; --head-font:'Almarai',system-ui,sans-serif;
+  --body-font:'Almarai',system-ui,sans-serif;
+}
+html[data-style="fiori"] body{background:var(--page-bg);font-family:var(--body-font);color:var(--g-text);font-variant-numeric:tabular-nums}
+html[data-style="fiori"] .rx-topbar{background:#fff;border-bottom:1px solid #d5dbe1}
+html[data-style="fiori"] .sidebar{background:#f7f9fa;border-inline-start:1px solid #d5dbe1}
+html[data-style="fiori"] .nav-btn,html[data-style="fiori"] .nav-link{background:transparent;border:1px solid transparent;border-radius:4px;box-shadow:none}
+html[data-style="fiori"] .nav-btn.is-active,html[data-style="fiori"] .nav-link.is-active{background:#fff;border:1px solid #d5dbe1;border-inline-start:3px solid var(--accent);color:var(--g-text);border-radius:4px}
+html[data-style="fiori"] .hub-hero{background:#fff;border:1px solid #d5dbe1;border-radius:4px;box-shadow:none}
+html[data-style="fiori"] .hub-hero-ico{background:transparent;color:#66727e;border:1px solid #d5dbe1;border-radius:4px}
+html[data-style="fiori"] .hb-card{background:#fff;border:1px solid #d5dbe1;border-radius:4px;box-shadow:none}
+html[data-style="fiori"] .hb-card:hover{border-color:var(--accent);background:#fbfcfd}
+html[data-style="fiori"] .hb-ico{background:transparent;color:#5a6672;border:0;border-radius:0}
+html[data-style="fiori"] .hb-card svg,html[data-style="fiori"] .nav-ico svg{stroke-width:2.3;stroke:#4a5560}
+html[data-style="fiori"] .panel{background:#fff;border:1px solid #d5dbe1;border-radius:4px;box-shadow:none}
+html[data-style="fiori"] .panel-head,html[data-style="fiori"] .panel h2{border-bottom:1px solid #d5dbe1}
+html[data-style="fiori"] .btn{border-radius:4px;font-weight:700}
+html[data-style="fiori"] .btn-primary{background:transparent;color:var(--accent);border:1px solid var(--accent);border-radius:4px}
+html[data-style="fiori"] .btn-primary:hover{background:var(--accent);color:#fff}
+html[data-style="fiori"] .btn-ghost{background:transparent;border:1px solid #c9d1d9;color:#3b4652;border-radius:4px}
+html[data-style="fiori"] table th{background:#eef2f5;border-bottom:2px solid #c3ccd4;font-size:12px;letter-spacing:.2px}
+html[data-style="fiori"] table td{border-bottom:1px solid #dfe5ea;padding-top:6px;padding-bottom:6px}
+html[data-style="fiori"] table tr:nth-child(even) td{background:#fafbfc}
+html[data-style="fiori"] h1,html[data-style="fiori"] h2,html[data-style="fiori"] h3{font-family:var(--head-font);font-weight:800;letter-spacing:-.2px}
+html[data-style="fiori"] .num,html[data-style="fiori"] td.num{font-variant-numeric:tabular-nums}
+
+/* ============ 3) ROVEX Nova — أبيض على صفحة ملوّنة خفيفة، ١٨px، ظل كبير، pill ============ */
+html[data-style="saas"]{
+  --surface:#ffffff; --surface-2:#f6f8fc; --border:#e8edf5; --radius:18px;
+  --shadow:0 14px 34px rgba(21,44,84,.10);
+  --g-text:#16233a; --g-text-mute:#71809a;
+  --page-bg:#eff3fa; --head-font:'Tajawal',system-ui,sans-serif;
+  --body-font:'Tajawal',system-ui,sans-serif;
+}
+html[data-style="saas"] body{background:linear-gradient(180deg,#f2f6fd 0%,#eef2fa 100%);font-family:var(--body-font);color:var(--g-text)}
+html[data-style="saas"] .rx-topbar{background:#fff;border-bottom:1px solid #e8edf5;box-shadow:0 6px 18px rgba(21,44,84,.05)}
+html[data-style="saas"] .sidebar{background:#fff;border-inline-start:1px solid #e8edf5;box-shadow:-8px 0 28px rgba(21,44,84,.05)}
+html[data-style="saas"] .nav-btn,html[data-style="saas"] .nav-link{background:#f7f9fe;border:1px solid #eef2f9;border-radius:999px;box-shadow:none;padding-inline:14px}
+html[data-style="saas"] .nav-btn.is-active,html[data-style="saas"] .nav-link.is-active{background:var(--accent);color:#fff;border-color:var(--accent);border-radius:999px;box-shadow:0 8px 20px rgba(21,44,84,.16)}
+html[data-style="saas"] .hub-hero{background:#fff;border:1px solid #eef2f9;border-radius:22px;box-shadow:0 18px 40px rgba(21,44,84,.10)}
+html[data-style="saas"] .hub-hero-ico{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:10px}
+html[data-style="saas"] .hb-card{background:#fff;border:1px solid #eef2f9;border-radius:18px;box-shadow:0 10px 26px rgba(21,44,84,.07)}
+html[data-style="saas"] .hb-card:hover{box-shadow:0 16px 34px rgba(21,44,84,.13);transform:translateY(-1px)}
+html[data-style="saas"] .hb-ico{background:var(--accent-soft);border-radius:999px;width:38px;height:38px}
+html[data-style="saas"] .hb-card svg,html[data-style="saas"] .nav-ico svg{stroke-width:1.5}
+html[data-style="saas"] .panel{background:#fff;border:1px solid #eef2f9;border-radius:20px;box-shadow:0 14px 34px rgba(21,44,84,.08)}
+html[data-style="saas"] .btn{border-radius:999px;padding:8px 20px}
+html[data-style="saas"] .btn-primary{background:var(--accent);color:#fff;border:0;border-radius:999px;box-shadow:0 10px 22px rgba(21,44,84,.16)}
+html[data-style="saas"] .btn-ghost{background:#f2f5fb;border:1px solid #e6ecf6;color:#3c4a63;border-radius:999px}
+html[data-style="saas"] input,html[data-style="saas"] select,html[data-style="saas"] textarea{border-radius:12px;border:1px solid #e2e9f4;background:#fbfcff}
+html[data-style="saas"] table th{background:#f6f9fe;border-bottom:1px solid #e8edf5;font-weight:600}
+html[data-style="saas"] table td{border-bottom:1px solid #f1f5fa}
+html[data-style="saas"] h1,html[data-style="saas"] h2,html[data-style="saas"] h3{font-family:var(--head-font);font-weight:500;letter-spacing:0}
+
+/* ============ 4) ROVEX Pure — أبيض وأسود، خطوط رفيعة، بلا ظل، أكشن نصّي ============ */
+html[data-style="minimal"]{
+  --surface:#ffffff; --surface-2:#ffffff; --border:#e4e4e4; --radius:2px;
+  --shadow:none;
+  --g-text:#111111; --g-text-mute:#6b6b6b;
+  --page-bg:#ffffff; --head-font:'Amiri',Georgia,serif;
+  --body-font:'Almarai',system-ui,sans-serif;
+}
+html[data-style="minimal"] body{background:#fff;font-family:var(--body-font);color:#111}
+html[data-style="minimal"] .rx-topbar{background:#fff;border-bottom:1px solid #111}
+html[data-style="minimal"] .sidebar{background:#fff;border-inline-start:1px solid #e4e4e4}
+html[data-style="minimal"] .nav-btn,html[data-style="minimal"] .nav-link{background:#fff;border:0;border-bottom:1px solid #ededed;border-radius:0;box-shadow:none;color:#222}
+html[data-style="minimal"] .nav-btn.is-active,html[data-style="minimal"] .nav-link.is-active{background:#fff;color:#111;border:0;border-bottom:2px solid var(--accent);border-radius:0;font-weight:800}
+html[data-style="minimal"] .hub-hero{background:#fff;border:0;border-bottom:1px solid #111;border-radius:0;box-shadow:none;padding-bottom:14px}
+html[data-style="minimal"] .hub-hero-ico{background:transparent;color:#111;border:0;border-radius:0}
+html[data-style="minimal"] .hb-card{background:#fff;border:0;border-bottom:1px solid #e6e6e6;border-radius:0;box-shadow:none;padding:12px 4px}
+html[data-style="minimal"] .hb-card:hover{background:#fafafa}
+html[data-style="minimal"] .hb-ico{background:transparent;border:0;border-radius:0;color:#111;width:26px;height:26px}
+html[data-style="minimal"] .hb-card svg,html[data-style="minimal"] .nav-ico svg{stroke-width:1.2;stroke:#111}
+html[data-style="minimal"] .panel{background:#fff;border:0;border-top:1px solid #111;border-radius:0;box-shadow:none}
+html[data-style="minimal"] .btn{border-radius:0;background:transparent;border:0;color:#111;text-decoration:underline;text-underline-offset:4px;padding:6px 2px}
+html[data-style="minimal"] .btn-primary{background:transparent;color:#111;border:0;border-radius:0;text-decoration:underline;text-underline-offset:4px;font-weight:800}
+html[data-style="minimal"] .btn-ghost{background:transparent;border:0;color:#555;border-radius:0;text-decoration:underline;text-underline-offset:4px}
+html[data-style="minimal"] input,html[data-style="minimal"] select,html[data-style="minimal"] textarea{border:0;border-bottom:1px solid #111;border-radius:0;background:#fff}
+html[data-style="minimal"] table th{background:#fff;border-bottom:1px solid #111;font-weight:800;font-size:12px}
+html[data-style="minimal"] table td{border-bottom:1px solid #ededed}
+html[data-style="minimal"] h1,html[data-style="minimal"] h2,html[data-style="minimal"] h3{font-family:var(--head-font);font-weight:700;letter-spacing:0}
