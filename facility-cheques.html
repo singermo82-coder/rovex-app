@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=095736">
+<link rel="stylesheet" href="styles.css?v=100203">
 <style>
 .kpi-value{overflow-wrap:anywhere}
 .kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
@@ -25,9 +25,9 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=095736"></script>
-<script src="i18n.js?v=095736"></script>
-<script src="facility-data.js?v=095736"></script>
+<script src="b-core.js?v=100203"></script>
+<script src="i18n.js?v=100203"></script>
+<script src="facility-data.js?v=100203"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -88,6 +88,25 @@
     ${d.eligibleCheques.length ? d.eligibleCheques.map(chequeCard).join("")
       : `<div class="panel"><div class="alert">لا يوجد شيك معلق مرتبط بتمويل التسهيل الآن.</div></div>`}`;
 
+  /* نجاح الصرف: الصف يختفي فورًا من القايمة، والأرقام فوق بتتحدّث، والمعلومة في سطر باهت تحت الرسالة */
+  function done(card, okText) {
+    const box = document.createElement("div");
+    box.innerHTML = `<div class="alert alert-ok">${okText}</div>
+      <div class="muted small" style="margin-top:6px">المستخدم من الحد كما هو: ${money2(d.adib.used)} — صرف الشيك لا يغيّر المستخدم من الحد.</div>`;
+    const parent = card.parentNode;
+    card.replaceWith(box);
+    setTimeout(() => box.remove(), 6000);
+    const left = document.querySelectorAll("[data-check]").length;
+    const k1 = document.querySelector(".kpi-grid .kpi:nth-child(1) .kpi-value");
+    if (k1) k1.textContent = String(left);
+    const head = document.querySelector(".page-head .muted");
+    if (head) head.textContent = `الشيكات المعلقة المرتبطة بتمويل التسهيل · ${left} شيك`;
+    if (!left) {
+      parent.insertAdjacentHTML("beforeend",
+        `<div class="panel"><div class="alert">لا يوجد شيك معلق مرتبط بتمويل التسهيل الآن.</div></div>`);
+    }
+  }
+
   function wire(card) {
     const checkAmount = Number(d.eligibleCheques.find((x) => x.id === card.dataset.check).amount);
     const list = card.querySelector(".alloc-list");
@@ -136,14 +155,16 @@
           p_date: card.querySelector(".dt").value,
           p_allocations: allocations
         });
-        msg.innerHTML = `<div class="alert alert-ok">
-          تم صرف الشيك ${esc(r.check_no)} بقيمة ${money2(r.settled)} على ${r.allocations} مضاربة.
-          المستخدم من الحد كما هو: ${money2(d.adib.used)} — لم يتغيّر.
-        </div>`;
-        card.querySelector(".go").disabled = true;
+        done(card, `تم صرف الشيك ${esc(r.check_no)} بقيمة ${money2(r.settled)} على ${r.allocations} مضاربة.`);
       } catch (e) {
-        msg.innerHTML = `<div class="alert">${esc(e.message || "تعذّر صرف الشيك.")}</div>`;
-        go.disabled = false;
+        const m = (e && e.message) || "";
+        /* الشيك المتصرف خلاص = نجاح، مش فشل: يتشال من القايمة وتظهر رسالة نجاح */
+        if (/تم صرفه بالفعل|غير متاح للصرف/.test(m)) {
+          done(card, `الشيك ${esc(card.querySelector("h2").textContent.replace(/^شيك\s*/, ""))} اتصرف بالفعل.`);
+        } else {
+          msg.innerHTML = `<div class="alert">${esc(m || "تعذّر صرف الشيك.")}</div>`;
+          go.disabled = false;
+        }
       }
     });
     recalc();
@@ -151,6 +172,6 @@
   document.querySelectorAll("[data-check]").forEach(wire);
 })();
 </script>
-<script src="dp.js?v=095736"></script>
+<script src="dp.js?v=100203"></script>
 </body>
 </html>
