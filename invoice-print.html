@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=141650">
+<link rel="stylesheet" href="styles.css?v=141707">
 <style>
   :root{--ink:#111;--line:#c9ced6;--muted:#666}
   *{box-sizing:border-box}
@@ -72,7 +72,7 @@
 <div id="warn" class="warn" style="display:none"></div>
 <div class="sheet" id="sheet"><div style="padding:20mm;text-align:center;color:#888">جارٍ التحميل…</div></div>
 
-<script src="b-core.js?v=141650"></script>
+<script src="b-core.js?v=141707"></script>
 <script>
 const MISS = '<span class="miss">غير محدد</span>';
 const money = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—" : Number(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -128,11 +128,40 @@ function render(company, inv, lines, err) {
   if (err) msgs.push("تعذّر تحميل البيانات: " + err);
   if (msgs.length) { warn.style.display = ""; warn.textContent = msgs.join(" | "); } else { warn.style.display = "none"; }
 
-  const rows = (lines && lines.length) ? lines : [{ line_no: 1, description: "—", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
-  const subtotal = it.subtotal != null ? it.subtotal : null;
-  const discount = it.discount_total != null ? it.discount_total : null;
-  const tax = it.tax_total != null ? it.tax_total : null;
-  const grand = it.grand_total != null ? it.grand_total : null;
+  const num = (x) => (x == null || x === "" || isNaN(Number(x))) ? null : Number(x);
+  const L = (lines || []).map((l) => ({
+    line_no: l.line_no, description: l.description || l.item || l.name || "",
+    item_code: l.item_code || "", uom: l.uom || "",
+    qty: num(l.qty), unit_price: num(l.unit_price), discount: num(l.discount),
+    tax_rate: num(l.tax_rate), tax_amount: num(l.tax_amount), line_total: num(l.line_total)
+  }));
+  const hasLines = L.length > 0;
+  const rows = hasLines ? L : [{ line_no: 1, description: "—", item_code: "", uom: "", qty: null, unit_price: null, discount: null, tax_rate: null, tax_amount: null, line_total: null }];
+
+  // الحساب في الكود: الإجمالي من البنود، مش من رقم مخزّن.
+  let subtotal = null, discount = null, tax = null, grand = null, legacy = null;
+  if (hasLines) {
+    const gross = L.reduce((a, l) => a + ((l.qty || 0) * (l.unit_price || 0)), 0);
+    discount = L.reduce((a, l) => a + (l.discount || 0), 0);
+    subtotal = gross;
+    const net = gross - discount;
+    const anyTax = L.some((l) => l.tax_amount != null);
+    if (anyTax) tax = L.reduce((a, l) => a + (l.tax_amount || 0), 0);
+    else if (co.tax_rate != null) tax = net * Number(co.tax_rate) / 100;
+    grand = net + (tax || 0);
+  } else {
+    subtotal = num(it.subtotal);
+    discount = num(it.discount_total);
+    tax = num(it.tax_total);
+    grand = num(it.grand_total);
+    if (grand == null) { legacy = num(it.legacy_total) != null ? num(it.legacy_total) : num(it.amount); grand = legacy; }
+  }
+  const buyerName = it.customer_name || it.customer || it.supplier_name || null;
+  const buyerTrn = it.buyer_tax_number || it.customer_trn || null;
+  const buyerNat = it.buyer_national_id || null;
+  const docDate = it.invoice_date || it.date || null;
+  const docNo = it.invoice_no_text || it.invoice_no || it.number || null;
+  const kind = (it.invoice_kind === "supplier" || (new URLSearchParams(location.search).get("kind") === "supplier")) ? "supplier" : "customer";
   sheet.innerHTML = `
     <div class="top">
       <div>
@@ -143,11 +172,11 @@ function render(company, inv, lines, err) {
         ${co.phone ? `<div class="co-line"><b>تليفون:</b> ${escH(co.phone)}</div>` : ``}
       </div>
       <div class="doc">
-        <h2>فاتورة ضريبية</h2>
+        <h2>${kind === "supplier" ? "فاتورة ضريبية — مورد" : "فاتورة ضريبية — عميل"}</h2>
         <table>
-          <tr><td>رقم الفاتورة</td><td>${txt(it.invoice_no_text || it.number || it.invoice_no)}</td></tr>
-          <tr><td>التاريخ</td><td>${it.date ? String(it.date).split("-").reverse().join("/") : MISS}</td></tr>
-          <tr><td>نوع الفاتورة</td><td>${it.invoice_kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل"}</td></tr>
+          <tr><td>رقم الفاتورة</td><td>${txt(docNo)}</td></tr>
+          <tr><td>التاريخ</td><td>${docDate ? String(docDate).split("-").reverse().join("/") : MISS}</td></tr>
+          <tr><td>نوع الفاتورة</td><td>${kind === "supplier" ? "فاتورة مورد" : "فاتورة عميل"}</td></tr>
         </table>
       </div>
     </div>
@@ -155,8 +184,9 @@ function render(company, inv, lines, err) {
     <div class="parties">
       <div class="party">
         <h3>بيانات المشتري</h3>
-        <div>الاسم: ${txt(it.customer_name || it.supplier_name)}</div>
-        <div>الرقم الضريبي: ${txt(it.customer_trn || it.supplier_trn)}</div>
+        <div>الاسم: ${txt(buyerName)}</div>
+        <div>الرقم الضريبي: ${txt(buyerTrn)}</div>
+        ${buyerNat ? `<div>الرقم القومي: ${escH(buyerNat)}</div>` : ``}
         <div>العنوان: ${txt(it.customer_address || it.supplier_address)}</div>
       </div>
       <div class="party">
