@@ -1110,7 +1110,7 @@ saveMem();
 function when(ts) {
 try {
 const d = new Date(ts);
-return d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' }) + ' \u00b7 ' + d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+return d.toLocaleDateString('ar-EG-u-nu-latn', { day: '2-digit', month: '2-digit' }) + ' \u00b7 ' + d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' });
 } catch (e) { return ''; }
 }
 function renderMem() {
