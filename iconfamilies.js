@@ -146,7 +146,9 @@
       var el = nodes[i];
       var key = el.getAttribute("data-ico");
       var sz = parseInt(el.getAttribute("width"), 10) || 20;
-      var cls = (el.getAttribute("class") || "").replace(/\bico-(orig|slate|nova|pure)\b/g, "").trim();
+      var cls = (el.getAttribute("class") || "").split(/\s+/).filter(function (c) {
+        return c && c !== "nav-ico" && !/^ico-(orig|slate|nova|pure)$/.test(c);
+      }).join(" ");
       var wrap = document.createElement("div");
       wrap.innerHTML = svgFor(key, sz, cls);
       var nu = wrap.firstChild;
