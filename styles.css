@@ -543,3 +543,8 @@ html[data-style="minimal"]{--tint:#FFFFFF}
 .rx-topbar{background:var(--tint)}
 .nav-btn{background:var(--surface);border-color:var(--border)}
 .hub-hero{background:var(--tint);border-color:var(--border)}
+
+/* زر الحذف النهائي في جدول الشيكات */
+.sc-del[disabled]{opacity:.42;cursor:not-allowed}
+.sc-del{display:inline-flex;align-items:center;gap:2px;white-space:nowrap}
+@media (max-width:560px){ .sc-card-acts .sc-del{flex:1 1 100%} }
