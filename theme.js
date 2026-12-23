@@ -21,12 +21,21 @@
         }
       }
     } catch (e) {}
+    try {
+      var ses = JSON.parse(localStorage.getItem("nizam_session") || "null");
+      var tok = ses && ses.token;
+      if (tok && tok.split(".").length === 3) {
+        var pl = tok.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        var j = JSON.parse(atob(pl + "===".slice((pl.length + 3) % 4)));
+        if (j && j.sub) return j.sub;
+      }
+    } catch (e) {}
     try { if (window.__me && window.__me.id) return window.__me.id; } catch (e) {}
     return "anon";
   }
   function getPrefs() {
     var all = readAll(), uid = currentUserId();
-    var p = all[uid] || {};
+    var p = all[uid] || all["anon"] || {};
     return {
       style: STYLES.indexOf(p.style) > -1 ? p.style : DEFAULT.style,
       accent: /^#[0-9a-fA-F]{6}$/.test(p.accent || "") ? p.accent : DEFAULT.accent,
@@ -35,7 +44,7 @@
   }
   function setPrefs(patch) {
     var all = readAll(), uid = currentUserId();
-    var cur = all[uid] || {};
+    var cur = all[uid] || all["anon"] || {};
     var next = {
       style: STYLES.indexOf(patch && patch.style) > -1 ? patch.style : (cur.style || DEFAULT.style),
       accent: /^#[0-9a-fA-F]{6}$/.test((patch && patch.accent) || "") ? patch.accent : (cur.accent || DEFAULT.accent)
