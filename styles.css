@@ -499,3 +499,17 @@ a.nav-off,nav .nav-off{display:none}
 
 /* شريط التابات الأفقي القديم — ملغي: التنقل من القايمة الجانبية وكروت القسم */
 .sec-tabs{display:none !important}
+
+/* ===== هيدر قسم الـhub: أيقونة القسم كبيرة وباهتة على الشمال + خط أكسنت ===== */
+.hub-hero{position:relative;overflow:hidden;background:var(--g-panel);border:1px solid var(--g-line);
+  border-radius:14px;padding:18px 18px 20px;margin-bottom:16px;border-bottom:3px solid var(--hub-accent,#0f766e)}
+.hub-hero-ico{position:absolute;inset-inline-start:-10px;top:50%;transform:translateY(-50%);opacity:.13;pointer-events:none;line-height:0}
+.hub-hero-txt{position:relative;z-index:1;max-width:calc(100% - 150px)}
+.hub-hero .eyebrow{font-size:11.5px;font-weight:800;letter-spacing:.08em;opacity:.7;margin-bottom:2px}
+.hub-hero h1{margin:0 0 4px;font-size:clamp(20px,6vw,26px);font-weight:800}
+.hub-hero p{margin:0;font-size:12.5px}
+@media (max-width:560px){
+  .hub-hero{padding:14px 14px 16px}
+  .hub-hero-ico{inset-inline-start:-26px;opacity:.11}
+  .hub-hero-txt{max-width:calc(100% - 104px)}
+}

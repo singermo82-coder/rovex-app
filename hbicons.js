@@ -61,3 +61,11 @@ function hbIcon(name, size) {
   return '<svg class="nav-ico hb-svg" viewBox="0 0 24 24" width="' + sz + '" height="' + sz + '" fill="none" ' +
     'style="color:' + col + '" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
 }
+
+function hubHero(ico, title, sub) {
+  var col = (HB_COLORS && HB_COLORS[ico]) || "#0f766e";
+  return '<div class="hub-hero" style="--hub-accent:' + col + '">' +
+    '<span class="hub-hero-ico">' + hbIcon(ico, 132) + '</span>' +
+    '<div class="hub-hero-txt"><div class="eyebrow">القسم</div><h1>' + esc(title) + '</h1>' +
+    '<p class="muted">' + esc(sub || "اختار الشاشة") + '</p></div></div>';
+}
