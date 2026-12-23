@@ -1081,14 +1081,14 @@ function banksShell(active, me) {
     ["dashboard.html", "dash", "لوحة الإدارة"],
     ["position.html", "position", "الموقف المالي"],
     ["customers.html", "customers", "العملاء"],
-    ["banks.html", "banks", "البنوك والخزينة"],
+    ["hub-banks.html", "banks", "البنوك والخزينة"],
     ["accounts.html", "acct", "الحسابات العامة"],
     ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
     ["facility-open.html", "fac_open", "مضاربة جديدة"],
     ["facility-cheques.html", "fac_cheques", "صرف الشيكات"],
     ["cash-flow.html", "cashflow", "التدفقات النقدية"],
     ["suppliers.html", "sup_hub", "الموردين والمستحقات"],
-    ["hr.html", "hr", "الموارد البشرية"],
+    ["hub-hr.html", "hr", "الموارد البشرية"],
     ["budget.html", "budget", "البادجت"],
     ["fleet.html", "fleet", "أسطول الشركة"],
     ["settings.html", "settings", "الإعدادات"],
@@ -1482,14 +1482,14 @@ const NAV_SIMPLE = [
   ["dashboard.html", "dash", "لوحة الإدارة"],
   ["position.html", "position", "الموقف المالي"],
   ["banks.html", "banks", "البنوك والخزينة"],
-  ["cash-flow.html", "cashflow", "التدفق النقدي"],
-  ["ledger.html", "acct", "الحسابات العامة"],
-  ["customers-dashboard.html", "customers", "العملاء"],
-  ["suppliers.html", "sup_hub", "الموردين"],
+  ["hub-cashflow.html", "cashflow", "التدفق النقدي"],
+  ["hub-acct.html", "acct", "الحسابات العامة"],
+  ["hub-customers.html", "customers", "العملاء"],
+  ["hub-suppliers.html", "sup_hub", "الموردين"],
   ["budget.html", "budget", "البادجيت"],
   ["hr.html", "hr", "الموارد البشرية"],
   ["fleet.html", "fleet", "اسطول الشركة"],
-  ["settings.html", "settings", "الاعدادات"]
+  ["hub-settings.html", "settings", "الاعدادات"]
 ];
 
 /* كل شاشات القسم الحالي كشرائح فوق المحتوى — عشان مفيش شاشة تبقى مش متاحة */

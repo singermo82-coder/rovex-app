@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>عناصر القايمة — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=100836">
+<link rel="stylesheet" href="styles.css?v=101022">
 <style>
   .nv-card{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--g-line-soft)}
   .nv-card:last-child{border-bottom:0}
@@ -17,8 +17,8 @@
     .nv-acts{display:grid;grid-template-columns:1fr 1fr}
   }
 </style>
-<script src="b-full.js?v=100836"></script>
-<script src="i18n.js?v=100836"></script>
+<script src="b-full.js?v=101022"></script>
+<script src="i18n.js?v=101022"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
@@ -29,14 +29,8 @@
     try { hidden = (await rpc("nav_hidden_list")) || []; } catch (e) { hidden = []; }
     const set = new Set(hidden.map(String));
 
-    /* الأقسام: كل module قسم، والعناصر المفردة (لوحة الإدارة · الموقف المالي · الحساب) في «عام» */
-    const groups = [];
-    const singles = [];
-    NAV_MODULES.forEach((m) => {
-      if (m.type === "link") { singles.push({ key: m.key, label: m.label }); return; }
-      groups.push({ label: m.label, links: m.sections.reduce((a, s) => a.concat(s.links), []) });
-    });
-    if (singles.length) groups.unshift({ label: "عام", links: singles });
+    /* القايمة بقت ١١ عنصر — صفحة التحكم بتشتغل على نفس الـ١١ */
+    const groups = [{ label: "عناصر القايمة", links: NAV_SIMPLE.map(function (it) { return { key: it[1], label: it[2] }; }) }];
     let cur = 0;
 
     document.getElementById("content").innerHTML =
@@ -44,7 +38,7 @@
         "اختار القسم، وبعدين إخفاء أو إظهار جنب كل شاشة — الشاشات نفسها تفضل شغالة والصلاحيات زي ما هي",
         '<button class="btn btn-ghost" type="button" id="nvAll">إرجاع الكل</button>') +
       panel("عناصر القايمة", `
-        <div class="form-row" style="max-width:420px">
+        <div class="form-row" style="max-width:420px;display:none">
           <label>القسم</label>
           <select id="nvGroup">${groups.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join("")}</select>
         </div>
