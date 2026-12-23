@@ -470,3 +470,8 @@ a.nav-off,nav .nav-off{display:none}
 .nav-panel-links .nav-ico{width:18px;height:18px;flex:0 0 auto;opacity:.7}
 .nav-panel-links .nav-link.is-here .nav-ico,.nav-panel-links .nav-link.active .nav-ico{opacity:1}
 @media (max-width:560px){ .nav-btn .nav-ico{width:18px;height:18px} }
+
+/* كروت الشاشات: العنوان والوصف سطرين منفصلين */
+.hb-t{display:block}
+.hb-d{display:block;margin-top:2px}
+.hb-card>span:last-child{min-width:0}

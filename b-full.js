@@ -425,7 +425,7 @@ function shell(active, me, opts) {
       </div>
     </nav>`);
   document.querySelector(".shell").classList.add("ready");
-  if (window.navHideInit) window.navHideInit();
+  if (window.navHideInit) setTimeout(function () { window.navHideInit(); }, 0);
   /* الشريط الأصفر لازم يفضل فوق: بعض الصفحات بتبني الهيكل بعد ما الشريط يتحط، فيقع تحته */
   var _tb = document.querySelector(".rx-topbar");
   if (_tb && _tb.parentNode === document.body && document.body.firstElementChild !== _tb) document.body.insertBefore(_tb, document.body.firstChild);
