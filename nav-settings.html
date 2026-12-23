@@ -3,26 +3,22 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>عناصر القايمة — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico" sizes="any">
-<link rel="stylesheet" href="styles.css?v=095255">
+<link rel="stylesheet" href="styles.css?v=095413">
 <style>
-  .nv-row{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--g-line-soft)}
-  .nv-row:last-child{border-bottom:0}
+  .nv-card{display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--g-line-soft)}
+  .nv-card:last-child{border-bottom:0}
   .nv-name{flex:1 1 auto;font-size:13.5px;font-weight:600;min-width:0}
-  .nv-name small{display:block;font-weight:400;color:var(--g-text-mute);font-size:11.5px;margin-top:2px}
-  .nv-sw{position:relative;width:46px;height:26px;flex:0 0 auto;border-radius:999px;border:1px solid var(--g-line);
-    background:var(--g-panel-2);cursor:pointer;transition:background .15s}
-  .nv-sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:20px;height:20px;border-radius:50%;
-    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
-  .nv-sw[aria-checked="true"]{background:var(--g-teal);border-color:var(--g-teal)}
-  .nv-sw[aria-checked="true"]::after{transform:translateX(-20px)}
-  html[dir="ltr"] .nv-sw[aria-checked="true"]::after{transform:translateX(20px)}
-  .nv-sw[disabled]{opacity:.5;cursor:not-allowed}
-  .nv-grp{font-size:11.5px;font-weight:700;color:var(--g-text-mute);margin:14px 4px 2px;letter-spacing:.2px}
-  .nv-grp:first-child{margin-top:0}
-  .nv-req{font-size:11px;color:var(--g-text-mute);margin-inline-start:6px}
+  .nv-acts{display:flex;gap:6px;flex:0 0 auto}
+  .nv-acts .btn{min-width:62px;justify-content:center}
+  .nv-acts .btn[disabled]{opacity:.38}
+  .nv-req{font-size:11px;color:var(--g-text-mute);margin-inline-start:6px;font-weight:400}
+  @media (max-width:560px){
+    .nv-card{flex-direction:column;align-items:stretch;gap:8px}
+    .nv-acts{display:grid;grid-template-columns:1fr 1fr}
+  }
 </style>
-<script src="b-core.js?v=095255"></script>
-<script src="i18n.js?v=095255"></script>
+<script src="b-core.js?v=095413"></script>
+<script src="i18n.js?v=095413"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <script>
@@ -33,68 +29,72 @@
     try { hidden = (await rpc("nav_hidden_list")) || []; } catch (e) { hidden = []; }
     const set = new Set(hidden.map(String));
 
-    const items = [];
+    /* الأقسام: كل module قسم، والعناصر المفردة (لوحة الإدارة · الموقف المالي · الحساب) في «عام» */
+    const groups = [];
+    const singles = [];
     NAV_MODULES.forEach((m) => {
-      if (m.type === "link") { items.push({ group: "", key: m.key, label: m.label }); return; }
-      m.sections.forEach((s) => s.links.forEach((l) => items.push({ group: m.label, key: l.key, label: l.label })));
+      if (m.type === "link") { singles.push({ key: m.key, label: m.label }); return; }
+      groups.push({ label: m.label, links: m.sections.reduce((a, s) => a.concat(s.links), []) });
     });
-
-    function row(it) {
-      const locked = Object.prototype.hasOwnProperty.call(LOCKED, it.key);
-      const on = locked ? false : set.has(it.key);
-      return '<div class="nv-row">' +
-        '<div class="nv-name">' + esc(it.label) +
-          (locked ? '<span class="nv-req">مطلوب</span>' : '') + '</div>' +
-        '<button type="button" class="nv-sw" role="switch" aria-checked="' + (on ? "true" : "false") + '"' +
-          (locked ? " disabled" : "") + ' data-key="' + esc(it.key) + '" aria-label="' + esc(it.label) + '"></button>' +
-      '</div>';
-    }
-
-    let body = "", lastGroup = null;
-    items.forEach((it) => {
-      if (it.group !== lastGroup) { body += '<div class="nv-grp">' + esc(it.group || "عام") + '</div>'; lastGroup = it.group; }
-      body += row(it);
-    });
+    if (singles.length) groups.unshift({ label: "عام", links: singles });
+    let cur = 0;
 
     document.getElementById("content").innerHTML =
       head("الإعدادات", "عناصر القايمة",
-        "إخفاء عناصر من القايمة — الشاشات نفسها تفضل شغالة باللينك المباشر والصلاحيات زي ما هي",
+        "اختار القسم، وبعدين إخفاء أو إظهار جنب كل شاشة — الشاشات نفسها تفضل شغالة والصلاحيات زي ما هي",
         '<button class="btn btn-ghost" type="button" id="nvAll">إرجاع الكل</button>') +
-      panel("عناصر القايمة", '<div id="nvList">' + body + '</div>' +
-        '<p class="muted small" style="margin:12px 0 0">الإخفاء بيخص الشركة كلها، وأي تغيير بيتطبق على القايمة فورًا من غير تحديث الصفحة.</p>');
+      panel("عناصر القايمة", `
+        <div class="form-row" style="max-width:420px">
+          <label>القسم</label>
+          <select id="nvGroup">${groups.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join("")}</select>
+        </div>
+        <div id="nvList" style="margin-top:12px"></div>
+        <p class="muted small" style="margin:12px 0 0">الإخفاء بيخص الشركة كلها، وبيتطبق على القايمة فورًا من غير تحديث الصفحة.</p>`);
 
     const list = document.getElementById("nvList");
-    const paint = () => {
-      list.querySelectorAll(".nv-sw").forEach((b) => {
-        const k = b.getAttribute("data-key");
-        if (b.disabled) return;
-        b.setAttribute("aria-checked", set.has(k) ? "false" : "true");
-      });
-    };
+    const sel = document.getElementById("nvGroup");
+
+    function render() {
+      const g = groups[cur] || { links: [] };
+      list.innerHTML = g.links.map((l) => {
+        const locked = Object.prototype.hasOwnProperty.call(LOCKED, l.key);
+        const off = set.has(l.key);
+        return '<div class="nv-card">' +
+          '<div class="nv-name">' + esc(l.label) + (locked ? '<span class="nv-req">مطلوب</span>' : '') + '</div>' +
+          '<div class="nv-acts">' +
+            '<button type="button" class="btn btn-sm btn-ghost" data-hide="' + esc(l.key) + '"' +
+              (locked || off ? " disabled" : "") + '>إخفاء</button>' +
+            '<button type="button" class="btn btn-sm btn-ghost" data-show="' + esc(l.key) + '"' +
+              (locked || !off ? " disabled" : "") + '>إظهار</button>' +
+          '</div></div>';
+      }).join("") || '<div class="empty">مفيش عناصر في القسم ده.</div>';
+    }
+
+    async function apply(key, hide) {
+      await rpc("nav_hidden_set", { p_key: key, p_hidden: hide });
+      if (hide) set.add(key); else set.delete(key);
+      render();
+      if (window.navHideInit) window.navHideInit();
+    }
+
     list.addEventListener("click", async (e) => {
-      const b = e.target.closest(".nv-sw");
-      if (!b || b.disabled) return;
-      const k = b.getAttribute("data-key");
-      const hide = !set.has(k);
-      b.disabled = true;
-      try {
-        await rpc("nav_hidden_set", { p_key: k, p_hidden: hide });
-        if (hide) set.add(k); else set.delete(k);
-        paint();
-        if (window.navHideInit) window.navHideInit();
-      } catch (err) {
-        alert((err && err.message) || "تعذّر الحفظ.");
-      } finally { b.disabled = false; }
+      const h = e.target.closest("[data-hide]"), sh = e.target.closest("[data-show]");
+      const btn = h || sh;
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+      try { await apply(h ? h.getAttribute("data-hide") : sh.getAttribute("data-show"), !!h); }
+      catch (err) { alert((err && err.message) || "تعذّر الحفظ."); render(); }
     });
+    sel.addEventListener("change", () => { cur = Number(sel.value) || 0; render(); });
     document.getElementById("nvAll").addEventListener("click", async () => {
       if (!confirm("ترجّع كل العناصر المخفية؟")) return;
       try {
         await rpc("nav_hidden_clear", {});
-        set.clear(); paint();
+        set.clear(); render();
         if (window.navHideInit) window.navHideInit();
       } catch (err) { alert((err && err.message) || "تعذّر الإرجاع."); }
     });
-    paint();
+    render();
   });
 })();
 </script>
