@@ -2024,6 +2024,16 @@
       var tail = raw.slice(raw.indexOf(core) + core.length);
       node.nodeValue = lead + en + tail;
     }
+    /* كارت hub: لو العنوان والوصف طلعوا نفس النص بعد الترجمة، الوصف بيتشال
+       بدل ما يبان السطر مكرر مرتين. */
+    var _p = node.parentElement;
+    if (_p && _p.closest) {
+      var _c = _p.closest(".hb-card");
+      if (_c) {
+        var _t = _c.querySelector(".hb-t"), _d = _c.querySelector(".hb-d");
+        if (_t && _d) _d.style.display = (_t.textContent.trim() === _d.textContent.trim()) ? "none" : "";
+      }
+    }
     seen.add(node);
   }
 
