@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=084855">
+<link rel="stylesheet" href="styles.css?v=085428">
 <style>
   /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
   .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -98,12 +98,12 @@
   .sc-inline input.sc-id{max-width:140px}
   @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
 </style>
-<script src="dp.js?v=084855"></script>
+<script src="dp.js?v=085428"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084855"></script>
-<script src="i18n.js?v=084855"></script>
-<script src="supplier.js?v=084855"></script>
+<script src="b-core.js?v=085428"></script>
+<script src="i18n.js?v=085428"></script>
+<script src="supplier.js?v=085428"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -115,13 +115,22 @@
       ["مكتوب", "مكتوب"],
       ["ملغي", "ملغي"],
       ["مسلم", "مسلم"],
+      ["cashed", "تم الصرف"],
+      ["purge", "يحتاج حذف نهائي"],
       ["", "الكل"]
     ];
-    const st = { q: "", status: "", rows: [], banks: [], busy: false };  /* يفتح على «الكل» */
+    const st = { q: "", status: "مخطط", rows: [], banks: [], busy: false, purge: {}, purgeCount: 0, meta: {} };  /* يفتح على «مخطط» — قائمة شغل مش أرشيف */
 
+    const tabCount = (v) => {
+      const all = Object.keys(st.meta).map((k) => st.meta[k]);
+      if (v === "purge") return st.purgeCount;
+      if (v === "cashed") return all.filter((m) => m.check_status === "تم الصرف").length;
+      if (v === "") return all.length;
+      return all.filter((m) => m.plan_status === v).length;
+    };
     const tabsHtml = () => TABS.map(([v, label]) =>
       '<button type="button" class="sc-tab" data-status="' + v + '" aria-pressed="' +
-      (st.status === v ? "true" : "false") + '">' + label + "</button>").join("");
+      (st.status === v ? "true" : "false") + '">' + label + " · " + m0(tabCount(v)) + "</button>").join("");
 
     c.innerHTML = `
       ${pageHead("الموردين والمستحقات", "تحويل الشيكات التخطيطية إلى فعلية",
@@ -191,8 +200,25 @@
     /* القراءة                                                            */
     /* ---------------------------------------------------------------- */
     async function load() {
-      const rows = await rpc("supplier_check_conversion_v2", { p_q: st.q, p_status: st.status });
-      st.rows = Array.isArray(rows) ? rows : [];
+      const clientSide = st.status === "purge" || st.status === "cashed" || st.status === "";
+      const apiStatus = clientSide ? "" : st.status;
+      const [rows, scan] = await Promise.all([
+        rpc("supplier_check_conversion_v2", { p_q: st.q, p_status: apiStatus }),
+        rpc("supplier_check_plan_purge_scan", {}).catch(() => [])
+      ]);
+      const arr = Array.isArray(rows) ? rows : [];
+      st.purge = {}; st.meta = {};
+      (Array.isArray(scan) ? scan : []).forEach((x) => {
+        if (!x) return;
+        st.meta[String(x.id)] = x;
+        if (x.can_purge) st.purge[String(x.id)] = true;
+      });
+      st.purgeCount = Object.keys(st.purge).length;
+      if (st.status === "purge") st.rows = arr.filter((r) => st.purge[String(r.id)]);
+      else if (st.status === "cashed") st.rows = arr.filter((r) => (st.meta[String(r.id)] || {}).check_status === "تم الصرف");
+      else st.rows = arr;
+      const tabsEl = document.getElementById("scTabs");
+      if (tabsEl) tabsEl.innerHTML = tabsHtml();
       draw();
     }
 
@@ -313,10 +339,16 @@
     function acts(r, canWrite, cls) {
       const id = esc(r.id);
       let out = "";
+      if ((st.meta[String(r.id)] || {}).check_status === "تم الصرف")
+        return '<span class="muted small">مصروف — مفيش إجراء</span>';
       if (canWrite) out += '<button type="button" class="' + cls + ' btn-primary" data-act="write" data-id="' + id + '">تحويل</button>';
       out += '<button type="button" class="' + cls + '" data-act="edit" data-id="' + id + '">تعديل</button>';
       if (r.status === "ملغي") out += '<button type="button" class="' + cls + '" data-act="restore" data-id="' + id + '">إرجاع</button>';
       else out += '<button type="button" class="' + cls + '" data-act="cancel" data-id="' + id + '">إلغاء</button>';
+      if ((r.status === "مكتوب" || r.status === "مسلم") && st.purge[String(r.id)])
+        out += '<button type="button" class="' + cls + '" data-act="unwrite" data-id="' + id + '">إلغاء التحويل</button>';
+      if (st.purge[String(r.id)])
+        out += '<button type="button" class="' + cls + ' btn-danger" data-act="purge" data-id="' + id + '">حذف نهائي</button>';
       return out;
     }
 
@@ -453,6 +485,33 @@
             "ويرجع يستهلك حد المورد من جديد.</div>",
           run: async () => { await rpc("supplier_check_plan_restore", { p_id: r.id }); },
           done: "تم إرجاع الشيك — بقى «مخطط»."
+        });
+        return;
+      }
+
+      if (act === "unwrite") {
+        openModal({
+          title: "إلغاء تحويل الشيك",
+          sub: esc(r.supplier_name || "") + " · " + m2(r.amount) + " · شيك " + esc(r.check_no || "—"),
+          ok: "إلغاء التحويل",
+          fields: '<div class="muted small" style="line-height:1.8">الشيك الفعلي هيتشال من البنك، ' +
+            "والخطة ترجع «ملغي» وتقدر ترجّعها «مخطط» بعدها لو حبيت. " +
+            "ما ينفعش لو الشيك اتصرف أو عليه أي أثر مالي.</div>",
+          run: async () => { await rpc("supplier_check_plan_unwrite", { p_id: r.id }); },
+          done: "اتلغى التحويل — الشيك الفعلي اتشال والخطة بقت «ملغي»."
+        });
+        return;
+      }
+
+      if (act === "purge") {
+        openModal({
+          title: "حذف نهائي",
+          sub: esc(r.supplier_name || "") + " · " + m2(r.amount) + " · " + dt(r.planned_date),
+          ok: "حذف نهائي",
+          fields: '<div class="muted small" style="line-height:1.8">الصف هيتحذف من الداتابيز خلاص — ' +
+            "مفيش رجعة. بيتنفذ بس لو مفيش أي أثر مالي (سداد · حركة بنك · توزيع · قيد).</div>",
+          run: async () => { await rpc("supplier_check_plan_purge", { p_id: r.id }); },
+          done: "اتحذف نهائي."
         });
         return;
       }
