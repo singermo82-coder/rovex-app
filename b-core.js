@@ -1128,7 +1128,7 @@ function wirePrint() {
 }
 
 /* ---- بصمة البناء + تسجيل عامل الخدمة ---- */
-window.ROVEX_BUILD = "101246b";
+window.ROVEX_BUILD = "112706";
 /* ختم البناء في الفوتر يقرأ رقم البناء الحقيقي من sw.js — نفس الرقم اللي بيتغيّر مع كل رفع */
 (function () {
   function paint(v) {
