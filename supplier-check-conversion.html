@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=093133">
+<link rel="stylesheet" href="styles.css?v=093839">
 <style>
   /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
   .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -100,12 +100,12 @@
   .sc-inline input.sc-id{max-width:140px}
   @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
 </style>
-<script src="dp.js?v=093133"></script>
+<script src="dp.js?v=093839"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=093133"></script>
-<script src="i18n.js?v=093133"></script>
-<script src="supplier.js?v=093133"></script>
+<script src="b-core.js?v=093839"></script>
+<script src="i18n.js?v=093839"></script>
+<script src="supplier.js?v=093839"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -369,6 +369,7 @@
       out += '<button type="button" class="' + cls + '" data-act="edit" data-id="' + id + '">تعديل</button>';
       if (r.status === "ملغي") out += '<button type="button" class="' + cls + '" data-act="restore" data-id="' + id + '">إرجاع</button>';
       else out += '<button type="button" class="' + cls + '" data-act="cancel" data-id="' + id + '">إلغاء</button>';
+      out += '<button type="button" class="' + cls + ' btn-danger" data-act="del" data-id="' + id + '">حذف</button>';
       if ((r.status === "مكتوب" || r.status === "مسلم") && st.purge[String(r.id)])
         out += '<button type="button" class="' + cls + '" data-act="unwrite" data-id="' + id + '">إلغاء التحويل</button>';
       if (PURGE_ENABLED && st.purge[String(r.id)])
@@ -422,6 +423,29 @@
     function onAct(act, id) {
       const r = byId(id);
       if (!r) return;
+
+      /* حذف نهائي للخطة — DELETE حقيقي، وما بيمسش التوريدة ولا المورد ولا أي دفعة */
+      if (act === "del") {
+        openModal({
+          title: "حذف خطة الشيك نهائيًا",
+          sub: esc(r.supplier_name || ""),
+          ok: "حذف نهائي",
+          danger: true,
+          fields:
+            '<div class="notes" style="line-height:1.9">' +
+              '<div><b>المورد:</b> ' + esc(r.supplier_name || "—") + '</div>' +
+              '<div><b>المبلغ:</b> ' + m2(r.amount) + '</div>' +
+              '<div><b>التاريخ:</b> ' + dt(r.planned_date) + '</div>' +
+              (r.invoice_no ? '<div><b>رقم الفاتورة:</b> ' + esc(r.invoice_no) + '</div>' : '') +
+              '<div><b>الحالة:</b> ' + esc(r.status || "") + '</div>' +
+              '<div style="margin-top:8px;color:#a23">هيتمسح الصف تمامًا — مش أرشيف ومش إلغاء. ' +
+              'التوريدة والفاتورة والمورد والدفعات مش هيتأثروا.</div>' +
+            '</div>',
+          run: async () => { await rpc("supplier_check_plan_delete", { p_id: r.id }); },
+          done: "اتحذفت الخطة نهائيًا."
+        });
+        return;
+      }
 
       if (act === "write") {
         openModal({
