@@ -13,11 +13,15 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=175640">
+<link rel="stylesheet" href="styles.css?v=175930">
 <style>
 /* Long money values must never run into the neighbouring cell. The card KPIs
    carry the widest numbers on the page, so they get their own size. */
 .kpi-value{overflow-wrap:anywhere}
+/* a card grows with its text: no fixed height, nothing clipped, the foot wraps */
+.kpi{height:auto;min-height:0;overflow:visible}
+.kpi-foot{display:block;overflow-wrap:anywhere;line-height:1.45;max-width:100%}
+.kpi-grid{align-items:stretch}
 /* a money figure is never broken across lines: it shrinks instead */
 .kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
 .pay-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1.4fr auto;gap:8px;align-items:center}
@@ -79,9 +83,9 @@
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=175640"></script>
-<script src="i18n.js?v=175640"></script>
-<script src="facility-data.js?v=175640"></script>
+<script src="b-core.js?v=175930"></script>
+<script src="i18n.js?v=175930"></script>
+<script src="facility-data.js?v=175930"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -254,10 +258,10 @@
     : `<option value="">لا توجد مرابحة قائمة</option>`;
 
   const pfKpiHtml = () => `
-      ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `بالجنيه المصري · ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
-      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `بالجنيه المصري · أصل مسحوب وخطابات ضمان`)}
-      ${kpi("المتاح", money0(a.available + (sb.available || 0)), "بالجنيه المصري · على مستوى التسهيلين")}
-      ${kpi("تكلفة التمويل", eng2(t.totalCents), `بالجنيه المصري · من ${fmtDate(monthStart)} إلى ${fmtDate(today)}`, "kpi-rose")}
+      ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
+      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `أصل مسحوب + خطابات ضمان`)}
+      ${kpi("المتاح", money0(a.available + (sb.available || 0)), "على مستوى التسهيلين")}
+      ${kpi("تكلفة التمويل", eng2(t.totalCents), `من ${fmtDate(monthStart)} إلى ${fmtDate(today)}`, "kpi-rose")}
       ${kpi("مضاربات قائمة", a.openCount, `من ${a.totalCount} مضاربة مسجلة`)}
       ${kpi("خطابات ضمان قائمة", a.guaranteeCount, money2(a.guarantees))}`;
 
@@ -804,6 +808,6 @@
   calcWindow();
 })();
 </script>
-<script src="dp.js?v=175640"></script>
+<script src="dp.js?v=175930"></script>
 </body>
 </html>
