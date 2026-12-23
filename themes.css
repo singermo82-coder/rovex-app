@@ -126,3 +126,62 @@ html[data-style="odoo"] .shell{background:#f7f4ea}
 html[data-style="fiori"] .shell{background:#eef1f4}
 html[data-style="saas"] .shell{background:linear-gradient(180deg,#f2f6fd 0%,#eef2fa 100%)}
 html[data-style="minimal"] .shell{background:#ffffff}
+
+/* ==========================================================================
+   5) جسر البالِت: theme.css القديم بيستخدم --rx-* وكلاسات body.rx1/rx2/rx3.
+   بنعيد تعريف نفس التوكنز لكل ثيم بسبيسيفيكتي أعلى (html[data-style] body.rx)
+   عشان كل مكوّن قديم (هيدر، سايدبار، رأس جدول، بانر) ياخد ألوان الثيم الجديد
+   من غير ما نلمس theme.css نفسه.
+   ========================================================================== */
+html[data-style="odoo"] body.rx,html[data-style="odoo"] body{
+  --rx-bg:#f7f4ea; --rx-surface:#fffdf8; --rx-surface-2:#fbf7ec;
+  --rx-line:#e6ddc9; --rx-line-soft:#f1e9d8;
+  --rx-text:#2f2a20; --rx-text-dim:#5a5142; --rx-text-mute:#7d7362; --rx-muted:#7d7362;
+  --rx-hdr:#fbf7e8; --rx-hdr-line:#e6ddc9; --rx-hdr-pill:#0f766e;
+  --rx-side:#f7f1e2; --rx-ink:#2f2a20; --rx-card-h:#f3ecda; --rx-table-h:#f6f2e6;
+  --rx-pri:#0f766e; --rx-pri-dark:#0b5f54;
+  --rx-brand:#0f766e; --rx-brand-dark:#0b5f54; --rx-brand-darker:#08483f;
+  --rx-brand-soft:#e6f2ee; --rx-brand-line:#cfe4dc;
+  --rx-radius:12px; --rx-radius-sm:8px; --rx-radius-xs:6px;
+  --rx-shadow:0 1px 2px rgba(60,48,25,.06); --rx-shadow-up:0 8px 22px rgba(60,48,25,.10);
+  --pos:#4f7a44; --chart-1:#0f766e; --chart-2:#b08b4f; --chart-3:#d9c29a; --chart-4:#6b8f71; --chart-5:#b8865b;
+}
+html[data-style="fiori"] body.rx,html[data-style="fiori"] body{
+  --rx-bg:#eef1f4; --rx-surface:#ffffff; --rx-surface-2:#f7f9fb;
+  --rx-line:#c8d0d8; --rx-line-soft:#dde3e9;
+  --rx-text:#1b2530; --rx-text-dim:#4a5763; --rx-text-mute:#74808c; --rx-muted:#74808c;
+  --rx-hdr:#ffffff; --rx-hdr-line:#c8d0d8; --rx-hdr-pill:#eef2f6;
+  --rx-side:#f4f6f8; --rx-ink:#1b2530; --rx-card-h:#eef2f5; --rx-table-h:#eef2f5;
+  --rx-pri:#33475b; --rx-pri-dark:#24333f;
+  --rx-brand:#33475b; --rx-brand-dark:#24333f; --rx-brand-darker:#1a2530;
+  --rx-brand-soft:#e8eef3; --rx-brand-line:#cdd8e1;
+  --rx-radius:4px; --rx-radius-sm:4px; --rx-radius-xs:2px;
+  --rx-shadow:none; --rx-shadow-up:none;
+  --pos:#2f6b45; --chart-1:#33475b; --chart-2:#6b7d8f; --chart-3:#9aa8b5; --chart-4:#4a5f73; --chart-5:#8296a8;
+}
+html[data-style="saas"] body.rx,html[data-style="saas"] body{
+  --rx-bg:#f3f7fd; --rx-surface:#ffffff; --rx-surface-2:#f8fafd;
+  --rx-line:#e8edf5; --rx-line-soft:#f1f4fa;
+  --rx-text:#152c54; --rx-text-dim:#4a5b78; --rx-text-mute:#7c8aa3; --rx-muted:#7c8aa3;
+  --rx-hdr:#ffffff; --rx-hdr-line:#e8edf5; --rx-hdr-pill:#eef3fb;
+  --rx-side:#f8fafd; --rx-ink:#152c54; --rx-card-h:#eef3fb; --rx-table-h:#f6f9fe;
+  --rx-pri:#1b4fd8; --rx-pri-dark:#153fae;
+  --rx-brand:#1b4fd8; --rx-brand-dark:#153fae; --rx-brand-darker:#0f2d7d;
+  --rx-brand-soft:#eaf1ff; --rx-brand-line:#d5e2fb;
+  --rx-radius:18px; --rx-radius-sm:12px; --rx-radius-xs:10px;
+  --rx-shadow:0 10px 26px rgba(21,44,84,.07); --rx-shadow-up:0 18px 44px rgba(21,44,84,.12);
+  --pos:#12805c; --chart-1:#1b4fd8; --chart-2:#5b8def; --chart-3:#9dbcf7; --chart-4:#2f6be0; --chart-5:#7aa5f0;
+}
+html[data-style="minimal"] body.rx,html[data-style="minimal"] body{
+  --rx-bg:#ffffff; --rx-surface:#ffffff; --rx-surface-2:#fafafa;
+  --rx-line:#e4e4e4; --rx-line-soft:#ededed;
+  --rx-text:#111111; --rx-text-dim:#555555; --rx-text-mute:#6b6b6b; --rx-muted:#6b6b6b;
+  --rx-hdr:#ffffff; --rx-hdr-line:#111111; --rx-hdr-pill:#f2f2f2;
+  --rx-side:#ffffff; --rx-ink:#111111; --rx-card-h:#ffffff; --rx-table-h:#ffffff;
+  --rx-pri:#111111; --rx-pri-dark:#000000;
+  --rx-brand:#111111; --rx-brand-dark:#000000; --rx-brand-darker:#000000;
+  --rx-brand-soft:#f4f4f4; --rx-brand-line:#e0e0e0;
+  --rx-radius:2px; --rx-radius-sm:2px; --rx-radius-xs:0;
+  --rx-shadow:none; --rx-shadow-up:none;
+  --pos:#111111; --chart-1:#111111; --chart-2:#555555; --chart-3:#999999; --chart-4:#333333; --chart-5:#777777;
+}
