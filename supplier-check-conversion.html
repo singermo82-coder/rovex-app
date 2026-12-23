@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=175930">
+<link rel="stylesheet" href="styles.css?v=084311">
 <style>
   /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
   .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -98,12 +98,12 @@
   .sc-inline input.sc-id{max-width:140px}
   @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
 </style>
-<script src="dp.js?v=175930"></script>
+<script src="dp.js?v=084311"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=175930"></script>
-<script src="i18n.js?v=175930"></script>
-<script src="supplier.js?v=175930"></script>
+<script src="b-core.js?v=084311"></script>
+<script src="i18n.js?v=084311"></script>
+<script src="supplier.js?v=084311"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -207,13 +207,18 @@
       const rows = st.rows;
       const total = sum(rows);
       const sups = new Set(rows.map((r) => String(r.supplier_id)));
-      const dated = rows.filter((r) => r.planned_date).map((r) => String(r.planned_date)).sort();
+      const today = todayIso();
+      const upcoming = rows
+        .filter((r) => r.planned_date && String(r.status || "") !== "ملغي")
+        .map((r) => String(r.planned_date).slice(0, 10))
+        .filter((d) => d >= today)
+        .sort();
 
       elKpis.innerHTML =
         kpi("عدد الشيكات", m0(rows.length), st.status ? "حالة: " + st.status : "كل الحالات") +
         kpi("الإجمالي", m2(total), "مجموع القيم في القائمة المعروضة") +
-        kpi("أقرب تاريخ شيك", dated.length ? dt(dated[0]) : "—",
-            dated.length ? "أقدم تاريخ في القائمة" : "لا يوجد تاريخ") +
+        kpi("أقرب تاريخ شيك", upcoming.length ? dt(upcoming[0]) : "—",
+            upcoming.length ? "أقرب تاريخ مستقبلي — بدون الملغي" : "مفيش شيكات مستقبلية") +
         kpi("عدد الموردين", m0(sups.size), "موردين مختلفين في القائمة");
 
       elSub.textContent = m0(rows.length) + " شيك · " + m2(total);
