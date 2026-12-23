@@ -13,14 +13,29 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f8b7a">
-<link rel="stylesheet" href="styles.css?v=091153">
-<link rel="stylesheet" href="banks.css?v=091153">
-<script src="i18n.js?v=091153"></script>
+<link rel="stylesheet" href="styles.css?v=091805">
+<link rel="stylesheet" href="banks.css?v=091805">
+<style>
+  /* شيكات معلقة: كروت على الموبايل بدل جدول بيتقطع */
+  .pend-cards{display:none}
+  @media (max-width:560px){
+    .pend-table{display:none}
+    .pend-cards{display:grid;gap:8px}
+    .pend-card{border:1px solid var(--g-line);border-radius:12px;padding:10px 11px;background:var(--g-panel)}
+    .pend-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+    .pend-top .nm{font-weight:700;font-size:13.5px;line-height:1.35}
+    .pend-top .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .pend-mid{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:7px}
+    .pend-acts{display:flex;gap:6px;margin-top:9px}
+    .pend-acts .btn{flex:1}
+  }
+</style>
+<script src="i18n.js?v=091805"></script>
 </head>
 <body data-tab="entry">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=091153"></script>
+<script src="b-full.js?v=091805"></script>
 <script>
 boot(async () => {
   /* ?date= comes from the URL: only a real YYYY-MM-DD is accepted, never trusted raw */
@@ -79,6 +94,22 @@ boot(async () => {
                 : `<span class="muted small">آلي</span>`))}</td>
     </tr>`).join("");
 
+  const pendCards = (res.rows || []).map(c => `<div class="pend-card">
+      <div class="pend-top">
+        <div><div class="nm">${esc(c.payee)}</div><div class="muted small">${esc(c.bank_name)}</div></div>
+        <div class="amt">${fmt2(c.amount)}</div>
+      </div>
+      <div class="pend-mid">
+        <span class="muted small">شيك ${esc(c.check_no || "—")}</span>
+        <span class="chip ${urgency(c.urgency)[0]}">${urgency(c.urgency)[1]}</span>
+        <span class="muted small">${dmy(c.due_date)}</span>
+      </div>
+      <div class="pend-acts">
+        <button class="btn btn-primary btn-xs" onclick="clearCheck('${c.id}')">صرف</button>
+        <button class="btn btn-ghost btn-xs" onclick="cancelCheck('${c.id}')">إلغاء</button>
+      </div>
+    </div>`).join("");
+
   const pend = (res.rows || []).map(c => `<tr>
       <td>${esc(c.payee)}<div class="muted small">${esc(c.bank_name)}</div></td>
       <td class="num dim">${esc(c.check_no || "—")}</td>
@@ -115,10 +146,12 @@ boot(async () => {
             <tbody>${mvRows || `<tr><td colspan="6" class="empty">لا حركات في هذا اليوم.</td></tr>`}</tbody>
           </table></div>`, `<span class="muted small">${(mv || []).length} حركة</span>`)}
         ${panel("شيكات معلقة", `
-          <div class="table-wrap"><table class="table bank-table">
+          <div class="table-wrap pend-table"><table class="table bank-table">
             <thead><tr><th>المستفيد</th><th>رقم الشيك</th><th class="num">القيمة</th><th>الاستحقاق</th><th></th></tr></thead>
             <tbody>${pend || `<tr><td colspan="5" class="empty">لا شيكات معلقة.</td></tr>`}</tbody>
-          </table></div>`, `<button class="btn btn-primary btn-xs" onclick="openAddCheck()">+ إضافة شيك</button>`)}
+          </table></div>
+          <div class="pend-cards">${pendCards || `<div class="empty">لا شيكات معلقة.</div>`}</div>`,
+          `<span class="muted small" style="margin-inline-end:8px">${(res.rows || []).length} شيك</span><button class="btn btn-primary btn-xs" onclick="openAddCheck()">+ إضافة شيك</button>`)}
       </div>
 
       <div>
@@ -331,6 +364,6 @@ boot(async () => {
   window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من الإدخال اليومي" }); reload(); };
 });
 </script>
-<script src="dp.js?v=091153"></script>
+<script src="dp.js?v=091805"></script>
 </body>
 </html>
