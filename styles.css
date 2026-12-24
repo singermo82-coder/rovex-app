@@ -499,6 +499,9 @@ a.nav-off,nav .nav-off{display:none}
 .kpi,.stat,.card-stat,.db-card,.hb-card,.sp-card,.dq-card{height:auto;min-height:0;overflow:hidden}
 .kpi-value,.kpi-foot,.kpi-label,.stat-value,.stat-label,.card-val,.card-lbl,.db-card .val,.db-card .lbl,.db-card .q,.sp-card .val,.sp-card .lbl,.sp-card .q,.dq-card .val,.dq-card .lbl,.dq-card .q{
   max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;word-break:break-word;text-overflow:clip}
+/* الرقم نفسه: سطر واحد دايمًا. التصغير والاختصار مسؤولية fitnum.js — مش الكسر */
+.kpi-value,.stat-value,.card-val,.db-card .val,.sp-card .val,.dq-card .val,.hb-card .val,.kpi .val,.stat .val{
+  white-space:nowrap!important;overflow:hidden;overflow-wrap:normal!important;word-break:normal!important;text-overflow:clip}
 .kpi-value,.stat-value,.db-card .val,.sp-card .val,.dq-card .val{font-variant-numeric:tabular-nums;line-height:1.2}
 /* الرقم نفسه ياخد عرض الكارت بالظبط عشان يلتف جواه بدل ما يمدّ */
 .kpi-value,.kpi-foot,.kpi-label,.stat-value,.stat-label,.card-val,.card-lbl,.db-card .val,.db-card .lbl,.db-card .q,.sp-card .val,.sp-card .lbl,.sp-card .q,.dq-card .val,.dq-card .lbl,.dq-card .q{display:block;width:100%;max-width:100%;min-width:0;flex:0 1 auto}
