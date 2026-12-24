@@ -1439,7 +1439,7 @@ const NAV_SIMPLE = [
   ["dashboard.html", "dash", "لوحة الإدارة"],
   ["shortcuts.html", "shortcuts", "اختصارات"],
   ["position.html", "position", "الموقف المالي"],
-  ["hub-banks.html", "banks", "البنوك والخزينة"],
+  ["banks.html", "banks", "البنوك والخزينة"],
   ["hub-cashflow.html", "cashflow", "التدفق النقدي"],
   ["hub-acct.html", "acct", "الحسابات العامة"],
   ["hub-customers.html", "customers", "العملاء"],
