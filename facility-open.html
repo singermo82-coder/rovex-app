@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=090619"></script>
-<script src="iconfamilies.js?v=090619"></script><script src="mobcards.js?v=090619"></script>
+<script src="theme.js?v=090950"></script>
+<script src="iconfamilies.js?v=090950"></script><script src="mobcards.js?v=090950"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=090619">
-<link rel="stylesheet" href="hubfix.css?v=090619">
-<link rel="stylesheet" href="themes.css?v=090619">
+<link rel="stylesheet" href="styles.css?v=090950">
+<link rel="stylesheet" href="hubfix.css?v=090950">
+<link rel="stylesheet" href="themes.css?v=090950">
 <style>
 .kpi-value{overflow-wrap:anywhere}
 .kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
@@ -27,13 +27,13 @@
 .form-grid label{display:grid;gap:5px;font-size:12px;color:var(--g-text-dim);font-weight:600}
 @media (max-width:700px){ .form-grid{grid-template-columns:1fr} }
 </style>
-<script src="navsimple.js?v=090619"></script>
+<script src="navsimple.js?v=090950"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=090619"></script><script src="mobtabs.js?v=090619" defer></script>
-<script src="i18n.js?v=090619"></script>
-<script src="facility-data.js?v=090619"></script>
+<script src="b-core.js?v=090950"></script><script src="mobtabs.js?v=090950" defer></script>
+<script src="i18n.js?v=090950"></script>
+<script src="facility-data.js?v=090950"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -47,6 +47,11 @@
   document.getElementById("boot").remove();
   const money2 = (v) => fmtMoney2(Number(v || 0));
   const a = d.adib;
+  /* الشاشة بتفتح على البنك المطلوب من الرابط: ?fac=ADIB (افتراضي) أو ?fac=SAIB */
+  const _reqFac = (new URLSearchParams(location.search).get("fac") || "ADIB").toUpperCase();
+  const _facRow = (d.facilities || []).find(function (f) {
+    return new RegExp(_reqFac, "i").test(String(f.bank_name || "") + " " + String(f.facility_name || ""));
+  }) || null;
 
   /* The settlement date is the system's, not the user's: draw + 5 calendar
      months with the day clamped to the end of that month, exactly as his old
@@ -132,6 +137,15 @@
   [drawEl, amtEl, typeEl].forEach((x) => x.addEventListener("input", refresh));
   typeEl.addEventListener("change", refresh);
   refresh();
+  if (_reqFac !== "ADIB") {
+    const _has = _reqFac === "SAIB"
+      ? (d.saibLimit != null && (d.saibAccounts || []).length > 0)
+      : !!_facRow;
+    if (!_has) {
+      el("msg").innerHTML = `<div class="alert">تسهيل ${esc(_reqFac)} مش مسجل على الشركة — سجّل التسهيل الأول من <a href="credit-facilities.html">شاشة التسهيلات</a>، وبعدها الزرار ده هيفتح على ${esc(_reqFac)} مباشرة.</div>`;
+      el("save").disabled = true;
+    }
+  }
 
   el("save").addEventListener("click", async () => {
     const box = el("msg");
@@ -168,7 +182,7 @@
   });
 })();
 </script>
-<script src="dp.js?v=090619"></script>
-<script src="fitnum.js?v=090619"></script>
+<script src="dp.js?v=090950"></script>
+<script src="fitnum.js?v=090950"></script>
 </body>
 </html>

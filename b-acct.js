@@ -339,7 +339,7 @@ function banksShell(active, me) {
     ["customers-dashboard.html", "custdash", "داش بورد العملاء"],
     ["customers.html", "customers", "كل العملاء"],
     ["period-compare.html", "periodcmp", "المقارنات الزمنية"],
-    ["hub-banks.html", "banks", "البنوك والخزينة"],
+    ["banks.html", "banks", "البنوك والخزينة"],
     ["accounts.html", "acct", "الحسابات العامة"],
     ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
     ["facility-open.html", "fac_open", "مضاربة جديدة"],

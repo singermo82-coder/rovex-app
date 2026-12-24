@@ -110,7 +110,7 @@ function banksShell(active, me) {
     ["dashboard.html", "dash", "لوحة الإدارة"],
     ["position.html", "position", "الموقف المالي"],
     ["customers.html", "customers", "العملاء"],
-    ["hub-banks.html", "banks", "البنوك والخزينة"],
+    ["banks.html", "banks", "البنوك والخزينة"],
     ["accounts.html", "acct", "الحسابات العامة"],
     ["credit-facilities.html", "facilities", "التسهيلات المصرفية"],
     ["facility-open.html", "fac_open", "مضاربة جديدة"],
