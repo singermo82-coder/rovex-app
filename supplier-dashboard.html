@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=133937"></script>
-<script src="iconfamilies.js?v=133937"></script><script src="mobcards.js?v=133937"></script>
+<script src="theme.js?v=153005"></script>
+<script src="iconfamilies.js?v=153005"></script><script src="mobcards.js?v=153005"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -13,9 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=133937">
-<link rel="stylesheet" href="hubfix.css?v=133937">
-<link rel="stylesheet" href="themes.css?v=133937">
+<link rel="stylesheet" href="styles.css?v=153005">
+<link rel="stylesheet" href="hubfix.css?v=153005">
+<link rel="stylesheet" href="themes.css?v=153005">
 <style>
   .db-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:10px}
   @media (max-width:1240px){ .db-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -59,12 +59,12 @@
   .db-alert{border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:12.5px;font-weight:700;
     background:color-mix(in srgb,#c9534b 16%,#fff);border:1px solid color-mix(in srgb,#c9534b 42%,#fff);color:#7a1f1a}
 </style>
-<script src="navsimple.js?v=133937"></script>
+<script src="navsimple.js?v=153005"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=133937"></script><script src="mobtabs.js?v=133937" defer></script>
-<script src="i18n.js?v=133937"></script>
-<script src="supplier.js?v=133937"></script>
+<script src="b-core.js?v=153005"></script><script src="mobtabs.js?v=153005" defer></script>
+<script src="i18n.js?v=153005"></script>
+<script src="supplier.js?v=153005"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -79,6 +79,15 @@
     const nSup = new Set(openRows.map(r => String(r.supplier_id))).size;
     const lateSup = new Set(openRows.filter(r => r.state === "متأخر").map(r => r.supplier_id)).size;
     const next5 = openRows.slice().sort((a, b) => String(a.due_date).localeCompare(String(b.due_date))).slice(0, 6);
+    /* محتاج تصرف: الموردون اللي عليهم متأخر، مرتبين بالمبلغ، وكل صف فيه زرار سداد جاهز */
+    const lateRows = openRows.filter(r => r.state === "متأخر");
+    const bySup = new Map();
+    lateRows.forEach(r => {
+      const k = String(r.supplier_id);
+      const o = bySup.get(k) || { id: k, name: r.supplier_name || "—", amount: 0, n: 0 };
+      o.amount += Number(r.remaining || 0); o.n += 1; bySup.set(k, o);
+    });
+    const needAction = [...bySup.values()].sort((a, b) => b.amount - a.amount).slice(0, 8);
     const fillCls = ["var(--chart-1)", "var(--chart-2)", "var(--chart-4)", "var(--chart-5)", "var(--chart-3)"];
 
     c.innerHTML = `
@@ -103,6 +112,17 @@
       </div>
 
       ${Number(d.overdue) > 0 ? '<div class="db-alert">أولوية المتابعة: ' + m2(d.overdue) + ' متأخر على ' + m0(lateSup) + ' مورد — قبل أي التزام قادم.</div>' : ''}
+
+      <section class="db-panel" style="margin-bottom:14px">
+        <h2>محتاج تصرف<span class="sm">${m0(needAction.length)} مورد · متأخر ${m2(d.overdue)}</span></h2>
+        ${needAction.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>المورد</th><th class="num">متأخر عليه</th><th class="num">فواتير</th><th>إجراء</th></tr></thead><tbody>' +
+          needAction.map(x => '<tr><td>' + esc(x.name) + '</td><td class="num"><b>' + m2(x.amount) + '</b></td>' +
+            '<td class="num">' + m0(x.n) + '</td>' +
+            '<td><a class="btn btn-sm btn-primary" href="supplier-payment-multi.html?id=' + encodeURIComponent(x.id) + '">سدد</a>' +
+            ' <a class="btn btn-sm" href="supplier-360.html?id=' + encodeURIComponent(x.id) + '">الملف</a></td></tr>').join("") +
+          '</tbody></table></div>' : '<div class="db-empty">مفيش متأخرات — كل الموردين تحت الاستحقاق.</div>'}
+        ${Number(d.unallocated) > 0 ? '<div class="db-note" style="margin-top:8px">تنظيف: فيه ' + m2(d.unallocated) + ' سداد مسجّل مش مربوط بفواتير — افتح ملف المورد واربطه من شاشة <a href="suppliers-directory.html">الدليل</a>.</div>' : ''}
+      </section>
 
       <div class="db-grid">
         <section class="db-panel">
@@ -149,6 +169,6 @@
       </div>`;
   });
 })();
-</script><script src="report-alert.js?v=133937"></script>
-<script src="fitnum.js?v=133937"></script>
+</script><script src="report-alert.js?v=153005"></script>
+<script src="fitnum.js?v=153005"></script>
 </body></html>
