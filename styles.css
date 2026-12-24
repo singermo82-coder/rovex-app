@@ -500,6 +500,10 @@ a.nav-off,nav .nav-off{display:none}
 .kpi-value,.kpi-foot,.kpi-label,.stat-value,.stat-label,.card-val,.card-lbl,.db-card .val,.db-card .lbl,.db-card .q,.sp-card .val,.sp-card .lbl,.sp-card .q,.dq-card .val,.dq-card .lbl,.dq-card .q{
   max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;word-break:break-word;text-overflow:clip}
 .kpi-value,.stat-value,.db-card .val,.sp-card .val,.dq-card .val{font-variant-numeric:tabular-nums;line-height:1.2}
+/* الرقم نفسه ياخد عرض الكارت بالظبط عشان يلتف جواه بدل ما يمدّ */
+.kpi-value,.kpi-foot,.kpi-label,.stat-value,.stat-label,.card-val,.card-lbl,.db-card .val,.db-card .lbl,.db-card .q,.sp-card .val,.sp-card .lbl,.sp-card .q,.dq-card .val,.dq-card .lbl,.dq-card .q{display:block;width:100%;max-width:100%;min-width:0;flex:0 1 auto}
+.kpi{display:flex;flex-direction:column}
+.kpi > *{max-width:100%;min-width:0}
 .num,.cl-num,.val,.amount,td.num{font-variant-numeric:tabular-nums}
 
 /* شريط التابات الأفقي القديم — ملغي: التنقل من القايمة الجانبية وكروت القسم */
