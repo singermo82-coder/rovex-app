@@ -9,13 +9,13 @@
     ["dashboard.html", "dash", "لوحة الإدارة"],
     ["shortcuts.html", "shortcuts", "اختصارات"],
     ["position.html", "position", "الموقف المالي"],
-    ["banks.html", "banks", "البنوك والخزينة"],
+    ["hub-banks.html", "banks", "البنوك والخزينة"],
     ["hub-cashflow.html", "cashflow", "التدفق النقدي"],
     ["hub-acct.html", "acct", "الحسابات العامة"],
     ["hub-customers.html", "customers", "العملاء"],
     ["hub-suppliers.html", "sup_hub", "الموردين"],
     ["budget.html", "budget", "البادجيت"],
-    ["hr.html", "hr", "الموارد البشرية"],
+    ["hub-hr.html", "hr", "الموارد البشرية"],
     ["fleet.html", "fleet", "اسطول الشركة"],
     ["hub-settings.html", "settings", "الاعدادات"]
   ];
