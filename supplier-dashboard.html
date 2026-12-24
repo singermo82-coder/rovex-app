@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=153212"></script>
-<script src="iconfamilies.js?v=153212"></script><script src="mobcards.js?v=153212"></script>
+<script src="theme.js?v=153341"></script>
+<script src="iconfamilies.js?v=153341"></script><script src="mobcards.js?v=153341"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -13,9 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=153212">
-<link rel="stylesheet" href="hubfix.css?v=153212">
-<link rel="stylesheet" href="themes.css?v=153212">
+<link rel="stylesheet" href="styles.css?v=153341">
+<link rel="stylesheet" href="hubfix.css?v=153341">
+<link rel="stylesheet" href="themes.css?v=153341">
 <style>
   .db-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:10px}
   @media (max-width:1240px){ .db-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -59,12 +59,12 @@
   .db-alert{border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:12.5px;font-weight:700;
     background:color-mix(in srgb,#c9534b 16%,#fff);border:1px solid color-mix(in srgb,#c9534b 42%,#fff);color:#7a1f1a}
 </style>
-<script src="navsimple.js?v=153212"></script>
+<script src="navsimple.js?v=153341"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=153212"></script><script src="mobtabs.js?v=153212" defer></script>
-<script src="i18n.js?v=153212"></script>
-<script src="supplier.js?v=153212"></script>
+<script src="b-core.js?v=153341"></script><script src="mobtabs.js?v=153341" defer></script>
+<script src="i18n.js?v=153341"></script>
+<script src="supplier.js?v=153341"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -72,6 +72,11 @@
     const d = await rpc("supplier_dashboard_v2", {}).catch(() => ({}));
     const due = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []);
     const clean = await rpc("supplier_cleanup_v1", {}).catch(() => ({}));
+    const checks = await rpc("supplier_future_checks", {}).catch(() => []);
+    const soonChecks = (checks || []).filter(x => x.status === "معلق" && x.due_date)
+      .sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)));
+    const weekChecks = soonChecks.filter(x => String(x.due_date) <= new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10));
+    const lateChecks = soonChecks.filter(x => String(x.due_date) < new Date().toISOString().slice(0, 10));
     const openRows = (due || []).filter(r => Number(r.remaining) > 0.005);
     const totalB = (d.buckets || []).reduce((a, b) => a + Number(b.amount || 0), 0) || 1;
     const peakS = Math.max.apply(null, (d.by_supplier || []).map(y => Number(y.amount) || 0).concat([1]));
@@ -159,6 +164,16 @@
         </section>
 
         <section class="db-panel">
+          <h2>شيكات الأسبوع<span class="sm">${m0(weekChecks.length)} شيك · متأخر ${m0(lateChecks.length)}</span></h2>
+          ${weekChecks.length ? '<div class="table-wrap"><table class="table"><thead><tr><th>المورد</th><th>الاستحقاق</th><th>البنك</th><th>رقم الشيك</th><th class="num">المبلغ</th></tr></thead><tbody>' +
+            weekChecks.slice(0, 8).map(x => '<tr><td>' + esc(x.supplier_name || "—") + '</td><td class="num">' + dt(x.due_date) + '</td>' +
+              '<td>' + esc(x.bank_name || "—") + '</td><td>' + esc(x.check_no || "—") + '</td>' +
+              '<td class="num"><b>' + m2(x.amount) + '</b></td></tr>').join("") + '</tbody></table></div>'
+            : '<div class="db-empty">مفيش شيكات مستحقة خلال ٧ أيام.</div>'}
+          ${lateChecks.length ? '<div class="db-note" style="margin-top:8px;color:#7a1f1a">تحذير: ' + m0(lateChecks.length) + ' شيك عدّى تاريخ استحقاقه ولسه معلق.</div>' : ''}
+        </section>
+
+        <section class="db-panel">
           <h2>أقرب استحقاقات<span class="sm">أول ${m0(next5.length)}</span></h2>
           <div id="dbNext">
             ${next5.length ? table(["المورد", "الاستحقاق", "المتبقي", "الحالة"],
@@ -176,6 +191,6 @@
       </div>`;
   });
 })();
-</script><script src="report-alert.js?v=153212"></script>
-<script src="fitnum.js?v=153212"></script>
+</script><script src="report-alert.js?v=153341"></script>
+<script src="fitnum.js?v=153341"></script>
 </body></html>
