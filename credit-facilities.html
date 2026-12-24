@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=084251"></script>
-<script src="iconfamilies.js?v=084251"></script><script src="mobcards.js?v=084251"></script>
+<script src="theme.js?v=084420"></script>
+<script src="iconfamilies.js?v=084420"></script><script src="mobcards.js?v=084420"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,19 +16,19 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084251">
-<link rel="stylesheet" href="hubfix.css?v=084251">
-<link rel="stylesheet" href="themes.css?v=084251">
+<link rel="stylesheet" href="styles.css?v=084420">
+<link rel="stylesheet" href="hubfix.css?v=084420">
+<link rel="stylesheet" href="themes.css?v=084420">
 <style>
 /* Long money values must never run into the neighbouring cell. The card KPIs
    carry the widest numbers on the page, so they get their own size. */
 .kpi-value{overflow-wrap:anywhere}
 /* a card grows with its text: no fixed height, nothing clipped, the foot wraps */
-.kpi{height:auto;min-height:0;overflow:visible}
+.kpi{height:auto;min-height:0;overflow:hidden}
 .kpi-foot{display:block;overflow-wrap:anywhere;line-height:1.45;max-width:100%}
 .kpi-grid{align-items:stretch}
 /* a money figure is never broken across lines: it shrinks instead */
-.kpi-compact .kpi-value{font-size:17px;letter-spacing:-.5px;white-space:nowrap;overflow-wrap:normal}
+.kpi-compact .kpi-value{font-size:17px;letter-spacing:-.3px;white-space:normal;overflow-wrap:anywhere}
 .pay-grid{display:grid;grid-template-columns:1.6fr 1fr 1fr 1fr 1.4fr auto;gap:8px;align-items:center}
 @media (max-width:1000px){ .pay-grid{grid-template-columns:1fr 1fr} }
 @media (max-width:1100px){ .kpi-compact .kpi-value{font-size:15px} }
@@ -85,13 +85,13 @@
 .mp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 @media(max-width:560px){.mp-grid,.mp-live{grid-template-columns:1fr}}
 </style>
-<script src="navsimple.js?v=084251"></script>
+<script src="navsimple.js?v=084420"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084251"></script><script src="mobtabs.js?v=084251" defer></script>
-<script src="i18n.js?v=084251"></script>
-<script src="facility-data.js?v=084251"></script>
+<script src="b-core.js?v=084420"></script><script src="mobtabs.js?v=084420" defer></script>
+<script src="i18n.js?v=084420"></script>
+<script src="facility-data.js?v=084420"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -814,6 +814,6 @@
   calcWindow();
 })();
 </script>
-<script src="dp.js?v=084251"></script>
+<script src="dp.js?v=084420"></script>
 </body>
 </html>

@@ -495,6 +495,11 @@ a.nav-off,nav .nav-off{display:none}
 /* ===== قاعدة: مفيش رقم يخرج بره حدود الكارت ===== */
 .panel,.panel *,.hb-card,.hb-card *,.cl-row,.cl-row *,.kpi,.kpi *,.stat,.stat *,td,th,li{min-width:0}
 .hb-card .hb-t,.hb-card .hb-d,.cl-meta,.cl-name,.kpi .val,.stat .val,td,.num,.cl-num,.nav-txt{overflow-wrap:anywhere;word-break:break-word}
+/* أي رقم أو نسبة جوه كارت: يلتف جوه حدوده، وميقصّش ولا يخرج */
+.kpi,.stat,.card-stat,.db-card,.hb-card,.sp-card,.dq-card{height:auto;min-height:0;overflow:hidden}
+.kpi-value,.kpi-foot,.kpi-label,.stat-value,.stat-label,.card-val,.card-lbl,.db-card .val,.db-card .lbl,.db-card .q,.sp-card .val,.sp-card .lbl,.sp-card .q,.dq-card .val,.dq-card .lbl,.dq-card .q{
+  max-width:100%;min-width:0;white-space:normal!important;overflow-wrap:anywhere;word-break:break-word;text-overflow:clip}
+.kpi-value,.stat-value,.db-card .val,.sp-card .val,.dq-card .val{font-variant-numeric:tabular-nums;line-height:1.2}
 .num,.cl-num,.val,.amount,td.num{font-variant-numeric:tabular-nums}
 
 /* شريط التابات الأفقي القديم — ملغي: التنقل من القايمة الجانبية وكروت القسم */
