@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=084726"></script>
-<script src="iconfamilies.js?v=084726"></script><script src="mobcards.js?v=084726"></script>
+<script src="theme.js?v=085856"></script>
+<script src="iconfamilies.js?v=085856"></script><script src="mobcards.js?v=085856"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084726">
-<link rel="stylesheet" href="hubfix.css?v=084726">
-<link rel="stylesheet" href="themes.css?v=084726">
+<link rel="stylesheet" href="styles.css?v=085856">
+<link rel="stylesheet" href="hubfix.css?v=085856">
+<link rel="stylesheet" href="themes.css?v=085856">
 <style>
 /* Long money values must never run into the neighbouring cell. The card KPIs
    carry the widest numbers on the page, so they get their own size. */
@@ -85,13 +85,13 @@
 .mp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 @media(max-width:560px){.mp-grid,.mp-live{grid-template-columns:1fr}}
 </style>
-<script src="navsimple.js?v=084726"></script>
+<script src="navsimple.js?v=085856"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084726"></script><script src="mobtabs.js?v=084726" defer></script>
-<script src="i18n.js?v=084726"></script>
-<script src="facility-data.js?v=084726"></script>
+<script src="b-core.js?v=085856"></script><script src="mobtabs.js?v=085856" defer></script>
+<script src="i18n.js?v=085856"></script>
+<script src="facility-data.js?v=085856"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -374,6 +374,7 @@
     <section class="panel">
       <div class="panel-head">
         <h2>خطابات الضمان</h2>
+        <button class="btn btn-primary btn-sm" type="button" id="gNew">خطاب ضمان جديد</button>
         <span class="muted small">القائم ${money2(a.guarantees)} · تُحسب داخل الحد ولا تُعد أصلًا مسحوبًا</span>
       </div>
       <div class="table-wrap" id="gWrap">
@@ -576,6 +577,36 @@
 
   /* ---- سداد المضاربة من القايمة: نفس حقول بانل صفحة المضاربة + عرض لايف للروم ---- */
   document.body.insertAdjacentHTML("beforeend", `
+    <div class="mp-bg" id="gBg" role="dialog" aria-modal="true" aria-labelledby="gTitle">
+      <div class="mp-box">
+        <h3 id="gTitle">خطاب ضمان جديد</h3>
+        <p class="mp-sub" id="gSub">يُسحب من تسهيل ADIB الإسلامي · يُحسب داخل الحد ولا يُعد أصلًا مسحوبًا</p>
+        <div class="mp-grid">
+          <label>البنك<input id="gBank" value="ADIB — Islamic" readonly></label>
+          <label>نوع الخطاب<select id="gType">
+            <option value="ابتدائي">ابتدائي</option>
+            <option value="نهائي">نهائي</option>
+            <option value="دفعة مقدمة">دفعة مقدمة</option>
+          </select></label>
+          <label class="wide">المستفيد<input id="gBen" autocomplete="off" placeholder="اسم الجهة المستفيدة"></label>
+          <label>المبلغ<input id="gAmt" inputmode="decimal" autocomplete="off"></label>
+          <label>العملة<select id="gCur"><option>EGP</option><option>USD</option><option>EUR</option><option>SAR</option></select></label>
+          <label>تاريخ الإصدار<input type="date" id="gIssue"></label>
+          <label>تاريخ الانتهاء<input type="date" id="gExpiry"></label>
+          <label>العمولة<input id="gCom" inputmode="decimal" autocomplete="off" value="0"></label>
+          <label class="wide">الغرض<input id="gPurpose" autocomplete="off" placeholder="غرض الخطاب"></label>
+        </div>
+        <div class="mp-live">
+          <div>المتاح قبل<b id="gAvailBefore">—</b></div>
+          <div>المتاح بعد<b id="gAvailAfter">—</b></div>
+        </div>
+        <div class="mp-err" id="gErr"></div>
+        <div class="mp-acts">
+          <button class="btn btn-ghost" type="button" id="gCancel">إلغاء</button>
+          <button class="btn btn-primary" type="button" id="gGo">إصدار الخطاب</button>
+        </div>
+      </div>
+    </div>
     <div class="mp-bg" id="mpBg" role="dialog" aria-modal="true" aria-labelledby="mpTitle">
       <div class="mp-box">
         <h3 id="mpTitle">سداد مضاربة</h3>
@@ -598,6 +629,64 @@
         </div>
       </div>
     </div>`);
+
+  /* ---- خطاب ضمان جديد ---- */
+  (function () {
+    const bg = document.getElementById("gBg");
+    const err = document.getElementById("gErr");
+    const num = (v) => Number(String(v == null ? "" : v).replace(/[,\s]/g, "")) || 0;
+    const amtEl = document.getElementById("gAmt");
+    function preview() {
+      const before = Number(d.adib.available || 0);
+      document.getElementById("gAvailBefore").textContent = money2(before);
+      document.getElementById("gAvailAfter").textContent = money2(before - num(amtEl.value));
+    }
+    function open() {
+      err.textContent = "";
+      amtEl.value = "";
+      document.getElementById("gBen").value = "";
+      document.getElementById("gPurpose").value = "";
+      document.getElementById("gCom").value = "0";
+      document.getElementById("gIssue").value = today;
+      document.getElementById("gExpiry").value = "";
+      const iTxt = document.getElementById("gIssue__txt"); if (iTxt) iTxt.value = fmtDate(today);
+      preview();
+      bg.classList.add("open");
+    }
+    function close() { bg.classList.remove("open"); }
+    document.getElementById("gNew").addEventListener("click", open);
+    document.getElementById("gCancel").addEventListener("click", close);
+    amtEl.addEventListener("input", preview);
+    document.getElementById("gGo").addEventListener("click", async function () {
+      err.textContent = "";
+      const amount = num(amtEl.value);
+      const ben = document.getElementById("gBen").value.trim();
+      if (!ben) { err.textContent = "اكتب اسم المستفيد."; return; }
+      if (amount <= 0) { err.textContent = "المبلغ لازم يكون أكبر من صفر."; return; }
+      const issue = document.getElementById("gIssue").value || today;
+      const expiry = document.getElementById("gExpiry").value || null;
+      this.disabled = true;
+      try {
+        const r = await rpc("facility_guarantee_create", {
+          p_facility: null,
+          p_type: document.getElementById("gType").value,
+          p_beneficiary: ben,
+          p_amount: amount,
+          p_currency: document.getElementById("gCur").value,
+          p_issue: issue,
+          p_expiry: expiry,
+          p_commission: num(document.getElementById("gCom").value),
+          p_purpose: document.getElementById("gPurpose").value.trim()
+        });
+        if (!r || !r.ok) { err.textContent = (r && r.error) || "تعذّر إصدار الخطاب."; this.disabled = false; return; }
+        close();
+        location.reload();
+      } catch (e) {
+        err.textContent = "تعذّر إصدار الخطاب: " + (e && e.message ? e.message : String(e));
+        this.disabled = false;
+      }
+    });
+  })();
 
   let mpRow = null;
   const mpBg = document.getElementById("mpBg");
@@ -814,7 +903,7 @@
   calcWindow();
 })();
 </script>
-<script src="dp.js?v=084726"></script>
-<script src="fitnum.js?v=084726"></script>
+<script src="dp.js?v=085856"></script>
+<script src="fitnum.js?v=085856"></script>
 </body>
 </html>
