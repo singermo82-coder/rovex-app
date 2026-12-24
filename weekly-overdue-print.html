@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=153341"></script>
-<script src="iconfamilies.js?v=153341"></script><script src="mobcards.js?v=153341"></script>
+<script src="theme.js?v=161708"></script>
+<script src="iconfamilies.js?v=161708"></script><script src="mobcards.js?v=161708"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,17 +16,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=153341">
-<link rel="stylesheet" href="hubfix.css?v=153341">
-<link rel="stylesheet" href="themes.css?v=153341">
-<script src="navsimple.js?v=153341"></script>
+<link rel="stylesheet" href="styles.css?v=161708">
+<link rel="stylesheet" href="hubfix.css?v=161708">
+<link rel="stylesheet" href="themes.css?v=161708">
+<script src="navsimple.js?v=161708"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=153341"></script><script src="mobtabs.js?v=153341" defer></script>
-<script src="i18n.js?v=153341"></script>
-<script src="grade-standard.js?v=153341"></script>
+<script src="b-core.js?v=161708"></script><script src="mobtabs.js?v=161708" defer></script>
+<script src="i18n.js?v=161708"></script>
+<script src="grade-standard.js?v=161708"></script>
 <script>
 (async () => {
   const p = new URLSearchParams(location.search);
@@ -68,7 +68,7 @@
              ['المتبقي بعد خصم المعلّق', fmtMoney(t.remaining)]],
       sections: [{ heading: 'حركة العملاء',
         note: gradeStandardHtml("customer", { print: true }),
-        cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق يدوي', 'تحصيل', 'كوبونات', 'متأخرات فواتير', 'المتبقي بعد المعلّق', 'رصيد لصالح العميل', 'التقييم'],
+        cols: ['العميل', 'المندوب', 'أول الفترة', 'مستحق الفترة', 'تحصيل', 'كوبونات', 'متأخرات فواتير', 'المتبقي بعد المعلّق', 'رصيد لصالح العميل', 'التقييم'],
         rows: trs,
         foot: '<th colspan="2">الإجمالي</th><th class="num">' + fmtMoney(t.overdue) + '</th><th class="num">' +
               fmtMoney(t.due) + '</th><th class="num">' + fmtMoney(t.cash) + '</th><th class="num">' +
@@ -81,6 +81,6 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=153341"></script>
+<script src="fitnum.js?v=161708"></script>
 </body>
 </html>
