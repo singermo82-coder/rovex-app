@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=153005"></script>
-<script src="iconfamilies.js?v=153005"></script><script src="mobcards.js?v=153005"></script>
+<script src="theme.js?v=153212"></script>
+<script src="iconfamilies.js?v=153212"></script><script src="mobcards.js?v=153212"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -13,9 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=153005">
-<link rel="stylesheet" href="hubfix.css?v=153005">
-<link rel="stylesheet" href="themes.css?v=153005">
+<link rel="stylesheet" href="styles.css?v=153212">
+<link rel="stylesheet" href="hubfix.css?v=153212">
+<link rel="stylesheet" href="themes.css?v=153212">
 <style>
   .db-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-bottom:10px}
   @media (max-width:1240px){ .db-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -59,18 +59,19 @@
   .db-alert{border-radius:12px;padding:11px 14px;margin-bottom:12px;font-size:12.5px;font-weight:700;
     background:color-mix(in srgb,#c9534b 16%,#fff);border:1px solid color-mix(in srgb,#c9534b 42%,#fff);color:#7a1f1a}
 </style>
-<script src="navsimple.js?v=153005"></script>
+<script src="navsimple.js?v=153212"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=153005"></script><script src="mobtabs.js?v=153005" defer></script>
-<script src="i18n.js?v=153005"></script>
-<script src="supplier.js?v=153005"></script>
+<script src="b-core.js?v=153212"></script><script src="mobtabs.js?v=153212" defer></script>
+<script src="i18n.js?v=153212"></script>
+<script src="supplier.js?v=153212"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
     c.innerHTML = '<div class="skeleton">جارٍ تحميل اللوحة…</div>';
     const d = await rpc("supplier_dashboard_v2", {}).catch(() => ({}));
     const due = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []);
+    const clean = await rpc("supplier_cleanup_v1", {}).catch(() => ({}));
     const openRows = (due || []).filter(r => Number(r.remaining) > 0.005);
     const totalB = (d.buckets || []).reduce((a, b) => a + Number(b.amount || 0), 0) || 1;
     const peakS = Math.max.apply(null, (d.by_supplier || []).map(y => Number(y.amount) || 0).concat([1]));
@@ -121,7 +122,13 @@
             '<td><a class="btn btn-sm btn-primary" href="supplier-payment-multi.html?id=' + encodeURIComponent(x.id) + '">سدد</a>' +
             ' <a class="btn btn-sm" href="supplier-360.html?id=' + encodeURIComponent(x.id) + '">الملف</a></td></tr>').join("") +
           '</tbody></table></div>' : '<div class="db-empty">مفيش متأخرات — كل الموردين تحت الاستحقاق.</div>'}
-        ${Number(d.unallocated) > 0 ? '<div class="db-note" style="margin-top:8px">تنظيف: فيه ' + m2(d.unallocated) + ' سداد مسجّل مش مربوط بفواتير — افتح ملف المورد واربطه من شاشة <a href="suppliers-directory.html">الدليل</a>.</div>' : ''}
+        ${(Number(clean.unallocated) > 0 || Number(clean.no_plan_count) > 0 || Number(clean.no_opening_count) > 0) ? `
+        <div class="db-note" style="margin-top:10px"><b>قائمة تنظيف</b></div>
+        <div class="table-wrap"><table class="table"><tbody>
+          ${Number(clean.unallocated) > 0 ? '<tr><td>سداد مسجّل مش مربوط بفواتير</td><td class="num"><b>' + m2(clean.unallocated) + '</b></td><td class="num">' + m0(clean.unallocated_count) + ' دفعة</td><td><a class="btn btn-sm" href="suppliers-directory.html">الدليل</a></td></tr>' : ''}
+          ${Number(clean.no_plan_count) > 0 ? '<tr><td>فواتير عدّى استحقاقها من غير خطة شيك</td><td class="num"><b>' + m2(clean.no_plan_amount) + '</b></td><td class="num">' + m0(clean.no_plan_count) + ' فاتورة</td><td><a class="btn btn-sm" href="supplier-check-conversion.html">خطط الشيكات</a></td></tr>' : ''}
+          ${Number(clean.no_opening_count) > 0 ? '<tr><td>موردين عليهم توريدات ومن غير رصيد افتتاحي</td><td class="num">—</td><td class="num">' + m0(clean.no_opening_count) + ' مورد</td><td><a class="btn btn-sm" href="supplier-opening-balances.html">الأرصدة الافتتاحية</a></td></tr>' : ''}
+        </tbody></table></div>` : ''}
       </section>
 
       <div class="db-grid">
@@ -169,6 +176,6 @@
       </div>`;
   });
 })();
-</script><script src="report-alert.js?v=153005"></script>
-<script src="fitnum.js?v=153005"></script>
+</script><script src="report-alert.js?v=153212"></script>
+<script src="fitnum.js?v=153212"></script>
 </body></html>
