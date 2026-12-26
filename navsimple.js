@@ -12,7 +12,7 @@
     ["banks.html", "banks", "البنوك والخزينة"],
     ["hub-cashflow.html", "cashflow", "التدفق النقدي"],
     ["hub-acct.html", "acct", "الحسابات العامة"],
-    ["hub-customers.html", "customers", "العملاء"],
+    ["customers-dashboard.html", "customers", "العملاء"],
     ["hub-suppliers.html", "sup_hub", "الموردين"],
     ["budget.html", "budget", "البادجيت"],
     ["hub-hr.html", "hr", "الموارد البشرية"],

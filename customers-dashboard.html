@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=132958"></script>
-<script src="iconfamilies.js?v=132958"></script><script src="mobcards.js?v=132958"></script>
+<script src="theme.js?v=142620"></script>
+<script src="iconfamilies.js?v=142620"></script><script src="mobcards.js?v=142620"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=132958">
-<link rel="stylesheet" href="hubfix.css?v=132958">
-<link rel="stylesheet" href="themes.css?v=132958">
+<link rel="stylesheet" href="styles.css?v=142620">
+<link rel="stylesheet" href="hubfix.css?v=142620">
+<link rel="stylesheet" href="themes.css?v=142620">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -102,13 +102,13 @@ html,body{overflow-x:hidden;max-width:100%}
   .cdx-att td::before{content:attr(data-l);color:#6b7280;font-size:12px;font-weight:600}
 }
 </style>
-<script src="navsimple.js?v=132958"></script>
+<script src="navsimple.js?v=142620"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=132958"></script><script src="mobtabs.js?v=132958" defer></script>
-<script src="i18n.js?v=132958"></script>
-<script src="grade-standard.js?v=132958"></script>
+<script src="b-core.js?v=142620"></script><script src="mobtabs.js?v=142620" defer></script>
+<script src="i18n.js?v=142620"></script>
+<script src="grade-standard.js?v=142620"></script>
 <script>
 /* بوابة قسم العملاء — كل رقم من دالة موجودة، مفيش حساب جديد ولا رقم مخترع */
 (async () => {
@@ -169,6 +169,7 @@ html,body{overflow-x:hidden;max-width:100%}
     ["upcoming-dues.html", "الاستحقاقات", "الفواتير الجاية", "calendar", "warn"],
     ["weekly-entry.html", "إدخال الأرقام", "أرقام الأسبوع", "keypad", "info"],
     ["delay-weeks.html", "أسابيع التأخير", L(`${weeksOverdue} من ${weeksTotal}`, `${weeksOverdue} of ${weeksTotal}`), "clock", "warn"],
+    ["customer-performance.html", "تقرير أداء العميل", "تقييم + تحصيلات + متأخرات + أسابيع التأخير", "doc", "info"],
     ["grade-criteria.html", "معايير التقييم", L(`${gradedCount} عميل بدرجة`, `${gradedCount} customers graded`), "star", "muted"]
   ];
 
@@ -189,6 +190,8 @@ html,body{overflow-x:hidden;max-width:100%}
         <div class="cdx-hero-actions">
           <a class="btn is-solid" href="weekly-entry.html">إدخال أرقام الأسبوع</a>
           <a class="btn" href="weekly-overdue.html">التقرير الأسبوعي</a>
+          <a class="btn" href="customer-performance.html">تقرير أداء عميل</a>
+          <a class="btn" href="hub-customers.html">كل الشاشات</a>
         </div>
       </div>
       <div class="cdx-stats">
@@ -228,7 +231,7 @@ html,body{overflow-x:hidden;max-width:100%}
           const g = gradeBy.get(r.customer_id), w = weeksBy.get(r.customer_id);
           const gcls = g && g.grade ? "cd-grade cd-grade-" + g.grade.toLowerCase() : "cd-grade";
           return `<tr>
-            <td class="strong" data-l="العميل"><a href="customer-360.html?id=${encodeURIComponent(r.customer_id)}">${esc(r.customer_name)}</a></td>
+            <td class="strong" data-l="العميل"><a href="customer-360.html?id=${encodeURIComponent(r.customer_id)}">${esc(r.customer_name)}</a><a class="btn btn-ghost btn-sm" style="margin-inline-start:6px" href="customer-performance.html?id=${encodeURIComponent(r.customer_id)}">تقرير</a></td>
             <td class="muted small" data-l="المندوب">${esc(r.representative || "—")}</td>
             <td class="num" data-l="الدرجة"><span class="${gcls}">${g && g.grade ? esc(gradeWord(g.grade)) : "—"}</span>${g && g.score != null ? ` <span class="muted small">${Number(g.score).toFixed(0)}</span>` : ""}</td>
             <td class="num" data-l="أسابيع التأخير">${w ? Number(w.weeks_overdue || 0) : "—"}</td>
@@ -242,6 +245,6 @@ html,body{overflow-x:hidden;max-width:100%}
   if (b) b.innerHTML = errorBox(String(e && e.message || e));
 });
 </script>
-<script src="fitnum.js?v=132958"></script>
+<script src="fitnum.js?v=142620"></script>
 </body>
 </html>
