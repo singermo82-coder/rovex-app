@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=120354"></script>
-<script src="iconfamilies.js?v=120354"></script><script src="mobcards.js?v=120354"></script>
+<script src="theme.js?v=125954"></script>
+<script src="iconfamilies.js?v=125954"></script><script src="mobcards.js?v=125954"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -13,9 +13,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=120354">
-<link rel="stylesheet" href="hubfix.css?v=120354">
-<link rel="stylesheet" href="themes.css?v=120354">
+<link rel="stylesheet" href="styles.css?v=125954">
+<link rel="stylesheet" href="hubfix.css?v=125954">
+<link rel="stylesheet" href="themes.css?v=125954">
 <style>
   .sp-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
   @media (max-width:980px){ .sp-cards{grid-template-columns:repeat(3,minmax(0,1fr))} }
@@ -58,13 +58,13 @@
   .acts{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:10px}
   @media (max-width:700px){ .frm .row,.frm .row.r3{grid-template-columns:repeat(2,minmax(0,1fr))} }
 </style>
-<script src="navsimple.js?v=120354"></script>
+<script src="navsimple.js?v=125954"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=120354"></script><script src="mobtabs.js?v=120354" defer></script>
-<script src="i18n.js?v=120354"></script>
-<script src="dp.js?v=120354"></script>
-<script src="supplier.js?v=120354"></script>
+<script src="b-core.js?v=125954"></script><script src="mobtabs.js?v=125954" defer></script>
+<script src="i18n.js?v=125954"></script>
+<script src="dp.js?v=125954"></script>
+<script src="supplier.js?v=125954"></script>
 <script>
 (async () => {
   /* مكان واحد للريديركت بعد الحفظ — يتغيّر من هنا أو من ?next= */
@@ -145,7 +145,6 @@
         </div>
         <div class="sumline">
           <span>التوزيع: <span id="pt">0.00</span> ${esc(cur)}</span>
-          <button class="btn btn-sm" id="pfill" type="button">وزّع على الأقدم أولاً</button>
           <span id="ps"></span>
         </div>
         <div style="overflow:auto">
@@ -210,7 +209,7 @@
     const tb = document.getElementById("prows");
     tb.innerHTML = due.length ? due.map(r => {
       const rem = Number(r.remaining) || 0;
-      return '<tr data-id="' + r.id + '" data-rem="' + rem + '">' +
+      return '<tr data-id="' + r.id + '" data-inv="' + esc(String(r.invoice_no || "")) + '" data-rem="' + rem + '">' +
         '<td>' + dt(r.supply_date || r.due_date) + '</td>' +
         '<td><b>' + (r.invoice_no ? esc(r.invoice_no) : 'بدون رقم · #' + String(r.id).slice(0, 8)) + '</b></td>' +
         '<td>' + money(r.amount) + '</td><td>' + money(r.paid_amount) + '</td>' +
@@ -240,17 +239,6 @@
     };
     document.querySelectorAll("#prows input.pa2").forEach(i => i.addEventListener("input", paint));
     document.getElementById("pa").addEventListener("input", paint);
-    document.getElementById("pfill").addEventListener("click", () => {
-      let left = parseFloat(document.getElementById("pa").value || 0);
-      if (!isFinite(left) || left <= 0) { document.getElementById("pmsg").textContent = "أدخل إجمالي السداد الأول."; return; }
-      document.querySelectorAll("#prows tr[data-id]").forEach(tr => {
-        const inp = tr.querySelector("input.pa2"), rem = parseFloat(tr.getAttribute("data-rem") || 0);
-        const take = Math.min(left, rem);
-        inp.value = take > 0 ? take.toFixed(2) : "0";
-        left = Math.round((left - take) * 100) / 100;
-      });
-      paint();
-    });
     document.getElementById("psave").addEventListener("click", async () => {
       const msg = document.getElementById("pmsg"), btn = document.getElementById("psave");
       const tot = parseFloat(document.getElementById("pa").value || 0);
@@ -260,7 +248,16 @@
         const v = Math.round(parseFloat((tr.querySelector("input.pa2") || {}).value || 0) * 100) / 100;
         if (v > 0) { allocs.push({ delivery_id: tr.getAttribute("data-id"), amount: v }); sum += v; }
       });
-      if (allocs.length && Math.abs(sum - tot) > 0.01) { msg.textContent = "التوزيع " + sum.toFixed(2) + " لا يساوي الإجمالي " + tot.toFixed(2); msg.style.color = "#b42318"; return; }
+      // التوزيع يدوي بالكامل: أي سطر أكبر من المتاح على فاتورته مرفوض بالرقم
+      let overLine = null;
+      document.querySelectorAll("#prows tr[data-id]").forEach(tr => {
+        const v = Math.round(parseFloat((tr.querySelector("input.pa2") || {}).value || 0) * 100) / 100;
+        const rem = Math.round(parseFloat(tr.getAttribute("data-rem") || 0) * 100) / 100;
+        if (v > rem + 0.005) overLine = { inv: tr.getAttribute("data-inv") || "", v: v, rem: rem };
+      });
+      if (overLine) { msg.textContent = "السطر " + (overLine.inv ? "(" + overLine.inv + ") " : "") + overLine.v.toFixed(2) + " أكبر من المتاح " + overLine.rem.toFixed(2) + " على الفاتورة."; msg.style.color = "#b42318"; return; }
+      // مجموع التوزيع لازم يساوي الإجمالي، بفرق نصف قرش
+      if (Math.abs(sum - tot) > 0.005) { msg.textContent = "التوزيع " + sum.toFixed(2) + " لا يساوي الإجمالي " + tot.toFixed(2); msg.style.color = "#b42318"; return; }
       if (!document.getElementById("pb").value) { msg.textContent = "اختر البنك أو الخزينة."; msg.style.color = "#b42318"; return; }
       btn.disabled = true; btn.textContent = "جارٍ الحفظ…";
       try {
@@ -310,5 +307,5 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=120354"></script>
+<script src="fitnum.js?v=125954"></script>
 </body></html>
