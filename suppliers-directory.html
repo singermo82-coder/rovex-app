@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=125954"></script>
-<script src="iconfamilies.js?v=125954"></script><script src="mobcards.js?v=125954"></script>
+<script src="theme.js?v=130424"></script>
+<script src="iconfamilies.js?v=130424"></script><script src="mobcards.js?v=130424"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=125954">
-<link rel="stylesheet" href="hubfix.css?v=125954">
-<link rel="stylesheet" href="themes.css?v=125954"><script src="navsimple.js?v=125954"></script>
+<link rel="stylesheet" href="styles.css?v=130424">
+<link rel="stylesheet" href="hubfix.css?v=130424">
+<link rel="stylesheet" href="themes.css?v=130424"><script src="navsimple.js?v=130424"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=125954"></script><script src="mobtabs.js?v=125954" defer></script>
-<script src="i18n.js?v=125954"></script>
-<script src="supplier.js?v=125954"></script>
+<script src="b-core.js?v=130424"></script><script src="mobtabs.js?v=130424" defer></script>
+<script src="i18n.js?v=130424"></script>
+<script src="supplier.js?v=130424"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -29,6 +29,7 @@
     c.innerHTML = pageHead("الموردين والمستحقات", "دليل الموردين",
         m0(rows.length) + " مورد · إجمالي الرصيد " + m2(rows.reduce((a, b) => a + Number(b.outstanding || 0), 0)),
         '<a class="btn btn-primary" href="supplier-form.html">مورد جديد</a>' +
+        '<a class="btn" href="supplier-statements.html">كشف حساب مورد</a>' +
         '<a class="btn" href="suppliers.html">الرئيسية</a>') +
       moduleNav("dir") +
       '<section class="panel"><div class="filters">' +
@@ -36,19 +37,21 @@
 
     function html(f) {
       const totalOut = f.reduce((a, b) => a + Number(b.outstanding || 0), 0);
-      const cols = ["المورد", "الحالة", "العملة", "أيام السداد", "فواتير", "إجمالي التوريدات", "الرصيد", ""];
+      const cols = ["المورد", "نوع التوريد", "الحالة", "العملة", "مدة الائتمان", "فواتير", "إجمالي التوريدات", "الرصيد", ""];
       const body = f.map(function (r) {
         return '<tr><td><a href="supplier-360.html?id=' + r.id + '">' + esc(r.name) + '</a>' +
           (r.phone ? '<div class="muted small">' + esc(r.phone) + '</div>' : '') + '</td>' +
+          '<td>' + esc(r.supply_type || "—") + '</td>' +
           '<td>' + badge(r.status) + '</td>' +
           '<td>' + esc(r.settlement_currency) + '</td>' +
           '<td class="num">' + m0(r.credit_days) + '</td>' +
           '<td class="num">' + m0(r.delivery_count) + '</td>' +
           '<td>' + money(r.total_purchases) + '</td>' +
           '<td>' + money(r.outstanding) + '</td>' +
-          '<td><a class="btn btn-sm" href="supplier-360.html?id=' + r.id + '">360</a></td></tr>';
+          '<td style="white-space:nowrap"><a class="btn btn-sm" href="supplier-360.html?id=' + r.id + '">ملف المورد</a>' +
+          ' <a class="btn btn-sm" href="supplier-statement.html?id=' + r.id + '">كشف الحساب</a></td></tr>';
       });
-      const foot = '<th>الإجمالي</th><th></th><th></th><th></th><th class="num">' +
+      const foot = '<th>الإجمالي</th><th></th><th></th><th></th><th></th><th class="num">' +
         m0(f.reduce((a, b) => a + Number(b.delivery_count || 0), 0)) + '</th><th>' +
         m2(f.reduce((a, b) => a + Number(b.total_purchases || 0), 0)) + '</th><th>' + m2(totalOut) + '</th><th></th>';
       const cards = f.map(function (r) {
@@ -70,5 +73,5 @@
     document.getElementById("q").addEventListener("input", (e) => { q = e.target.value.trim(); paint(); });
   });
 })();
-</script><script src="fitnum.js?v=125954"></script>
+</script><script src="fitnum.js?v=130424"></script>
 </body></html>
