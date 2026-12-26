@@ -110,7 +110,7 @@ function moduleNav(active) {
   var st = document.createElement("style");
   st.id = "mn-css";
   st.textContent = [
-    "@media (max-width:760px){.mn{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}",
+    "@media (max-width:760px){.mn{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}}",
     "@media (max-width:760px){.mn::-webkit-scrollbar{display:none}}",
     "@media (max-width:760px){.mn-more{position:sticky;inset-inline-end:0;background:var(--g-panel,#fff);box-shadow:-8px 0 10px -6px rgba(0,0,0,.18)}}",
     ".mn{position:relative;display:flex;align-items:center;gap:2px;height:44px;",

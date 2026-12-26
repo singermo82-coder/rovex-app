@@ -1,7 +1,7 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
 
-<script src="theme.js?v=130606"></script>
-<script src="iconfamilies.js?v=130606"></script><script src="mobcards.js?v=130606"></script>
+<script src="theme.js?v=131541"></script>
+<script src="iconfamilies.js?v=131541"></script><script src="mobcards.js?v=131541"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -13,14 +13,14 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=130606">
-<link rel="stylesheet" href="hubfix.css?v=130606">
-<link rel="stylesheet" href="themes.css?v=130606"><script src="navsimple.js?v=130606"></script>
+<link rel="stylesheet" href="styles.css?v=131541">
+<link rel="stylesheet" href="hubfix.css?v=131541">
+<link rel="stylesheet" href="themes.css?v=131541"><script src="navsimple.js?v=131541"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=130606"></script><script src="mobtabs.js?v=130606" defer></script>
-<script src="i18n.js?v=130606"></script>
-<script src="supplier.js?v=130606"></script>
+<script src="b-core.js?v=131541"></script><script src="mobtabs.js?v=131541" defer></script>
+<script src="i18n.js?v=131541"></script>
+<script src="supplier.js?v=131541"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -38,7 +38,7 @@
 
     function html(f) {
       const totalOut = f.reduce((a, b) => a + Number(b.outstanding || 0), 0);
-      const cols = ["المورد", "نوع التوريد", "الحالة", "العملة", "مدة الائتمان", "فواتير", "إجمالي التوريدات", "الرصيد", ""];
+      const cols = ["المورد", "نوع التوريد", "الحالة", "العملة", "مدة الائتمان", "فواتير", "إجمالي التوريدات", "الرصيد بدون شيكات التحصيل", ""];
       const body = f.map(function (r) {
         return '<tr><td><a href="supplier-360.html?id=' + r.id + '">' + esc(r.name) + '</a>' +
           (r.phone ? '<div class="muted small">' + esc(r.phone) + '</div>' : '') + '</td>' +
@@ -63,7 +63,9 @@
           '<div><span class="lbl">العملة</span><span class="val">' + esc(r.settlement_currency) + '</span></div></div></a>';
       });
       return '<p class="scroll-hint">اسحب الجدول أفقيًا لرؤية بقية الأعمدة</p>' +
-        table(cols, body, foot, true) + cardList(cards);
+        table(cols, body, foot, true) + cardList(cards) +
+        '<p class="muted small" style="margin:10px 4px 0">الرصيد في الدليل <b>بدون الشيكات اللي لسه تحت التحصيل</b>. ' +
+        'كشف الحساب بيخصمها، فممكن يطلع رقم أقل من اللي هنا. الفرق بين الرقمين = مجموع الشيكات المعلّقة للمورد.</p>';
     }
 
     function paint() {
@@ -74,5 +76,5 @@
     document.getElementById("q").addEventListener("input", (e) => { q = e.target.value.trim(); paint(); });
   });
 })();
-</script><script src="fitnum.js?v=130606"></script>
+</script><script src="fitnum.js?v=131541"></script>
 </body></html>
