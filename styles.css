@@ -121,7 +121,7 @@ h2{font-size:16px}
 
 /* chips, alerts, notes */
 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:600;
-  background:var(--g-bg-soft);color:var(--g-text-dim);margin-inline-start:6px}
+  white-space:nowrap;background:var(--g-bg-soft);color:var(--g-text-dim);margin-inline-start:6px}
 .chip-teal{background:var(--accent-soft,#e4f1ee);color:var(--accent,#0b6f61)}
 .chip-warn{background:#fbf1de;color:#8a5f13}
 .alert{background:#fdeff2;border:1px solid #f3d3da;color:#8d2f42;padding:10px 14px;border-radius:12px;margin-bottom:14px;font-size:13px}
