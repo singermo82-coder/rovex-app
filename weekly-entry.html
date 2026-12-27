@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=103649"></script>
+<script src="permguard.js?v=104154"></script>
 
-<script src="theme.js?v=103649"></script>
-<script src="iconfamilies.js?v=103649"></script><script src="mobcards.js?v=103649"></script>
+<script src="theme.js?v=104154"></script>
+<script src="iconfamilies.js?v=104154"></script><script src="mobcards.js?v=104154"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=103649">
-<link rel="stylesheet" href="hubfix.css?v=103649">
-<link rel="stylesheet" href="themes.css?v=103649">
+<link rel="stylesheet" href="styles.css?v=104154">
+<link rel="stylesheet" href="hubfix.css?v=104154">
+<link rel="stylesheet" href="themes.css?v=104154">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -114,7 +114,7 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
 </style>
-<script src="navsimple.js?v=103649"></script>
+<script src="navsimple.js?v=104154"></script>
 <style>
 /* ===== جدول إدخال أرقام الأسبوع: حدود واضحة، خانات مرتبة، وراحة للعين =====
    على الديسكتوب بس — كروت الموبايل تحت ٧٦٩px زي ما هي بالحرف. */
@@ -150,8 +150,8 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=103649"></script><script src="mobtabs.js?v=103649" defer></script>
-<script src="i18n.js?v=103649"></script>
+<script src="b-core.js?v=104154"></script><script src="mobtabs.js?v=104154" defer></script>
+<script src="i18n.js?v=104154"></script>
 <script>
 /* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
    كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
@@ -224,6 +224,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <button class="btn" id="save" type="button">حفظ الكل</button>
       <button class="btn btn-ghost" id="pdf" type="button" title="يفتح نسخة الطباعة بالأرقام اللي على الشاشة — ومنها Save as PDF">PDF</button>
     </div>
+    <div id="draft-bar" hidden></div>
     <div class="we-wrap">
       <table class="table">
         <thead><tr>
@@ -324,7 +325,7 @@ window.addEventListener("unhandledrejection", (ev) => {
   }
   document.getElementById("content").addEventListener("input", (e) => {
     if (!e.target.matches("[data-f]")) return;
-    totals(); markDirty();
+    totals(); markDirty(); queueDraft();
   });
   document.getElementById("wk").addEventListener("change", (e) => {
     if (e.target.value) location.href = "weekly-entry.html?w=" + e.target.value;
@@ -407,7 +408,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       const res = await saveAll();
       if (!res) return;
       if (res.failed) msg("اتحفظ " + res.doneRows + " صف · فشل " + res.failed + " — " + res.firstErr, true);
-      else { msg("اتحفظ " + res.doneRows + " صف في حفظة واحدة", false); setTimeout(() => location.reload(), 900); }
+      else { clearDraft(); msg("اتحفظ " + res.doneRows + " صف في حفظة واحدة", false); setTimeout(() => location.reload(), 900); }
     } finally { btn.disabled = false; btn.textContent = "حفظ الكل"; }
   });
 
@@ -457,6 +458,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       snapshot({ saved: false, saveErr: res.firstErr || "" });
       if (!go) return;
     } else {
+      clearDraft();
       snapshot({ saved: true, savedAt: Date.now() });
       if (res.doneRows) msg("اتحفظ " + res.doneRows + " صف — الورقة بتطلع بأرقام الشاشة", false);
     }
@@ -474,10 +476,91 @@ window.addEventListener("unhandledrejection", (ev) => {
     if (pdf) pdf.click();
   }, true);
 
+  /* ── مسودة تلقائية ─────────────────────────────────────────────────
+     كل اللي بيتكتب بيتحفظ في المتصفح (localStorage) بعد 400ms، ولكل أسبوع مفتاح
+     لوحده. لو الصفحة اتقفلت أو النت قطع أو الحفظ فشل، الأرقام ترجع زي ما هي
+     ومعاها تنبيه واضح إنها مسودة غير محفوظة ومن إمتى. */
+  const DRAFT_KEY = "we_draft_v1:" + period;
+  let draftTs = 0, draftTimer = null;
+
+  function draftBar() {
+    const el = document.getElementById("draft-bar");
+    if (!el) return;
+    if (!draftTs) { el.hidden = true; el.innerHTML = ""; return; }
+    const t = new Date(draftTs), p2 = (n) => String(n).padStart(2, "0");
+    el.hidden = false;
+    el.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 10px;padding:9px 12px;" +
+      "border:1px solid #e6cf9a;background:#fdf6e6;border-radius:9px;font-size:12.5px;color:#6b4d12";
+    el.innerHTML = "<b>مسودة غير محفوظة</b><span>الأرقام اللي على الشاشة محفوظة في المتصفح من " +
+      p2(t.getDate()) + "/" + p2(t.getMonth() + 1) + " — " + p2(t.getHours()) + ":" + p2(t.getMinutes()) +
+      "، ولسه ما اتحفظتش في الداتابيز.</span><span style=\"flex:1\"></span>" +
+      "<button class=\"btn\" type=\"button\" id=\"draft-save\">حفظ الكل دلوقتي</button>" +
+      "<button class=\"btn btn-ghost\" type=\"button\" id=\"draft-drop\">مسح المسودة</button>";
+    const sb = document.getElementById("draft-save");
+    if (sb) sb.onclick = () => { const s2 = document.getElementById("save"); if (s2) s2.click(); };
+    const db = document.getElementById("draft-drop");
+    if (db) db.onclick = () => {
+      if (!confirm("تمسح المسودة اللي في المتصفح؟ أي رقم كتبته ولسه ما اتحفظش هيضيع.")) return;
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      draftTs = 0; draftBar();
+    };
+  }
+
+  function collectDraft() {
+    const out = {};
+    trs().forEach((tr) => {
+      const o = orig.get(tr.dataset.cid) || {};
+      const row = {};
+      let any = false;
+      tr.querySelectorAll("[data-f]").forEach((el) => {
+        row[el.dataset.f] = el.value;
+        if (el.value !== (o[el.dataset.f] == null ? "" : o[el.dataset.f])) any = true;
+      });
+      if (any) out[tr.dataset.cid] = row;
+    });
+    return out;
+  }
+
+  function writeDraft() {
+    let d;
+    try { d = collectDraft(); } catch (e) { return; }
+    if (!Object.keys(d).length) {
+      try { localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+      draftTs = 0; draftBar(); return;
+    }
+    draftTs = Date.now();
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ts: draftTs, week: period, rows: d })); } catch (e) {}
+    draftBar();
+  }
+  const queueDraft = () => { clearTimeout(draftTimer); draftTimer = setTimeout(writeDraft, 400); };
+  function clearDraft() { clearTimeout(draftTimer); draftTimer = null; try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} draftTs = 0; draftBar(); }
+
+  /* استرجاع المسودة أول ما الصفحة تفتح */
+  (() => {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch (e) {}
+    if (!d || !d.rows || !Object.keys(d.rows).length) return;
+    let applied = 0;
+    trs().forEach((tr) => {
+      const r = d.rows[tr.dataset.cid];
+      if (!r) return;
+      tr.querySelectorAll("[data-f]").forEach((el) => {
+        if (Object.prototype.hasOwnProperty.call(r, el.dataset.f)) { el.value = r[el.dataset.f]; applied++; }
+      });
+    });
+    if (!applied) return;
+    draftTs = Number(d.ts || Date.now());
+    totals(); markDirty(); draftBar();
+  })();
+
+  /* آخر فرصة: لو الصفحة بتتقفل أو التاب بيتخفي، نكتب المسودة فورًا */
+  window.addEventListener("beforeunload", () => { if (draftTimer) { clearTimeout(draftTimer); writeDraft(); } });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && draftTimer) { clearTimeout(draftTimer); writeDraft(); } });
+
   totals(); markDirty();
 })();
 </script>
-<script src="dp.js?v=103649"></script>
-<script src="fitnum.js?v=103649"></script>
+<script src="dp.js?v=104154"></script>
+<script src="fitnum.js?v=104154"></script>
 </body>
 </html>
