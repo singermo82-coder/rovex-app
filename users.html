@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=115745"></script>
+<script src="permguard.js?v=120558"></script>
 
-<script src="theme.js?v=115745"></script>
-<script src="iconfamilies.js?v=115745"></script><script src="mobcards.js?v=115745"></script>
+<script src="theme.js?v=120558"></script>
+<script src="iconfamilies.js?v=120558"></script><script src="mobcards.js?v=120558"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,12 +17,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=115745">
-<link rel="stylesheet" href="hubfix.css?v=115745">
-<link rel="stylesheet" href="themes.css?v=115745">
-<link rel="stylesheet" href="banks.css?v=115745">
-<link rel="stylesheet" href="mobilefix.css?v=115745">
-<script src="mobtabs.js?v=115745" defer></script>
+<link rel="stylesheet" href="styles.css?v=120558">
+<link rel="stylesheet" href="hubfix.css?v=120558">
+<link rel="stylesheet" href="themes.css?v=120558">
+<link rel="stylesheet" href="banks.css?v=120558">
+<link rel="stylesheet" href="mobilefix.css?v=120558">
+<script src="mobtabs.js?v=120558" defer></script>
 <style>
   .perm-grid{width:100%;border-collapse:collapse;font-size:12.5px}
   .perm-grid th,.perm-grid td{border-bottom:1px solid var(--g-line);padding:6px 8px;text-align:center}
@@ -64,6 +64,14 @@
   .u-role{font-size:11.5px;color:#8C3B3B;font-weight:600}
   .u-sub{font-size:11px;color:var(--g-text-dim);unicode-bidi:isolate}
   .u-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .notif-user{border:1px solid var(--g-line,#e3e6e8);border-radius:10px;padding:8px 12px;margin:0 0 8px}
+  .notif-user>summary{cursor:pointer;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .notif-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:8px}
+  .notif-mod-h{font-weight:700;font-size:12.5px;margin:0 0 4px;color:#8C3B3B}
+  .notif-row{display:flex;gap:6px;align-items:center;font-size:12.5px;padding:2px 0}
+  .notif-imp{font-size:10.5px;padding:1px 6px;border-radius:8px;background:#eef1f2;color:#556}
+  .notif-imp.important{background:#fff4e0;color:#8a5b00}
+  .notif-imp.urgent{background:#fdecec;color:#8f1d1d}
   details.panel>summary{list-style:none}
   details.panel>summary::-webkit-details-marker{display:none}
   @media (max-width:560px){
@@ -71,14 +79,14 @@
     .u-av-pick{opacity:1}
   }
 </style>
-<script src="navsimple.js?v=115745"></script>
+<script src="navsimple.js?v=120558"></script>
 </head>
 <body data-tab="users">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=115745"></script>
-<script src="i18n.js?v=115745"></script>
-<script src="backup.js?v=115745"></script>
+<script src="b-acct.js?v=120558"></script>
+<script src="i18n.js?v=120558"></script>
+<script src="backup.js?v=120558"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -110,6 +118,8 @@ boot(async () => {
     return;
   }
   let data = await R("users_admin_list", {});
+  let notifyData = null;
+  try { notifyData = await R("notify_prefs_matrix", {}); } catch (e) { notifyData = null; }
   let openUser = BQ.get("open") || null;
   let openRole = null;
   let flashMsg = null;
@@ -196,6 +206,42 @@ boot(async () => {
     });
     return out;
   }
+  /* مصفوفة الإشعارات: لكل مستخدم الأنواع اللي من صلاحياته بس */
+  function notifyPanel() {
+    if (!notifyData) return "";
+    const types = notifyData.types || [];
+    const users = notifyData.users || [];
+    const modules = [];
+    types.forEach(t => { if (modules.indexOf(t.module_ar) < 0) modules.push(t.module_ar); });
+    const impLabel = (v) => v === "urgent" ? "عاجل" : v === "important" ? "مهم" : "عادي";
+    const body = users.map(u => {
+      const vis = u.visible_types || [];
+      const prefs = u.prefs || {};
+      const groups = modules.map(m => {
+        const list = types.filter(t => t.module_ar === m && vis.indexOf(t.type_key) >= 0);
+        if (!list.length) return "";
+        return `<div class="notif-mod"><div class="notif-mod-h">${esc(m)}</div>` +
+          list.map(t => `<label class="notif-row">
+              <input type="checkbox" data-nu="${esc(u.user_id)}" data-nt="${esc(t.type_key)}"
+                     ${prefs[t.type_key] ? "checked" : ""} ${u.is_owner ? "disabled" : ""}>
+              <span>${esc(t.name_ar)}</span>
+              <span class="notif-imp ${esc(t.importance)}">${impLabel(t.importance)}</span>
+            </label>`).join("") + `</div>`;
+      }).join("");
+      const hidden = types.length - vis.length;
+      return `<details class="notif-user" ${u.is_owner ? "open" : ""}>
+        <summary><b>${esc(u.full_name || u.email)}</b>
+          <span class="muted small">${esc(u.role === "owner" ? "مالك الشركة" : u.role)}</span>
+          ${hidden ? `<span class="muted small">· ${hidden} نوع مش من صلاحياته</span>` : ""}</summary>
+        ${u.is_owner ? `<p class="muted small" style="margin:6px 0">المالك بياخد كل الأنواع، واشتراكاته مقفولة على التعديل.</p>` : ""}
+        <div class="notif-grid">${groups || `<p class="muted small">مفيش أنواع من صلاحياته.</p>`}</div>
+      </details>`;
+    }).join("");
+    return panel("إشعارات المستخدمين", `
+      <p class="muted small" style="margin:0 0 10px;line-height:1.9">اختار لكل مستخدم إيه اللي يجيله إشعار بيه. النوع اللي مش من صلاحياته مش بيظهر أصلاً، والحفظ بيحصل أول ما تدوس.</p>
+      ${body}`);
+  }
+
   function render() {
     const users = data.users || [];
     const roleOpts = (sel) => data.roles.filter(r => r.key !== "owner").map(r =>
@@ -300,6 +346,8 @@ boot(async () => {
         <tbody>${roleRows}</tbody></table></div>
         <p class="muted small" style="margin:8px 0 0">الأدوار الأساسية السبعة زي ما هي. الأدوار المخصصة بتتضاف من «مستخدم جديد» أو من هنا، وتُعدّل صلاحياتها في أي وقت.</p>`)}
 
+      ${notifyPanel()}
+
       ${openedRole ? panel(`صلاحيات دور «${esc(openedRole.name_ar)}»`, `
         <div class="form-row"><label>اسم الدور</label><input id="roleRename" value="${esc(openedRole.name_ar)}"></div>
         ${roleGrid(openedRole.key, openedRole.key)}
@@ -324,6 +372,22 @@ boot(async () => {
     document.querySelectorAll("[data-ropen]").forEach(b => b.addEventListener("click", () => {
       openRole = b.dataset.ropen; openUser = null; render();
     }));
+    document.querySelectorAll("[data-nt]").forEach(cb => cb.addEventListener("change", async () => {
+      const on = cb.checked;
+      cb.disabled = true;
+      try {
+        await R("notify_prefs_set", { p_user: cb.dataset.nu, p_type: cb.dataset.nt, p_enabled: on });
+        if (notifyData) {
+          const u = (notifyData.users || []).find(x => x.user_id === cb.dataset.nu);
+          if (u) { u.prefs = u.prefs || {}; u.prefs[cb.dataset.nt] = on; }
+        }
+        flash("اتحفظ.");
+      } catch (e) {
+        cb.checked = !on;
+        flash((e && e.message) || "تعذّر الحفظ.", true);
+      } finally { cb.disabled = false; }
+    }));
+
     document.querySelectorAll("[data-rdel]").forEach(b => b.addEventListener("click", async () => {
       const k = b.dataset.rdel;
       if (!window.confirm(`حذف الدور «${roleName(k)}»؟`)) return;
@@ -540,6 +604,6 @@ boot(async () => {
   render();
 });
 </script>
-<script src="fitnum.js?v=115745"></script>
+<script src="fitnum.js?v=120558"></script>
 </body>
 </html>
