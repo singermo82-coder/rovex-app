@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=200340"></script>
-<script src="printframe.js?v=200340"></script>
+<script src="permguard.js?v=200533"></script>
+<script src="printframe.js?v=200533"></script>
 
-<script src="theme.js?v=200340"></script>
-<script src="iconfamilies.js?v=200340"></script><script src="mobcards.js?v=200340"></script>
+<script src="theme.js?v=200533"></script>
+<script src="iconfamilies.js?v=200533"></script><script src="mobcards.js?v=200533"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=200340">
-<link rel="stylesheet" href="hubfix.css?v=200340">
-<link rel="stylesheet" href="themes.css?v=200340">
+<link rel="stylesheet" href="styles.css?v=200533">
+<link rel="stylesheet" href="hubfix.css?v=200533">
+<link rel="stylesheet" href="themes.css?v=200533">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-in{color:var(--g-teal);font-weight:600}
@@ -31,12 +31,12 @@
 .cf-exec input[type=number]{width:110px}
 .cf-actions{display:flex;gap:4px;flex-wrap:wrap}
 </style>
-<script src="navsimple.js?v=200340"></script>
+<script src="navsimple.js?v=200533"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=200340"></script><script src="mobtabs.js?v=200340" defer></script>
-<script src="i18n.js?v=200340"></script>
+<script src="b-core.js?v=200533"></script><script src="mobtabs.js?v=200533" defer></script>
+<script src="i18n.js?v=200533"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -61,8 +61,9 @@
   const archive = await rpcFast("cashflow_archive_lite", "cashflow_archive", { p_from: addDays(start, -90), p_to: start });
   document.getElementById("boot").remove();
 
-  const money = (v) => fmtMoney2(Number(v || 0));
-  const m2 = (v) => fmtMoney2(Number(v || 0));
+  const nz = (v) => { const n = Number(v || 0); return Math.abs(n) < 0.005 ? 0 : n; }; /* صفر مايتعرضش بسالب */
+  const money = (v) => fmtMoney2(nz(v));
+  const m2 = (v) => fmtMoney2(nz(v));
   const ev = b.events || [];
   const sources = Array.from(new Set(ev.map(e => e.source))).sort();
 
@@ -228,8 +229,8 @@
   }
 })();
 </script>
-<script src="dp.js?v=200340"></script>
-<script src="fitnum.js?v=200340"></script>
-<script src="brand.js?v=200340"></script>
+<script src="dp.js?v=200533"></script>
+<script src="fitnum.js?v=200533"></script>
+<script src="brand.js?v=200533"></script>
 </body>
 </html>

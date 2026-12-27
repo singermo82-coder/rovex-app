@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=200340"></script>
-<script src="printframe.js?v=200340"></script>
+<script src="permguard.js?v=200533"></script>
+<script src="printframe.js?v=200533"></script>
 
-<script src="theme.js?v=200340"></script>
-<script src="iconfamilies.js?v=200340"></script><script src="mobcards.js?v=200340"></script>
+<script src="theme.js?v=200533"></script>
+<script src="iconfamilies.js?v=200533"></script><script src="mobcards.js?v=200533"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=200340">
-<link rel="stylesheet" href="hubfix.css?v=200340">
-<link rel="stylesheet" href="themes.css?v=200340">
+<link rel="stylesheet" href="styles.css?v=200533">
+<link rel="stylesheet" href="hubfix.css?v=200533">
+<link rel="stylesheet" href="themes.css?v=200533">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -42,12 +42,12 @@
 .kpi-value{font-size:23px;letter-spacing:-.3px}
 @media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
 </style>
-<script src="navsimple.js?v=200340"></script>
+<script src="navsimple.js?v=200533"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=200340"></script><script src="mobtabs.js?v=200340" defer></script>
-<script src="i18n.js?v=200340"></script>
+<script src="b-core.js?v=200533"></script><script src="mobtabs.js?v=200533" defer></script>
+<script src="i18n.js?v=200533"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -81,8 +81,9 @@ function dataAtText() {
   const banks = await rpc("bank_accounts", {});
   document.getElementById("boot").remove();
 
-  const money = (v) => fmtMoney2(Number(v || 0));
-  const m2 = (v) => fmtMoney2(Number(v || 0));
+  const nz = (v) => { const n = Number(v || 0); return Math.abs(n) < 0.005 ? 0 : n; }; /* صفر مايتعرضش بسالب */
+  const money = (v) => fmtMoney2(nz(v));
+  const m2 = (v) => fmtMoney2(nz(v));
   const sign = (v) => Number(v || 0) < 0 ? "neg" : "";
   const ev = b.events || [];
   const shown = ev.slice(0, 40);
@@ -158,11 +159,45 @@ function dataAtText() {
       <tr>
         <td class="strong">${esc(srcLabel(x.key))}${x.internal ? ` <span class="chip">حركة داخلية</span>` : ``}</td>
         <td class="num muted">${x.n}</td>
-        <td class="num ${x.internal ? "muted" : "cf-row-in"}">${x.internal ? "—" : "+" + money(x.in)}</td>
-        <td class="num ${x.internal ? "muted" : "cf-row-out"}">${x.internal ? "—" : "−" + money(x.out)}</td>
+        <td class="num ${x.internal ? "muted" : "cf-row-in"}">${x.internal || !x.in ? "—" : "+" + money(x.in)}</td>
+        <td class="num ${x.internal ? "muted" : "cf-row-out"}">${x.internal || !x.out ? "—" : "−" + money(x.out)}</td>
         <td class="num ${sign(x.in - x.out)}">${x.internal ? "لا تُحتسب" : money(x.in - x.out)}</td>
       </tr>`).join("") || `<tr><td colspan="5" class="empty">لا توجد حركة داخل الفترة.</td></tr>`;
   const internalTotal = srcList.filter(x => x.internal).reduce((a, x) => a + x.out, 0);
+
+  /* ---- توقع الأربع أسابيع (بند ٢): من الرصيد الحالي، والحركات المستقبلية فقط ---- */
+  const dayMs = 86400000;
+  const baseD = new Date(b.start_date + 'T00:00:00');
+  const fut = ev.filter(e => e.d && e.d > b.start_date);
+  const weekRows = [];
+  let runBal = Number(b.position || 0);
+  for (let i = 0; i < 4; i++) {
+    const a = new Date(baseD.getTime() + i * 7 * dayMs);
+    const z = new Date(baseD.getTime() + (i + 1) * 7 * dayMs);
+    const inside = fut.filter(e => { const d = new Date(e.d + 'T00:00:00'); return d >= a && d < z; });
+    const byIn = {}, byOut = {};
+    let win = 0, wout = 0;
+    inside.forEach(e => {
+      const amt = Number(e.egp || 0), k = srcLabel(e.source);
+      if (e.kind === 'in') { win += amt; byIn[k] = (byIn[k] || 0) + amt; }
+      else { wout += amt; byOut[k] = (byOut[k] || 0) + amt; }
+    });
+    const open = runBal;
+    runBal = runBal + win - wout;
+    weekRows.push({ from: a, to: z, open, win, wout, close: runBal, byIn, byOut, n: inside.length });
+  }
+  const fmtD = (d) => d.toLocaleDateString('ar-EG', { day: '2-digit', month: '2-digit' });
+  const detailLines = (obj) => Object.keys(obj).sort((x, y) => obj[y] - obj[x])
+      .map(k => `<span class="muted small">${esc(k)} ${money(obj[k])}</span>`).join("<br>") || `<span class="muted small">—</span>`;
+  const weekForecastRows = weekRows.map(w => `
+      <tr class="${w.close < 0 ? "cf-carry" : ""}">
+        <td class="strong">${fmtD(w.from)} — ${fmtD(w.to)}</td>
+        <td class="num">${money(w.open)}</td>
+        <td class="num cf-row-in">${w.win ? "+" + money(w.win) : "—"}<br>${detailLines(w.byIn)}</td>
+        <td class="num cf-row-out">${w.wout ? "−" + money(w.wout) : "—"}<br>${detailLines(w.byOut)}</td>
+        <td class="num ${sign(w.close)}"><b>${money(w.close)}</b>${w.close < 0 ? `<br><span class="chip chip-warn">تحت الصفر</span>` : ``}</td>
+      </tr>`).join("");
+  const negWeeks = weekRows.filter(w => w.close < 0);
 
   /* المصادر شهر بشهر */
   const months = (b.monthly || []).map(m => m.month);
@@ -181,7 +216,7 @@ function dataAtText() {
   const mSrcRows = mSrcKeys.map(k => `
       <tr>
         <td class="strong">${esc(srcLabel(k))}${mSrc[k].internal ? ` <span class="chip">داخلية</span>` : ``}</td>
-        ${months.map(mo => `<td class="num ${mSrc[k].internal ? "muted" : sign(mSrc[k].m[mo])}">${mSrc[k].m[mo] ? money(mSrc[k].m[mo]) : "—"}</td>`).join("")}
+        ${months.map(mo => `<td class="num ${mSrc[k].internal ? "muted" : sign(mSrc[k].m[mo])}">${Math.abs(mSrc[k].m[mo] || 0) < 0.005 ? "—" : money(mSrc[k].m[mo])}</td>`).join("")}
       </tr>`).join("") || `<tr><td colspan="${months.length + 1}" class="empty">لا توجد مصادر داخل الفترة.</td></tr>`;
 
   const monthlyRows = (b.monthly || []).map(m => `
@@ -311,6 +346,16 @@ function dataAtText() {
     </section>
 
     <section class="panel">
+      <div class="panel-head"><h2>توقع الأربع أسابيع</h2><span class="muted small">من الرصيد الحالي ${money(b.position)} · الحركات المستقبلية فقط</span></div>
+      ${negWeeks.length ? `<p class="notes" style="color:#b3261e"><b>تنبيه:</b> الرصيد المتوقع ينزل تحت الصفر في ${negWeeks.length} أسبوع — أولها ${fmtD(negWeeks[0].from)} (${money(negWeeks[0].close)}).</p>` : ``}
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>الأسبوع</th><th class="num">رصيد البداية</th><th class="num">داخل متوقع</th><th class="num">خارج متوقع</th><th class="num">رصيد النهاية</th></tr></thead>
+        <tbody>${weekForecastRows}</tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
       <div class="panel-head"><h2>الأسابيع</h2><span class="muted small">وارد · منصرف · رصيد نهاية الأسبوع</span></div>
       <div class="cf-week">${weekly}</div>
     </section>
@@ -433,9 +478,9 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=200340"></script>
-<script src="dp.js?v=200340"></script>
-<script src="fitnum.js?v=200340"></script>
-<script src="brand.js?v=200340"></script>
+<script src="report-alert.js?v=200533"></script>
+<script src="dp.js?v=200533"></script>
+<script src="fitnum.js?v=200533"></script>
+<script src="brand.js?v=200533"></script>
 </body>
 </html>
