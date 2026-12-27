@@ -69,12 +69,12 @@
         `بنك سايب · ${lim == null ? "الحد غير مسجل" : "الحد " + money0(lim)} — ${esc(sm.status)}`,
         `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
       <section class="kpi-grid">
-        ${kpi("الأصل", money2(sm.amount), "قيمة المرابحة كما سُجلت")}
+        ${kpi("الأصل", money2(sm.amount))}
         ${kpi("المسدد", money2(sm.paid_amount), `${sp.length} دفعة مسجلة`)}
-        ${kpi("المتبقي", money2(sm.outstanding_amount), "داخل حد SAIB", "kpi-rose")}
-        ${kpi("الاستحقاق المسجل", sm.due_date ? fmtDate(sm.due_date) : "—", "التاريخ المسجل الوحيد")}
-        ${kpi("تاريخ السحب", sm.draw_date ? fmtDate(sm.draw_date) : "غير مسجل", "لا تاريخ سحب ولا تاريخ استحقاق محسوب")}
-        ${kpi("تكلفة مسجلة", money2(recordedCost + Number(sm.draw_finance_cost || 0)), "عند السحب + عند السداد")}
+        ${kpi("المتبقي", money2(sm.outstanding_amount), "", "kpi-rose")}
+        ${kpi("الاستحقاق المسجل", sm.due_date ? fmtDate(sm.due_date) : "—", "")}
+        ${kpi("تاريخ السحب", sm.draw_date ? fmtDate(sm.draw_date) : "غير مسجل", "")}
+        ${kpi("تكلفة مسجلة", money2(recordedCost + Number(sm.draw_finance_cost || 0)))}
       </section>
       <section class="panel">
         <div class="panel-head"><h2>سداد المرابحة</h2>
@@ -88,11 +88,7 @@
               || '<tr><td class="empty" colspan="5">لا توجد دفعات مسجلة</td></tr>'}</tbody>
           </table>
         </div>
-      </section>
-      <div class="alert">
-        لا يوجد حساب تكلفة على مرابحات SAIB في نظامه القديم: التكلفة تُسجل كما يخصمها البنك عند السداد،
-        وليست ربحًا محسوبًا على الرصيد. السداد من صفحة التسهيلات، في بلوك SAIB.
-      </div>`;
+      </section>`;
     return;
   }
 
@@ -110,17 +106,16 @@
       `${esc(d.facility ? d.facility.facility_name : "التسهيل")} · ${esc(d.facility ? d.facility.bank_name : "")} — ${esc(m.status)}`,
       `<a class="btn btn-ghost" href="credit-facilities.html">العودة للتسهيلات</a>`)}
     <section class="kpi-grid">
-      ${kpi("الأصل", money2(m.original_amount), "قيمة المضاربة كما سُجلت")}
+      ${kpi("الأصل", money2(m.original_amount))}
       ${kpi("المسدد", money2(m.paid_amount), `${pays.length} دفعة مسجلة`)}
-      ${kpi("المتبقي", money2(m.outstanding_amount), "يُحتسب عليه الربح يوميًا", "kpi-rose")}
+      ${kpi("المتبقي", money2(m.outstanding_amount), "", "kpi-rose")}
       ${kpi("الاستحقاق", m.due_date ? fmtDate(m.due_date) : "—", "")}
-      ${kpi("تاريخ السحب", m.draw_date ? fmtDate(m.draw_date) : "غير مسجل", m.draw_date ? "" : "الحساب يبدأ من تاريخ الاستيراد " + fmtDate(m.created_at))}
+      ${kpi("تاريخ السحب", m.draw_date ? fmtDate(m.draw_date) : "غير مسجل", m.draw_date ? "" : "تاريخ الاستيراد " + fmtDate(m.created_at))}
       ${kpi("الحالة", esc(m.status), "")}
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>سداد المضاربة</h2>
-        <span class="muted small">جزئي أو كامل · الحد يتحرر بقيمة الأصل المسدد فقط</span></div>
+      <div class="panel-head"><h2>سداد المضاربة</h2></div>
       <div class="pay-grid">
         <input id="payAmt" class="ctl-input" type="number" step="0.01" min="0.01" placeholder="قيمة السداد">
         <button id="payAll" class="btn btn-ghost btn-sm" type="button">كامل المتبقي</button>
@@ -130,12 +125,10 @@
         <button id="payGo" class="btn btn-primary" type="button">تسجيل السداد</button>
       </div>
       <div id="payMsg"></div>
-      <p class="muted small" style="margin:0">قيمة الأصل المسدد تخرج من المستخدم وتدخل في المتاح بنفس المقدار. تكلفة التمويل تُسجل كمصروف على المضاربة ولا تحرر حدًا.</p>
     </section>
 
     <section class="panel">
-      <div class="panel-head"><h2>حساب التكلفة للفترة</h2>
-        <span class="muted small">نفس محرك النظام القديم — ربح يومي على الرصيد المتبقي، والدمغة شهرية كاملة</span></div>
+      <div class="panel-head"><h2>حساب التكلفة للفترة</h2></div>
       <div class="filters">
         <input id="from" class="ctl-input" type="date" value="${today.slice(0, 7)}-01">
         <input id="to" class="ctl-input" type="date" value="${today}">
@@ -249,7 +242,7 @@
       ${gapNote}
       <div class="kpi-grid kpi-grid-3">
         ${kpi("ربح هذه المضاربة", eng2(profit), `${mine ? mine.stampMonths : 0} شهر دمغة`)}
-        ${kpi("دمغة", eng2(stamp), "٢٠٠٠ لكل ألف شهريًا")}
+        ${kpi("دمغة", eng2(stamp))}
         ${kpi("إجمالي على المضاربة", total, `${fmtDate(startDate)} — ${fmtDate(endDate)}`)}
       </div>
       ${monthRows ? `<div class="table-wrap" style="margin-top:12px"><table class="table">
@@ -260,10 +253,12 @@
           <thead><tr><th>اليوم</th><th>النسبة</th><th>رصيد البداية</th><th>ربح اليوم</th><th>سداد</th><th>رصيد النهاية</th></tr></thead>
           <tbody>${dayRows || '<tr><td class="empty" colspan="6">لا حركة في هذه الفترة</td></tr>'}</tbody></table></div>
       </details>
-      <p class="muted small" style="margin-top:10px">
-        إجمالي التسهيل كله لنفس الفترة: ربح ${eng2(t.grandProfitCents)} + دمغة ${eng2(t.grandStampCents)}
-        + تكاليف مسجلة ${eng2(t.actualCostsCents)} = ${eng2(t.totalCents)}.
-      </p>`;
+      <div class="kpi-grid kpi-grid-3" style="margin-top:12px">
+        ${kpi("ربح التسهيل لنفس الفترة", eng2(t.grandProfitCents))}
+        ${kpi("دمغة التسهيل", eng2(t.grandStampCents))}
+        ${kpi("تكاليف مسجلة", eng2(t.actualCostsCents))}
+        ${kpi("إجمالي التسهيل", eng2(t.totalCents), `${fmtDate(startDate)} — ${fmtDate(endDate)}`, "kpi-rose")}
+      </div>`;
   }
   document.getElementById("run").addEventListener("click", calc);
   calc();
