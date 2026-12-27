@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=094835"></script>
-<script src="iconfamilies.js?v=094835"></script><script src="mobcards.js?v=094835"></script>
+<script src="theme.js?v=095111"></script>
+<script src="iconfamilies.js?v=095111"></script><script src="mobcards.js?v=095111"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=094835">
-<link rel="stylesheet" href="hubfix.css?v=094835">
-<link rel="stylesheet" href="themes.css?v=094835">
+<link rel="stylesheet" href="styles.css?v=095111">
+<link rel="stylesheet" href="hubfix.css?v=095111">
+<link rel="stylesheet" href="themes.css?v=095111">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -113,12 +113,42 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
 </style>
-<script src="navsimple.js?v=094835"></script>
+<script src="navsimple.js?v=095111"></script>
+<style>
+/* ===== جدول إدخال أرقام الأسبوع: حدود واضحة، خانات مرتبة، وراحة للعين =====
+   على الديسكتوب بس — كروت الموبايل تحت ٧٦٩px زي ما هي بالحرف. */
+@media (min-width:769px){
+  .we-wrap{background:#fff;border:1px solid #d8cfb8 !important;border-radius:14px;
+    box-shadow:0 1px 3px rgba(60,48,20,.07),0 10px 28px rgba(60,48,20,.06)}
+  .we-wrap table{border-collapse:separate;border-spacing:0}
+  .we-wrap thead th{background:#f2ecda !important;border-bottom:2px solid #cfc5aa !important;
+    border-left:1px solid #d9d0b8 !important;padding:11px 9px !important;font-size:11.5px !important;
+    line-height:1.35 !important;color:#453f2e !important;white-space:nowrap !important;
+    vertical-align:bottom;font-weight:700}
+  .we-wrap thead th:first-child{border-left:0 !important}
+  .we-th-sub{display:block;margin-top:3px;font-size:9.5px;font-weight:500;color:#857c69;white-space:nowrap}
+  .we-wrap tbody td{border-bottom:1px solid #ddd5c0 !important;border-left:1px solid #e8e1cd !important;
+    padding:6px 8px !important;vertical-align:middle}
+  .we-wrap tbody tr:nth-child(even) td{background:#fdfbf4 !important}
+  .we-wrap tbody tr:hover td{background:#f3f9f6 !important}
+  .we-wrap tbody tr.dirty td{background:#fff6df !important}
+  .we-wrap tbody tr:last-child td{border-bottom:0 !important}
+  .we-in{border:1px solid #d8cfb8 !important;border-radius:9px !important;background:#fff !important;
+    padding:6px 9px !important;font-size:12px !important}
+  .we-in:hover{border-color:#c6bba0 !important}
+  .we-in:focus{border-color:#0f8b7a !important;box-shadow:0 0 0 3px rgba(15,139,122,.16) !important;outline:0}
+  td[data-total]{background:#edf6f0 !important;color:#14513f !important;font-weight:800 !important;
+    border-left:1px solid #cfe4d8 !important;border-right:1px solid #cfe4d8 !important}
+  td[data-close]{background:#f4faf6 !important;font-weight:800 !important;color:#14513f !important}
+  .we-mark{font-size:10.5px;line-height:1.3;color:#857c69}
+  .we-mark.ok{color:#0b6b45}
+}
+</style>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=094835"></script><script src="mobtabs.js?v=094835" defer></script>
-<script src="i18n.js?v=094835"></script>
+<script src="b-core.js?v=095111"></script><script src="mobtabs.js?v=095111" defer></script>
+<script src="i18n.js?v=095111"></script>
 <script>
 /* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
    كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
@@ -202,9 +232,9 @@ window.addEventListener("unhandledrejection", (ev) => {
           <th class="num" style="width:104px">خصم عروض (ج.م)</th>
           <th class="num" style="width:118px">السداد</th>
           <th class="num" style="width:132px">الإقفال</th>
-          <th>ملاحظات</th><th>التوصية</th>
-          <th class="num" data-ref style="width:84px">فواتير متأخرة<span class="we-th-sub">عدد · مش مقياس مديونية</span></th>
-          <th style="width:62px">الحالة</th>
+          <th style="width:180px">ملاحظات</th><th style="width:140px">التوصية</th>
+          <th class="num" data-ref style="width:96px">فواتير متأخرة<span class="we-th-sub">عدد</span></th>
+          <th style="width:88px">الحالة</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>
@@ -412,7 +442,7 @@ window.addEventListener("unhandledrejection", (ev) => {
   totals(); markDirty();
 })();
 </script>
-<script src="dp.js?v=094835"></script>
-<script src="fitnum.js?v=094835"></script>
+<script src="dp.js?v=095111"></script>
+<script src="fitnum.js?v=095111"></script>
 </body>
 </html>
