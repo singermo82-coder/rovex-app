@@ -10,6 +10,7 @@ B=$(TZ=Africa/Cairo date +%H%M%S)
 
 sed -i "s/^const BUILD = .*/const BUILD = \"$B\";/" sw.js
 printf "%s" "$B" > version.txt
+sed -i "s/^  var MINE = \"[0-9]*\";/  var MINE = \"$B\";/" login.html
 
 python3 - "$B" <<'PY'
 import sys, glob, re
