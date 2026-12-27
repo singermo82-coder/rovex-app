@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=101324"></script>
-<script src="iconfamilies.js?v=101324"></script><script src="mobcards.js?v=101324"></script>
+<script src="theme.js?v=101522"></script>
+<script src="iconfamilies.js?v=101522"></script><script src="mobcards.js?v=101522"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,10 +16,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=101324">
-<link rel="stylesheet" href="hubfix.css?v=101324">
-<link rel="stylesheet" href="themes.css?v=101324">
-<script src="navsimple.js?v=101324"></script>
+<link rel="stylesheet" href="styles.css?v=101522">
+<link rel="stylesheet" href="hubfix.css?v=101522">
+<link rel="stylesheet" href="themes.css?v=101522">
+<script src="navsimple.js?v=101522"></script>
 <style id="rxprint-table">
 /* الجدول في ورقة الطباعة يفضل جدول. mobcards.js بيحوّل أي table لكروت تحت 760px،
    وعرض ورقة A4 في الطبع ~718px — فكان الجدول بيطلع كروت على الورق. */
@@ -34,8 +34,8 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=101324"></script><script src="mobtabs.js?v=101324" defer></script>
-<script src="i18n.js?v=101324"></script>
+<script src="b-core.js?v=101522"></script><script src="mobtabs.js?v=101522" defer></script>
+<script src="i18n.js?v=101522"></script>
 <script>
 /* التقرير الأسبوعي للعملاء — نسخة الطباعة/PDF.
    نفس الستة أعمدة اللي محمد طلبها بالترتيب:
@@ -132,43 +132,66 @@
     /* ورقة التقرير: هوية هادية بخطوط رفيعة وألوان محايدة — تقرير مجلس إدارة.
        كل الألوان هنا، ومفيش أي تلوين إنلاين بعد كده. */
     const SHEET_CSS = `
+/* ورقة مجلس الإدارة: ألوان هادية، حدود واضحة، ومفيش أي كلمة تتقطع أو تتقص.
+   قواعد العرض محصورة في thead/tbody عشان صف الإجمالي (اللي فيه colspan) مايتأثرش. */
 .print-doc{font-family:"Segoe UI","Noto Naskh Arabic","Arial",sans-serif !important;color:#26333a !important}
 .print-doc .print-page{padding-inline:2mm !important}
-.print-doc .print-head{background:#fff !important;border:0 !important;border-bottom:1.5px solid #cfd8dc !important;
-  border-radius:0 !important;padding:0 0 10px !important;margin-bottom:12px !important;align-items:center !important}
-.print-doc .print-company{color:#1d2b33 !important;font-size:18pt !important;font-weight:700 !important}
-.print-doc .print-title{color:#44606e !important;font-size:11.5pt !important;font-weight:600 !important;letter-spacing:0 !important}
-.print-doc .print-period-under{color:#44606e !important;font-size:10.5pt !important;margin-top:5px !important}
-.print-doc .print-logo{width:58px !important;height:58px !important;border-radius:6px !important}
-.print-doc .print-meta{color:#6b7a82 !important;font-size:8.5pt !important;line-height:1.6 !important}
-.print-doc .print-kpis{margin:4px 0 8px !important;gap:6px !important}
-.print-doc .print-kpis div{background:#fafbfc !important;border:1px solid #dfe5e8 !important;border-radius:8px !important;
-  box-shadow:none !important;padding:6px 8px !important}
-.print-doc .print-kpis span{color:#6b7a82 !important;font-size:8pt !important;font-weight:600 !important}
-.print-doc .print-kpis b{color:#1d2b33 !important;font-size:11pt !important;font-weight:700 !important;font-variant-numeric:tabular-nums}
+.print-doc .print-head{background:#fff !important;border:0 !important;border-bottom:1.5px solid #c2ced4 !important;
+  border-radius:0 !important;padding:0 0 9px !important;margin-bottom:11px !important;align-items:center !important;gap:10px !important}
+.print-doc .print-company{color:#16232b !important;font-size:17pt !important;font-weight:700 !important;white-space:nowrap !important}
+.print-doc .print-title{color:#3f5a68 !important;font-size:11pt !important;font-weight:600 !important;letter-spacing:0 !important;white-space:nowrap !important}
+.print-doc .print-period-under{color:#3f5a68 !important;font-size:10pt !important;margin-top:4px !important;white-space:nowrap !important}
+.print-doc .print-logo{width:56px !important;height:56px !important;border-radius:6px !important}
+.print-doc .print-period{color:#5d6d76 !important;font-size:8.5pt !important;line-height:1.65 !important;white-space:nowrap !important}
+
+/* الكروت الستة: خلفية ملونة خفيفة + شريط علوي قوي + رقم غامق — تتقرا من نظرة واحدة */
+.print-doc .print-kpis{margin:5px 0 10px !important;gap:6px !important}
+.print-doc .print-kpis div{background:#f3f7f9 !important;border:1px solid #bfced6 !important;border-top:3px solid #5f7d8c !important;
+  border-radius:6px !important;box-shadow:0 1px 2px rgba(25,45,55,.07) !important;padding:6px 7px 7px !important}
+.print-doc .print-kpis span{display:block !important;color:#3d545f !important;font-size:7.6pt !important;font-weight:700 !important;
+  letter-spacing:.1px !important;white-space:nowrap !important;line-height:1.25 !important}
+.print-doc .print-kpis b{display:block !important;color:#12212a !important;font-size:11.2pt !important;font-weight:800 !important;
+  letter-spacing:-.25px !important;white-space:nowrap !important;margin-top:2px !important;
+  font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed;text-align:right}
+/* متأخرات أول الفترة · الاستحقاقات · متأخرات آخر الفترة — عيلة الأحمر */
+.print-doc .print-kpis div:nth-child(1){background:#fbf3f2 !important;border-color:#d8bfbc !important;border-top-color:#9c4b45 !important}
+.print-doc .print-kpis div:nth-child(2){background:#fbf3f2 !important;border-color:#d8bfbc !important;border-top-color:#9c4b45 !important}
+.print-doc .print-kpis div:nth-child(6){background:#fbf3f2 !important;border-color:#d8bfbc !important;border-top-color:#9c4b45 !important}
 .print-doc .print-kpis div:nth-child(1) b,.print-doc .print-kpis div:nth-child(2) b,
-.print-doc .print-kpis div:nth-child(6) b{color:#8a3a3a !important}
+.print-doc .print-kpis div:nth-child(6) b{color:#7d2f2b !important}
+.print-doc .print-kpis div:nth-child(1) span,.print-doc .print-kpis div:nth-child(2) span,
+.print-doc .print-kpis div:nth-child(6) span{color:#6d3a37 !important}
+/* الإجمالي — حبر غامق */
+.print-doc .print-kpis div:nth-child(3){background:#eaeff3 !important;border-color:#b3c2cc !important;border-top-color:#33475a !important}
+/* الكوبونات — عسلي هادي */
+.print-doc .print-kpis div:nth-child(4){background:#faf5ea !important;border-color:#ddcdae !important;border-top-color:#a8762f !important}
+.print-doc .print-kpis div:nth-child(4) b{color:#7a5316 !important}
+/* التحصيلات — أخضر هادي */
+.print-doc .print-kpis div:nth-child(5){background:#eef6f1 !important;border-color:#b6d0c2 !important;border-top-color:#2c6b52 !important}
 .print-doc .print-kpis div:nth-child(5) b{color:#1d5c46 !important}
+
 .print-doc table{border-collapse:collapse !important;table-layout:auto !important;width:100% !important;
-  font-size:8pt !important;font-variant-numeric:tabular-nums;margin-top:8px !important}
+  font-size:8pt !important;font-variant-numeric:tabular-nums;margin-top:6px !important}
 .print-doc table th,.print-doc table td{padding:3px 4px !important;white-space:nowrap !important}
-.print-doc table th:nth-child(n+3),.print-doc table td:nth-child(n+3){min-width:58px !important}
-.print-doc table th:nth-child(2),.print-doc table td:nth-child(2){width:auto !important;white-space:normal !important}
-.print-doc table thead th{background:#eef2f4 !important;color:#2b3a42 !important;border:1px solid #d5dde1 !important;
-  border-bottom:1.5px solid #9fb0b8 !important;font-weight:700 !important;font-size:8pt !important;
-  line-height:1.3 !important;white-space:normal !important}
-.print-doc tbody td{border:1px solid #e2e7e9 !important;background:#fff !important;color:#26333a !important}
-.print-doc tbody tr:nth-child(even) td{background:#f7f9fa !important}
+.print-doc thead th{background:#e9eff2 !important;color:#22323b !important;border:1px solid #cbd6db !important;
+  border-bottom:1.5px solid #90a6b1 !important;font-weight:700 !important;font-size:7.8pt !important;
+  line-height:1.28 !important;white-space:normal !important}
+.print-doc thead th:nth-child(1){width:24px !important}
+.print-doc thead th:nth-child(2){width:auto !important;min-width:112px !important}
+.print-doc thead th:nth-child(3){width:74px !important}
+.print-doc thead th:nth-child(n+4){width:84px !important}
+.print-doc tbody td{border:1px solid #dde4e7 !important;background:#fff !important;color:#26333a !important}
+.print-doc tbody tr:nth-child(even) td{background:#f6f8f9 !important}
 .print-doc tbody tr:nth-child(odd) td{background:#ffffff !important}
-.print-doc table th:first-child,.print-doc table td:first-child{width:22px !important;min-width:22px !important;
-  text-align:center !important;color:#7a8890 !important;font-weight:600 !important}
-.print-doc tfoot th,.print-doc tfoot td{background:#eef2f4 !important;color:#1d2b33 !important;
+.print-doc tbody td:nth-child(2){white-space:normal !important;line-height:1.25 !important}
+.print-doc thead th:first-child,.print-doc tbody td:first-child{text-align:center !important;color:#6b7a82 !important;font-weight:600 !important}
+.print-doc tfoot th,.print-doc tfoot td{background:#e9eff2 !important;color:#12212a !important;
   border-top:2px solid #6f8590 !important;border-bottom:2px solid #6f8590 !important;
-  font-weight:800 !important;font-size:8.5pt !important;padding:5px 4px !important;white-space:nowrap !important}
+  font-weight:800 !important;font-size:8pt !important;padding:5px 4px !important;white-space:nowrap !important}
 .print-doc .sign{margin-top:14px !important;padding-top:6px !important;font-size:9pt !important}
-.print-doc .sign div{border-top:1px solid #9fb0b8 !important;color:#5b6a72 !important;padding-top:6px !important}
-.print-doc .print-note{font-size:8pt !important;color:#6b7a82 !important;margin:3px 0 0 !important;line-height:1.35 !important}
-.print-doc h3{font-size:9.5pt !important;margin:6px 0 2px !important;color:#2b3a42 !important}
+.print-doc .sign div{border-top:1px solid #90a6b1 !important;color:#4f606a !important;padding-top:6px !important}
+.print-doc .print-note{font-size:8pt !important;color:#5d6d76 !important;margin:3px 0 0 !important;line-height:1.35 !important}
+.print-doc h3{font-size:9.5pt !important;margin:6px 0 2px !important;color:#22323b !important}
 `;
     const out = printDoc({
       title: 'المتأخرات والاستحقاقات',
@@ -176,7 +199,7 @@
       period: { from: weekStart, to: weekEnd },
       periodInHead: true,
       hideUser: true,
-      meta: [['العملاء', String(rows.length)]],
+      meta: [],
       kpiCols: 6,
       css: SHEET_CSS,
       kpis: [['متأخرات أول الفترة', money2(ov)], ['الاستحقاقات', money2(due)], ['الإجمالي', money2(gt)],
@@ -194,6 +217,6 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=101324"></script>
+<script src="fitnum.js?v=101522"></script>
 </body>
 </html>
