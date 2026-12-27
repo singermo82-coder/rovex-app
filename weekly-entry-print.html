@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=080723"></script>
-<script src="iconfamilies.js?v=080723"></script><script src="mobcards.js?v=080723"></script>
+<script src="theme.js?v=080835"></script>
+<script src="iconfamilies.js?v=080835"></script><script src="mobcards.js?v=080835"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,16 +16,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=080723">
-<link rel="stylesheet" href="hubfix.css?v=080723">
-<link rel="stylesheet" href="themes.css?v=080723">
-<script src="navsimple.js?v=080723"></script>
+<link rel="stylesheet" href="styles.css?v=080835">
+<link rel="stylesheet" href="hubfix.css?v=080835">
+<link rel="stylesheet" href="themes.css?v=080835">
+<script src="navsimple.js?v=080835"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=080723"></script><script src="mobtabs.js?v=080723" defer></script>
-<script src="i18n.js?v=080723"></script>
+<script src="b-core.js?v=080835"></script><script src="mobtabs.js?v=080835" defer></script>
+<script src="i18n.js?v=080835"></script>
 <script>
 /* التقرير الأسبوعي للعملاء — نسخة الطباعة/PDF.
    نفس الستة أعمدة اللي محمد طلبها بالترتيب:
@@ -119,7 +119,7 @@
     const withRec = rows.filter((r) => String(r.recommendation || "").trim() !== "").length;
     const withNotes = rows.filter((r) => String(r.notes || "").trim() !== "").length;
 
-    return printDoc({
+    const out = printDoc({
       title: 'المتأخرات والاستحقاقات',
       back: 'weekly-entry.html?w=' + week,
       period: { from: weekStart, to: weekEnd },
@@ -178,9 +178,27 @@
       }],
       closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
     });
+    /* تلوين الهيدر والصفوف المتبادلة بالإنلاين — أضمن من الـCSS على الشاشة والطبع */
+    document.querySelectorAll('.print-doc thead th').forEach((th) => {
+      th.style.setProperty('background', '#2E6B52', 'important');
+      th.style.setProperty('color', '#ffffff', 'important');
+      th.style.setProperty('border', '1px solid #1D4A38', 'important');
+    });
+    document.querySelectorAll('.print-doc tbody tr').forEach((tr, i) => {
+      tr.querySelectorAll('td').forEach((td) => {
+        td.style.setProperty('background', i % 2 ? '#F3F8F4' : '#ffffff', 'important');
+        td.style.setProperty('border', '1px solid #9FBFAE', 'important');
+      });
+    });
+    document.querySelectorAll('.print-doc tfoot th, .print-doc tfoot td').forEach((c) => {
+      c.style.setProperty('background', '#D9EBE1', 'important');
+      c.style.setProperty('border-top', '3px solid #1D4A38', 'important');
+      c.style.setProperty('color', '#123326', 'important');
+    });
+    return out;
   });
 })();
 </script>
-<script src="fitnum.js?v=080723"></script>
+<script src="fitnum.js?v=080835"></script>
 </body>
 </html>
