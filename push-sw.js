@@ -2,10 +2,10 @@
    شغله الوحيد: يستقبل الإشعار من السيرفر ويعرضه بلوجو مصنع نصار،
    ولما محمد يدوس عليه يفتح الشاشة اللي تخص الحركة — في نفس التاب لو مفتوح. */
 const BASE = self.location.origin + "/rovex-app/";
-/* مسارات مطلقة + رقم إصدار: الكاش بتاع المتصفح بيمسك الأيقونة القديمة */
-const LOGO_192 = BASE + "icons/nassar-192.png?v=2";
-const LOGO_512 = BASE + "icons/nassar-512.png?v=2";
-const BADGE   = BASE + "icons/nassar-badge.png?v=2";
+/* أيقونة التطبيق نفسها ROVEX، لكن الإشعار بياخد لوجو الشركة صاحبة الإشعار
+   من الـpayload (علامة الشركة في الداتابيز). لو الشركة مالها لوجو، بترجع ROVEX. */
+const FALLBACK_192   = BASE + "icon-192.png?v=3";
+const FALLBACK_BADGE = BASE + "icons/rov-badge.png?v=3";
 
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
@@ -19,17 +19,21 @@ self.addEventListener("push", (event) => {
   catch (e) { try { d = { body: event.data.text() }; } catch (e2) { d = {}; } }
 
   const p = d.payload || {};
-  const title = pick(d, "title") || "مصانع نصار";
+  const title = pick(d, "title") || "ROVEX";
   const body = pick(d, "body") || "فيه حركة جديدة على البرنامج";
   const url = pick(d, "url") || "notifications.html";
   const topic = pick(d, "topic") || "generic";
   const key = p.collection_id || p.id || p.check_id || "";
+  /* لوجو الشركة صاحبة الإشعار — من العلامة التجارية، ومفيش لوجو شركة تانية */
+  const icon  = pick(d, "icon")  || pick(p, "icon")  || FALLBACK_192;
+  const badge = pick(d, "badge") || pick(p, "badge") || FALLBACK_BADGE;
+  const big   = pick(d, "image") || pick(p, "big")   || "";
 
   event.waitUntil(self.registration.showNotification(title, {
     body: body,
-    icon: LOGO_192,
-    badge: BADGE,
-    image: LOGO_512,
+    icon: icon,
+    badge: badge,
+    ...(big ? { image: big } : {}),
     dir: "rtl",
     lang: "ar",
     timestamp: Date.now(),
