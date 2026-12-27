@@ -1,8 +1,11 @@
 /* ROVEX — عامل الإشعارات (push فقط، مفيش كاش ومفيش تحكم في الشبكة).
    شغله الوحيد: يستقبل الإشعار من السيرفر ويعرضه بلوجو مصنع نصار،
    ولما محمد يدوس عليه يفتح الشاشة اللي تخص الحركة — في نفس التاب لو مفتوح. */
-const LOGO_192 = "icons/nassar-192.png";
-const LOGO_512 = "icons/nassar-512.png";
+const BASE = self.location.origin + "/rovex-app/";
+/* مسارات مطلقة + رقم إصدار: الكاش بتاع المتصفح بيمسك الأيقونة القديمة */
+const LOGO_192 = BASE + "icons/nassar-192.png?v=2";
+const LOGO_512 = BASE + "icons/nassar-512.png?v=2";
+const BADGE   = BASE + "icons/nassar-badge.png?v=2";
 
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
@@ -16,7 +19,7 @@ self.addEventListener("push", (event) => {
   catch (e) { try { d = { body: event.data.text() }; } catch (e2) { d = {}; } }
 
   const p = d.payload || {};
-  const title = pick(d, "title") || "مصنع نصار";
+  const title = pick(d, "title") || "مصانع نصار";
   const body = pick(d, "body") || "فيه حركة جديدة على البرنامج";
   const url = pick(d, "url") || "notifications.html";
   const topic = pick(d, "topic") || "generic";
@@ -25,6 +28,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(title, {
     body: body,
     icon: LOGO_192,
+    badge: BADGE,
     image: LOGO_512,
     dir: "rtl",
     lang: "ar",
