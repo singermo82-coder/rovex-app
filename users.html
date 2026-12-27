@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=093500"></script>
-<script src="iconfamilies.js?v=093500"></script><script src="mobcards.js?v=093500"></script>
+<script src="theme.js?v=094550"></script>
+<script src="iconfamilies.js?v=094550"></script><script src="mobcards.js?v=094550"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,12 +16,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=093500">
-<link rel="stylesheet" href="hubfix.css?v=093500">
-<link rel="stylesheet" href="themes.css?v=093500">
-<link rel="stylesheet" href="banks.css?v=093500">
-<link rel="stylesheet" href="mobilefix.css?v=093500">
-<script src="mobtabs.js?v=093500" defer></script>
+<link rel="stylesheet" href="styles.css?v=094550">
+<link rel="stylesheet" href="hubfix.css?v=094550">
+<link rel="stylesheet" href="themes.css?v=094550">
+<link rel="stylesheet" href="banks.css?v=094550">
+<link rel="stylesheet" href="mobilefix.css?v=094550">
+<script src="mobtabs.js?v=094550" defer></script>
 <style>
   .perm-grid{width:100%;border-collapse:collapse;font-size:12.5px}
   .perm-grid th,.perm-grid td{border-bottom:1px solid var(--g-line);padding:6px 8px;text-align:center}
@@ -51,18 +51,54 @@
     .perm-grid{font-size:12px}
     .perm-grid th,.perm-grid td{padding:6px 4px}
   }
+
+  /* صف المستخدم: صورة + اسم + الدور تحته */
+  .u-cell{display:flex;align-items:center;gap:10px;min-width:0}
+  .u-av{position:relative;width:40px;height:40px;flex:0 0 40px;border-radius:50%;overflow:hidden;background:rgba(140,59,59,.10);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#8C3B3B}
+  .u-av img{width:100%;height:100%;object-fit:cover;display:block}
+  .u-av-pick{position:absolute;bottom:-2px;inset-inline-end:-2px;width:17px;height:17px;border-radius:50%;border:1px solid #fff;background:#8C3B3B;color:#fff;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;opacity:0;transition:opacity .15s}
+  tr:hover .u-av-pick,.u-av-pick:focus{opacity:1}
+  .u-txt{min-width:0}
+  .u-name{font-weight:700;line-height:1.3}
+  .u-role{font-size:11.5px;color:#8C3B3B;font-weight:600}
+  .u-sub{font-size:11px;color:var(--g-text-dim);unicode-bidi:isolate}
+  .u-acts{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  details.panel>summary{list-style:none}
+  details.panel>summary::-webkit-details-marker{display:none}
+  @media (max-width:560px){
+    .u-av{width:34px;height:34px;flex:0 0 34px}
+    .u-av-pick{opacity:1}
+  }
 </style>
-<script src="navsimple.js?v=093500"></script>
+<script src="navsimple.js?v=094550"></script>
 </head>
 <body data-tab="users">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=093500"></script>
-<script src="i18n.js?v=093500"></script>
-<script src="backup.js?v=093500"></script>
+<script src="b-acct.js?v=094550"></script>
+<script src="i18n.js?v=094550"></script>
+<script src="backup.js?v=094550"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
+
+/* كلمة مرور مقترحة: حروف وأرقام من غير حروف متشابهة (l/1, O/0) */
+const PWCH = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function genPw(n) {
+  n = n || 12;
+  const a = new Uint32Array(n);
+  if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a);
+  else for (let i = 0; i < n; i++) a[i] = Math.floor(Math.random() * 1e9);
+  let s = "";
+  for (let i = 0; i < n; i++) s += PWCH[a[i] % PWCH.length];
+  return s;
+}
+function initials(t) {
+  t = (t || "").trim();
+  const p = t.split(/\s+/).filter(Boolean);
+  if (!p.length) return "?";
+  return (p[0][0] || "?") + (p.length > 1 ? (p[1][0] || "") : "");
+}
 
 boot(async () => {
   const me = await R("me_permissions", {});
@@ -72,10 +108,13 @@ boot(async () => {
       <div class="panel"><div class="alert">لا تملك صلاحية إدارة المستخدمين. الشاشة ترفضك هنا، وقاعدة البيانات ترفضك حتى لو ناديت الدالة مباشرة.</div></div>`;
     return;
   }
-  let data = await R("users_list", {});
+  let data = await R("users_admin_list", {});
   let openUser = BQ.get("open") || null;
+  let openRole = null;
+  let flashMsg = null;
 
   const roleName = (k) => (data.roles.find(r => r.key === k) || {}).name_ar || k;
+  const roleCustom = (k) => !!(data.roles.find(r => r.key === k) || {}).custom;
   const matrixFor = (role, section, action) => {
     const r = data.role_matrix.find(x => x.role === role && x.section === section && x.action === action);
     return r ? r.allowed : false;
@@ -88,7 +127,21 @@ boot(async () => {
     const ov = overrideFor(u.user_id, section, action);
     return ov === null ? matrixFor(u.role, section, action) : ov;
   };
+  const usersOnRole = (k) => (data.users || []).filter(u => u.role === k).length;
 
+  function flash(t, bad) {
+    flashMsg = t ? { t, bad: !!bad } : null;
+    const box = document.getElementById("flash");
+    if (box) { box.innerHTML = t ? alertBox(t, !bad) : ""; box.style.display = t ? "block" : "none"; }
+  }
+
+  const avCell = (u) => `<div class="u-av">
+      ${u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : `<span>${esc(initials(u.full_name || u.email))}</span>`}
+      <button type="button" class="u-av-pick" data-avpick="${esc(u.user_id)}" title="تغيير الصورة" aria-label="تغيير الصورة">
+        <svg viewBox="0 0 24 24" width="11" height="11" aria-hidden="true"><path d="M3 8h3l1.6-2h8.8L18 8h3v11H3z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="13.2" r="3.1" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>
+      </button></div>`;
+
+  /* شبكة صلاحيات مستخدم (كما هي، مع تجاوزات المستخدم) */
   function grid(u) {
     const rows = data.sections.filter(s => s.key !== "users").map(s => {
       const hasOv = data.actions.some(a => overrideFor(u.user_id, s.key, a.key) !== null);
@@ -112,42 +165,87 @@ boot(async () => {
       <p class="muted small" style="margin:4px 0 0">«غير مفعّل» تعني أن الصلاحية موجودة في المصفوفة لكن لا يوجد بعد إجراء في البرنامج يطلبها. اليوم باب الاعتماد الحقيقي واحد: ترحيل الحركة إلى الأستاذ العام.</p>`;
   }
 
+  /* شبكة صلاحيات دور: تُستخدم لإنشاء دور جديد أو تعديل دور مخصص */
+  function roleGrid(tag, prefillKey) {
+    const rows = data.sections.filter(s => s.key !== "users").map(s => {
+      return `<tr><td>${esc(s.name_ar)}</td>
+        ${data.actions.map(a => {
+          const dead = a.key === "approve" && !s.approve_wired;
+          const on = prefillKey ? matrixFor(prefillKey, s.key, a.key) : false;
+          return `<td>${dead
+            ? `<label class="perm-dead" title="الاعتماد غير مفعّل في هذا القسم"><input type="checkbox" disabled><span class="muted small">غير مفعّل</span></label>`
+            : `<label><input type="checkbox" data-rg="${esc(tag)}" data-s="${esc(s.key)}" data-a="${esc(a.key)}" ${on ? "checked" : ""}></label>`}</td>`;
+        }).join("")}
+      </tr>`;
+    }).join("");
+    return `<div class="table-wrap"><table class="perm-grid">
+      <thead><tr><th>القسم</th>${data.actions.map(a => `<th>${esc(a.name_ar)}</th>`).join("")}</tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <div class="form-actions" style="margin-top:8px">
+        <button class="btn btn-ghost btn-sm" type="button" data-rgall="${esc(tag)}" data-mode="view">عرض فقط للكل</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-rgall="${esc(tag)}" data-mode="all">تحديد الكل</button>
+        <button class="btn btn-ghost btn-sm" type="button" data-rgall="${esc(tag)}" data-mode="none">مسح الكل</button>
+      </div>`;
+  }
+
+  function collectRolePerms(tag) {
+    const out = [];
+    document.querySelectorAll(`input[data-rg="${tag}"]`).forEach(cb => {
+      if (cb.checked) out.push({ section: cb.dataset.s, action: cb.dataset.a });
+    });
+    return out;
+  }
   function render() {
     const users = data.users || [];
+    const roleOpts = (sel) => data.roles.filter(r => r.key !== "owner").map(r =>
+      `<option value="${esc(r.key)}" ${r.key === sel ? "selected" : ""}>${esc(r.name_ar)}${r.custom ? " (مخصص)" : ""}</option>`).join("");
+
     const rows = users.map(u => `<tr>
-        <td>${esc(u.full_name || "—")}<div class="muted small">${esc(u.email || "")}</div></td>
+        <td><div class="u-cell">${avCell(u)}
+          <div class="u-txt">
+            <div class="u-name">${esc(u.full_name || "—")}</div>
+            <div class="u-role">${esc(roleName(u.role))}</div>
+            <div class="u-sub">${u.username ? "الدخول: " + esc(u.username) : (u.email ? "الدخول: " + esc(u.email) : "")}</div>
+          </div></div></td>
         <td>${u.role === "owner"
           ? `<span class="pill pill-on">${esc(roleName(u.role))}</span>`
           : `<select class="role-sel" data-uid="${esc(u.user_id)}">
-               ${data.roles.filter(r => r.key !== "owner").map(r =>
-                 `<option value="${esc(r.key)}" ${r.key === u.role ? "selected" : ""}>${esc(r.name_ar)}</option>`).join("")}
+               ${roleOpts(u.role)}
              </select>`}</td>
         <td>${u.is_active ? `<span class="pill pill-on">نشط</span>` : `<span class="pill pill-off">موقوف</span>`}</td>
         <td class="num">${u.overrides || 0}</td>
-        <td><button class="btn btn-ghost btn-sm" data-open="${esc(u.user_id)}">الصلاحيات</button>
+        <td class="u-acts"><button class="btn btn-ghost btn-sm" data-open="${esc(u.user_id)}">الصلاحيات</button>
           ${u.role === "owner"
             ? `<span class="muted small">المالك — كل الصلاحيات</span>`
-            : `<button class="btn btn-ghost btn-sm" data-toggle="${esc(u.user_id)}" data-active="${u.is_active}">${u.is_active ? "إيقاف" : "تنشيط"}</button>`}</td>
+            : `<button class="btn btn-ghost btn-sm" data-pw="${esc(u.user_id)}">كلمة المرور</button>
+               <button class="btn btn-ghost btn-sm" data-toggle="${esc(u.user_id)}" data-active="${u.is_active}">${u.is_active ? "إيقاف" : "تنشيط"}</button>`}</td>
       </tr>`).join("");
     const opened = openUser ? users.find(u => u.user_id === openUser) : null;
 
+    const roleRows = data.roles.map(r => {
+      const n = usersOnRole(r.key);
+      return `<tr>
+        <td>${esc(r.name_ar)}</td>
+        <td>${r.custom ? `<span class="pill pill-on">مخصص</span>` : `<span class="muted small">أساسي</span>`}</td>
+        <td class="num">${n}</td>
+        <td class="u-acts">${r.custom
+          ? `<button class="btn btn-ghost btn-sm" data-ropen="${esc(r.key)}">الصلاحيات</button>
+             <button class="btn btn-ghost btn-sm" data-rdel="${esc(r.key)}" ${n ? "disabled title=\"الدور مستخدم عند " + n + " مستخدم\"" : ""}>حذف</button>`
+          : `<span class="muted small">لا يُعدّل من هنا</span>`}</td></tr>`;
+    }).join("");
+
+    const openedRole = openRole ? data.roles.find(r => r.key === openRole && r.custom) : null;
+
     document.getElementById("content").innerHTML = `
+      <div id="flash" style="display:${flashMsg ? "block" : "none"}">${flashMsg ? alertBox(flashMsg.t, !flashMsg.bad) : ""}</div>
       ${head("الإعدادات", "صلاحيات المستخدمين",
-        `${users.length} مستخدمًا في الشركة · أنت ${esc(data.users.find(u => u.user_id === data.me)?.full_name || "")} (${esc(me.role_name)})`,
+        `${users.length} مستخدمًا في الشركة · أنت ${esc(users.find(u => u.user_id === data.me)?.full_name || "")} (${esc(me.role_name)})`,
         `<a class="btn btn-ghost" href="nav-settings.html">عناصر القايمة</a>`)}
       <div class="kpi-grid">
         ${kpi("دورك", me.role_name, me.is_owner ? "كل الصلاحيات" : "حسب المصفوفة")}
         ${kpi("المستخدمون", String(users.length), `${users.filter(u => u.is_active).length} نشط`)}
-        ${kpi("الأدوار المتاحة", String(data.roles.length), "مالك · مدير مالي · محاسب · مراجع")}
+        ${kpi("الأدوار", String(data.roles.length), `${data.roles.filter(r => r.custom).length} مخصص`)}
       </div>
-
-      ${panel("النسخة الاحتياطية", `
-        <p class="muted small" style="margin:0 0 10px;line-height:1.9">
-          نسخة كاملة من قاعدة البيانات وملفات البرنامج في ملف واحد، بنفس شكل النسخة اليومية.
-          الملف ينزل على جهازك مباشرة، ويُقال لك حجمه وتاريخه قبل أن تنزل.
-        </p>
-        <div class="form-actions"><button class="btn btn-primary" type="button" id="bkBtn">نسخة احتياطية الآن</button></div>
-        <div id="bkState" class="muted small" style="margin-top:10px;line-height:1.9"></div>`)}
 
       ${panel("المستخدمون", `<div class="table-wrap"><table class="table bank-table">
         <thead><tr><th>المستخدم</th><th>الدور</th><th>الحالة</th><th class="num">تجاوزات</th><th>إدارة</th></tr></thead>
@@ -155,53 +253,238 @@ boot(async () => {
 
       ${opened ? panel(`صلاحيات ${esc(opened.full_name || opened.email)} — ${esc(roleName(opened.role))}`, grid(opened)) : ""}
 
-      ${panel("إضافة مستخدم", `
-        <form class="form" id="attachForm">
-          <p class="muted small" style="margin:0 0 8px">تربط حسابًا موجودًا بالشركة. لا تُنشئ كلمة مرور ولا ترسل دعوة.<br>المندوب يفتح <b dir="ltr">signup.html</b> ويختار «الانضمام لفريق موجود» بنفس البريد ده، وبعدها ترجع هنا وتربطه. الحساب بيتفعّل فورًا — مفيش كود على الإيميل.</p>
+      ${panel("مستخدم جديد", `
+        <form class="form" id="createForm" autocomplete="off">
+          <p class="muted small" style="margin:0 0 8px;line-height:1.9">
+            بيدخل البرنامج بـ<b>اسم المستخدم</b> وكلمة المرور اللي بتكتبها هنا، وبيلاقي بيانات الشركة كلها والصلاحيات اللي تحددها لدوره.
+            الإيميل اختياري — للتواصل بس.
+          </p>
+          <div class="form-row"><label>الاسم الكامل</label><input name="full_name" required placeholder="AMR NASSAR"></div>
+          <div class="form-row"><label>اسم المستخدم (للدخول)</label>
+            <input name="username" dir="ltr" required pattern="[a-zA-Z0-9][a-zA-Z0-9._\\-]{2,31}" placeholder="amr.nassar" title="حروف إنجليزية وأرقام ونقطة أو شرطة — من ٣ إلى ٣٢"></div>
+          <div class="form-row"><label>كلمة المرور (٨ أحرف على الأقل)</label>
+            <div style="display:flex;gap:6px">
+              <input name="password" dir="ltr" required minlength="8" style="flex:1" placeholder="••••••••">
+              <button class="btn btn-ghost btn-sm" type="button" id="genPw">اقتراح</button>
+            </div></div>
+          <div class="form-row"><label>الإيميل (اختياري)</label><input name="email" type="email" dir="ltr" placeholder="name@company.com"></div>
+          <div class="form-row"><label>الدور</label>
+            <select name="role" id="roleSel">
+              ${roleOpts("")}
+              <option value="__new">＋ دور جديد — أكتب اسمه وحدد صلاحياته</option>
+            </select></div>
+          <div id="newRoleBox" style="display:none">
+            <div class="form-row"><label>اسم الدور الجديد</label><input id="newRoleName" placeholder="رئيس مجلس الإدارة"></div>
+            ${roleGrid("new", null)}
+          </div>
+          <div class="form-actions"><button class="btn btn-primary" type="submit">إنشاء المستخدم</button></div>
+        </form>`)}
+
+      <details class="panel">
+        <summary style="cursor:pointer;font-weight:700">ربط حساب موجود بالشركة (لو المستخدم عمل حساب بنفسه)</summary>
+        <form class="form" id="attachForm" style="margin-top:12px">
+          <p class="muted small" style="margin:0 0 8px">تربط حسابًا موجودًا بالشركة بالبريد. لا تُنشئ كلمة مرور ولا ترسل دعوة.</p>
           <div class="form-row"><label>البريد الإلكتروني للحساب</label><input name="email" type="email" required placeholder="name@example.com"></div>
           <div class="form-row"><label>الاسم</label><input name="full_name" required></div>
-          <div class="form-row"><label>الدور</label><select name="role">
-            ${data.roles.filter(r => r.key !== "owner").map(r => `<option value="${esc(r.key)}">${esc(r.name_ar)}</option>`).join("")}
-          </select></div>
+          <div class="form-row"><label>الدور</label><select name="role">${roleOpts("")}</select></div>
           <div class="form-actions"><button class="btn btn-primary" type="submit">ربط المستخدم</button></div>
-        </form>`)}
+        </form>
+      </details>
+
+      ${panel("الأدوار", `<div class="table-wrap"><table class="table bank-table">
+        <thead><tr><th>الدور</th><th>النوع</th><th class="num">مستخدمون</th><th>إدارة</th></tr></thead>
+        <tbody>${roleRows}</tbody></table></div>
+        <p class="muted small" style="margin:8px 0 0">الأدوار الأساسية السبعة زي ما هي. الأدوار المخصصة بتتضاف من «مستخدم جديد» أو من هنا، وتُعدّل صلاحياتها في أي وقت.</p>`)}
+
+      ${openedRole ? panel(`صلاحيات دور «${esc(openedRole.name_ar)}»`, `
+        <div class="form-row"><label>اسم الدور</label><input id="roleRename" value="${esc(openedRole.name_ar)}"></div>
+        ${roleGrid(openedRole.key, openedRole.key)}
+        <div class="form-actions">
+          <button class="btn btn-primary" type="button" id="roleSave">حفظ الصلاحيات</button>
+          <button class="btn btn-ghost" type="button" id="roleCancel">إلغاء</button>
+        </div>`) : ""}
+
+      ${panel("النسخة الاحتياطية", `
+        <p class="muted small" style="margin:0 0 10px;line-height:1.9">
+          نسخة كاملة من قاعدة البيانات وملفات البرنامج في ملف واحد، بنفس شكل النسخة اليومية.
+          الملف ينزل على جهازك مباشرة، ويُقال لك حجمه وتاريخه قبل أن ينزل.
+        </p>
+        <div class="form-actions"><button class="btn btn-primary" type="button" id="bkBtn">نسخة احتياطية الآن</button></div>
+        <div id="bkState" class="muted small" style="margin-top:10px;line-height:1.9"></div>`)}
 
       <div id="audit"></div>`;
 
     document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => {
-      openUser = b.dataset.open; render();
+      openUser = (openUser === b.dataset.open) ? null : b.dataset.open; openRole = null; render();
+    }));
+    document.querySelectorAll("[data-ropen]").forEach(b => b.addEventListener("click", () => {
+      openRole = b.dataset.ropen; openUser = null; render();
+    }));
+    document.querySelectorAll("[data-rdel]").forEach(b => b.addEventListener("click", async () => {
+      const k = b.dataset.rdel;
+      if (!window.confirm(`حذف الدور «${roleName(k)}»؟`)) return;
+      try { await R("role_delete", { p_key: k }); if (openRole === k) openRole = null; data = await R("users_admin_list", {}); render(); flash("اتحذف الدور."); }
+      catch (e) { flash(e.message || "تعذّر حذف الدور.", true); }
     }));
     document.querySelectorAll(".role-sel").forEach(s => s.addEventListener("change", async () => {
-      try { await R("user_set_role", { p_user: s.dataset.uid, p_role: s.value }); data = await R("users_list", {}); render(); }
-      catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر تغيير الدور."); document.getElementById("err").style.display = "block"; }
+      try { await R("user_set_role", { p_user: s.dataset.uid, p_role: s.value }); data = await R("users_admin_list", {}); render(); }
+      catch (e) { flash(e.message || "تعذّر تغيير الدور.", true); }
     }));
     document.querySelectorAll("[data-toggle]").forEach(b => b.addEventListener("click", async () => {
       const active = b.dataset.active === "true";
-      try { await R("user_set_active", { p_user: b.dataset.toggle, p_active: !active }); data = await R("users_list", {}); render(); }
-      catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر التغيير."); document.getElementById("err").style.display = "block"; }
+      try { await R("user_set_active", { p_user: b.dataset.toggle, p_active: !active }); data = await R("users_admin_list", {}); render(); }
+      catch (e) { flash(e.message || "تعذّر التغيير.", true); }
     }));
-    document.querySelectorAll(".perm-grid input[type=checkbox]").forEach(cb => cb.addEventListener("change", async () => {
+
+    /* تجاوزات صلاحيات المستخدم */
+    document.querySelectorAll(".perm-grid input[type=checkbox][data-uid]").forEach(cb => cb.addEventListener("change", async () => {
       const u = data.users.find(x => x.user_id === cb.dataset.uid);
       const roleDefault = matrixFor(u.role, cb.dataset.s, cb.dataset.a);
       const value = cb.checked === roleDefault ? null : cb.checked;
       try { await R("user_set_override", { p_user: cb.dataset.uid, p_section: cb.dataset.s, p_action: cb.dataset.a, p_allowed: value });
-            data = await R("users_list", {}); render(); }
-      catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر حفظ الصلاحية."); document.getElementById("err").style.display = "block"; }
+            data = await R("users_admin_list", {}); render(); }
+      catch (e) { flash(e.message || "تعذّر حفظ الصلاحية.", true); }
     }));
+
+    /* أزرار سريعة داخل شبكة الدور */
+    document.querySelectorAll("[data-rgall]").forEach(b => b.addEventListener("click", () => {
+      const tag = b.dataset.rgall, mode = b.dataset.mode;
+      document.querySelectorAll(`input[data-rg="${tag}"]`).forEach(cb => {
+        if (mode === "view") cb.checked = (cb.dataset.a === "view");
+        else if (mode === "all") cb.checked = true;
+        else cb.checked = false;
+      });
+    }));
+
+    /* صورة المستخدم: المالك يحددها، والتقطيع في المتصفح زي شريط الحساب */
+    let avTarget = null;
+    document.querySelectorAll("[data-avpick]").forEach(b => b.addEventListener("click", () => {
+      avTarget = b.dataset.avpick;
+      let inp = document.getElementById("avFile");
+      if (!inp) {
+        inp = document.createElement("input");
+        inp.type = "file"; inp.accept = "image/jpeg,image/png,image/webp"; inp.id = "avFile"; inp.style.display = "none";
+        inp.addEventListener("change", onAvatarPick);
+        document.body.appendChild(inp);
+      }
+      inp.value = ""; inp.click();
+    }));
+    function onAvatarPick(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      if (!f || !avTarget) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) { flash("الصيغة غير مدعومة — jpg أو png أو webp.", true); return; }
+      if (f.size > 5 * 1024 * 1024) { flash("الصورة أكبر من ٥ ميجا — اختر صورة أصغر.", true); return; }
+      const uid = avTarget;
+      const fr = new FileReader();
+      fr.onload = () => {
+        const im = new Image();
+        im.onload = async () => {
+          const S = 256, c = document.createElement("canvas");
+          c.width = S; c.height = S;
+          const x = c.getContext("2d");
+          const side = Math.min(im.width, im.height);
+          x.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, S, S);
+          let out = c.toDataURL("image/webp", 0.85);
+          if (out.indexOf("data:image/webp") !== 0) out = c.toDataURL("image/jpeg", 0.85);
+          try {
+            await R("user_avatar_set", { p_user: uid, p_data: out });
+            data = await R("users_admin_list", {});
+            render(); flash("اتحفظت الصورة.");
+          } catch (e) { flash(e.message || "تعذّر حفظ الصورة.", true); }
+        };
+        im.onerror = () => flash("تعذّر قراءة الصورة.", true);
+        im.src = fr.result;
+      };
+      fr.onerror = () => flash("تعذّر قراءة الملف.", true);
+      fr.readAsDataURL(f);
+    }
+
+    /* كلمة مرور جديدة */
+    document.querySelectorAll("[data-pw]").forEach(b => b.addEventListener("click", async () => {
+      const uid = b.dataset.pw;
+      const u = data.users.find(x => x.user_id === uid) || {};
+      const sug = genPw(12);
+      const pw = window.prompt(`كلمة مرور جديدة لـ ${u.full_name || u.email || ""} — ٨ أحرف على الأقل:`, sug);
+      if (pw === null) return;
+      if (pw.trim().length < 8) { flash("كلمة المرور قصيرة — ٨ أحرف على الأقل.", true); return; }
+      try {
+        await R("user_password_set", { p_user: uid, p_password: pw.trim() });
+        flash(`اتغيرت كلمة المرور. ابعت للمستخدم: ${u.username || u.email} / ${pw.trim()}`);
+      } catch (e) { flash(e.message || "تعذّر تغيير كلمة المرور.", true); }
+    }));
+
+    /* اختيار الدور: دور جديد ولا موجود */
+    const roleSel = document.getElementById("roleSel");
+    const newRoleBox = document.getElementById("newRoleBox");
+    if (roleSel) roleSel.addEventListener("change", () => {
+      newRoleBox.style.display = roleSel.value === "__new" ? "block" : "none";
+    });
+    const gp = document.getElementById("genPw");
+    if (gp) gp.addEventListener("click", () => {
+      const f = document.getElementById("createForm");
+      if (f) { f.password.value = genPw(12); f.password.type = "text"; }
+    });
+
+    /* إنشاء مستخدم (ومعه دور جديد لو اتطلب) */
+    const form = document.getElementById("createForm");
+    if (form) form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(form);
+      const role = String(f.get("role") || "");
+      let key = role, newRoleName = null;
+      try {
+        if (role === "__new") {
+          newRoleName = (document.getElementById("newRoleName").value || "").trim();
+          if (newRoleName.length < 2) { flash("اكتب اسم الدور الجديد.", true); return; }
+          const perms = collectRolePerms("new");
+          if (!perms.length) { flash("حدد صلاحية واحدة على الأقل للدور الجديد.", true); return; }
+          const r = await R("role_create", { p_name_ar: newRoleName, p_perms: perms });
+          key = r.key;
+        }
+        const res = await R("user_create", {
+          p_email: String(f.get("email") || "").trim(),
+          p_full_name: String(f.get("full_name") || "").trim(),
+          p_role: key,
+          p_password: String(f.get("password") || ""),
+          p_username: String(f.get("username") || "").trim()
+        });
+        data = await R("users_admin_list", {});
+        openRole = null; openUser = null;
+        render();
+        flash(`تم إنشاء المستخدم. الدخول: ${res.login} · كلمة المرور اللي كتبتها${newRoleName ? " · الدور الجديد: " + newRoleName : ""}. سلّمه البيانات وخلّيه يفعّل الإشعارات من شاشة «الإشعارات».`);
+      } catch (e) {
+        flash((newRoleName ? `الدور «${newRoleName}» اتعمل، لكن المستخدم لأ: ` : "") + (e.message || "تعذّر إنشاء المستخدم."), true);
+        if (newRoleName) { data = await R("users_admin_list", {}); render(); }
+      }
+    });
+
+    /* حفظ صلاحيات دور مخصص */
+    const rs = document.getElementById("roleSave");
+    if (rs) rs.addEventListener("click", async () => {
+      try {
+        const nm = (document.getElementById("roleRename").value || "").trim();
+        await R("role_update", { p_key: openRole, p_name_ar: nm, p_perms: collectRolePerms(openRole) });
+        data = await R("users_admin_list", {}); render(); flash("اتحفظت صلاحيات الدور.");
+      } catch (e) { flash(e.message || "تعذّر الحفظ.", true); }
+    });
+    const rc = document.getElementById("roleCancel");
+    if (rc) rc.addEventListener("click", () => { openRole = null; render(); });
+
+    /* ربط حساب موجود */
+    const af = document.getElementById("attachForm");
+    if (af) af.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const f = new FormData(af);
+      try {
+        await R("user_attach", { p_email: f.get("email"), p_full_name: f.get("full_name"), p_role: f.get("role") });
+        data = await R("users_admin_list", {}); render();
+      } catch (e) { flash(e.message || "تعذّر ربط المستخدم.", true); }
+    });
+
     const bkBtn = document.getElementById("bkBtn");
     if (bkBtn) bkBtn.addEventListener("click", () => {
       /* التجميع والضغط في backup.js: الخادم يبني الملفات، وهنا تُجمع في zip وتنزل. */
       ROVEX_BACKUP.download(bkBtn, document.getElementById("bkState"));
-    });
-
-    const form = document.getElementById("attachForm");
-    if (form) form.addEventListener("submit", async (ev) => {
-      ev.preventDefault();
-      const f = new FormData(form);
-      try {
-        await R("user_attach", { p_email: f.get("email"), p_full_name: f.get("full_name"), p_role: f.get("role") });
-        data = await R("users_list", {}); render();
-      } catch (e) { document.getElementById("err").innerHTML = alertBox(e.message || "تعذّر ربط المستخدم."); document.getElementById("err").style.display = "block"; }
     });
     loadAudit();
   }
@@ -227,6 +510,6 @@ boot(async () => {
   render();
 });
 </script>
-<script src="fitnum.js?v=093500"></script>
+<script src="fitnum.js?v=094550"></script>
 </body>
 </html>

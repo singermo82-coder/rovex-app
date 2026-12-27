@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=093500"></script>
-<script src="iconfamilies.js?v=093500"></script><script src="mobcards.js?v=093500"></script>
+<script src="theme.js?v=094550"></script>
+<script src="iconfamilies.js?v=094550"></script><script src="mobcards.js?v=094550"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,12 +16,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=093500">
-<link rel="stylesheet" href="hubfix.css?v=093500">
-<link rel="stylesheet" href="themes.css?v=093500">
+<link rel="stylesheet" href="styles.css?v=094550">
+<link rel="stylesheet" href="hubfix.css?v=094550">
+<link rel="stylesheet" href="themes.css?v=094550">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="i18n.js?v=093500"></script>
+<script src="i18n.js?v=094550"></script>
 <style>
   /* علامة ERP جنب الاسم — مستقلة هنا لأن صفحة الدخول مش بتحمّل b-core */
   .rx-logo{display:block;height:28px;width:auto}
@@ -40,10 +40,10 @@
   </div>
   <div class="auth-card">
     <h2>تسجيل الدخول</h2>
-    <p class="muted">ادخل ببريدك وكلمة المرور.</p>
+    <p class="muted">ادخل ببريدك أو باسم المستخدم، وكلمة المرور.</p>
     <div id="msg"></div>
     <form class="form" id="f">
-      <label>البريد الإلكتروني<input name="email" type="email" dir="ltr" required autocomplete="email"></label>
+      <label>البريد الإلكتروني أو اسم المستخدم<input name="email" type="text" dir="ltr" required autocomplete="username" placeholder="name@company.com أو amr.nassar"></label>
       <label>كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label>
       <button class="btn btn-primary btn-block" type="submit">دخول</button>
     </form>
@@ -51,7 +51,7 @@
   </div>
   <div class="auth-foot muted small">بيانات كل شركة معزولة في قاعدة البيانات نفسها · واجهة عربية من اليمين لليسار</div>
 </div>
-<script src="b-api.js?v=093500"></script>
+<script src="b-api.js?v=094550"></script>
 <script>
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -59,7 +59,10 @@ document.getElementById("f").addEventListener("submit", async (e) => {
   const box = document.getElementById("msg");
   box.innerHTML = "";
   try {
-    const data = await signIn(f.email.value.trim(), f.password.value);
+    /* اسم المستخدم بيتحوّل لإيميل داخلي ثابت — كده الدخول بالاسم يشتغل على نفس المصادقة */
+    let ident = f.email.value.trim();
+    if (ident.indexOf("@") < 0) ident = ident.toLowerCase() + "@rovex.local";
+    const data = await signIn(ident, f.password.value);
     saveSession(data);
     location.href = "index.html";
   } catch (err) {
@@ -67,6 +70,6 @@ document.getElementById("f").addEventListener("submit", async (e) => {
   }
 });
 </script>
-<script src="fitnum.js?v=093500"></script>
+<script src="fitnum.js?v=094550"></script>
 </body>
 </html>
