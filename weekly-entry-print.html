@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=081013"></script>
-<script src="iconfamilies.js?v=081013"></script><script src="mobcards.js?v=081013"></script>
+<script src="theme.js?v=081243"></script>
+<script src="iconfamilies.js?v=081243"></script><script src="mobcards.js?v=081243"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,16 +16,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=081013">
-<link rel="stylesheet" href="hubfix.css?v=081013">
-<link rel="stylesheet" href="themes.css?v=081013">
-<script src="navsimple.js?v=081013"></script>
+<link rel="stylesheet" href="styles.css?v=081243">
+<link rel="stylesheet" href="hubfix.css?v=081243">
+<link rel="stylesheet" href="themes.css?v=081243">
+<script src="navsimple.js?v=081243"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=081013"></script><script src="mobtabs.js?v=081013" defer></script>
-<script src="i18n.js?v=081013"></script>
+<script src="b-core.js?v=081243"></script><script src="mobtabs.js?v=081243" defer></script>
+<script src="i18n.js?v=081243"></script>
 <script>
 /* التقرير الأسبوعي للعملاء — نسخة الطباعة/PDF.
    نفس الستة أعمدة اللي محمد طلبها بالترتيب:
@@ -142,7 +142,7 @@
            '.print-doc .print-company{color:#1D4A38 !important}' +
            '.print-doc .print-title{color:#2E6B52 !important}' +
            '.print-doc .print-period-under{color:#1D4A38 !important}' +
-           '.print-doc th{background:#2E6B52 !important;color:#fff !important;border:1px solid #1D4A38 !important;font-weight:700 !important;font-size:8.5pt !important}' +
+           'html[data-style] .print-doc table thead th,.print-doc table thead th,.print-doc th{background:#2E6B52 !important;background-color:#2E6B52 !important;color:#fff !important;border:1px solid #1D4A38 !important;font-weight:700 !important;font-size:8.5pt !important}' +
            '.print-doc td{border:1px solid #9FBFAE !important}' +
            '.print-doc tbody tr:nth-child(even) td{background:#F3F8F4 !important}' +
            '.print-doc tbody tr:nth-child(odd) td{background:#fff !important}' +
@@ -178,7 +178,9 @@
       }],
       closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
     });
-    /* تلوين الهيدر والصفوف المتبادلة بالإنلاين — أضمن من الـCSS على الشاشة والطبع */
+    /* تلوين الهيدر والصفوف المتبادلة بالإنلاين — أضمن من الـCSS على الشاشة والطبع.
+       بيتنفّذ بعد ما الصفحات تتبني، ومرة تانية بعد التحميل، لأن الطباعة بتبني الصفحات على مراحل. */
+    const paintColors = () => {
     document.querySelectorAll('.print-doc thead th').forEach((th) => {
       th.style.setProperty('background', '#2E6B52', 'important');
       th.style.setProperty('color', '#ffffff', 'important');
@@ -195,10 +197,14 @@
       c.style.setProperty('border-top', '3px solid #1D4A38', 'important');
       c.style.setProperty('color', '#123326', 'important');
     });
+    };
+    paintColors();
+    setTimeout(paintColors, 500);
+    window.addEventListener('load', paintColors);
     return out;
   });
 })();
 </script>
-<script src="fitnum.js?v=081013"></script>
+<script src="fitnum.js?v=081243"></script>
 </body>
 </html>
