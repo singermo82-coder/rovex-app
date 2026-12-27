@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=134522"></script>
+<script src="permguard.js?v=134658"></script>
 
-<script src="theme.js?v=134522"></script>
-<script src="iconfamilies.js?v=134522"></script><script src="mobcards.js?v=134522"></script>
+<script src="theme.js?v=134658"></script>
+<script src="iconfamilies.js?v=134658"></script><script src="mobcards.js?v=134658"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/nassar-180.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=134522">
-<link rel="stylesheet" href="hubfix.css?v=134522">
-<link rel="stylesheet" href="themes.css?v=134522">
-<link rel="stylesheet" href="banks.css?v=134522">
+<link rel="stylesheet" href="styles.css?v=134658">
+<link rel="stylesheet" href="hubfix.css?v=134658">
+<link rel="stylesheet" href="themes.css?v=134658">
+<link rel="stylesheet" href="banks.css?v=134658">
 <style>
   #content{max-width:100%;overflow-x:hidden}
   .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -66,7 +66,7 @@
   .ex-grid textarea{min-height:60px;font:inherit;padding:8px 10px;border:1px solid var(--g-line,#d9dee6);border-radius:10px;background:#fff;color:#0f172a;width:100%;box-sizing:border-box}
   @media(max-width:560px){.ex-grid{grid-template-columns:1fr}}
 </style>
-<script src="navsimple.js?v=134522"></script>
+<script src="navsimple.js?v=134658"></script>
 </head>
 <body data-tab="expenses">
 <div class="ex-bg" id="exBg" role="dialog" aria-modal="true" aria-labelledby="exTitle">
@@ -103,8 +103,8 @@
 </div>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=134522"></script>
-<script src="i18n.js?v=134522"></script>
+<script src="b-acct.js?v=134658"></script>
+<script src="i18n.js?v=134658"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -340,7 +340,7 @@ boot(async () => {
   await load();
 });
 </script>
-<script src="dp.js?v=134522"></script>
-<script src="fitnum.js?v=134522"></script>
+<script src="dp.js?v=134658"></script>
+<script src="fitnum.js?v=134658"></script>
 </body>
 </html>
