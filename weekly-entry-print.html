@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=075649"></script>
-<script src="iconfamilies.js?v=075649"></script><script src="mobcards.js?v=075649"></script>
+<script src="theme.js?v=075914"></script>
+<script src="iconfamilies.js?v=075914"></script><script src="mobcards.js?v=075914"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,16 +16,16 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=075649">
-<link rel="stylesheet" href="hubfix.css?v=075649">
-<link rel="stylesheet" href="themes.css?v=075649">
-<script src="navsimple.js?v=075649"></script>
+<link rel="stylesheet" href="styles.css?v=075914">
+<link rel="stylesheet" href="hubfix.css?v=075914">
+<link rel="stylesheet" href="themes.css?v=075914">
+<script src="navsimple.js?v=075914"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=075649"></script><script src="mobtabs.js?v=075649" defer></script>
-<script src="i18n.js?v=075649"></script>
+<script src="b-core.js?v=075914"></script><script src="mobtabs.js?v=075914" defer></script>
+<script src="i18n.js?v=075914"></script>
 <script>
 /* التقرير الأسبوعي للعملاء — نسخة الطباعة/PDF.
    نفس الستة أعمدة اللي محمد طلبها بالترتيب:
@@ -79,6 +79,12 @@
       });
     }
 
+    /* العميل اللي مفيش قدامه أي رقم (لا متأخرات ولا استحقاقات ولا كوبونات ولا تحصيلات)
+       مايظهرش خالص في الورقة ومايتحسبش في العدّ */
+    const allZero = (r) => ['opening', 'due', 'coupons', 'offer', 'cash', 'closing']
+      .every((f) => Math.abs(Number(r[f] || 0)) < 0.005);
+    rows = rows.filter((r) => !allZero(r));
+
     const anyOf = (f) => rows.some((r) => Math.abs(Number(r[f] || 0)) > 0.005);
     const showCp = anyOf("coupons"), showOffer = anyOf("offer");
     let ov = 0, due = 0, gt = 0, cp = 0, od = 0, cash = 0, net = 0;
@@ -114,13 +120,22 @@
     const withNotes = rows.filter((r) => String(r.notes || "").trim() !== "").length;
 
     return printDoc({
-      title: 'التقرير الأسبوعي للعملاء',
+      title: 'المتأخرات والاستحقاقات',
       back: 'weekly-entry.html?w=' + week,
       period: { from: weekStart, to: weekEnd },
-      meta: [['العملاء', String(rows.length)],
-             ['المعادلة', 'آخر الفترة = أول الفترة + الاستحقاقات − الكوبونات − خصم العروض − التحصيلات']],
+      periodInHead: true,
+      hideUser: true,
+      meta: [['العملاء', String(rows.length)]],
       kpiCols: 6,
-      css: '.print-doc table{font-size:8.5pt !important}' +
+      css: '.print-doc .print-logo{width:66px !important;height:66px !important;border-radius:8px !important}' +
+           '.print-doc .print-head{align-items:center !important;border-bottom:2px solid #33424f !important}' +
+           '.print-doc .print-company{font-size:19pt !important}' +
+           '.print-doc .print-title{font-size:12pt !important;letter-spacing:0 !important;color:#0b4a3f !important}' +
+           '.print-doc .print-period-under{font-size:11.5pt !important;margin-top:4px !important}' +
+           '.print-doc table{font-size:8.5pt !important}' +
+           '.print-doc th,.print-doc td{border:1px solid #6f8494 !important}' +
+           '.print-doc th{border-bottom:2px solid #33424f !important;background:#e7eff4 !important}' +
+           '.print-doc tfoot th,.print-doc tfoot td{border-top:2.5px solid #33424f !important;background:#e7eff4 !important;font-size:9.5pt !important;padding:5px 3px !important}' +
            '.print-doc table th:nth-child(2),.print-doc table td:nth-child(2),.print-doc table th:nth-child(3),.print-doc table td:nth-child(3){white-space:nowrap}' +
            '.print-doc th,.print-doc td{padding:1.5px 3px !important;line-height:1.1 !important}' +
            '.print-doc h3{font-size:9.5pt !important;margin:3px 0 1px !important}' +
@@ -133,25 +148,17 @@
       kpis: [['متأخرات أول الفترة', money2(ov)], ['الاستحقاقات', money2(due)], ['الإجمالي', money2(gt)],
              ['الكوبونات المعلقة', money2(cp)], ['التحصيلات', money2(cash)], ['متأخرات آخر الفترة', money2(net)]],
       sections: [{
-        heading: 'أرقام الأسبوع لكل عميل',
+        heading: '',
         cols: cols,
         rows: trs.length ? trs : ['<tr><td colspan="' + cols.length + '">لا يوجد عملاء في هذا الأسبوع.</td></tr>'],
         foot: foot,
-        note: 'الإجمالي = متأخرات أول الفترة + الاستحقاقات. ومتأخرات آخر الفترة = الإجمالي − الكوبونات المعلقة − خصم العروض − التحصيلات، بحد أدنى صفر لكل عميل.'
+        note: ''
       }],
-      closing: '<p class="print-note" style="margin:8px 0 0">' +
-        (fromScreen
-          ? 'الأرقام دي هي اللي على الشاشة كما هي مكتوبة' +
-            (dirty ? ' — منها <b>' + dirty + ' صف</b> بتعديلات لسه ما اتحفظتش في النظام' : '') + '. '
-          : 'الخانة اللي سايبها فاضية بتاخد القيمة المحسوبة للنظام. ') +
-        (withRec ? withRec + ' عميل عليهم توصية مسجّلة · ' : '') +
-        (withNotes ? withNotes + ' عميل عليهم ملاحظات · ' : '') +
-        'التوصيات والملاحظات كاملة في شاشة إدخال الأرقام.</p>' +
-        '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
+      closing: '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
     });
   });
 })();
 </script>
-<script src="fitnum.js?v=075649"></script>
+<script src="fitnum.js?v=075914"></script>
 </body>
 </html>
