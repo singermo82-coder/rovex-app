@@ -152,7 +152,7 @@
             <tr><td>مضاربات Clean قائمة</td><td class="num">${money2(a.clean)}</td></tr>
             <tr><td>مضاربات Semi Support قائمة</td><td class="num">${money2(a.semi)}</td></tr>
             <tr><td>أصل مسحوب (${a.openCount} مضاربة قائمة)</td><td class="num">${money2(a.drawn)}</td></tr>
-            <tr><td>خطابات ضمان قائمة (${a.guaranteeCount}) — تُحسب في الحد ولا تُسحب نقدًا</td><td class="num">${money2(a.guarantees)}</td></tr>
+            <tr><td>خطابات ضمان قائمة (${a.guaranteeCount})</td><td class="num">${money2(a.guarantees)}</td></tr>
             <tr><td><b>إجمالي الاستخدام</b></td><td class="num"><b>${money2(a.used)}</b></td></tr>
           </tbody>
         </table>
@@ -165,19 +165,14 @@
         <h2>بنك سايب SAIB — مرابحات</h2>
         <button id="saibNewBtn" class="btn btn-primary btn-sm" type="button">فتح مرابحة سايب جديدة</button>
         <span class="chip ${sb.limit == null ? "chip-warn" : "chip-teal"}">${sb.limit == null ? "الحد غير مسجل" : "الحد مسجل"}</span>
+        <span class="muted small">التكلفة المسجلة ${money2(sb.cost)}</span>
       </div>
       <div class="kpi-grid kpi-grid-3 kpi-compact">
-        ${kpi("الحد المعتمد", sb.limit == null ? "—" : money0(sb.limit), "من إعدادات الخزينة saib_limit")}
+        ${kpi("الحد المعتمد", sb.limit == null ? "—" : money0(sb.limit))}
         ${kpi("المستخدم", money0(sb.drawn), `${sb.openCount} مرابحة قائمة`)}
         ${kpi("المتاح", sb.available == null ? "—" : money0(sb.available), sb.limit == null ? "بانتظار تسجيل الحد" : `${fmtPct(sb.util)} من الحد`)}
       </div>
       ${bar(sb.util)}
-      <div class="alert" style="margin-top:14px">
-        المدة ستة شهور بأمره، وسقف سايب متجدد — السداد يفتح من الحد بقدر ما يُسدد.
-        النظام القديم لا يحسب ربحًا على مرابحات SAIB ولا يطبّق عليها نسبة: التكلفة تُسجل كما يخصمها
-        البنك عند السداد، ومجموعها المسجل ${money2(sb.cost)}. ولا تسوية شيكات على SAIB، لأنها لم تكن
-        في نظامه.
-      </div>
     </section>`;
 
   /* ---- guarantees ---- */
@@ -262,7 +257,7 @@
       <td class="num">${money2(m.paid_amount)}</td>
       <td class="num"><b>${money2(m.outstanding_amount)}</b></td>
       <td>${fmtDate(m.due_date)}</td>
-      <td><span class="muted small">${m.draw_date ? fmtDate(m.draw_date) : "لا يوجد تاريخ سحب — الاستحقاق هو التاريخ المسجل الوحيد"}</span></td>
+      <td><span class="muted small">${m.draw_date ? fmtDate(m.draw_date) : "لا يوجد تاريخ سحب"}</span></td>
       <td>${stateChip(m.status)}</td>
     </tr>`).join("");
 
@@ -274,15 +269,15 @@
 
   const pfKpiHtml = () => `
       ${kpi("إجمالي الحدود", money0(a.limit + (sb.limit || 0)), `ADIB ${money0(a.limit)} · SAIB ${sb.limit == null ? "—" : money0(sb.limit)}`)}
-      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn), `أصل مسحوب + خطابات ضمان`)}
-      ${kpi("المتاح", money0(a.available + (sb.available || 0)), "على مستوى التسهيلين")}
+      ${kpi("إجمالي المستخدم", money0(a.used + sb.drawn))}
+      ${kpi("المتاح", money0(a.available + (sb.available || 0)))}
       ${kpi("تكلفة التمويل", eng2(t.totalCents), `من ${fmtDate(monthStart)} إلى ${fmtDate(today)}`, "kpi-rose")}
       ${kpi("مضاربات قائمة", a.openCount, `من ${a.totalCount} مضاربة مسجلة`)}
       ${kpi("خطابات ضمان قائمة", a.guaranteeCount, money2(a.guarantees))}`;
 
   document.getElementById("content").innerHTML = `
     ${pageHead("التسهيلات المصرفية", "التسهيلات والحدود",
-      `الموقف حتى ${fmtDate(today)} · الحدود والتسهيلات في حساب واحد`,
+      `الموقف حتى ${fmtDate(today)}`,
       `<a class="btn btn-primary" href="facility-open.html">مضاربة جديدة</a>
        <a class="btn btn-ghost" href="facility-cheques.html">صرف الشيكات</a>
        <a class="btn btn-ghost" href="credit-facilities.html">تحديث</a>`)}
@@ -292,21 +287,11 @@
       ${d.fx.other.map((x) => esc(x.currency + " " + x.account + " " + money2(x.amount) + " في " + fmtDate(x.date))).join(" · ")}.
     </div>` : ""}
     ${d.fx.noAccount ? `<div class="alert">${d.fx.noAccount} سداد بلا حساب مسجل، خارج أي إجمالي.</div>` : ""}
-    ${gapTables.length ? `<div class="alert">
-      تكلفة الفترة أعلاه = الربح المحسوب ${eng2(t.simProfitCents)} + الدمغة ${eng2(t.simStampCents)}.
-      جدولا التسويات التاريخية والتكاليف الإضافية لم يُنقلا إلى ROVEX بعد، فهما غير محسوبين هنا،
-      وفي النظام القديم لنفس الفترة يكون الإجمالي أعلى بهذا الفرق.
-    </div>` : `<div class="alert alert-ok">
-      الحساب كامل: الربح المحسوب ${eng2(t.simProfitCents)} + الدمغة ${eng2(t.simStampCents)}
-      + التكاليف الإضافية المسجلة ${eng2(t.actualCostsCents)} = ${eng2(t.totalCents)}.
-      والتسويات التاريخية داخلة كما سُجلت: أي شهر مسجّل فيه تسوية يُقرأ بقيمته المسجلة ولا يُعاد حسابه.
-    </div>`}
     <div class="grid-2"><div id="adibHost">${adibCardHtml()}</div>${saibCard}</div>
 
     <section class="panel" id="saibOpenPanel" style="display:none">
       <div class="panel-head">
         <h2>فتح مرابحة سايب جديدة</h2>
-        <span class="muted small">المدة ستة شهور بأمره · تاريخ الاستحقاق يُحسب ولا يُدخل · الرقم هو تاريخ الاستحقاق</span>
       </div>
       <div class="pay-grid">
         <input id="saibNewDate" class="ctl-input" type="date" value="${today}" title="تاريخ السحب">
@@ -321,7 +306,7 @@
       <div class="table-wrap" style="margin-top:10px"><table class="table"><tbody>
         <tr><td>تاريخ الاستحقاق المحسوب (سحب + 6 أشهر)</td><td class="num" id="saibNewDue">—</td></tr>
         <tr><td>المتاح بعد الفتح</td><td class="num" id="saibNewAfter">—</td></tr>
-        <tr><td>حركة بنكية</td><td>لا تُسجل: المرابحة سداد البنك للمورد، فلا نقد يدخل الحساب</td></tr>
+        <tr><td>حركة بنكية</td><td>لا تُسجل</td></tr>
       </tbody></table></div>
       <div id="saibNewMsg"></div>
     </section>
@@ -329,7 +314,6 @@
     <section class="panel">
       <div class="panel-head">
         <h2>حساب التكلفة لأي فترة</h2>
-        <span class="muted small">الربح يوميًا على الرصيد، والدمغة شهر كامل لكل شهر تُمسّه الفترة، والتسويات المسجلة كما هي</span>
       </div>
       <div class="filters">
         <input id="cfrom" class="ctl-input" type="date" value="${winFrom}" style="flex:0 0 190px">
@@ -342,7 +326,6 @@
     <section class="panel">
       <div class="panel-head">
         <h2>سداد مرابحة SAIB</h2>
-        <span class="muted small">جزئي أو كامل · الحد يتحرر بقيمة الأصل المسدد فقط</span>
       </div>
       <div class="pay-grid">
         <select id="saibSel" class="ctl-input" style="grid-column:span 2">${saibOpenOptions}</select>
@@ -353,7 +336,6 @@
         <button id="saibGo" class="btn btn-primary" type="button">تسجيل السداد</button>
       </div>
       <div id="saibMsg"></div>
-      <p class="muted small" style="margin:0">المرابحات مسجلة بتاريخ استحقاق فقط، ولا يوجد تاريخ سحب ولا تاريخ استحقاق محسوب: ما يظهر هو التاريخ المسجل. قيمة الأصل المسدد تخرج من المستخدم وتدخل في المتاح بنفس المقدار، والتكلفة تُسجل ولا تحرر حدًا.</p>
     </section>
 
     <section class="panel">
@@ -384,7 +366,7 @@
       <div class="panel-head">
         <h2>خطابات الضمان</h2>
         <button class="btn btn-primary btn-sm" type="button" id="gNew">خطاب ضمان جديد</button>
-        <span class="muted small">القائم ${money2(a.guarantees)} · تُحسب داخل الحد ولا تُعد أصلًا مسحوبًا</span>
+        <span class="muted small">القائم ${money2(a.guarantees)}</span>
       </div>
       <div class="table-wrap" id="gWrap">
         <table class="table">
@@ -408,7 +390,6 @@
     <section class="panel">
       <div class="panel-head">
         <h2>المضاربات</h2>
-        <span class="muted small">اضغط رقم المضاربة لعرض السداد وحساب التكلفة يومًا بيوم</span>
       </div>
       <div class="filters">
         <input id="q" type="search" placeholder="ابحث برقم المضاربة">
@@ -589,7 +570,7 @@
     <div class="mp-bg" id="gBg" role="dialog" aria-modal="true" aria-labelledby="gTitle">
       <div class="mp-box">
         <h3 id="gTitle">خطاب ضمان جديد</h3>
-        <p class="mp-sub" id="gSub">يُسحب من تسهيل ADIB الإسلامي · يُحسب داخل الحد ولا يُعد أصلًا مسحوبًا</p>
+        <p class="mp-sub" id="gSub">يُسحب من تسهيل ADIB الإسلامي</p>
         <div class="mp-grid">
           <label class="wide">رقم خطاب الضمان<input id="gNo" autocomplete="off" placeholder="رقم البنك — لو سيبه فاضي النظام يولّد رقم"></label>
           <label>البنك<input id="gBank" value="ADIB — Islamic" readonly></label>
@@ -906,12 +887,11 @@
     const hist = (Number(x.historicalProfitCents) + Number(x.historicalStampCents) + Number(x.historicalClosingCents)).toFixed(2);
     out.innerHTML = `
       <div class="kpi-grid kpi-grid-3">
-        ${kpi("ربح محسوب", eng2(x.simProfitCents), `${r.rows.length} مضاربة دخلت الحساب`)}
-        ${kpi("دمغة", eng2(x.simStampCents), "شهر كامل لكل شهر تُمسّه الفترة")}
+        ${kpi("ربح محسوب", eng2(x.simProfitCents), `${r.rows.length} مضاربة`)}
+        ${kpi("دمغة", eng2(x.simStampCents))}
         ${kpi("الإجمالي", eng2(x.totalCents), `${fmtDate(from)} — ${fmtDate(to)}`, "kpi-rose")}
-        ${kpi("تسويات تاريخية", eng2(hist), `${r.historicalRows.length} تسوية مسجلة، تُقرأ ولا تُعاد حسابها`)}
+        ${kpi("تسويات تاريخية", eng2(hist), `${r.historicalRows.length} تسوية`)}
         ${kpi("تكاليف إضافية مسجلة", eng2(x.actualCostsCents), `${r.actualCostRows.length} حركة`)}
-        ${kpi("صافي الفترة", eng2(x.totalCents), "ربح + دمغة + تسويات + تكاليف")}
       </div>`;
   }
   document.getElementById("crun").addEventListener("click", calcWindow);
