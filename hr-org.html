@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=151016"></script>
+<script src="permguard.js?v=151159"></script>
 
-<script src="theme.js?v=151016"></script>
-<script src="iconfamilies.js?v=151016"></script><script src="mobcards.js?v=151016"></script>
+<script src="theme.js?v=151159"></script>
+<script src="iconfamilies.js?v=151159"></script><script src="mobcards.js?v=151159"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>الهيكل التنظيمي · ROVEX</title>
-<link rel="stylesheet" href="styles.css?v=151016">
-<link rel="stylesheet" href="themes.css?v=151016">
-<link rel="stylesheet" href="banks.css?v=151016">
-<link rel="stylesheet" href="hr.css?v=151016">
-<script src="navsimple.js?v=151016"></script>
+<link rel="stylesheet" href="styles.css?v=151159">
+<link rel="stylesheet" href="themes.css?v=151159">
+<link rel="stylesheet" href="banks.css?v=151159">
+<link rel="stylesheet" href="hr.css?v=151159">
+<script src="navsimple.js?v=151159"></script>
 </head>
 <body data-tab="hr">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="config.js?v=151016"></script>
-<script src="api.js?v=151016"></script>
-<script src="brand.js?v=151016"></script>
-<script src="ui.js?v=151016"></script>
-<script src="hr.js?v=151016"></script>
+<script src="config.js?v=151159"></script>
+<script src="api.js?v=151159"></script>
+<script src="brand.js?v=151159"></script>
+<script src="ui.js?v=151159"></script>
+<script src="hr.js?v=151159"></script>
 <script>
 hrBoot("hr_org", async () => {
   const depts = (await HRC("hr_departments", {})) || [];
@@ -84,10 +84,7 @@ hrBoot("hr_org", async () => {
         <thead><tr><th>القسم</th><th>المدير</th><th class="num">العدد المباشر</th><th class="num">التكلفة</th><th></th><th>مركز التكلفة</th></tr></thead>
         <tbody>${rowHtml || '<tr><td colspan="6" class="empty">لا أقسام بعد.</td></tr>'}</tbody>
       </table></div>
-      <p class="muted small" style="margin:10px 0 0">
-        العدد والتكلفة هنا محسوبان من نفس قائمة الموظفين اللي في شاشة الموظفين، مش رقم مكتوب بالإيد.
-        كل قسم بيرحّل سطر في يومية الرواتب، ومركز التكلفة هو اللي بيربط السطر بالقسم.
-      </p>`) +
+      `) +
       (orphans.length ? `<div class="panel"><div class="panel-head"><h2>أقسام تحتاج مراجعة</h2></div>
         <div class="hr-list">${orphans.map(d => `<div class="hr-list-row">
           <span>${esc(d.name)}</span><b class="muted small">القسم الأب مش موجود</b></div>`).join("")}</div></div>` : "");
@@ -99,6 +96,6 @@ hrBoot("hr_org", async () => {
   render();
 });
 </script>
-<script src="fitnum.js?v=151016"></script>
+<script src="fitnum.js?v=151159"></script>
 </body>
 </html>

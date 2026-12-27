@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=151016"></script>
+<script src="permguard.js?v=151159"></script>
 
-<script src="theme.js?v=151016"></script>
-<script src="iconfamilies.js?v=151016"></script><script src="mobcards.js?v=151016"></script>
+<script src="theme.js?v=151159"></script>
+<script src="iconfamilies.js?v=151159"></script><script src="mobcards.js?v=151159"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مسير الرواتب · ROVEX</title>
-<link rel="stylesheet" href="styles.css?v=151016">
-<link rel="stylesheet" href="themes.css?v=151016">
-<link rel="stylesheet" href="banks.css?v=151016">
-<link rel="stylesheet" href="hr.css?v=151016">
-<script src="navsimple.js?v=151016"></script>
+<link rel="stylesheet" href="styles.css?v=151159">
+<link rel="stylesheet" href="themes.css?v=151159">
+<link rel="stylesheet" href="banks.css?v=151159">
+<link rel="stylesheet" href="hr.css?v=151159">
+<script src="navsimple.js?v=151159"></script>
 </head>
 <body data-tab="hr">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="config.js?v=151016"></script>
-<script src="api.js?v=151016"></script>
-<script src="brand.js?v=151016"></script>
-<script src="ui.js?v=151016"></script>
-<script src="hr.js?v=151016"></script>
+<script src="config.js?v=151159"></script>
+<script src="api.js?v=151159"></script>
+<script src="brand.js?v=151159"></script>
+<script src="ui.js?v=151159"></script>
+<script src="hr.js?v=151159"></script>
 <script>
 hrBoot("hr_pay", async () => {
   const now = new Date();
@@ -87,10 +87,7 @@ hrBoot("hr_pay", async () => {
             ${run.status === "posted" ? '<button class="btn btn-danger" id="btnReverse">عكس الترحيل</button>' : ""}
           </div>
         </div>
-        <p class="muted small" style="margin:10px 0 0">
-          الترحيل يمر بصلاحية <b>اعتماد</b> على الموارد البشرية و<b>إضافة</b> على الأستاذ العام، وينشئ قيدًا واحدًا لكل مسير،
-          ويُرفض إن سبق ترحيل نفس المسير. إعادة الحساب لا تُغيّر مسيرًا معتمدًا أو مرحّلًا.
-        </p>
+        
       </div>`;
 
     const tfoot = slips.length
@@ -120,10 +117,7 @@ hrBoot("hr_pay", async () => {
           ${esc(rule.title_ar || "—")} · سارية من ${hrDate(rule.effective_from)}
           ${rule.checked_at ? " · آخر تحقق من المصادر " + hrDate(rule.checked_at) : ""}
         </p>
-        <p class="muted small" style="margin:6px 0 0">
-          نفس الشهر ونفس نسخة القواعد يعطيان نفس القسيمة. أي تغيير في الأجر أو الحضور أو نسخة القواعد يغيّر بصمة الحساب،
-          فتظهر هنا قبل الترحيل.
-        </p>
+        
       </div>`;
 
     const empty = `<div class="panel">
@@ -168,6 +162,6 @@ hrBoot("hr_pay", async () => {
   render();
 });
 </script>
-<script src="fitnum.js?v=151016"></script>
+<script src="fitnum.js?v=151159"></script>
 </body>
 </html>

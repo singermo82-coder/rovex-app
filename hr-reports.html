@@ -1,27 +1,27 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=151016"></script>
+<script src="permguard.js?v=151159"></script>
 
-<script src="theme.js?v=151016"></script>
-<script src="iconfamilies.js?v=151016"></script><script src="mobcards.js?v=151016"></script>
+<script src="theme.js?v=151159"></script>
+<script src="iconfamilies.js?v=151159"></script><script src="mobcards.js?v=151159"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>تقارير الموارد البشرية · ROVEX</title>
-<link rel="stylesheet" href="styles.css?v=151016">
-<link rel="stylesheet" href="themes.css?v=151016">
-<link rel="stylesheet" href="banks.css?v=151016">
-<link rel="stylesheet" href="hr.css?v=151016">
-<script src="navsimple.js?v=151016"></script>
+<link rel="stylesheet" href="styles.css?v=151159">
+<link rel="stylesheet" href="themes.css?v=151159">
+<link rel="stylesheet" href="banks.css?v=151159">
+<link rel="stylesheet" href="hr.css?v=151159">
+<script src="navsimple.js?v=151159"></script>
 </head>
 <body data-tab="hr">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="config.js?v=151016"></script>
-<script src="api.js?v=151016"></script>
-<script src="brand.js?v=151016"></script>
-<script src="ui.js?v=151016"></script>
-<script src="hr.js?v=151016"></script>
+<script src="config.js?v=151159"></script>
+<script src="api.js?v=151159"></script>
+<script src="brand.js?v=151159"></script>
+<script src="ui.js?v=151159"></script>
+<script src="hr.js?v=151159"></script>
 <script>
 hrBoot("hr_reports", async () => {
   const today = new Date();
@@ -101,9 +101,7 @@ hrBoot("hr_reports", async () => {
         <div><span>معدل الدوران</span><b>${h.total ? hrNum((Number(h.leavers || 0) / Number(h.total)) * 100, 1) + "%" : "—"}</b></div>
         <div><span>متوسط العدد</span><b>${hr0(h.total)}</b></div>
       </div>
-      <p class="muted small" style="margin:10px 0 0">
-        معدل الدوران = الخارجون في الفترة ÷ العدد الحالي. بيقيس الحركة، مش بيحكم على الأداء.
-      </p>`) +
+      `) +
       panel("مسيرات الرواتب في الفترة", `<div class="table-wrap"><table class="table hr-table">
         <thead><tr><th>الشهر</th><th class="num">الموظفون</th><th class="num">الإجمالي</th>
           <th class="num">الصافي</th><th class="num">تكلفة الشركة</th><th>القيد</th><th>الحالة</th></tr></thead>
@@ -138,6 +136,6 @@ hrBoot("hr_reports", async () => {
   await load();
 });
 </script>
-<script src="fitnum.js?v=151016"></script>
+<script src="fitnum.js?v=151159"></script>
 </body>
 </html>
