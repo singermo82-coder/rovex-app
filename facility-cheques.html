@@ -88,10 +88,6 @@
       ${kpi("متاح للشيكات", money2(totalAvailable), `ليس حد التسهيل · ${openMud.length} مضاربة لديها متبقٍ للشيكات`)}
       ${kpi("المستخدم من الحد", money2(d.adib.used), "لا يتغيّر بصرف الشيك", "")}
     </section>
-    <div class="alert alert-ok">
-      صرف الشيك لا يغيّر المستخدم من الحد: قيمة المضاربة استخدمت الحد يوم فتحها، والشيك يخرج من الحساب
-      لا من الحد. الحد يتحرر عند سداد أصل المضاربة.
-    </div>
     ${d.eligibleCheques.length ? d.eligibleCheques.map(chequeCard).join("")
       : `<div class="panel"><div class="alert">لا يوجد شيك معلق مرتبط بتمويل التسهيل الآن.</div></div>`}`;
 
@@ -99,7 +95,7 @@
   function done(card, okText) {
     const box = document.createElement("div");
     box.innerHTML = `<div class="alert alert-ok">${okText}</div>
-      <div class="muted small" style="margin-top:6px">المستخدم من الحد كما هو: ${money2(d.adib.used)} — صرف الشيك لا يغيّر المستخدم من الحد.</div>`;
+      <div class="muted small" style="margin-top:6px">المستخدم من الحد: ${money2(d.adib.used)}</div>`;
     const parent = card.parentNode;
     card.replaceWith(box);
     setTimeout(() => box.remove(), 6000);
