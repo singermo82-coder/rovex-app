@@ -46,10 +46,15 @@
       try {
         if (typeof rpc !== "function") return;
         var last = Number(localStorage.getItem("rovex_push_topics_at") || 0);
-        if (Date.now() - last < 6 * 3600 * 1000) return;
+        var stale = Date.now() - last >= 6 * 3600 * 1000;
         rpc("notify_types_list", {}).then(function (list) {
           var keys = (list || []).map(function (x) { return x && x.type_key; }).filter(Boolean);
           if (!keys.length) return null;
+          /* نفس السبب: توبيكات التحصيل والتنبيهات بتمشي بالاسم القديم على السيرفر */
+          if (keys.indexOf("collection") < 0) keys.push("collection");
+          if (keys.indexOf("report_alert") < 0) keys.push("report_alert");
+          var sig = keys.join("|");
+          if (!stale && localStorage.getItem("rovex_push_topics_sig") === sig) return null;
           return rpc("push_subscribe", {
             p_endpoint: sub.endpoint,
             p_p256dh: b64url(sub.getKey("p256dh")),
@@ -57,7 +62,10 @@
             p_device_label: (navigator.platform || "device"),
             p_user_agent: navigator.userAgent,
             p_topics: keys
-          }).then(function () { localStorage.setItem("rovex_push_topics_at", String(Date.now())); });
+          }).then(function () {
+            localStorage.setItem("rovex_push_topics_at", String(Date.now()));
+            try { localStorage.setItem("rovex_push_topics_sig", keys.join("|")); } catch (e) {}
+          });
         }).catch(function () {});
       } catch (e) {}
     };
