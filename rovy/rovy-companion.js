@@ -684,8 +684,17 @@ function esc(s) {
 return String(s == null ? '' : s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 }
 function printRep(rep) {
-const w = window.open('', '_blank');
-if (!w) return;
+/* الورقة بتتطبع في iframe مخفي جوه نفس التاب — من غير تاب جديد */
+const fr = document.createElement('iframe');
+fr.setAttribute('aria-hidden', 'true');
+fr.setAttribute('tabindex', '-1');
+fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1024px;height:1400px;opacity:0;pointer-events:none;border:0;z-index:-1';
+document.body.appendChild(fr);
+const w = fr.contentWindow;
+if (!w) { try { fr.remove(); } catch (e) {} return; }
+const dropFrame = () => { try { fr.remove(); } catch (e) {} };
+try { w.addEventListener('afterprint', dropFrame); } catch (e) {}
+setTimeout(dropFrame, 90000);
 let h = '<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>' + esc(rep.title) + '</title>';
 h += '<style>body{font-family:system-ui,Tahoma,sans-serif;padding:14px}h1{font-size:17px;margin:0 0 6px}p{margin:0 0 10px;font-size:12px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid;padding:5px 7px;text-align:right}tr.rv-tot td{font-weight:700}@media print{@page{margin:10mm}}</style>';
 h += '<h1>' + esc(rep.title) + '</h1>';
@@ -700,7 +709,7 @@ if (rep.as_of) h += '<p>' + esc('\u0623\u0631\u0642\u0627\u0645 \u062d\u062a\u06
 w.document.write(h + '</body></html>');
 w.document.close();
 w.focus();
-w.print();
+setTimeout(() => { try { w.print(); } catch (e) {} }, 150);
 }
 function sha256hex(str) {
 const bytes = [];
