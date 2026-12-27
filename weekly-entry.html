@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=075236"></script>
-<script src="iconfamilies.js?v=075236"></script><script src="mobcards.js?v=075236"></script>
+<script src="theme.js?v=075441"></script>
+<script src="iconfamilies.js?v=075441"></script><script src="mobcards.js?v=075441"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=075236">
-<link rel="stylesheet" href="hubfix.css?v=075236">
-<link rel="stylesheet" href="themes.css?v=075236">
+<link rel="stylesheet" href="styles.css?v=075441">
+<link rel="stylesheet" href="hubfix.css?v=075441">
+<link rel="stylesheet" href="themes.css?v=075441">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -113,12 +113,12 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
 </style>
-<script src="navsimple.js?v=075236"></script>
+<script src="navsimple.js?v=075441"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=075236"></script><script src="mobtabs.js?v=075236" defer></script>
-<script src="i18n.js?v=075236"></script>
+<script src="b-core.js?v=075441"></script><script src="mobtabs.js?v=075441" defer></script>
+<script src="i18n.js?v=075441"></script>
 <script>
 /* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
    كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
@@ -143,17 +143,9 @@ window.addEventListener("unhandledrejection", (ev) => {
     x.setDate(x.getDate() - back);
     return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
   };
-  /* الأسبوع اللي بيتفتح افتراضيًا = آخر سبت–جمعة خلص.
-     الأسبوع الحالي مش كامل غير لما النهاردة يبقى الجمعة (آخر يوم فيه).
-     النهاردة الأحد ٢٧/١٢ ⇒ يفتح على السبت ١٩/١٢ (١٩–٢٥/١٢)، مش ٢٦/١٢. */
-  const lastCompleteSaturday = (d) => {
-    const x = new Date(d.getTime());
-    const back = (x.getDay() + 1) % 7;   /* السبت = 0 · الجمعة = 6 */
-    x.setDate(x.getDate() - back);
-    if (back !== 6) x.setDate(x.getDate() - 7);
-    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
-  };
-  const week = p.get("w") || lastCompleteSaturday(new Date());
+  /* الأسبوع الافتراضي = السبت اللي بدأ الأسبوع الحالي.
+     النهاردة الأحد ٢٧/١٢ ⇒ يفتح على ٢٦/١٢، والفترة ٢٦/١٢ → ١/١. */
+  const week = p.get("w") || saturdayOf(new Date());
 
   const res = await rpc("week_entry", { p_week: week });
   document.getElementById("boot").remove();
@@ -409,7 +401,7 @@ window.addEventListener("unhandledrejection", (ev) => {
   totals(); markDirty();
 })();
 </script>
-<script src="dp.js?v=075236"></script>
-<script src="fitnum.js?v=075236"></script>
+<script src="dp.js?v=075441"></script>
+<script src="fitnum.js?v=075441"></script>
 </body>
 </html>
