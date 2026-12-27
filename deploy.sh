@@ -9,6 +9,7 @@ cd "$(dirname "$0")"
 B=$(TZ=Africa/Cairo date +%H%M%S)
 
 sed -i "s/^const BUILD = .*/const BUILD = \"$B\";/" sw.js
+printf "%s" "$B" > version.txt
 
 python3 - "$B" <<'PY'
 import sys, glob, re
