@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=140835"></script>
+<script src="permguard.js?v=150753"></script>
 
-<script src="theme.js?v=140835"></script>
-<script src="iconfamilies.js?v=140835"></script><script src="mobcards.js?v=140835"></script>
+<script src="theme.js?v=150753"></script>
+<script src="iconfamilies.js?v=150753"></script><script src="mobcards.js?v=150753"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,17 +17,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=140835">
-<link rel="stylesheet" href="hubfix.css?v=140835">
-<link rel="stylesheet" href="themes.css?v=140835">
-<link rel="stylesheet" href="banks.css?v=140835">
-<script src="i18n.js?v=140835"></script>
-<script src="navsimple.js?v=140835"></script>
+<link rel="stylesheet" href="styles.css?v=150753">
+<link rel="stylesheet" href="hubfix.css?v=150753">
+<link rel="stylesheet" href="themes.css?v=150753">
+<link rel="stylesheet" href="banks.css?v=150753">
+<script src="i18n.js?v=150753"></script>
+<script src="navsimple.js?v=150753"></script>
 </head>
 <body data-tab="report">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=140835"></script>
+<script src="b-full.js?v=150753"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -184,11 +184,7 @@ boot(async () => {
         <tfoot><tr><th colspan="1">الإجمالي</th><th class="num">${fmt2(dc.total)}</th>
           <th colspan="5" class="muted small">منه مستبعد بقراره ${fmt2(dc.excluded_total)} · وما زال محسوبًا ${fmt2(dc.still_counted_total)}</th></tr></tfoot>
       </table></div>
-      <p class="muted small" style="margin:8px 0 0">
-        <span class="chip u-overdue">ملاحظة</span>
-        نفس السداد مسجَّل مرتين: حركة خزينة مرجعها <span dir="ltr">SUPPLIER_PAYMENT</span>، وسداد مورد
-        يحمل اسم الخزينة في طريقة الدفع بلا حساب بنكي. الحركة المستبعدة لم تُحذف ولم تُعدَّل في بياناته،
-        لكنها لم تُحسب في رصيد الخزينة. وأي حركة من نفس الشكل لم يقرر فيها بعد تبقى محسوبة وتظهر هنا.</p>`) : ""}
+      `) : ""}
 
     ${panel("تفسير الخارج لكل حساب", `
       <div class="table-wrap hide-sm-table"><table class="table bank-table">
@@ -220,11 +216,7 @@ boot(async () => {
           <td class="num dim">${r.supplier_mirror_skipped ? fmt2(r.supplier_mirror_skipped) : "—"}</td>
         </tr>`).join("") || `<tr><td colspan="6" class="empty">لا سداد موردين في هذا اليوم.</td></tr>`}</tbody>
       </table></div>
-      <p class="muted small" style="margin:8px 0 0">
-        الخارج = سداد الموردين + الشيكات المصروفة + الباقي (تحويلات وصرف وحركات).
-        المدفوع للموردين يُقرأ من عمود البنك في السداد، وإن كان العمود فارغًا فمن اسم طريقة الدفع
-        (نقدًا إلى الخزينة مثلًا) حتى لا يختفي المبلغ من الخزينة. الشيكات المرحّلة تُخصم يوم صرف الشيك
-        لا يوم السداد، ولذلك تظهر سطرًا منفصلًا.</p>`)}
+      `)}
 
     <div class="split">
       ${panel("شيكات متأخرة أو مستحقة اليوم", pending.length ? `
@@ -257,11 +249,11 @@ boot(async () => {
   })();
 });
 </script>
-<script src="report-alert.js?v=140835"></script>
-<script src="dp.js?v=140835"></script>
+<script src="report-alert.js?v=150753"></script>
+<script src="dp.js?v=150753"></script>
 
-<script src="tenant-name.js?v=140835"></script>
-<script src="fitnum.js?v=140835"></script>
-<script src="brand.js?v=140835"></script>
+<script src="tenant-name.js?v=150753"></script>
+<script src="fitnum.js?v=150753"></script>
+<script src="brand.js?v=150753"></script>
 </body>
 </html>
