@@ -16,7 +16,42 @@
     } catch (e) {}
     if (!mine) return;
     var owner = localStorage.getItem("rovex_push_owner");
-    if (!owner || owner === mine) return;
+    if (!owner || owner === mine) {
+      navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (!reg) return null;
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) { try { localStorage.setItem("rovex_push_owner", mine); } catch (e) {} refreshTopics(sub); }
+        });
+      }).catch(function () {});
+      return;
+    }
+    var b64url = function (buf) {
+      if (!buf) return "";
+      var bytes = new Uint8Array(buf), s = "";
+      for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    };
+    /* تحديث توبيكات الاشتراك بصمت لو الكتالوج زاد أنواع جديدة — من غير ما
+       المستخدم يدوس حاجة. مرة كل ٦ ساعات على الأكثر. */
+    var refreshTopics = function (sub) {
+      try {
+        if (typeof rpc !== "function") return;
+        var last = Number(localStorage.getItem("rovex_push_topics_at") || 0);
+        if (Date.now() - last < 6 * 3600 * 1000) return;
+        rpc("notify_types_list", {}).then(function (list) {
+          var keys = (list || []).map(function (x) { return x && x.type_key; }).filter(Boolean);
+          if (!keys.length) return null;
+          return rpc("push_subscribe", {
+            p_endpoint: sub.endpoint,
+            p_p256dh: b64url(sub.getKey("p256dh")),
+            p_auth: b64url(sub.getKey("auth")),
+            p_device_label: (navigator.platform || "device"),
+            p_user_agent: navigator.userAgent,
+            p_topics: keys
+          }).then(function () { localStorage.setItem("rovex_push_topics_at", String(Date.now())); });
+        }).catch(function () {});
+      } catch (e) {}
+    };
     navigator.serviceWorker.getRegistration().then(function (reg) {
       if (!reg) return null;
       return reg.pushManager.getSubscription().then(function (sub) {
