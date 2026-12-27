@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=160803"></script>
-<script src="printframe.js?v=160803"></script>
+<script src="permguard.js?v=194309"></script>
+<script src="printframe.js?v=194309"></script>
 
-<script src="theme.js?v=160803"></script>
-<script src="iconfamilies.js?v=160803"></script><script src="mobcards.js?v=160803"></script>
+<script src="theme.js?v=194309"></script>
+<script src="iconfamilies.js?v=194309"></script><script src="mobcards.js?v=194309"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=160803">
-<link rel="stylesheet" href="hubfix.css?v=160803">
-<link rel="stylesheet" href="themes.css?v=160803">
+<link rel="stylesheet" href="styles.css?v=194309">
+<link rel="stylesheet" href="hubfix.css?v=194309">
+<link rel="stylesheet" href="themes.css?v=194309">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -42,12 +42,12 @@
 .kpi-value{font-size:23px;letter-spacing:-.3px}
 @media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
 </style>
-<script src="navsimple.js?v=160803"></script>
+<script src="navsimple.js?v=194309"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=160803"></script><script src="mobtabs.js?v=160803" defer></script>
-<script src="i18n.js?v=160803"></script>
+<script src="b-core.js?v=194309"></script><script src="mobtabs.js?v=194309" defer></script>
+<script src="i18n.js?v=194309"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -72,7 +72,7 @@ function dataAtText() {
 
   let b;
   try {
-    b = await rpcFast("cashflow_bundle_fast", "cashflow_bundle", { p_start: start, p_days: days });
+    b = await rpcFast("cashflow_bundle_v2_fast", "cashflow_bundle_v2", { p_start: start, p_days: days });
   } catch (e) {
     document.getElementById("boot").remove();
     document.getElementById("content").innerHTML = errorBox(String(e.message || e));
@@ -128,6 +128,15 @@ function dataAtText() {
         <b class="cf-row-out">−${money(w.outgoing)}</b>
         <b class="${sign(w.closing)}">${money(w.closing)}</b>
       </div>`).join("") || `<div class="notes">لا توجد حركة داخل الفترة.</div>`;
+
+  const monthlyRows = (b.monthly || []).map(m => `
+      <tr>
+        <td class="strong">${esc(m.month)}</td>
+        <td class="num">${money(m.opening)}</td>
+        <td class="num cf-row-in">+${money(m.incoming)}</td>
+        <td class="num cf-row-out">−${money(m.outgoing)}</td>
+        <td class="num ${sign(m.closing)}">${money(m.closing)}</td>
+      </tr>`).join("") || `<tr><td colspan="5" class="empty">لا توجد أشهر داخل الفترة.</td></tr>`;
 
   const bankRows = (b.bank_balances || []).map(x => `
       <tr>
@@ -219,6 +228,15 @@ function dataAtText() {
         <thead><tr><th>الحساب</th><th>العملة</th><th class="num">الرصيد بالعملة</th><th class="num">السعر</th>
           <th class="num">بالجنيه</th><th>مصدر الافتتاحي</th></tr></thead>
         <tbody>${bankRows || `<tr><td colspan="6" class="empty">لا توجد حسابات نشطة.</td></tr>`}</tbody>
+      </table></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>شهر بشهر</h2><span class="muted small">افتتاحي الشهر · داخل · خارج · ختامي</span></div>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>الشهر</th><th class="num">افتتاحي</th><th class="num">داخل</th><th class="num">خارج</th><th class="num">ختامي</th></tr></thead>
+        <tbody>${monthlyRows}</tbody>
       </table></div>
     </section>
 
@@ -345,9 +363,9 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=160803"></script>
-<script src="dp.js?v=160803"></script>
-<script src="fitnum.js?v=160803"></script>
-<script src="brand.js?v=160803"></script>
+<script src="report-alert.js?v=194309"></script>
+<script src="dp.js?v=194309"></script>
+<script src="fitnum.js?v=194309"></script>
+<script src="brand.js?v=194309"></script>
 </body>
 </html>
