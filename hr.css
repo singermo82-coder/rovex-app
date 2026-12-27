@@ -170,7 +170,7 @@
 
 
 /* مسير الرواتب: ١٣ عمود — الأرقام تبان كاملة على ١٢٨٠ من غير قص ولا سكرول */
-.hr-payroll-tbl th,.hr-payroll-tbl td{padding-left:4px;padding-right:4px;font-size:11.5px}
+.hr-payroll-tbl thead th,.hr-payroll-tbl tbody td,.hr-payroll-tbl tfoot th{padding-left:4px;padding-right:4px;font-size:11.5px}
 .hr-payroll-tbl thead th{font-size:11px}
 .hr-payroll-tbl .btn-xs{padding:1px 6px;font-size:10.5px}
 @media (max-width:1200px){ .hr-payroll-tbl .hr-dept{display:none} }
