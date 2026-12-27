@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=200653"></script>
+<script src="permguard.js?v=201030"></script>
 
-<script src="theme.js?v=200653"></script>
-<script src="iconfamilies.js?v=200653"></script><script src="mobcards.js?v=200653"></script>
+<script src="theme.js?v=201030"></script>
+<script src="iconfamilies.js?v=201030"></script><script src="mobcards.js?v=201030"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,19 +17,19 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=200653">
-<link rel="stylesheet" href="hubfix.css?v=200653">
-<link rel="stylesheet" href="themes.css?v=200653">
+<link rel="stylesheet" href="styles.css?v=201030">
+<link rel="stylesheet" href="hubfix.css?v=201030">
+<link rel="stylesheet" href="themes.css?v=201030">
 <style>
   .print-kpis .print-kpi-note{display:block;font-size:10px;color:#77828f;font-weight:400;margin-top:2px;line-height:1.5}
   .print-kpis b{direction:ltr;unicode-bidi:embed;text-align:right}
 </style>
-<script src="navsimple.js?v=200653"></script>
+<script src="navsimple.js?v=201030"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=200653"></script><script src="mobtabs.js?v=200653" defer></script>
-<script src="i18n.js?v=200653"></script>
+<script src="b-core.js?v=201030"></script><script src="mobtabs.js?v=201030" defer></script>
+<script src="i18n.js?v=201030"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -76,6 +76,56 @@
       `<tr><td>${fmtDate(w.week)}</td><td class="n">${m2(w.incoming)}</td>
            <td class="n">${m2(w.outgoing)}</td><td class="n">${m2(w.closing)}</td></tr>`);
 
+    /* المصادر + الشهور + توقع الأربع أسابيع (نفس حسابات الشاشة) */
+    const SRC_LABEL = {
+      'customer-invoices': 'تحصيلات عملاء', 'customer-forecast': 'توقع تحصيلات عملاء',
+      'customer-forecast-alloc': 'توقع تحصيلات عملاء', 'collections': 'تحصيلات عملاء',
+      'suppliers': 'سداد موردين', 'supplier-forecast': 'توقع سداد موردين',
+      'supplier-payments': 'سداد موردين', 'supplier-checks': 'شيكات موردين',
+      'actual-check': 'شيكات', 'check': 'شيكات',
+      'obligation': 'التزامات ومصاريف', 'expense': 'مصاريف', 'expenses': 'مصاريف',
+      'transfer': 'تحويلات بين الحسابات', 'bank-transfer': 'تحويلات بين الحسابات',
+      'adib': 'تمويل ADIB', 'adib-revolving': 'إعادة تمويل ADIB',
+      'saib': 'مرابحات SAIB', 'saib-revolving': 'إعادة تمويل SAIB'
+    };
+    const srcLabel = (k) => SRC_LABEL[k] || (k ? String(k) : 'غير مصنف');
+    const isInternal = (k) => /transfer|تحويل/i.test(String(k || ''));
+    const agg = {};
+    evs.forEach(e => {
+      const k = e.source || 'other';
+      const r = agg[k] || (agg[k] = { in: 0, out: 0, n: 0, internal: isInternal(k) });
+      r.n++;
+      if (r.internal) { r.in += Number(e.egp || 0); r.out += Number(e.egp || 0); return; }
+      if (e.kind === 'in') r.in += Number(e.egp || 0); else r.out += Number(e.egp || 0);
+    });
+    const srcRows = Object.keys(agg).map(k => ({ k, ...agg[k] }))
+      .sort((a, b) => (b.in + b.out) - (a.in + a.out))
+      .map(x => `<tr><td>${esc(srcLabel(x.k))}${x.internal ? " (داخلية)" : ""}</td><td class="n">${x.n}</td>
+           <td class="n">${x.internal || !x.in ? "—" : "+" + money(x.in)}</td>
+           <td class="n">${x.internal || !x.out ? "—" : "−" + money(x.out)}</td>
+           <td class="n">${x.internal ? "—" : money(x.in - x.out)}</td></tr>`);
+
+    const monthRows = (b.monthly || []).map(m =>
+      `<tr><td>${esc(m.month)}</td><td class="n">${money(m.opening)}</td>
+           <td class="n">${m.incoming ? "+" + money(m.incoming) : "—"}</td>
+           <td class="n">${m.outgoing ? "−" + money(m.outgoing) : "—"}</td>
+           <td class="n">${money(m.closing)}</td></tr>`);
+
+    const dayMs = 86400000, baseD = new Date(b.start_date + 'T00:00:00');
+    const fut = evs.filter(e => e.d && e.d > b.start_date);
+    let runBal = Number(b.position || 0);
+    const fRows = [];
+    for (let i = 0; i < 4; i++) {
+      const a = new Date(baseD.getTime() + i * 7 * dayMs), z = new Date(baseD.getTime() + (i + 1) * 7 * dayMs);
+      let win = 0, wout = 0;
+      fut.forEach(e => { const d = new Date(e.d + 'T00:00:00'); if (d >= a && d < z) { if (e.kind === 'in') win += Number(e.egp || 0); else wout += Number(e.egp || 0); } });
+      const open = runBal; runBal = runBal + win - wout;
+      fRows.push(`<tr><td>${fmtDate(a.toISOString().slice(0,10))} — ${fmtDate(z.toISOString().slice(0,10))}</td>
+           <td class="n">${money(open)}</td><td class="n">${win ? "+" + money(win) : "—"}</td>
+           <td class="n">${wout ? "−" + money(wout) : "—"}</td>
+           <td class="n">${money(runBal)}</td></tr>`);
+    }
+
     return printDoc({
       title: "التدفقات النقدية",
       period: { from: b.start_date, to: b.end_date },
@@ -94,6 +144,9 @@
         { heading: `أرصدة البنوك والخزائن — رصيد ${fmtDate((b.bank_balances && b.bank_balances[0] && b.bank_balances[0].balance_date) || b.end_date)}`,
           cols: ["الحساب", "العملة", "الرصيد بالعملة", "السعر", "بالجنيه"],
           rows: banks },
+        { heading: "تفصيل المصادر", cols: ["المصدر", "عدد الحركات", "داخل", "خارج", "الصافي"], rows: srcRows },
+        { heading: "شهر بشهر", cols: ["الشهر", "افتتاحي", "داخل", "خارج", "ختامي"], rows: monthRows },
+        { heading: "توقع الأربع أسابيع", cols: ["الأسبوع", "رصيد البداية", "داخل متوقع", "خارج متوقع", "رصيد النهاية"], rows: fRows },
         { heading: "الحركة التفصيلية",
           cols: ["التاريخ", "البيان", "التصنيف", "بالجنيه", "الرصيد الجاري"],
           rows },
@@ -108,7 +161,7 @@
   document.title = "تقرير التدفقات النقدية — ROVEX";
 })();
 </script>
-<script src="fitnum.js?v=200653"></script>
-<script src="brand.js?v=200653"></script>
+<script src="fitnum.js?v=201030"></script>
+<script src="brand.js?v=201030"></script>
 </body>
 </html>
