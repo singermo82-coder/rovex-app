@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=104154"></script>
+<script src="permguard.js?v=105216"></script>
 
-<script src="theme.js?v=104154"></script>
-<script src="iconfamilies.js?v=104154"></script><script src="mobcards.js?v=104154"></script>
+<script src="theme.js?v=105216"></script>
+<script src="iconfamilies.js?v=105216"></script><script src="mobcards.js?v=105216"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=104154">
-<link rel="stylesheet" href="hubfix.css?v=104154">
-<link rel="stylesheet" href="themes.css?v=104154">
+<link rel="stylesheet" href="styles.css?v=105216">
+<link rel="stylesheet" href="hubfix.css?v=105216">
+<link rel="stylesheet" href="themes.css?v=105216">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -114,7 +114,7 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
 </style>
-<script src="navsimple.js?v=104154"></script>
+<script src="navsimple.js?v=105216"></script>
 <style>
 /* ===== جدول إدخال أرقام الأسبوع: حدود واضحة، خانات مرتبة، وراحة للعين =====
    على الديسكتوب بس — كروت الموبايل تحت ٧٦٩px زي ما هي بالحرف. */
@@ -150,8 +150,8 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=104154"></script><script src="mobtabs.js?v=104154" defer></script>
-<script src="i18n.js?v=104154"></script>
+<script src="b-core.js?v=105216"></script><script src="mobtabs.js?v=105216" defer></script>
+<script src="i18n.js?v=105216"></script>
 <script>
 /* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
    كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
@@ -199,7 +199,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td style="width:118px"><input class="we-in" data-f="opening_overdue" inputmode="decimal" value="${v(r.opening_overdue)}" placeholder="${fmtMoney(r.opening_carried)}" data-carry="${r.opening_carried}"></td>
       <td style="width:118px"><input class="we-in" data-f="manual_due" inputmode="decimal" value="${v(r.manual_due)}" placeholder="${fmtMoney(r.due_computed)}" data-carry="${r.due_computed}"></td>
       <td class="num" data-total style="width:124px;background:var(--g-panel-2,#f7fafb);font-weight:800">—</td>
-      <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}" placeholder="${fmtMoney(r.pending_computed)}" data-carry="${r.pending_computed}"></td>
+      <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}"></td>
       <td style="width:110px"><input class="we-in" data-f="offer_discount" inputmode="decimal" value="${v(r.offer_discount)}"></td>
       <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none" title="فيه تحصيل مسجّل ${fmtMoney(r.cash_posted)} في نفس الأسبوع. الرقم المكتوب في الخانة هو اللي بيتحسب، والمسجّل مش محسوب.">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
       <td class="num strong" data-close style="width:140px">—</td>
@@ -216,6 +216,7 @@ window.addEventListener("unhandledrejection", (ev) => {
     ${closed ? `<div class="we-warn">⚠ الأسبوع ده مقفول (${fmtDate(period)}). أي حفظ هيكتب فوق أرقام مقفولة — هيظهرلك تحذير قبل الحفظ.</div>` : ""}
     <div class="we-bar">
       <label class="cf-date"><input type="date" id="wk" value="${period}" dir="ltr" lang="en-GB"><span class="cf-date-hint">يوم/شهر/سنة</span></label>
+      <button class="btn btn-ghost" id="wk-next" type="button" title="افتح الأسبوع اللي بعد السبت اللي في الخانة">الأسبوع الجاي ←</button>
       <span class="muted small" style="font-variant-numeric:tabular-nums">${fmtDate(period)}</span>
       <datalist id="recOpts"><option value="متابعة عادية"></option><option value="إنذار"></option><option value="وعد سداد"></option><option value="إيقاف توريد"></option><option value="تحويل قانوني"></option></datalist>
       <span class="grow"></span>
@@ -257,7 +258,8 @@ window.addEventListener("unhandledrejection", (ev) => {
       السداد اللي بتكتبه رقم تخطيطي بيتحفظ على الشاشة، مش تحصيل مسجّل ومش قيد في الدفتر.
       لو مفيش رقم مُدخل، الشاشة بتستخدم التحصيلات المسجّلة في الأسبوع وتعرض «من التحصيلات».
       ولو كتبت رقم بنفسك وفيه تحصيل مسجّل في نفس الأسبوع، المُدخل هو اللي بيتحسب والمسجّل بيتعلّم عليه إنه مش محسوب.
-      مسح أي خانة يرجّعها للحساب تلقائي (فاضي) — ما عدا خصم عروض بيرجع صفر وملاحظات بترجع فاضية.</div>`;
+      مسح أي خانة يرجّعها للحساب تلقائي (فاضي) — ما عدا خصم عروض بيرجع صفر وملاحظات بترجع فاضية.
+      «الكوبونات المعلقة» إدخال يدوي لكل أسبوع: مفيش قيمة محسوبة بتحل مكانها، وفاضية = صفر في الحساب، ومش بتتنقل للأسبوع اللي بعده.</div>`;
 
   /* عدّاد الأصل: كام عميل رصيده الافتتاحي ليه مصدر معروف، وكام «غير معتمد» */
   (() => {
@@ -329,6 +331,16 @@ window.addEventListener("unhandledrejection", (ev) => {
   });
   document.getElementById("wk").addEventListener("change", (e) => {
     if (e.target.value) location.href = "weekly-entry.html?w=" + e.target.value;
+  });
+  /* زرار «الأسبوع الجاي»: يوديه على نفس اليوم + ٧ أيام */
+  document.getElementById("wk-next").addEventListener("click", () => {
+    const d = new Date(period + "T00:00:00");
+    d.setDate(d.getDate() + 7);
+    const nx = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    let dirtyRows = 0;
+    try { dirtyRows = Object.keys(collectDraft()).length; } catch (e) {}
+    if (dirtyRows && !confirm("فيه " + dirtyRows + " صف لسه ما اتحفظش في الداتابيز.\nمحفوظين كمسودة على الجهاز وهيرجعوا لو رجعت للأسبوع ده.\nتفتح الأسبوع الجاي؟")) return;
+    location.href = "weekly-entry.html?w=" + nx;
   });
 
   const msg = (txt, bad) => {
@@ -560,7 +572,7 @@ window.addEventListener("unhandledrejection", (ev) => {
   totals(); markDirty();
 })();
 </script>
-<script src="dp.js?v=104154"></script>
-<script src="fitnum.js?v=104154"></script>
+<script src="dp.js?v=105216"></script>
+<script src="fitnum.js?v=105216"></script>
 </body>
 </html>
