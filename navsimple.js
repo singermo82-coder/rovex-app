@@ -113,7 +113,29 @@
       });
     }).catch(function () {});
   }
-  function apply() { paint(); setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(hide, 1400); setTimeout(paint, 2000); }
+  /* كل عنصر في القايمة بيتبني على قسم صلاحيات. اللي ملهوش صلاحية «عرض» على القسم
+     بيتشال من القايمة — محدش يدوس على حاجة ويقرأ «غير مصرح». المالك بيشوف كل حاجة. */
+  var KEY_SECTION = {
+    banks: "banks", cashflow: "cashflow", acct: "ledger", customers: "customers",
+    sup_hub: "suppliers", budget: "reports", hr: "hr", fleet: "fleet",
+    position: "reports", settings: "users"
+  };
+  function permFilter() {
+    var fn = window.rpc || window.call;
+    if (typeof fn !== "function") return;
+    Promise.resolve(fn("me_permissions")).then(function (p) {
+      if (!p || p.is_owner || !p.permissions) return;
+      var perms = p.permissions;
+      document.querySelectorAll("[data-navkey]").forEach(function (a) {
+        var k = a.getAttribute("data-navkey");
+        var sec = KEY_SECTION[k];
+        if (!sec) return;                                  /* لوحة الإدارة والاختصارات دايمًا ظاهرة */
+        var ok = !!(perms[sec] && perms[sec].view);
+        if (!ok) { a.style.setProperty("display", "none", "important"); a.setAttribute("data-nav-blocked", "1"); }
+      });
+    }).catch(function () {});
+  }
+  function apply() { paint(); setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(hide, 1400); setTimeout(paint, 2000); setTimeout(permFilter, 900); setTimeout(permFilter, 2100); }
   window.navSimpleApply = apply;
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply);
   else apply();
