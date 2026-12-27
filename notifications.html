@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=115134"></script>
+<script src="permguard.js?v=115745"></script>
 
-<script src="theme.js?v=115134"></script>
-<script src="iconfamilies.js?v=115134"></script><script src="mobcards.js?v=115134"></script>
+<script src="theme.js?v=115745"></script>
+<script src="iconfamilies.js?v=115745"></script><script src="mobcards.js?v=115745"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=115134">
-<link rel="stylesheet" href="hubfix.css?v=115134">
-<link rel="stylesheet" href="themes.css?v=115134">
+<link rel="stylesheet" href="styles.css?v=115745">
+<link rel="stylesheet" href="hubfix.css?v=115745">
+<link rel="stylesheet" href="themes.css?v=115745">
 <style>
   .dev-state{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px}
   .dev-state .chip{font-size:12px;padding:3px 11px}
@@ -29,12 +29,13 @@
   .hint{font-size:12.5px;line-height:1.7}
   @media (max-width:700px){ .page-head{flex-direction:column;align-items:flex-start} }
 </style>
-<script src="navsimple.js?v=115134"></script>
+<script src="navsimple.js?v=115745"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=115134"></script><script src="mobtabs.js?v=115134" defer></script>
-<script src="i18n.js?v=115134"></script>
+<script src="b-core.js?v=115745"></script>
+<script src="pushowner.js?v=115745"></script><script src="mobtabs.js?v=115745" defer></script>
+<script src="i18n.js?v=115745"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -74,6 +75,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button class="btn btn-primary" id="btn-enable">${T("تفعيل الإشعارات", "Enable notifications")}</button>
           <button class="btn btn-ghost" id="btn-disable">${T("إلغاء التفعيل على الجهاز ده", "Turn off on this device")}</button>
+          <button class="btn btn-ghost" id="btn-test">${T("جرّب إشعار", "Send a test")}</button>
         </div>
       </div>
 
@@ -143,7 +145,8 @@
   async function ensureReg() {
     if (swReg) return swReg;
     if (!supported) return null;
-    swReg = null; /* الـservice worker اتشال */
+    /* عامل الإشعارات: مسؤول عن الإشعارات بس، مفيش كاش صفحات */
+    swReg = await navigator.serviceWorker.register("push-sw.js");
     await navigator.serviceWorker.ready;
     return swReg;
   }
@@ -223,6 +226,12 @@
       btnEnable.disabled = true; btnDisable.disabled = true;
     } else {
       setState(T("مش مفعّل", "Not on"), "");
+      if (localStorage.getItem("rovex_push_needs_enable") === "1") {
+        msgEl.textContent = T("الجهاز ده كان مفعّل لحساب تاني، فاتفصل. اضغط «تفعيل الإشعارات» عشان يبقى على حسابك.",
+                              "This device was enabled for another account and was turned off. Press “Enable notifications” to use your account.");
+        btnEnable.disabled = false; btnDisable.disabled = true;
+        return;
+      }
       msgEl.textContent = T("اضغط «تفعيل الإشعارات» ووافق على طلب المتصفح.",
                             "Press “Enable notifications” and allow the browser prompt.");
       btnEnable.disabled = false; btnDisable.disabled = true;
@@ -247,10 +256,42 @@
         p_user_agent: navigator.userAgent,
         p_topics: TOPICS
       });
+      try {
+        const t = String((requireSession() || {}).token || "");
+        const pl = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (pl && pl.sub) localStorage.setItem("rovex_push_owner", String(pl.sub));
+        localStorage.removeItem("rovex_push_needs_enable");
+      } catch (e2) {}
       await paintDevice();
     } catch (e) {
       msgEl.textContent = T("تعذّر التفعيل: ", "Could not enable: ") + (e && e.message ? e.message : String(e));
       btnEnable.disabled = false;
+    }
+  });
+
+  /* إشعار تجريبي من نفس العامل: بيوري الشكل واللوجو على الجهاز من غير ما نبعت
+     أي حاجة من السيرفر ولا نلمس بيانات. */
+  const btnTest = document.getElementById("btn-test");
+  btnTest.addEventListener("click", async () => {
+    try {
+      const reg = await ensureReg();
+      if (Notification.permission !== "granted") {
+        msgEl.textContent = T("لازم تفعّل الإشعارات الأول.", "Enable notifications first.");
+        return;
+      }
+      await reg.showNotification(T("تحصيل جديد", "New collection"), {
+        body: T("شركة النور للتجارة · 35,000.00 EGP · مندوب تجربة", "El-Nour Trading · 35,000.00 EGP · sales rep"),
+        icon: "icons/nassar-192.png",
+        image: "icons/nassar-512.png",
+        dir: "rtl",
+        lang: "ar",
+        timestamp: Date.now(),
+        tag: "test",
+        data: { url: "notifications.html", topic: "test", payload: {} }
+      });
+      msgEl.textContent = T("بعتناه — بص على شريط الإشعارات في الجهاز.", "Sent — check the notification shade.");
+    } catch (e) {
+      msgEl.textContent = T("تعذّر الإرسال: ", "Could not send: ") + (e && e.message ? e.message : String(e));
     }
   });
 
@@ -338,6 +379,6 @@
   await paintAlerts();
 })();
 </script>
-<script src="fitnum.js?v=115134"></script>
+<script src="fitnum.js?v=115745"></script>
 </body>
 </html>
