@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=143213"></script>
-<script src="iconfamilies.js?v=143213"></script><script src="mobcards.js?v=143213"></script>
+<script src="theme.js?v=075236"></script>
+<script src="iconfamilies.js?v=075236"></script><script src="mobcards.js?v=075236"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,88 +16,140 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=143213">
-<link rel="stylesheet" href="hubfix.css?v=143213">
-<link rel="stylesheet" href="themes.css?v=143213">
-<script src="navsimple.js?v=143213"></script>
+<link rel="stylesheet" href="styles.css?v=075236">
+<link rel="stylesheet" href="hubfix.css?v=075236">
+<link rel="stylesheet" href="themes.css?v=075236">
+<script src="navsimple.js?v=075236"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=143213"></script><script src="mobtabs.js?v=143213" defer></script>
-<script src="i18n.js?v=143213"></script>
+<script src="b-core.js?v=075236"></script><script src="mobtabs.js?v=075236" defer></script>
+<script src="i18n.js?v=075236"></script>
 <script>
-/* تقرير إدخال أرقام الأسبوع — نفس الـRPC (week_entry) ونفس معادلة الشاشة بالحرف:
-   القيمة المكتوبة بيد محمد لو موجودة، وإلا القيمة المحسوبة (data-carry في الشاشة)،
-   والصافي = max(المتأخر + المستحق − الكوبونات − خصم العروض، 0) لكل عميل. */
+/* التقرير الأسبوعي للعملاء — نسخة الطباعة/PDF.
+   نفس الستة أعمدة اللي محمد طلبها بالترتيب:
+     متأخرات أول الفترة · الاستحقاقات خلال الأسبوع · الإجمالي · الكوبونات المعلقة (تتخصم)
+     · التحصيلات خلال الأسبوع (تتخصم) = متأخرات آخر الفترة
+   ومفيش خانة تقييم خالص — لا في الجدول ولا في الملف.
+   لو الشاشة بعتت أرقامها (localStorage: we_pdf_state) بنطبع نفس اللي هو شايفه
+   حتى لو فيه تعديلات لسه ما اتحفظتش؛ غير كده بنقرا من api.week_entry. */
 (async () => {
   const p = new URLSearchParams(location.search);
-  const week = p.get("w") || new Date().toISOString().slice(0, 10);
+  const lastCompleteSaturday = (d) => {
+    const x = new Date(d.getTime());
+    const back = (x.getDay() + 1) % 7;
+    x.setDate(x.getDate() - back);
+    if (back !== 6) x.setDate(x.getDate() - 7);
+    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+  };
+  const week = p.get("w") || lastCompleteSaturday(new Date());
   await printPage(async () => {
     const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
-    const res = await rpc("week_entry", { p_week: week });
-    const rows = res.rows || [];
     const eff = (manual, computed) => (manual === null || manual === undefined || manual === "") ? Number(computed || 0) : Number(manual);
-    let ov = 0, due = 0, cp = 0, od = 0, cash = 0, net = 0;
+
+    let rows = null, fromScreen = false, dirty = 0, weekStart = week, weekEnd = null;
+    try {
+      const raw = localStorage.getItem("we_pdf_state");
+      if (raw) {
+        const st = JSON.parse(raw);
+        if (st && String(st.week) === String(week) && Array.isArray(st.rows) && st.rows.length &&
+            (Date.now() - Number(st.ts || 0)) < 15 * 60 * 1000) {
+          rows = st.rows; fromScreen = true; dirty = Number(st.dirty || 0);
+          weekStart = st.weekStart || week; weekEnd = st.weekEnd || null;
+        }
+      }
+    } catch (e) {}
+    if (fromScreen) { try { localStorage.removeItem("we_pdf_state"); } catch (e) {} }
+
+    if (!rows) {
+      const res = await rpc("week_entry", { p_week: week });
+      weekStart = res.week_start || week; weekEnd = res.week_end || null;
+      rows = (res.rows || []).map((r) => {
+        const a = eff(r.opening_overdue, r.opening_carried), d = eff(r.manual_due, r.due_computed),
+              c = eff(r.pending_coupons, r.pending_computed), o = Number(r.offer_discount || 0),
+              k = eff(r.cash_manual, r.cash != null ? r.cash : r.cash_posted);
+        return { customer_name: r.customer_name || "", representative: r.representative || "",
+                 opening: a, due: d, coupons: c, offer: o, cash: k,
+                 closing: Math.max(a + d - c - o - k, 0),
+                 notes: r.notes || "", recommendation: r.recommendation || "" };
+      });
+    }
+
+    const anyOf = (f) => rows.some((r) => Math.abs(Number(r[f] || 0)) > 0.005);
+    const showCp = anyOf("coupons"), showOffer = anyOf("offer");
+    let ov = 0, due = 0, gt = 0, cp = 0, od = 0, cash = 0, net = 0;
     const trs = rows.map((r, i) => {
-      const a = eff(r.opening_overdue, r.opening_carried);
-      const d = eff(r.manual_due, r.due_computed);
-      const c = eff(r.pending_coupons, r.pending_computed);
-      const o = Number(r.offer_discount || 0);
-      const k = eff(r.cash_manual, r.cash);
+      const a = Number(r.opening || 0), d = Number(r.due || 0), c = Number(r.coupons || 0),
+            o = Number(r.offer || 0), k = Number(r.cash || 0);
       const n = Math.max(a + d - c - o - k, 0);
-      ov += a; due += d; cp += c; od += o; cash += k; net += n;
-      return '<tr><td class="num">' + (i + 1) + '</td><td>' + esc(r.customer_name || "") + '</td>' +
-        '<td>' + esc(r.representative || "—") + '</td>' +
-        '<td class="num">' + money2(a) + '</td><td class="num">' + money2(d) + '</td>' +
-        '<td class="num">' + money2(k) + '</td>' +
-        '<td class="num">' + money2(c) + '</td><td class="num">' + money2(o) + '</td>' +
-        '<td class="num">' + money2(n) + '</td></tr>';
+      ov += a; due += d; gt += a + d; cp += c; od += o; cash += k; net += n;
+      return '<tr><td class="num">' + (i + 1) + '</td>' +
+        '<td class="strong">' + esc(r.customer_name || "") + '</td>' +
+        '<td class="muted small">' + esc(r.representative || "—") + '</td>' +
+        '<td class="num">' + money2(a) + '</td>' +
+        '<td class="num">' + money2(d) + '</td>' +
+        '<td class="num" style="font-weight:700">' + money2(a + d) + '</td>' +
+        (showCp ? '<td class="num">' + (c ? "−" + money2(c) : "—") + '</td>' : '') +
+        (showOffer ? '<td class="num">' + (o ? "−" + money2(o) : "—") + '</td>' : '') +
+        '<td class="num">' + (k ? "−" + money2(k) : "—") + '</td>' +
+        '<td class="num" style="font-weight:700">' + money2(n) + '</td></tr>';
     });
+    const cols = ['#', 'العميل', 'المندوب', 'متأخرات أول الفترة', 'الاستحقاقات خلال الأسبوع', 'الإجمالي']
+      .concat(showCp ? ['الكوبونات المعلقة'] : [])
+      .concat(showOffer ? ['خصم عروض'] : [])
+      .concat(['التحصيلات خلال الأسبوع', 'متأخرات آخر الفترة']);
     const foot = '<th colspan="3">الإجمالي — ' + rows.length + ' عميل</th>' +
-      '<th class="num">' + money2(ov) + '</th><th class="num">' + money2(due) + '</th>' +
-      '<th class="num">' + money2(cash) + '</th>' +
-      '<th class="num">' + money2(cp) + '</th><th class="num">' + money2(od) + '</th>' +
+      '<th class="num">' + money2(ov) + '</th>' +
+      '<th class="num">' + money2(due) + '</th>' +
+      '<th class="num">' + money2(gt) + '</th>' +
+      (showCp ? '<th class="num">−' + money2(cp) + '</th>' : '') +
+      (showOffer ? '<th class="num">−' + money2(od) + '</th>' : '') +
+      '<th class="num">−' + money2(cash) + '</th>' +
       '<th class="num">' + money2(net) + '</th>';
-    const withRec = rows.filter((r) => (r.recommendation || "").trim() !== "").length;
-    const withNotes = rows.filter((r) => (r.notes || "").trim() !== "").length;
+    const withRec = rows.filter((r) => String(r.recommendation || "").trim() !== "").length;
+    const withNotes = rows.filter((r) => String(r.notes || "").trim() !== "").length;
+
     return printDoc({
-      title: 'إدخال أرقام الأسبوع',
+      title: 'التقرير الأسبوعي للعملاء',
       back: 'weekly-entry.html?w=' + week,
-      period: { from: res.week_start, to: res.week_end },
-      meta: [['العملاء', String(rows.length)]],
-      kpiCols: 5,
+      period: { from: weekStart, to: weekEnd },
+      meta: [['العملاء', String(rows.length)],
+             ['المعادلة', 'آخر الفترة = أول الفترة + الاستحقاقات − الكوبونات − خصم العروض − التحصيلات']],
+      kpiCols: 6,
       css: '.print-doc table{font-size:8.5pt !important}' +
            '.print-doc table th:nth-child(2),.print-doc table td:nth-child(2),.print-doc table th:nth-child(3),.print-doc table td:nth-child(3){white-space:nowrap}' +
-           '.print-doc th,.print-doc td{padding:1px 3px !important;line-height:1.05 !important}' +
+           '.print-doc th,.print-doc td{padding:1.5px 3px !important;line-height:1.1 !important}' +
            '.print-doc h3{font-size:9.5pt !important;margin:3px 0 1px !important}' +
            '.print-doc .print-kpis{margin:3px 0 4px !important}' +
-           '.print-doc .print-kpis b{font-size:11pt !important}' +
-           '.print-doc .print-kpis div{padding:3px 7px !important}' +
+           '.print-doc .print-kpis b{font-size:10.5pt !important}' +
+           '.print-doc .print-kpis div{padding:3px 6px !important}' +
            '.print-doc .print-note{font-size:8pt !important;margin:2px 0 0 !important;line-height:1.25 !important}' +
            '.print-doc .print-head{margin-bottom:6px !important;padding-bottom:6px !important}' +
            '.print-doc .sign{margin-top:8px !important;padding-top:4px !important;font-size:9pt !important}',
-      kpis: [['المتأخر', money2(ov)], ['المستحق', money2(due)], ['التحصيل', money2(cash)],
-             ['الكوبونات', money2(cp)], ['الصافي', money2(net)]],
+      kpis: [['متأخرات أول الفترة', money2(ov)], ['الاستحقاقات', money2(due)], ['الإجمالي', money2(gt)],
+             ['الكوبونات المعلقة', money2(cp)], ['التحصيلات', money2(cash)], ['متأخرات آخر الفترة', money2(net)]],
       sections: [{
         heading: 'أرقام الأسبوع لكل عميل',
-        cols: ['#', 'العميل', 'المندوب', 'المتأخر', 'المستحق', 'التحصيل', 'الكوبونات', 'خصم عروض', 'الصافي'],
-        rows: trs.length ? trs : ['<tr><td colspan="9">لا يوجد عملاء في هذا الأسبوع.</td></tr>'],
+        cols: cols,
+        rows: trs.length ? trs : ['<tr><td colspan="' + cols.length + '">لا يوجد عملاء في هذا الأسبوع.</td></tr>'],
         foot: foot,
-        note: 'الصافي = المتأخر + المستحق − التحصيل − الكوبونات − خصم عروض، بحد أدنى صفر لكل عميل.'
+        note: 'الإجمالي = متأخرات أول الفترة + الاستحقاقات. ومتأخرات آخر الفترة = الإجمالي − الكوبونات المعلقة − خصم العروض − التحصيلات، بحد أدنى صفر لكل عميل.'
       }],
       closing: '<p class="print-note" style="margin:8px 0 0">' +
-        'الأرقام دي هي اللي كتبها محمد بإيده؛ والخانة اللي سابها فاضية بتاخد القيمة المحسوبة للنظام. ' +
-        'المعادلة: الصافي = المتأخر + المستحق − التحصيل − الكوبونات − خصم عروض.' +
-        (withRec ? ' · ' + withRec + ' عميل عليهم توصية مسجّلة.' : '') +
-        (withNotes ? ' · ' + withNotes + ' عميل عليهم ملاحظات.' : '') +
-        ' · التوصيات والملاحظات كاملة في الشاشة.</p>' +
+        (fromScreen
+          ? 'الأرقام دي هي اللي على الشاشة كما هي مكتوبة' +
+            (dirty ? ' — منها <b>' + dirty + ' صف</b> بتعديلات لسه ما اتحفظتش في النظام' : '') + '. '
+          : 'الخانة اللي سايبها فاضية بتاخد القيمة المحسوبة للنظام. ') +
+        (withRec ? withRec + ' عميل عليهم توصية مسجّلة · ' : '') +
+        (withNotes ? withNotes + ' عميل عليهم ملاحظات · ' : '') +
+        'التوصيات والملاحظات كاملة في شاشة إدخال الأرقام.</p>' +
         '<div class="sign"><div>المحاسب</div><div>المدير المالي</div><div>إدارة المبيعات</div></div>'
     });
   });
 })();
 </script>
-<script src="fitnum.js?v=143213"></script>
+<script src="fitnum.js?v=075236"></script>
 </body>
 </html>

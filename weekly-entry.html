@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=143213"></script>
-<script src="iconfamilies.js?v=143213"></script><script src="mobcards.js?v=143213"></script>
+<script src="theme.js?v=075236"></script>
+<script src="iconfamilies.js?v=075236"></script><script src="mobcards.js?v=075236"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,9 +16,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=143213">
-<link rel="stylesheet" href="hubfix.css?v=143213">
-<link rel="stylesheet" href="themes.css?v=143213">
+<link rel="stylesheet" href="styles.css?v=075236">
+<link rel="stylesheet" href="hubfix.css?v=075236">
+<link rel="stylesheet" href="themes.css?v=075236">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -89,34 +89,36 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
   .we-wrap td:nth-child(6){order:4}
   .we-wrap td:nth-child(7){order:5}
   .we-wrap td:nth-child(8){order:6}
-  .we-wrap td:nth-child(9){grid-column:1 / -1;order:7;border-top:1px dashed var(--g-line-soft);
+  .we-wrap td:nth-child(9){order:7}
+  .we-wrap td:nth-child(10){grid-column:1 / -1;order:8;border-top:1px dashed var(--g-line-soft);
     margin-top:3px;padding-top:8px;font-size:14px}
-  .we-wrap td:nth-child(10){grid-column:1 / -1;order:8}
   .we-wrap td:nth-child(11){grid-column:1 / -1;order:9}
-  .we-wrap td:nth-child(12){order:10}
-  .we-wrap td:nth-child(13){order:11;justify-content:flex-end}
+  .we-wrap td:nth-child(12){grid-column:1 / -1;order:10}
+  .we-wrap td:nth-child(13){order:11}
+  .we-wrap td:nth-child(14){order:12;justify-content:flex-end}
   .we-wrap td:nth-child(4)::before{content:"المتأخر من الأسبوع اللي فات"}
   .we-wrap td:nth-child(5)::before{content:"المستحق"}
-  .we-wrap td:nth-child(6)::before{content:"الكوبونات"}
-  .we-wrap td:nth-child(7)::before{content:"خصم عروض"}
-  .we-wrap td:nth-child(8)::before{content:"السداد"}
-  .we-wrap td:nth-child(9)::before{content:"الإقفال"}
-  .we-wrap td:nth-child(10)::before{content:"ملاحظات"}
-  .we-wrap td:nth-child(11)::before{content:"التوصية"}
-  .we-wrap td:nth-child(12)::before{content:"فواتير متأخرة"}
+  .we-wrap td:nth-child(6)::before{content:"الإجمالي"}
+  .we-wrap td:nth-child(7)::before{content:"الكوبونات"}
+  .we-wrap td:nth-child(8)::before{content:"خصم عروض"}
+  .we-wrap td:nth-child(9)::before{content:"السداد"}
+  .we-wrap td:nth-child(10)::before{content:"الإقفال"}
+  .we-wrap td:nth-child(11)::before{content:"ملاحظات"}
+  .we-wrap td:nth-child(12)::before{content:"التوصية"}
+  .we-wrap td:nth-child(13)::before{content:"فواتير متأخرة"}
   .we-wrap td:nth-child(4)::before,.we-wrap td:nth-child(5)::before,.we-wrap td:nth-child(6)::before,
-  .we-wrap td:nth-child(7)::before,.we-wrap td:nth-child(8)::before{min-width:96px;font-size:10px}
-  .we-wrap td:nth-child(9)::before{min-width:0}
+  .we-wrap td:nth-child(7)::before,.we-wrap td:nth-child(8)::before,.we-wrap td:nth-child(9)::before{min-width:96px;font-size:10px}
+  .we-wrap td:nth-child(10)::before{min-width:0}
   .we-wrap .we-in{font-size:12.5px;padding:5px 7px}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
 </style>
-<script src="navsimple.js?v=143213"></script>
+<script src="navsimple.js?v=075236"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=143213"></script><script src="mobtabs.js?v=143213" defer></script>
-<script src="i18n.js?v=143213"></script>
+<script src="b-core.js?v=075236"></script><script src="mobtabs.js?v=075236" defer></script>
+<script src="i18n.js?v=075236"></script>
 <script>
 /* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
    كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
@@ -141,7 +143,17 @@ window.addEventListener("unhandledrejection", (ev) => {
     x.setDate(x.getDate() - back);
     return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
   };
-  const week = p.get("w") || saturdayOf(new Date());
+  /* الأسبوع اللي بيتفتح افتراضيًا = آخر سبت–جمعة خلص.
+     الأسبوع الحالي مش كامل غير لما النهاردة يبقى الجمعة (آخر يوم فيه).
+     النهاردة الأحد ٢٧/١٢ ⇒ يفتح على السبت ١٩/١٢ (١٩–٢٥/١٢)، مش ٢٦/١٢. */
+  const lastCompleteSaturday = (d) => {
+    const x = new Date(d.getTime());
+    const back = (x.getDay() + 1) % 7;   /* السبت = 0 · الجمعة = 6 */
+    x.setDate(x.getDate() - back);
+    if (back !== 6) x.setDate(x.getDate() - 7);
+    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+  };
+  const week = p.get("w") || lastCompleteSaturday(new Date());
 
   const res = await rpc("week_entry", { p_week: week });
   document.getElementById("boot").remove();
@@ -161,6 +173,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td class="muted" style="width:74px;font-size:11px">${esc(r.representative || "—")}</td>
       <td style="width:118px"><input class="we-in" data-f="opening_overdue" inputmode="decimal" value="${v(r.opening_overdue)}" placeholder="${fmtMoney(r.opening_carried)}" data-carry="${r.opening_carried}"></td>
       <td style="width:118px"><input class="we-in" data-f="manual_due" inputmode="decimal" value="${v(r.manual_due)}" placeholder="${fmtMoney(r.due_computed)}" data-carry="${r.due_computed}"></td>
+      <td class="num" data-total style="width:124px;background:var(--g-panel-2,#f7fafb);font-weight:800">—</td>
       <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}" placeholder="${fmtMoney(r.pending_computed)}" data-carry="${r.pending_computed}"></td>
       <td style="width:110px"><input class="we-in" data-f="offer_discount" inputmode="decimal" value="${v(r.offer_discount)}"></td>
       <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none" title="فيه تحصيل مسجّل ${fmtMoney(r.cash_posted)} في نفس الأسبوع. الرقم المكتوب في الخانة هو اللي بيتحسب، والمسجّل مش محسوب.">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
@@ -184,6 +197,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <span id="src-count" class="muted small"></span>
       <span id="dirty-count" class="muted small"></span>
       <button class="btn" id="save" type="button">حفظ الكل</button>
+      <button class="btn btn-ghost" id="pdf" type="button" title="يفتح نسخة الطباعة بالأرقام اللي على الشاشة — ومنها Save as PDF">PDF</button>
     </div>
     <div class="we-wrap">
       <table class="table">
@@ -191,6 +205,7 @@ window.addEventListener("unhandledrejection", (ev) => {
           <th class="num" style="width:28px">#</th><th style="width:172px">العميل</th><th style="width:68px">المندوب</th>
           <th class="num" style="width:134px">المتأخر من الأسبوع اللي فات</th>
           <th class="num" style="width:128px">المستحق</th>
+          <th class="num" style="width:132px">الإجمالي<span class="we-th-sub">المتأخر + المستحق</span></th>
           <th class="num" style="width:128px">الكوبونات</th>
           <th class="num" style="width:104px">خصم عروض (ج.م)</th>
           <th class="num" style="width:118px">السداد</th>
@@ -205,6 +220,7 @@ window.addEventListener("unhandledrejection", (ev) => {
     <div class="we-tot">
       <span class="lbl">المتأخر:</span><b id="t-ov">—</b>
       <span class="lbl">المستحق:</span><b id="t-due">—</b>
+      <span class="lbl">الإجمالي:</span><b id="t-gt">—</b>
       <span class="lbl">الكوبونات:</span><b id="t-cp">—</b>
       <span class="lbl">خصم عروض:</span><b id="t-od">—</b>
       <span class="lbl">السداد:</span><b id="t-cash">—</b>
@@ -240,12 +256,15 @@ window.addEventListener("unhandledrejection", (ev) => {
   });
 
   function totals() {
-    let ov = 0, due = 0, cp = 0, od = 0, cash = 0, net = 0;
+    let ov = 0, due = 0, cp = 0, od = 0, cash = 0, net = 0, gt = 0;
     trs().forEach(tr => {
       const eff = (f) => { const el = inputOf(tr, f); return el.value.trim() === "" ? numOf(el.dataset.carry || 0) : numOf(el.value); };
       const a = eff("opening_overdue"), d = eff("manual_due"), c = eff("pending_coupons"),
             o = numOf(inputOf(tr, "offer_discount").value), k = eff("cash_collected");
       ov += a; due += d; cp += c; od += o; cash += k;
+      const gross = a + d;
+      gt += gross;
+      const tc = tr.querySelector("[data-total]"); if (tc) tc.textContent = fmtMoney(gross);
       const close = Math.max(a + d - c - o - k, 0);
       const cell = tr.querySelector("[data-close]"); if (cell) cell.textContent = fmtMoney(close);
       const postedCell = tr.querySelector("td[data-posted]");
@@ -259,6 +278,7 @@ window.addEventListener("unhandledrejection", (ev) => {
     });
     document.getElementById("t-ov").textContent = fmtMoney(ov);
     document.getElementById("t-due").textContent = fmtMoney(due);
+    const tgt = document.getElementById("t-gt"); if (tgt) tgt.textContent = fmtMoney(gt);
     document.getElementById("t-cp").textContent = fmtMoney(cp);
     document.getElementById("t-od").textContent = fmtMoney(od);
     document.getElementById("t-cash").textContent = fmtMoney(cash);
@@ -356,10 +376,40 @@ window.addEventListener("unhandledrejection", (ev) => {
     } finally { btn.disabled = false; btn.textContent = "حفظ الكل"; }
   });
 
+  /* زر PDF — يفتح نسخة الطباعة بأرقام الشاشة نفسها، حتى اللي لسه ما اتحفظتش.
+     مفيش أي كتابة على الداتابيز هنا: الحفظ يفضل بزر «حفظ الكل» بس. */
+  document.getElementById("pdf").addEventListener("click", () => {
+    const effOf = (tr, f) => { const el = inputOf(tr, f); return el.value.trim() === "" ? numOf(el.dataset.carry || 0) : numOf(el.value); };
+    let dirty = 0;
+    const rows = trs().map((tr) => {
+      const o = orig.get(tr.dataset.cid) || {};
+      let changed = false;
+      tr.querySelectorAll("[data-f]").forEach((el) => { if (el.value !== (o[el.dataset.f] == null ? "" : o[el.dataset.f])) changed = true; });
+      if (changed) dirty++;
+      const a = effOf(tr, "opening_overdue"), d = effOf(tr, "manual_due");
+      const c = effOf(tr, "pending_coupons"), off = numOf(inputOf(tr, "offer_discount").value), k = effOf(tr, "cash_collected");
+      return {
+        customer_name: (tr.children[1] ? tr.children[1].textContent : "").trim(),
+        representative: (tr.children[2] ? tr.children[2].textContent : "").trim(),
+        opening: a, due: d, coupons: c, offer: off, cash: k,
+        closing: Math.max(a + d - c - off - k, 0),
+        notes: inputOf(tr, "notes").value,
+        recommendation: inputOf(tr, "recommendation").value
+      };
+    });
+    try {
+      localStorage.setItem("we_pdf_state", JSON.stringify({
+        week: period, weekStart: period, weekEnd: weekEnd || null,
+        ts: Date.now(), dirty: dirty, rows: rows
+      }));
+    } catch (e) {}
+    window.open("weekly-entry-print.html?w=" + encodeURIComponent(period) + "&v=" + Date.now(), "_blank");
+  });
+
   totals(); markDirty();
 })();
 </script>
-<script src="dp.js?v=143213"></script>
-<script src="fitnum.js?v=143213"></script>
+<script src="dp.js?v=075236"></script>
+<script src="fitnum.js?v=075236"></script>
 </body>
 </html>
