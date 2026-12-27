@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 
-<script src="theme.js?v=080934"></script>
-<script src="iconfamilies.js?v=080934"></script><script src="mobcards.js?v=080934"></script>
+<script src="theme.js?v=081013"></script>
+<script src="iconfamilies.js?v=081013"></script><script src="mobcards.js?v=081013"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -16,12 +16,12 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=080934">
-<link rel="stylesheet" href="hubfix.css?v=080934">
-<link rel="stylesheet" href="themes.css?v=080934">
-<link rel="stylesheet" href="banks.css?v=080934">
-<link rel="stylesheet" href="mobilefix.css?v=080934">
-<script src="mobtabs.js?v=080934" defer></script>
+<link rel="stylesheet" href="styles.css?v=081013">
+<link rel="stylesheet" href="hubfix.css?v=081013">
+<link rel="stylesheet" href="themes.css?v=081013">
+<link rel="stylesheet" href="banks.css?v=081013">
+<link rel="stylesheet" href="mobilefix.css?v=081013">
+<script src="mobtabs.js?v=081013" defer></script>
 <style>
   .ledger-wrap{overflow-x:auto}
   .tb-total td{font-weight:700;border-top:2px solid var(--g-text)}
@@ -42,13 +42,13 @@
     .bank-table .badge,.bank-table .chip{white-space:nowrap}
   }
 </style>
-<script src="i18n.js?v=080934"></script>
-<script src="navsimple.js?v=080934"></script>
+<script src="i18n.js?v=081013"></script>
+<script src="navsimple.js?v=081013"></script>
 </head>
 <body data-tab="ledger">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=080934"></script>
+<script src="b-acct.js?v=081013"></script>
 <script>
 /* Every call carries a deadline: a page that hangs is worse than one that errors. */
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -192,27 +192,47 @@ boot(async () => {
         '<thead><tr><th>العميل</th><th class="num">رصيده الآن</th><th class="num">الخزينة</th></tr></thead><tbody>' +
         rows.map(x => '<tr><td data-no-i18n>' + esc(x.customer) + '</td><td class="num">' + money(x.balance) +
           '</td><td class="num">' + money(x.adj_cash) + '</td></tr>').join("") + '</tbody></table></div>';
+      arZeroPlan = { customers: rows.length, net: r.net };
       arZeroRunBtn.disabled = rows.length === 0;
     } catch (e) {
       arZeroOut.innerHTML = '<span class="neg">' + esc(e.message || String(e)) + "</span>";
     }
   });
 
+  let arZeroPlan = null;
+
   arZeroRunBtn.addEventListener("click", async () => {
-    if (!confirm("تنفيذ تسوية تصفير أرصدة كل العملاء بتاريخ " + dmy(ARZ_DATE) + "؟\nالعملية بتعمل قيود جديدة فقط، مفيش حذف ولا تعديل على أي حركة قديمة.")) return;
+    if (!arZeroPlan) return;
+    /* تأكيد صريح داخل الصفحة — التاريخ والصافي مكتوبين، ودوسة تانية بس هي اللي بتنفّذ */
     arZeroRunBtn.disabled = true;
+    arZeroOut.innerHTML = '<div style="border:1px solid #8C3B3B;border-radius:8px;padding:8px;margin-top:6px">' +
+      '<div><b>تأكيد التنفيذ</b> — تسوية بتاريخ <b>' + dmy(ARZ_DATE) + '</b> على <b>' + arZeroPlan.customers +
+      ' عميل</b>، بصافي <b>' + money(arZeroPlan.net) + '</b> على الخزينة النقدية.</div>' +
+      '<div class="muted small" style="margin:4px 0">قيود جديدة فقط — مفيش حذف ولا تعديل على أي حركة قديمة.</div>' +
+      '<button class="btn btn-primary" id="arZeroConfirm" type="button">نعم، نفّذ التسوية بتاريخ ' + dmy(ARZ_DATE) + '</button> ' +
+      '<button class="btn" id="arZeroCancel" type="button">إلغاء</button></div>';
+    document.getElementById("arZeroCancel").addEventListener("click", () => {
+      arZeroOut.innerHTML = "اتلغى — مفيش أي كتابة.";
+      arZeroRunBtn.disabled = false;
+    });
+    document.getElementById("arZeroConfirm").addEventListener("click", () => runArZero());
+  });
+
+  async function runArZero() {
+    document.getElementById("arZeroConfirm").disabled = true;
     arZeroOut.innerHTML = "جارٍ التنفيذ…";
     try {
       const r = await R("customer_ar_zero_v2", { p_date: ARZ_DATE, p_desc: "تصفير أرصدة العملاء",
         p_idempotency_key: ARZ_KEY, p_customers: null, p_dry_run: false });
       if (!r || !r.ok) { arZeroOut.innerHTML = '<span class="neg">' + esc((r && r.error) || "تعذر التنفيذ") + "</span>"; arZeroRunBtn.disabled = false; return; }
       arZeroOut.innerHTML = '<b>تم.</b> ' + r.customers + ' عميل · صافي ' + money(r.net) + ' — هيتحدّث الميزان حالًا.';
-      setTimeout(() => location.reload(), 1800);
+      arZeroPlan = null;
+      setTimeout(() => location.reload(), 2200);
     } catch (e) {
       arZeroOut.innerHTML = '<span class="neg">' + esc(e.message || String(e)) + "</span>";
       arZeroRunBtn.disabled = false;
     }
-  });
+  }
 
   async function openEntry(id, tr) {
     document.querySelectorAll(".jrow").forEach(x => x.classList.remove("sel"));
@@ -264,7 +284,7 @@ boot(async () => {
   }
 });
 </script>
-<script src="dp.js?v=080934"></script>
-<script src="fitnum.js?v=080934"></script>
+<script src="dp.js?v=081013"></script>
+<script src="fitnum.js?v=081013"></script>
 </body>
 </html>
