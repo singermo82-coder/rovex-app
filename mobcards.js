@@ -6,6 +6,8 @@
   var MAXW = 760;
 
   function decorateTable(tb) {
+    /* جداول ورق الطباعة (.print-doc) تفضل جداول — الكروت على الورق بتكسر الأعمدة */
+    if (tb.closest && tb.closest(".print-doc")) return;
     if (!tb.tHead || !tb.tHead.rows.length) return;
     var ths = tb.tHead.rows[tb.tHead.rows.length - 1].cells;
     var labels = [];
