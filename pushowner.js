@@ -15,9 +15,18 @@
       mine = payload && payload.sub ? String(payload.sub) : null;
     } catch (e) {}
     if (!mine) return;
+    /* العامل المسؤول عن الإشعارات لازم يكون push-sw.js — ده اللي بيعرض
+       لوجو مصنع نصار والأيقونة الصغيرة. لو الجهاز عليه عامل قديم (sw.js)
+       أو مفيش عامل خالص، بنسجّل الصح. */
+    var ensureWorker = function () {
+      return navigator.serviceWorker.getRegistration().then(function (reg) {
+        if (reg && reg.active && String(reg.active.scriptURL || "").indexOf("push-sw.js") >= 0) return reg;
+        return navigator.serviceWorker.register("push-sw.js").catch(function () { return reg || null; });
+      }).catch(function () { return null; });
+    };
     var owner = localStorage.getItem("rovex_push_owner");
     if (!owner || owner === mine) {
-      navigator.serviceWorker.getRegistration().then(function (reg) {
+      ensureWorker().then(function (reg) {
         if (!reg) return null;
         return reg.pushManager.getSubscription().then(function (sub) {
           if (sub) { try { localStorage.setItem("rovex_push_owner", mine); } catch (e) {} refreshTopics(sub); }
@@ -52,7 +61,7 @@
         }).catch(function () {});
       } catch (e) {}
     };
-    navigator.serviceWorker.getRegistration().then(function (reg) {
+    ensureWorker().then(function (reg) {
       if (!reg) return null;
       return reg.pushManager.getSubscription().then(function (sub) {
         if (!sub) return null;
