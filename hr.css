@@ -180,13 +180,13 @@
   .hr-payroll-tbl thead{display:none}
   .hr-payroll-tbl,.hr-payroll-tbl tbody,.hr-payroll-tbl tfoot,.hr-payroll-tbl tr,.hr-payroll-tbl td,.hr-payroll-tbl th{display:block;width:auto}
   .hr-payroll-tbl tr{border:1px solid var(--rx-line,#d8e3e8);border-radius:10px;margin:0 0 10px;padding:6px 8px;background:var(--rx-surface,#fff)}
-  .hr-payroll-tbl td{border:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0;font-size:12px;white-space:normal;text-align:right}
-  .hr-payroll-tbl td::before{content:attr(data-label);color:var(--g-text-dim);font-size:11.5px;font-weight:600;white-space:nowrap}
-  .hr-payroll-tbl td.hr-name{display:block;font-weight:700;font-size:13px;border-bottom:1px solid var(--rx-line,#d8e3e8);padding-bottom:5px;margin-bottom:4px}
-  .hr-payroll-tbl td.hr-name::before{content:none}
-  .hr-payroll-tbl td.hr-act{margin-top:6px}
-  .hr-payroll-tbl td.hr-act::before{content:none}
+  .hr-payroll-tbl tbody td{border:0;display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0;font-size:12px;white-space:normal;text-align:right}
+  .hr-payroll-tbl tbody td::before{content:attr(data-label);color:var(--g-text-dim);font-size:11.5px;font-weight:600;white-space:nowrap}
+  .hr-payroll-tbl tbody td.hr-name{display:block;font-weight:700;font-size:13px;border:0;border-bottom:1px solid var(--rx-line,#d8e3e8)!important;padding:0 0 6px;margin:0 0 5px}
+  .hr-payroll-tbl tbody td.hr-name::before{content:none}
+  .hr-payroll-tbl tbody td.hr-act{margin-top:6px}
+  .hr-payroll-tbl tbody td.hr-act::before{content:none}
   .hr-payroll-tbl tfoot tr{background:var(--g-panel-2)}
-  .hr-payroll-tbl tfoot th{display:flex;justify-content:space-between;border:0;padding:3px 0;font-size:12px}
+  .hr-payroll-tbl tfoot th{display:flex;border:0;justify-content:space-between;padding:3px 0;font-size:12px}
   .hr-payroll-tbl tfoot th[colspan]{display:block;font-size:12.5px}
 }
