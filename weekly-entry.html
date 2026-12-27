@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=151159"></script>
-<script src="printframe.js?v=151159"></script>
+<script src="permguard.js?v=151404"></script>
+<script src="printframe.js?v=151404"></script>
 
-<script src="theme.js?v=151159"></script>
-<script src="iconfamilies.js?v=151159"></script><script src="mobcards.js?v=151159"></script>
+<script src="theme.js?v=151404"></script>
+<script src="iconfamilies.js?v=151404"></script><script src="mobcards.js?v=151404"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=151159">
-<link rel="stylesheet" href="hubfix.css?v=151159">
-<link rel="stylesheet" href="themes.css?v=151159">
+<link rel="stylesheet" href="styles.css?v=151404">
+<link rel="stylesheet" href="hubfix.css?v=151404">
+<link rel="stylesheet" href="themes.css?v=151404">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -115,7 +115,7 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
   .we-tot{position:sticky;bottom:0;z-index:5}
 }
 </style>
-<script src="navsimple.js?v=151159"></script>
+<script src="navsimple.js?v=151404"></script>
 <style>
 /* ===== جدول إدخال أرقام الأسبوع: حدود واضحة، خانات مرتبة، وراحة للعين =====
    على الديسكتوب بس — كروت الموبايل تحت ٧٦٩px زي ما هي بالحرف. */
@@ -151,8 +151,8 @@ td[data-close]{font-variant-numeric:tabular-nums;font-weight:700}
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=151159"></script><script src="mobtabs.js?v=151159" defer></script>
-<script src="i18n.js?v=151159"></script>
+<script src="b-core.js?v=151404"></script><script src="mobtabs.js?v=151404" defer></script>
+<script src="i18n.js?v=151404"></script>
 <script>
 /* إدخال أرقام الأسبوع — صفحة واحدة لكل عملاء الأسبوع.
    كل رقم بيكتبه محمد بإيده؛ مفيش حساب بيكتب فوق أي خانة.
@@ -202,7 +202,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <td class="num" data-total style="width:124px;background:var(--g-panel-2,#f7fafb);font-weight:800">—</td>
       <td style="width:118px"><input class="we-in" data-f="pending_coupons" inputmode="decimal" value="${v(r.pending_coupons)}"></td>
       <td style="width:110px"><input class="we-in" data-f="offer_discount" inputmode="decimal" value="${v(r.offer_discount)}"></td>
-      <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none" title="فيه تحصيل مسجّل ${fmtMoney(r.cash_posted)} في نفس الأسبوع. الرقم المكتوب في الخانة هو اللي بيتحسب، والمسجّل مش محسوب.">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
+      <td style="width:118px" data-posted="${r.cash_posted}"><input class="we-in" data-f="cash_collected" inputmode="decimal" value="${v(r.cash_manual)}" placeholder="${fmtMoney(r.cash_posted)}" data-carry="${r.cash_posted}">${r.cash_source === "تحصيل مسجّل" || r.cash_overridden ? `<span class="we-cashsrc" data-cashsrc>من التحصيلات</span>` : ``}<span class="we-cashwarn" data-cashwarn style="display:none">تحصيل مسجّل ${fmtMoney(r.cash_posted)} مش محسوب</span></td>
       <td class="num strong" data-close style="width:140px">—</td>
       <td><input class="we-in txt" data-f="notes" value="${esc(v(r.notes))}"></td>
       <td><input class="we-in txt" data-f="recommendation" list="recOpts" value="${esc(v(r.recommendation))}" placeholder="التوصية"></td>
@@ -253,14 +253,7 @@ window.addEventListener("unhandledrejection", (ev) => {
       <span class="lbl">خصم عروض:</span><b id="t-od">—</b>
       <span class="lbl">السداد:</span><b id="t-cash">—</b>
       <span class="net"><span class="lbl">الإقفال:</span> <b id="t-net">—</b></span>
-    </div>
-    <div class="we-src">الأرقام اللي بتكتبها هي المصدر، لحد ما نراجع الترحيل. عمود «فواتير متأخرة» بيعرض عدد الفواتير مش مبلغ، ومش مقياس مديونية — التحصيل بيتسجل على العميل (فيه تحصيلات مسجّلة كقيود ومش مترحّلة على الفواتير)، فمتقارنش رقمك بيه.</div>
-    <div class="we-note">الإقفال = المتأخر + المستحق − الكوبونات − خصم عروض − السداد، بحد أدنى صفر لكل عميل.
-      السداد اللي بتكتبه رقم تخطيطي بيتحفظ على الشاشة، مش تحصيل مسجّل ومش قيد في الدفتر.
-      لو مفيش رقم مُدخل، الشاشة بتستخدم التحصيلات المسجّلة في الأسبوع وتعرض «من التحصيلات».
-      ولو كتبت رقم بنفسك وفيه تحصيل مسجّل في نفس الأسبوع، المُدخل هو اللي بيتحسب والمسجّل بيتعلّم عليه إنه مش محسوب.
-      مسح أي خانة يرجّعها للحساب تلقائي (فاضي) — ما عدا خصم عروض بيرجع صفر وملاحظات بترجع فاضية.
-      «الكوبونات المعلقة» إدخال يدوي لكل أسبوع: مفيش قيمة محسوبة بتحل مكانها، وفاضية = صفر في الحساب، ومش بتتنقل للأسبوع اللي بعده.</div>`;
+    </div>`;
 
   /* عدّاد الأصل: كام عميل رصيده الافتتاحي ليه مصدر معروف، وكام «غير معتمد» */
   (() => {
@@ -578,8 +571,8 @@ window.addEventListener("unhandledrejection", (ev) => {
   totals(); markDirty();
 })();
 </script>
-<script src="dp.js?v=151159"></script>
-<script src="fitnum.js?v=151159"></script>
-<script src="brand.js?v=151159"></script>
+<script src="dp.js?v=151404"></script>
+<script src="fitnum.js?v=151404"></script>
+<script src="brand.js?v=151404"></script>
 </body>
 </html>
