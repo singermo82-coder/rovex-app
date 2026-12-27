@@ -4,8 +4,8 @@
 const BASE = self.location.origin + "/rovex-app/";
 /* أيقونة التطبيق نفسها ROVEX، لكن الإشعار بياخد لوجو الشركة صاحبة الإشعار
    من الـpayload (علامة الشركة في الداتابيز). لو الشركة مالها لوجو، بترجع ROVEX. */
-const FALLBACK_192   = BASE + "icon-192.png?v=3";
-const FALLBACK_BADGE = BASE + "icons/rov-badge.png?v=3";
+const FALLBACK_192   = BASE + "icon-192.png?v=4";
+const FALLBACK_BADGE = BASE + "icons/rov-badge.png?v=4";
 
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
