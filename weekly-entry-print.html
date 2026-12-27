@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=105733"></script>
+<script src="permguard.js?v=115134"></script>
 
-<script src="theme.js?v=105733"></script>
-<script src="iconfamilies.js?v=105733"></script><script src="mobcards.js?v=105733"></script>
+<script src="theme.js?v=115134"></script>
+<script src="iconfamilies.js?v=115134"></script><script src="mobcards.js?v=115134"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=105733">
-<link rel="stylesheet" href="hubfix.css?v=105733">
-<link rel="stylesheet" href="themes.css?v=105733">
-<script src="navsimple.js?v=105733"></script>
+<link rel="stylesheet" href="styles.css?v=115134">
+<link rel="stylesheet" href="hubfix.css?v=115134">
+<link rel="stylesheet" href="themes.css?v=115134">
+<script src="navsimple.js?v=115134"></script>
 <style id="rxprint-table">
 /* الجدول في ورقة الطباعة يفضل جدول. mobcards.js بيحوّل أي table لكروت تحت 760px،
    وعرض ورقة A4 في الطبع ~718px — فكان الجدول بيطلع كروت على الورق. */
@@ -35,8 +35,8 @@
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=105733"></script><script src="mobtabs.js?v=105733" defer></script>
-<script src="i18n.js?v=105733"></script>
+<script src="b-core.js?v=115134"></script><script src="mobtabs.js?v=115134" defer></script>
+<script src="i18n.js?v=115134"></script>
 <script>
 /* التقرير الأسبوعي للعملاء — نسخة الطباعة/PDF.
    نفس الستة أعمدة اللي محمد طلبها بالترتيب:
@@ -55,6 +55,10 @@
     return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
   };
   const week = p.get("w") || saturdayOf(new Date());
+  /* اسم التبويب = اسم التقرير + فترة الأسبوع الفعلية، عشان أي PDF بيتحفظ من
+     الورقة ياخد اسم صح، وبيتغير مع كل أسبوع. */
+  const dsh = (x) => String(x || "").split("/").join("-");
+  let titleSet = false;
   /* fromDb: الورقة مالقيتش حالة من الشاشة فقرأت المحفوظ في الداتابيز */
   let fromDb = false;
   await printPage(async () => {
@@ -121,23 +125,28 @@
         '<td class="num">' + money2(a) + '</td>' +
         '<td class="num">' + money2(d) + '</td>' +
         '<td class="num" style="font-weight:700">' + money2(a + d) + '</td>' +
-        (showCp ? '<td class="num">' + (c ? "−" + money2(c) : "—") + '</td>' : '') +
-        (showOffer ? '<td class="num">' + (o ? "−" + money2(o) : "—") + '</td>' : '') +
-        '<td class="num">' + (k ? "−" + money2(k) : "—") + '</td>' +
+        (showCp ? '<td class="num">' + (c ? money2(c) : "—") + '</td>' : '') +
+        (showOffer ? '<td class="num">' + (o ? money2(o) : "—") + '</td>' : '') +
+        '<td class="num">' + (k ? money2(k) : "—") + '</td>' +
         '<td class="num" style="font-weight:700">' + money2(n) + '</td></tr>';
     });
     const cols = ['#', 'العميل', 'المندوب', 'متأخرات أول الفترة', 'الاستحقاقات خلال الأسبوع', 'الإجمالي']
-      .concat(showCp ? ['الكوبونات المعلقة'] : [])
-      .concat(showOffer ? ['خصم عروض'] : [])
-      .concat(['التحصيلات خلال الأسبوع', 'متأخرات آخر الفترة']);
+      .concat(showCp ? ['الكوبونات المعلقة<span class="we-th-sub">تتخصم</span>'] : [])
+      .concat(showOffer ? ['خصم عروض<span class="we-th-sub">يتخصم</span>'] : [])
+      .concat(['التحصيلات خلال الأسبوع<span class="we-th-sub">تتخصم</span>', 'متأخرات آخر الفترة']);
     const foot = '<th colspan="3">الإجمالي — ' + rows.length + ' عميل</th>' +
       '<th class="num">' + money2(ov) + '</th>' +
       '<th class="num">' + money2(due) + '</th>' +
       '<th class="num">' + money2(gt) + '</th>' +
-      (showCp ? '<th class="num">' + minus(cp) + '</th>' : '') +
-      (showOffer ? '<th class="num">' + minus(od) + '</th>' : '') +
-      '<th class="num">' + minus(cash) + '</th>' +
+      (showCp ? '<th class="num">' + money2(cp) + '</th>' : '') +
+      (showOffer ? '<th class="num">' + money2(od) + '</th>' : '') +
+      '<th class="num">' + money2(cash) + '</th>' +
       '<th class="num">' + money2(net) + '</th>';
+    if (!titleSet) {
+      titleSet = true;
+      const t1 = dsh(fmtDate(weekStart)), t2 = dsh(fmtDate(weekEnd || weekStart));
+      document.title = "تقرير المتأخرات والاستحقاقات " + t1 + " إلى " + t2;
+    }
     const withRec = rows.filter((r) => String(r.recommendation || "").trim() !== "").length;
     const withNotes = rows.filter((r) => String(r.notes || "").trim() !== "").length;
 
@@ -184,23 +193,25 @@
 
 .print-doc table{border-collapse:collapse !important;table-layout:auto !important;width:100% !important;
   font-size:8pt !important;font-variant-numeric:tabular-nums;margin-top:6px !important}
-.print-doc table th,.print-doc table td{padding:3px 4px !important;white-space:nowrap !important}
+.print-doc table th,.print-doc table td{padding:2px 4px !important;white-space:nowrap !important}
+.print-doc .we-th-sub{display:block !important;font-size:6.6pt !important;font-weight:600 !important;
+  color:#5d7280 !important;margin-top:1px !important;letter-spacing:0 !important}
 .print-doc thead th{background:#e9eff2 !important;color:#22323b !important;border:1px solid #cbd6db !important;
   border-bottom:1.5px solid #90a6b1 !important;font-weight:700 !important;font-size:7.8pt !important;
   line-height:1.28 !important;white-space:normal !important}
 .print-doc thead th:nth-child(1){width:24px !important}
-.print-doc thead th:nth-child(2){width:auto !important;min-width:112px !important}
+.print-doc thead th:nth-child(2){width:auto !important;min-width:128px !important}
 .print-doc thead th:nth-child(3){width:74px !important}
 .print-doc thead th:nth-child(n+4){width:84px !important}
 .print-doc tbody td{border:1px solid #dde4e7 !important;background:#fff !important;color:#26333a !important}
 .print-doc tbody tr:nth-child(even) td{background:#f6f8f9 !important}
 .print-doc tbody tr:nth-child(odd) td{background:#ffffff !important}
-.print-doc tbody td:nth-child(2){white-space:normal !important;line-height:1.25 !important}
+.print-doc tbody td:nth-child(2){white-space:normal !important;line-height:1.2 !important;font-size:7.5pt !important}
 .print-doc thead th:first-child,.print-doc tbody td:first-child{text-align:center !important;color:#6b7a82 !important;font-weight:600 !important}
 .print-doc tfoot th,.print-doc tfoot td{background:#e9eff2 !important;color:#12212a !important;
   border-top:2px solid #6f8590 !important;border-bottom:2px solid #6f8590 !important;
-  font-weight:800 !important;font-size:8pt !important;padding:5px 4px !important;white-space:nowrap !important}
-.print-doc .sign{margin-top:14px !important;padding-top:6px !important;font-size:9pt !important}
+  font-weight:800 !important;font-size:8pt !important;padding:4px 4px !important;white-space:nowrap !important}
+.print-doc .sign{margin-top:10px !important;padding-top:5px !important;font-size:9pt !important}
 .print-doc .sign div{border-top:1px solid #90a6b1 !important;color:#4f606a !important;padding-top:6px !important}
 .print-doc .print-note{font-size:8pt !important;color:#5d6d76 !important;margin:3px 0 0 !important;line-height:1.35 !important}
 .print-doc h3{font-size:9.5pt !important;margin:6px 0 2px !important;color:#22323b !important}
@@ -242,6 +253,6 @@
   }
 })();
 </script>
-<script src="fitnum.js?v=105733"></script>
+<script src="fitnum.js?v=115134"></script>
 </body>
 </html>
