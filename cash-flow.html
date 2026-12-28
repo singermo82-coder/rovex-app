@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=092546"></script>
-<script src="printframe.js?v=092546"></script>
+<script src="permguard.js?v=092721"></script>
+<script src="printframe.js?v=092721"></script>
 
-<script src="theme.js?v=092546"></script>
-<script src="iconfamilies.js?v=092546"></script><script src="mobcards.js?v=092546"></script>
+<script src="theme.js?v=092721"></script>
+<script src="iconfamilies.js?v=092721"></script><script src="mobcards.js?v=092721"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=092546">
-<link rel="stylesheet" href="hubfix.css?v=092546">
-<link rel="stylesheet" href="themes.css?v=092546">
+<link rel="stylesheet" href="styles.css?v=092721">
+<link rel="stylesheet" href="hubfix.css?v=092721">
+<link rel="stylesheet" href="themes.css?v=092721">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -42,12 +42,12 @@
 .kpi-value{font-size:23px;letter-spacing:-.3px}
 @media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
 </style>
-<script src="navsimple.js?v=092546"></script>
+<script src="navsimple.js?v=092721"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=092546"></script><script src="mobtabs.js?v=092546" defer></script>
-<script src="i18n.js?v=092546"></script>
+<script src="b-core.js?v=092721"></script><script src="mobtabs.js?v=092721" defer></script>
+<script src="i18n.js?v=092721"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -362,7 +362,7 @@ function dataAtText() {
     </section>
 
     <section class="panel" id="supInvoices">
-      <div class="panel-head"><h2>فواتير الموردين المستحقة</h2><span class="muted small">تُسجَّل بتاريخ السداد المتوقع وتظهر في التوقع — لا تحرّك رصيد البنك</span></div>
+      <div class="panel-head"><h2>فواتير الموردين المستحقة</h2></div>
       <form class="inline-form" id="addSupInv" style="flex-wrap:wrap;gap:8px">
         <select name="supplier" required style="min-width:200px"><option value="">اختر المورد…</option>${supOpts}</select>
         <input name="amount" type="number" step="0.01" min="0.01" placeholder="المبلغ" required style="width:130px" dir="ltr">
@@ -452,7 +452,7 @@ function dataAtText() {
         <div class="notes" style="margin-top:10px">
           <b>ما لا يشمله هذا الرقم:</b>
           <ul class="cf-notes">
-            ${(b.notes || []).map(n => `<li>${esc(n)}</li>`).join("")}
+            ${(b.notes || []).filter(n => /[\u0600-\u06FF]/.test(String(n))).map(n => `<li>${esc(n)}</li>`).join("")}
           </ul>
         </div>
       </section>
@@ -461,7 +461,6 @@ function dataAtText() {
     <section class="panel" id="obList">
       <div class="panel-head"><h2>الالتزامات المسجلة</h2>
         <span class="muted small" id="obListSum">جارٍ التحميل…</span></div>
-      <p class="muted small" style="margin:0 0 8px">كل الالتزامات مهما كان تاريخها — القيم متوقعة، وبتتعدل وقت الصرف الفعلي. الحالة «متوقع» بتظهر في التوقع، و«مسدد/ملغى» بتخرج منه.</p>
       <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>البيان</th><th>التصنيف</th><th class="num">المبلغ</th><th>العملة</th>
@@ -638,9 +637,9 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=092546"></script>
-<script src="dp.js?v=092546"></script>
-<script src="fitnum.js?v=092546"></script>
-<script src="brand.js?v=092546"></script>
+<script src="report-alert.js?v=092721"></script>
+<script src="dp.js?v=092721"></script>
+<script src="fitnum.js?v=092721"></script>
+<script src="brand.js?v=092721"></script>
 </body>
 </html>
