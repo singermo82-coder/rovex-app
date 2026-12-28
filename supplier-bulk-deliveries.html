@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=092738"></script>
-<script src="theme.js?v=092738"></script>
-<script src="iconfamilies.js?v=092738"></script><script src="mobcards.js?v=092738"></script>
+<script src="permguard.js?v=092921"></script>
+<script src="theme.js?v=092921"></script>
+<script src="iconfamilies.js?v=092921"></script><script src="mobcards.js?v=092921"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=092738">
-<link rel="stylesheet" href="hubfix.css?v=092738">
-<link rel="stylesheet" href="themes.css?v=092738">
+<link rel="stylesheet" href="styles.css?v=092921">
+<link rel="stylesheet" href="hubfix.css?v=092921">
+<link rel="stylesheet" href="themes.css?v=092921">
 <style>
   table.bd{font-size:12px;width:100%;border-collapse:collapse}
   table.bd th,table.bd td{padding:5px 6px;border-bottom:1px solid #e8ece9;white-space:nowrap}
@@ -34,13 +34,13 @@
   .neg{color:#b42318}
   .pos{color:#11823c}
 </style>
-<script src="navsimple.js?v=092738"></script>
+<script src="navsimple.js?v=092921"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=092738"></script><script src="mobtabs.js?v=092738" defer></script>
-<script src="i18n.js?v=092738"></script>
-<script src="dp.js?v=092738"></script>
-<script src="supplier.js?v=092738"></script>
+<script src="b-core.js?v=092921"></script><script src="mobtabs.js?v=092921" defer></script>
+<script src="i18n.js?v=092921"></script>
+<script src="dp.js?v=092921"></script>
+<script src="supplier.js?v=092921"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -65,6 +65,8 @@
         '<td>' + (ro ? '<span class="muted">—</span>' :
           '<input class="bdd" type="date" value="' + today + '" style="width:135px">') + '</td>' +
         '<td>' + (ro ? '<span class="muted">—</span>' :
+          '<input class="bdv" type="date" value="' + today + '" style="width:135px">') + '</td>' +
+        '<td>' + (ro ? '<span class="muted">—</span>' :
           '<input class="bdi ino" type="text" placeholder="اختياري">') + '</td>' +
         '<td class="num bdnew">' + money(r.outstanding) + '</td>' +
       '</tr>';
@@ -86,6 +88,16 @@
         <button class="btn btn-primary" id="bdSave" type="button">حفظ الكل</button>
       </div>
 
+      <section class="panel" id="odPanel">
+        <div class="panel-head"><h2>متأخرات الموردين</h2>
+          <span class="muted small" id="odSum">…</span></div>
+        <div style="overflow:auto"><table class="bd">
+          <thead><tr><th style="width:26%">المورد</th><th>العملة</th><th class="num">المتبقي</th>
+            <th>تاريخ التوريد</th><th>تاريخ الاستحقاق</th><th class="num">أيام التأخير</th><th>رقم الفاتورة</th></tr></thead>
+          <tbody id="odBody"><tr><td colspan="7" class="muted">جارٍ التحميل…</td></tr></tbody>
+        </table></div>
+      </section>
+
       <section class="panel">
         <div class="panel-head"><h2>الموردون</h2>
           <span class="muted small">الرصيد الحالي = توريدات − سدادات − شيكات · المبلغ بعملة المورد</span></div>
@@ -96,6 +108,7 @@
               <th style="width:24%">المورد</th><th style="width:6%">العملة</th>
               <th style="width:12%" class="num">الرصيد الحالي</th><th style="width:12%" class="num">شيكات معلقة</th>
               <th style="width:11%" class="num">المبلغ</th><th style="width:11%">تاريخ التوريد</th>
+              <th style="width:11%">تاريخ الاستحقاق</th>
               <th style="width:12%">رقم الفاتورة</th><th style="width:12%" class="num">الرصيد بعد</th>
             </tr></thead>
             <tbody>${rows.map(tr).join("")}</tbody>
@@ -133,7 +146,7 @@
     const applyBtn = document.getElementById("applyDate");
     if (applyBtn) applyBtn.addEventListener("click", () => {
       const d = (document.getElementById("defDate") || {}).value || today;
-      document.querySelectorAll("tr[data-sup] .bdd").forEach(el => { el.value = d; });
+      document.querySelectorAll("tr[data-sup] .bdd, tr[data-sup] .bdv").forEach(el => { el.value = d; });
     });
 
     const save = document.getElementById("bdSave");
@@ -146,11 +159,12 @@
         if (!amtEl) return;
         const v = parseFloat(amtEl.value);
         if (!isFinite(v) || v <= 0) return;      /* الفاضي = مفيش توريد */
-        const dateEl = tr2.querySelector(".bdd"), inoEl = tr2.querySelector(".bdi");
+        const dateEl = tr2.querySelector(".bdd"), inoEl = tr2.querySelector(".bdi"), dueEl = tr2.querySelector(".bdv");
         picked.push({
           supplier_id: tr2.getAttribute("data-sup"),
           amount: v,
           supply_date: (dateEl && dateEl.value) || today,
+          due_date: (dueEl && dueEl.value) || (dateEl && dateEl.value) || today,
           invoice_no: inoEl ? inoEl.value.trim() : "",
           currency: tr2.getAttribute("data-cur") || "EGP"
         });
@@ -158,7 +172,7 @@
       if (!picked.length) { setm("مفيش مبالغ مكتوبة — اكتب مبلغ مورد واحد على الأقل.", "#b42318"); return; }
       save.disabled = true; const was = save.textContent; save.textContent = "جارٍ الحفظ…";
       let res = null, err = null;
-      try { res = await rpc("supplier_bulk_deliveries_save_v1", { p_rows: picked, p_today: today }); }
+      try { res = await rpc("supplier_bulk_deliveries_save_v2", { p_rows: picked, p_today: today }); }
       catch (e) { err = (e && e.message) ? e.message : String(e); }
       save.disabled = false; save.textContent = was;
       if (err) { setm("فشل الحفظ — مفيش أي صف اتسجل: " + err, "#b42318"); return; }
@@ -178,6 +192,7 @@
         const b = before[x.supplier_id], a = after[x.supplier_id];
         return s + ((isFinite(a) && isFinite(b)) ? (a - b) : 0);
       }, 0);
+      if (res && res.overdue) renderOverdue(res.overdue);
       const cmp = document.getElementById("cmp");
       if (cmp) cmp.innerHTML = `
         <div class="panel-head" style="margin-top:10px"><h2>التحقق بعد الحفظ</h2>
@@ -190,10 +205,32 @@
         </table></div>`;
     });
 
+    const renderOverdue = (o) => {
+      const body = document.getElementById("odBody"), sum = document.getElementById("odSum");
+      if (!body) return;
+      const list = (o && o.rows) || [];
+      if (!list.length) {
+        body.innerHTML = '<tr><td colspan="7" class="muted">مفيش متأخرات.</td></tr>';
+        if (sum) sum.textContent = "0 · 0.00";
+        return;
+      }
+      body.innerHTML = list.map(x => '<tr>' +
+          '<td class="lbl"><a href="supplier-360.html?id=' + x.supplier_id + '" style="font-weight:800">' + esc(x.name) + '</a></td>' +
+          '<td>' + esc(x.currency) + '</td>' +
+          '<td class="num">' + money(x.remaining) + '</td>' +
+          '<td>' + dt(x.supply_date) + '</td>' +
+          '<td>' + dt(x.due_date) + '</td>' +
+          '<td class="num">' + m0(x.days_late) + '</td>' +
+          '<td>' + esc(x.invoice_no || "—") + '</td>' +
+        '</tr>').join("");
+      if (sum) sum.textContent = m0(o.count) + " توريد متأخر · الإجمالي " + money(o.total_egp);
+    };
+    renderOverdue(await rpc("supplier_overdue_v1", { p_asof: today }).catch(() => null));
+
     recalc();
   });
 })();
 </script>
-<script src="fitnum.js?v=092738"></script>
-<script src="brand.js?v=092738"></script>
+<script src="fitnum.js?v=092921"></script>
+<script src="brand.js?v=092921"></script>
 </body></html>
