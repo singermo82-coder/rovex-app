@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=093247"></script>
-<script src="printframe.js?v=093247"></script>
+<script src="permguard.js?v=094145"></script>
+<script src="printframe.js?v=094145"></script>
 
-<script src="theme.js?v=093247"></script>
-<script src="iconfamilies.js?v=093247"></script><script src="mobcards.js?v=093247"></script>
+<script src="theme.js?v=094145"></script>
+<script src="iconfamilies.js?v=094145"></script><script src="mobcards.js?v=094145"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=093247">
-<link rel="stylesheet" href="hubfix.css?v=093247">
-<link rel="stylesheet" href="themes.css?v=093247">
+<link rel="stylesheet" href="styles.css?v=094145">
+<link rel="stylesheet" href="hubfix.css?v=094145">
+<link rel="stylesheet" href="themes.css?v=094145">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -41,13 +41,17 @@
 .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
 .kpi-value{font-size:23px;letter-spacing:-.3px}
 @media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
+.od-link{font-weight:800;text-decoration:underline;text-underline-offset:3px;color:var(--rx-pri,#8b6b43);cursor:pointer}
+  .od-modal{position:fixed;inset:0;background:rgba(20,24,22,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+  .od-box{background:#fff;border-radius:14px;max-width:940px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px}
+  .od-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:15px}
 </style>
-<script src="navsimple.js?v=093247"></script>
+<script src="navsimple.js?v=094145"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=093247"></script><script src="mobtabs.js?v=093247" defer></script>
-<script src="i18n.js?v=093247"></script>
+<script src="b-core.js?v=094145"></script><script src="mobtabs.js?v=094145" defer></script>
+<script src="i18n.js?v=094145"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -254,6 +258,28 @@ function dataAtText() {
         <td class="muted small">${x.opening_source === "يدوي" ? "افتتاحي يدوي" : "مرحّل"}</td>
       </tr>`).join("");
 
+  const odC = await rpc("weekly_overdue", { p_report_date: today, p_from: today }).catch(() => null);
+  const odS = await rpc("supplier_overdue_v1", { p_asof: today }).catch(() => null);
+  const odCRows = ((odC && odC.rows) || []).filter(r => !r.excluded && Number(r.remaining || 0) > 0.005);
+  const odCTotal = odCRows.reduce((a, r) => a + Number(r.remaining || 0), 0);
+  const odSRows = (odS && odS.rows) || [];
+  const odSTotal = Number((odS && odS.total_egp) || 0);
+  const odTop = `
+      <tr>
+        <td class="muted small">${fmtDate(today)}</td>
+        <td><a href="#" class="od-link" data-od="cust">متأخرات العملاء في تاريخ فتح التقرير ${fmtDate(today)}</a></td>
+        <td class="muted small">متأخرات</td>
+        <td class="num cf-row-out">−${money(odCTotal)}</td>
+        <td class="num">—</td>
+      </tr>
+      <tr>
+        <td class="muted small">${fmtDate(today)}</td>
+        <td><a href="#" class="od-link" data-od="sup">متأخرات الموردين في تاريخ فتح التقرير ${fmtDate(today)}</a></td>
+        <td class="muted small">متأخرات</td>
+        <td class="num cf-row-out">−${money(odSTotal)}</td>
+        <td class="num">—</td>
+      </tr>`;
+
   const eventRows = shown.map(e => `
       <tr class="${e.carried ? "cf-carry" : ""}">
         <td class="muted small">${fmtDate(e.d)}</td>
@@ -401,7 +427,7 @@ function dataAtText() {
       <div class="table-wrap"><table class="table">
         <thead><tr><th>التاريخ</th><th>البيان</th><th>التصنيف</th><th class="num">القيمة بالجنيه</th>
           <th class="num">الرصيد الجاري</th></tr></thead>
-        <tbody>${eventRows}</tbody>
+        <tbody>${odTop}${eventRows}</tbody>
       </table></div>
     </section>
 
@@ -467,6 +493,30 @@ function dataAtText() {
     const f = new FormData(ev2.target);
     location.href = `cash-flow.html?d=${f.get("d")}&n=${f.get("n")}`;
   });
+
+  document.querySelectorAll(".od-link").forEach(a => a.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    const kind = a.getAttribute("data-od");
+    const m = document.getElementById("odModal");
+    const th = document.getElementById("odThead"), tb = document.getElementById("odBody"), ttl = document.getElementById("odTitle");
+    if (!m) return;
+    if (kind === "cust") {
+      ttl.textContent = "متأخرات العملاء — " + fmtDate(today);
+      th.innerHTML = '<tr><th>العميل</th><th>المندوب</th><th class="num">المتبقي</th></tr>';
+      tb.innerHTML = odCRows.map(r => '<tr><td>' + esc(r.customer_name || "") + '</td><td>' + esc(r.representative || "—") +
+        '</td><td class="num">' + money(r.remaining) + '</td></tr>').join("") || '<tr><td colspan="3" class="muted">مفيش</td></tr>';
+    } else {
+      ttl.textContent = "متأخرات الموردين — " + fmtDate(today);
+      th.innerHTML = '<tr><th>المورد</th><th>تاريخ التوريد</th><th>تاريخ الاستحقاق</th><th class="num">أيام التأخير</th><th class="num">المتبقي</th></tr>';
+      tb.innerHTML = odSRows.map(r => '<tr><td>' + esc(r.name) + '</td><td>' + fmtDate(r.supply_date) + '</td><td>' + fmtDate(r.due_date) +
+        '</td><td class="num">' + m0(r.days_late) + '</td><td class="num">' + money(r.remaining) + '</td></tr>').join("") || '<tr><td colspan="5" class="muted">مفيش</td></tr>';
+    }
+    m.hidden = false;
+  }));
+  const odCloseBtn = document.getElementById("odClose");
+  if (odCloseBtn) odCloseBtn.addEventListener("click", () => { document.getElementById("odModal").hidden = true; });
+  const odModalEl = document.getElementById("odModal");
+  if (odModalEl) odModalEl.addEventListener("click", (ev) => { if (ev.target === odModalEl) odModalEl.hidden = true; });
 
   const msg = (t, ok) => { document.getElementById("msg").innerHTML =
       `<div class="alert ${ok ? "alert-ok" : ""}">${esc(t)}</div>`; window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -630,9 +680,15 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=093247"></script>
-<script src="dp.js?v=093247"></script>
-<script src="fitnum.js?v=093247"></script>
-<script src="brand.js?v=093247"></script>
+<div id="odModal" class="od-modal" hidden>
+  <div class="od-box">
+    <div class="od-head"><b id="odTitle"></b><button class="btn" id="odClose" type="button">إغلاق</button></div>
+    <div class="table-wrap"><table class="table"><thead id="odThead"></thead><tbody id="odBody"></tbody></table></div>
+  </div>
+</div>
+<script src="report-alert.js?v=094145"></script>
+<script src="dp.js?v=094145"></script>
+<script src="fitnum.js?v=094145"></script>
+<script src="brand.js?v=094145"></script>
 </body>
 </html>
