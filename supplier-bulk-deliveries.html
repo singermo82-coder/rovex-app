@@ -1,10 +1,22 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>إدخال توريدات الموردين · ROVEX</title>
-<link rel="stylesheet" href="banks.css?v=085616">
+<script src="permguard.js?v=085837"></script>
+<script src="theme.js?v=085837"></script>
+<script src="iconfamilies.js?v=085837"></script><script src="mobcards.js?v=085837"></script>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدخال توريدات الموردين — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="styles.css?v=085837">
+<link rel="stylesheet" href="hubfix.css?v=085837">
+<link rel="stylesheet" href="themes.css?v=085837">
 <style>
   table.bd{font-size:12px;width:100%;border-collapse:collapse}
   table.bd th,table.bd td{padding:5px 6px;border-bottom:1px solid #e8ece9;white-space:nowrap}
@@ -22,13 +34,13 @@
   .neg{color:#b42318}
   .pos{color:#11823c}
 </style>
-<script src="navsimple.js?v=085616"></script>
+<script src="navsimple.js?v=085837"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=085616"></script><script src="mobtabs.js?v=085616" defer></script>
-<script src="i18n.js?v=085616"></script>
-<script src="dp.js?v=085616"></script>
-<script src="supplier.js?v=085616"></script>
+<script src="b-core.js?v=085837"></script><script src="mobtabs.js?v=085837" defer></script>
+<script src="i18n.js?v=085837"></script>
+<script src="dp.js?v=085837"></script>
+<script src="supplier.js?v=085837"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -108,13 +120,13 @@
         const v = parseFloat(amtEl.value);
         const ok = isFinite(v) && v > 0;
         const nw = tr2.querySelector(".bdnew");
-        if (nw) nw.textContent = ok ? money(out + v) : money(out);
+        if (nw) nw.innerHTML = ok ? money(out + v) : money(out);
         if (ok) { n++; egp += v * rateOf(cur); mix[cur] = (mix[cur] || 0) + v; }
       });
       const sN = document.getElementById("sN"), sMix = document.getElementById("sMix"), sE = document.getElementById("sEgp");
       if (sN) sN.textContent = m0(n);
-      if (sMix) sMix.textContent = Object.keys(mix).length ? Object.keys(mix).map(k => money(mix[k]) + " " + k).join(" · ") : "—";
-      if (sE) sE.textContent = money(egp);
+      if (sMix) sMix.innerHTML = Object.keys(mix).length ? Object.keys(mix).map(k => money(mix[k]) + " " + k).join(" · ") : "—";
+      if (sE) sE.innerHTML = money(egp);
     };
 
     document.querySelectorAll("tr[data-sup] .bda").forEach(el => el.addEventListener("input", recalc));
@@ -182,6 +194,6 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=085616"></script>
-<script src="brand.js?v=085616"></script>
+<script src="fitnum.js?v=085837"></script>
+<script src="brand.js?v=085837"></script>
 </body></html>
