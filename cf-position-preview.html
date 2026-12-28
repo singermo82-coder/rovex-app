@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="permguard.js?v=095716"></script>
+<script src="printframe.js?v=095716"></script>
+
+<script src="theme.js?v=095716"></script>
+<script src="iconfamilies.js?v=095716"></script><script src="mobcards.js?v=095716"></script>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>معاينة مركز السيولة — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="styles.css?v=095716">
+<link rel="stylesheet" href="hubfix.css?v=095716">
+<link rel="stylesheet" href="themes.css?v=095716">
+<meta name="apple-mobile-web-app-title" content="ROVEX ERP">
+<style>
+.cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
+.cf-dot{width:8px;height:8px;border-radius:50%;background:var(--g-teal);box-shadow:0 0 0 4px rgba(15,139,122,.14)}
+.cf-dot.stale{background:var(--g-amber);box-shadow:0 0 0 4px rgba(169,118,27,.14)}
+.cf-week{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.cf-week-card{background:var(--g-panel-2);border:1px solid var(--g-line-soft);border-radius:12px;padding:9px 11px}
+.cf-week-card small{display:block;color:var(--g-text-mute);font-size:11px}
+.cf-week-card b{display:block;font-size:15px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+.cf-row-in{color:var(--g-teal);font-weight:600}
+.cf-row-out{color:var(--g-rose);font-weight:600}
+.cf-carry td{background:#f7fbfa}
+.cf-notes{background:var(--g-panel-2);border:1px solid var(--g-line-soft);border-radius:12px;padding:10px 14px;
+  color:var(--g-text-mute);font-size:11.5px;line-height:1.8}
+.cf-notes li{margin:0 0 2px}
+/* money is shown to the piastre here, so the cards size to the number instead of
+   clipping it: auto-fit keeps a wide figure inside its own card at every width */
+.kpi-grid{grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.kpi-value{font-size:23px;letter-spacing:-.3px}
+@media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
+.od-link{font-weight:800;text-decoration:underline;text-underline-offset:3px;color:var(--rx-pri,#8b6b43);cursor:pointer}
+  .od-modal{position:fixed;inset:0;background:rgba(20,24,22,.45);display:flex;align-items:center;justify-content:center;z-index:9999;padding:16px}
+  .od-modal[hidden]{display:none}
+  .od-box{background:#fff;border-radius:14px;max-width:940px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px}
+  .od-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:15px}
+</style>
+<script src="navsimple.js?v=095716"></script>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js?v=095716"></script>
+<script src="i18n.js?v=095716"></script>
+<script>
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("cashflow", me, { print: false });
+
+  const today = new Date().toISOString().slice(0, 10);
+  let b;
+  try {
+    b = await rpcFast("cashflow_bundle_v2_fast", "cashflow_bundle_v2", { p_start: today, p_days: 90 });
+  } catch (e) {
+    document.getElementById("boot").remove();
+    document.getElementById("content").innerHTML = errorBox(String(e.message || e));
+    return;
+  }
+  document.getElementById("boot").remove();
+
+  const nz = (v) => { const n = Number(v || 0); return Math.abs(n) < 0.005 ? 0 : n; };
+  const money = (v) => fmtMoney2(nz(v));
+  const m = b.management || {};
+  const net = nz(Number(b.closing || 0) - Number(b.opening_egp || 0));
+  const lowSame = Math.abs(Number(b.lowest_balance || 0) - Number(b.closing || 0)) < 0.005;
+
+  const posCards = [
+    kpi("مستحق لنا من العملاء", money(m.customer_receivables), "تقرير المتأخرات الأسبوعي", "", "weekly-overdue.html"),
+    kpi("مستحق علينا للموردين", money(m.supplier_payables), "مستحق قبل " + fmtDate(m.as_of), "", "supplier-due-schedule.html"),
+    kpi("أرصدة البنوك والخزائن", money(m.bank), "بسعر كل حساب", "", "banks.html"),
+    kpi("صافي المركز", money(m.net), "", Number(m.net) < 0 ? "kpi-rose" : "")
+  ].join("");
+
+  const moveCards = [
+    kpi("الوارد المتوقع", money(b.total_in), "", "kpi-teal"),
+    kpi("المنصرف المتوقع", money(b.total_out), "", "kpi-rose"),
+    kpi("صافي الحركة", money(net), "", net < 0 ? "kpi-rose" : "")
+  ].join("");
+
+  const carryCards = [];
+  if (Math.abs(Number(b.carry_out || 0)) > 0.005) carryCards.push(kpi("المرحّل علينا", money(b.carry_out), "قبل " + fmtDate(b.start_date), ""));
+  if (Math.abs(Number(b.carry_in || 0)) > 0.005) carryCards.push(kpi("المرحّل لنا", money(b.carry_in), "قبل " + fmtDate(b.start_date), ""));
+
+  const resultCards = [
+    kpi("الرصيد المتوقع نهاية الفترة", money(b.closing), "بعد " + b.days + " يوم", Number(b.closing) < 0 ? "kpi-rose" : ""),
+    lowSame ? "" : kpi("أدنى رصيد متوقع", money(b.lowest_balance), b.lowest_date ? "يوم " + fmtDate(b.lowest_date) : "—",
+                       Number(b.lowest_balance) < 0 ? "kpi-rose" : "")
+  ].join("");
+
+  document.getElementById("content").innerHTML = `
+    ${pageHead("مركز السيولة", "معاينة الشكل الجديد", fmtDate(b.start_date) + " — " + fmtDate(b.end_date) + " · " + b.days + " يوم", "")}
+
+    <section class="panel">
+      <div class="panel-head"><h2>المركز الافتتاحي — ${fmtDate(m.as_of)}</h2></div>
+      <div class="kpi-grid">${posCards}</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>حركة الفترة ${fmtDate(b.start_date)} — ${fmtDate(b.end_date)}</h2></div>
+      <div class="kpi-grid kpi-grid-3">${moveCards}</div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><h2>النتيجة</h2></div>
+      <div class="kpi-grid kpi-grid-3">${resultCards}${carryCards.join("")}</div>
+      ${lowSame ? `<div class="notes">أدنى رصيد هو نفسه رصيد الإقفال${b.lowest_date ? " · " + fmtDate(b.lowest_date) : ""}</div>` : ""}
+      ${Math.abs(Number(b.carry_in || 0)) <= 0.005 ? `<div class="notes">لا يوجد مرحّل لنا قبل بداية الفترة</div>` : ""}
+    </section>`;
+})();
+</script>
+</body>
+</html>
