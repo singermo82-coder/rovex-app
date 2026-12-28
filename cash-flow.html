@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=201030"></script>
-<script src="printframe.js?v=201030"></script>
+<script src="permguard.js?v=084403"></script>
+<script src="printframe.js?v=084403"></script>
 
-<script src="theme.js?v=201030"></script>
-<script src="iconfamilies.js?v=201030"></script><script src="mobcards.js?v=201030"></script>
+<script src="theme.js?v=084403"></script>
+<script src="iconfamilies.js?v=084403"></script><script src="mobcards.js?v=084403"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=201030">
-<link rel="stylesheet" href="hubfix.css?v=201030">
-<link rel="stylesheet" href="themes.css?v=201030">
+<link rel="stylesheet" href="styles.css?v=084403">
+<link rel="stylesheet" href="hubfix.css?v=084403">
+<link rel="stylesheet" href="themes.css?v=084403">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -42,12 +42,12 @@
 .kpi-value{font-size:23px;letter-spacing:-.3px}
 @media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
 </style>
-<script src="navsimple.js?v=201030"></script>
+<script src="navsimple.js?v=084403"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=201030"></script><script src="mobtabs.js?v=201030" defer></script>
-<script src="i18n.js?v=201030"></script>
+<script src="b-core.js?v=084403"></script><script src="mobtabs.js?v=084403" defer></script>
+<script src="i18n.js?v=084403"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -79,6 +79,8 @@ function dataAtText() {
     return;
   }
   const banks = await rpc("bank_accounts", {});
+  const supDir = await rpc("supplier_directory", {}).catch(() => []);
+  const supDues = await rpc("supplier_due_schedule", { p_from: "2000-01-01", p_to: "2100-01-01" }).catch(() => []);
   document.getElementById("boot").remove();
 
   const nz = (v) => { const n = Number(v || 0); return Math.abs(n) < 0.005 ? 0 : n; }; /* صفر مايتعرضش بسالب */
@@ -219,6 +221,20 @@ function dataAtText() {
         ${months.map(mo => `<td class="num ${mSrc[k].internal ? "muted" : sign(mSrc[k].m[mo])}">${Math.abs(mSrc[k].m[mo] || 0) < 0.005 ? "—" : money(mSrc[k].m[mo])}</td>`).join("")}
       </tr>`).join("") || `<tr><td colspan="${months.length + 1}" class="empty">لا توجد مصادر داخل الفترة.</td></tr>`;
 
+  /* ---- فواتير الموردين المستحقة: تُسجَّل بتاريخ سداد متوقع وتظهر في التوقع، والبنك مايتحركش ---- */
+  const openDues = (supDues || []).filter(r => Number(r.remaining || 0) > 0.005);
+  const supOpts = (supDir || []).slice().sort((a, z) => String(a.name).localeCompare(String(z.name), "ar"))
+      .map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+  const dueRows = openDues.map(r => `
+      <tr data-delivery="${esc(r.id)}">
+        <td class="strong">${esc(r.supplier_name)}${r.invoice_no ? `<div class="muted small">فاتورة ${esc(r.invoice_no)}</div>` : ``}</td>
+        <td class="num">${money(r.amount)}</td>
+        <td class="num">${money(r.remaining)}</td>
+        <td class="num">${r.currency && r.currency !== "EGP" ? esc(r.currency) : ""}</td>
+        <td class="num"><input type="date" class="sd-due" value="${r.due_date || ""}" dir="ltr" style="width:150px"></td>
+        <td><button class="btn btn-ghost sd-save" type="button">حفظ الموعد</button></td>
+      </tr>`).join("") || `<tr><td colspan="6" class="empty">لا توجد فواتير موردين مستحقة.</td></tr>`;
+
   const monthlyRows = (b.monthly || []).map(m => `
       <tr>
         <td class="strong">${esc(m.month)}</td>
@@ -345,6 +361,24 @@ function dataAtText() {
       </table></div>` : ``}
     </section>
 
+    <section class="panel" id="supInvoices">
+      <div class="panel-head"><h2>فواتير الموردين المستحقة</h2><span class="muted small">تُسجَّل بتاريخ السداد المتوقع وتظهر في التوقع — لا تحرّك رصيد البنك</span></div>
+      <form class="inline-form" id="addSupInv" style="flex-wrap:wrap;gap:8px">
+        <select name="supplier" required style="min-width:200px"><option value="">اختر المورد…</option>${supOpts}</select>
+        <input name="amount" type="number" step="0.01" min="0.01" placeholder="المبلغ" required style="width:130px" dir="ltr">
+        <select name="currency" style="width:90px"><option>EGP</option><option>USD</option><option>EUR</option></select>
+        <input name="due_date" type="date" required dir="ltr" title="تاريخ السداد المتوقع" style="width:150px">
+        <input name="invoice_no" placeholder="رقم الفاتورة (اختياري)" style="width:170px">
+        <button class="btn" type="submit">إضافة فاتورة</button>
+        <span class="muted small" id="supInvMsg"></span>
+      </form>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>المورد / الفاتورة</th><th class="num">القيمة</th><th class="num">المتبقي</th><th class="num">العملة</th><th class="num">موعد السداد المتوقع</th><th></th></tr></thead>
+        <tbody>${dueRows}</tbody>
+      </table></div>
+    </section>
+
     <section class="panel">
       <div class="panel-head"><h2>توقع الأربع أسابيع</h2><span class="muted small">من الرصيد الحالي ${money(b.position)} · الحركات المستقبلية فقط</span></div>
       ${negWeeks.length ? `<p class="notes" style="color:#b3261e"><b>تنبيه:</b> الرصيد المتوقع ينزل تحت الصفر في ${negWeeks.length} أسبوع — أولها ${fmtD(negWeeks[0].from)} (${money(negWeeks[0].close)}).</p>` : ``}
@@ -458,6 +492,58 @@ function dataAtText() {
     } catch (err) { msg(String(err.message || err)); }
   });
 
+  /* ===== فواتير الموردين: إضافة + تعديل موعد السداد ===== */
+  (function () {
+    const f = document.getElementById("addSupInv");
+    const m = document.getElementById("supInvMsg");
+    const say = (t, c) => { if (m) { m.textContent = t; m.style.color = c || ""; } };
+    if (f) f.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const g = (n) => (f.querySelector('[name="' + n + '"]') || {}).value || "";
+      if (!g("supplier")) return say("اختر المورد.", "#b42318");
+      if (!(Number(g("amount")) > 0)) return say("أدخل المبلغ.", "#b42318");
+      if (!g("due_date")) return say("أدخل تاريخ السداد المتوقع.", "#b42318");
+      const btn = f.querySelector('button[type="submit"]');
+      btn.disabled = true; say("جارٍ الحفظ…");
+      try {
+        await rpc("supplier_delivery_create", {
+          p_supplier: g("supplier"), p_supply_date: g("due_date"), p_due_date: g("due_date"),
+          p_amount: Number(g("amount")), p_invoice_no: g("invoice_no").trim(),
+          p_currency: g("currency") || "EGP", p_notes: "", p_bank: null, p_financing: "normal"
+        });
+        say("تمت الإضافة ✓", "#11823c");
+        setTimeout(() => location.reload(), 700);
+      } catch (err) { say(String(err.message || err), "#b42318"); btn.disabled = false; }
+    });
+
+    document.querySelectorAll("#supInvoices tr[data-delivery]").forEach(tr => {
+      const btn = tr.querySelector(".sd-save"), inp = tr.querySelector(".sd-due");
+      if (!btn || !inp) return;
+      btn.addEventListener("click", async () => {
+        const id = tr.getAttribute("data-delivery");
+        if (!inp.value) return;
+        btn.disabled = true; btn.textContent = "…";
+        try {
+          const det = await rpc("supplier_delivery_detail", { p_delivery: id });
+          const d = (det && det.delivery) || {};
+          await rpc("supplier_delivery_update", {
+            p_delivery: id,
+            p_supply_date: d.supply_date || inp.value,
+            p_due_date: inp.value,
+            p_amount: Number(d.amount || 0),
+            p_invoice_no: d.invoice_no || "",
+            p_currency: d.currency || "EGP",
+            p_notes: d.notes || "",
+            p_bank: null,
+            p_financing: d.financing_source || "normal"
+          });
+          btn.textContent = "تم ✓";
+          setTimeout(() => location.reload(), 600);
+        } catch (err) { btn.disabled = false; btn.textContent = "حفظ الموعد"; alert(String(err.message || err)); }
+      });
+    });
+  })();
+
   // live: any movement anywhere changes the token, so the screen refreshes itself
   if (params.get("static") === "1") return;
   let token = b.live_token;
@@ -478,9 +564,9 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=201030"></script>
-<script src="dp.js?v=201030"></script>
-<script src="fitnum.js?v=201030"></script>
-<script src="brand.js?v=201030"></script>
+<script src="report-alert.js?v=084403"></script>
+<script src="dp.js?v=084403"></script>
+<script src="fitnum.js?v=084403"></script>
+<script src="brand.js?v=084403"></script>
 </body>
 </html>
