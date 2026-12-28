@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=092921"></script>
-<script src="theme.js?v=092921"></script>
-<script src="iconfamilies.js?v=092921"></script><script src="mobcards.js?v=092921"></script>
+<script src="permguard.js?v=093036"></script>
+<script src="theme.js?v=093036"></script>
+<script src="iconfamilies.js?v=093036"></script><script src="mobcards.js?v=093036"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=092921">
-<link rel="stylesheet" href="hubfix.css?v=092921">
-<link rel="stylesheet" href="themes.css?v=092921">
+<link rel="stylesheet" href="styles.css?v=093036">
+<link rel="stylesheet" href="hubfix.css?v=093036">
+<link rel="stylesheet" href="themes.css?v=093036">
 <style>
   table.bd{font-size:12px;width:100%;border-collapse:collapse}
   table.bd th,table.bd td{padding:5px 6px;border-bottom:1px solid #e8ece9;white-space:nowrap}
@@ -34,13 +34,13 @@
   .neg{color:#b42318}
   .pos{color:#11823c}
 </style>
-<script src="navsimple.js?v=092921"></script>
+<script src="navsimple.js?v=093036"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=092921"></script><script src="mobtabs.js?v=092921" defer></script>
-<script src="i18n.js?v=092921"></script>
-<script src="dp.js?v=092921"></script>
-<script src="supplier.js?v=092921"></script>
+<script src="b-core.js?v=093036"></script><script src="mobtabs.js?v=093036" defer></script>
+<script src="i18n.js?v=093036"></script>
+<script src="dp.js?v=093036"></script>
+<script src="supplier.js?v=093036"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -211,7 +211,7 @@
       const list = (o && o.rows) || [];
       if (!list.length) {
         body.innerHTML = '<tr><td colspan="7" class="muted">مفيش متأخرات.</td></tr>';
-        if (sum) sum.textContent = "0 · 0.00";
+        if (sum) sum.innerHTML = "0 · " + money(0);
         return;
       }
       body.innerHTML = list.map(x => '<tr>' +
@@ -223,7 +223,7 @@
           '<td class="num">' + m0(x.days_late) + '</td>' +
           '<td>' + esc(x.invoice_no || "—") + '</td>' +
         '</tr>').join("");
-      if (sum) sum.textContent = m0(o.count) + " توريد متأخر · الإجمالي " + money(o.total_egp);
+      if (sum) sum.innerHTML = m0(o.count) + " توريد متأخر · الإجمالي " + money(o.total_egp);
     };
     renderOverdue(await rpc("supplier_overdue_v1", { p_asof: today }).catch(() => null));
 
@@ -231,6 +231,6 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=092921"></script>
-<script src="brand.js?v=092921"></script>
+<script src="fitnum.js?v=093036"></script>
+<script src="brand.js?v=093036"></script>
 </body></html>
