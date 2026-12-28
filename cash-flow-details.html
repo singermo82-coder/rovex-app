@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=105636"></script>
-<script src="printframe.js?v=105636"></script>
+<script src="permguard.js?v=105748"></script>
+<script src="printframe.js?v=105748"></script>
 
-<script src="theme.js?v=105636"></script>
-<script src="iconfamilies.js?v=105636"></script><script src="mobcards.js?v=105636"></script>
+<script src="theme.js?v=105748"></script>
+<script src="iconfamilies.js?v=105748"></script><script src="mobcards.js?v=105748"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=105636">
-<link rel="stylesheet" href="hubfix.css?v=105636">
-<link rel="stylesheet" href="themes.css?v=105636">
+<link rel="stylesheet" href="styles.css?v=105748">
+<link rel="stylesheet" href="hubfix.css?v=105748">
+<link rel="stylesheet" href="themes.css?v=105748">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-in{color:var(--g-teal);font-weight:600}
@@ -36,12 +36,12 @@
 .od-box{background:#fff;border-radius:14px;max-width:940px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px}
 .od-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:15px}
 </style>
-<script src="navsimple.js?v=105636"></script>
+<script src="navsimple.js?v=105748"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=105636"></script><script src="mobtabs.js?v=105636" defer></script>
-<script src="i18n.js?v=105636"></script>
+<script src="b-core.js?v=105748"></script><script src="mobtabs.js?v=105748" defer></script>
+<script src="i18n.js?v=105748"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -245,15 +245,6 @@
       `<a class="btn btn-ghost" href="cash-flow.html?d=${b.start_date}&n=${b.days}">المركز</a>
        <a class="btn btn-ghost" href="cash-flow-print.html?d=${b.start_date}&n=${b.days}" data-printframe>طباعة / PDF</a>`)}
     <div id="msg"></div>
-    ${(() => {
-      const evs = b.events || [];
-      const miss = (!evs.some(e => e.source === "obligation") ? 15967728.73 : 0)
-                 + (!evs.some(e => e.source === "supplier-forecast") ? 7080017.36 : 0);
-      return miss > 0 ? `<div class="notes" style="border:1px solid #f0c4b8;background:#fff7f4;color:#8a2d16">
-        الرصيد المتوقع أعلاه يستثني <b>${money(miss)}</b> من التزامات نظامك القديم لم تُنقل إلى ROVEX بعد.
-        سطر الشاشة الرئيسية يوضح التفصيل.</div>` : ``;
-    })()}
-
     <div class="od-modal" id="odModal" hidden>
       <div class="od-box">
         <div class="od-head"><b id="odTitle"></b><button class="btn btn-ghost btn-sm" id="odClose">إغلاق</button></div>
@@ -354,8 +345,8 @@
   }
 })();
 </script>
-<script src="dp.js?v=105636"></script>
-<script src="fitnum.js?v=105636"></script>
-<script src="brand.js?v=105636"></script>
+<script src="dp.js?v=105748"></script>
+<script src="fitnum.js?v=105748"></script>
+<script src="brand.js?v=105748"></script>
 </body>
 </html>

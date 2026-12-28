@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=105636"></script>
-<script src="printframe.js?v=105636"></script>
+<script src="permguard.js?v=105748"></script>
+<script src="printframe.js?v=105748"></script>
 
-<script src="theme.js?v=105636"></script>
-<script src="iconfamilies.js?v=105636"></script><script src="mobcards.js?v=105636"></script>
+<script src="theme.js?v=105748"></script>
+<script src="iconfamilies.js?v=105748"></script><script src="mobcards.js?v=105748"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=105636">
-<link rel="stylesheet" href="hubfix.css?v=105636">
-<link rel="stylesheet" href="themes.css?v=105636">
+<link rel="stylesheet" href="styles.css?v=105748">
+<link rel="stylesheet" href="hubfix.css?v=105748">
+<link rel="stylesheet" href="themes.css?v=105748">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -47,12 +47,12 @@
   .od-box{background:#fff;border-radius:14px;max-width:940px;width:100%;max-height:82vh;overflow:auto;padding:14px 16px}
   .od-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;font-size:15px}
 </style>
-<script src="navsimple.js?v=105636"></script>
+<script src="navsimple.js?v=105748"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=105636"></script><script src="mobtabs.js?v=105636" defer></script>
-<script src="i18n.js?v=105636"></script>
+<script src="b-core.js?v=105748"></script><script src="mobtabs.js?v=105748" defer></script>
+<script src="i18n.js?v=105748"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -118,11 +118,7 @@ function dataAtText() {
         usd: DECIDED.snetorUsd.toLocaleString("en-US"), egp: money(DECIDED.snetorEgp),
         total: money(DECIDED.salaries + DECIDED.snetorEgp) })
     : ``;
-  const bandLines = gapLines.concat(decidedLine ? [decidedLine] : []);
-  const gapBand = bandLines.length ? `<p class="muted small">
-      ${N(gapLines.length ? "cf_gap_head_known" : "cf_gap_head")}
-      ${bandLines.join(" · ")}
-      ${missing > 0 ? N("cf_missing_carried", { amount: money(missing) }) : ``}</p>` : ``;
+  const gapBand = ``;
 
   const forecastCards = (b.forecast_cards || []).map(f =>
     kpi(`الرصيد المتوقع بعد ${f.label}`, money(f.balance),
@@ -320,9 +316,9 @@ function dataAtText() {
     <section class="kpi-grid">
       ${kpi("النقد بعد الالتزامات المرحّلة", money(b.position), `لا يشمل مستحقات العملاء ${money(b.management.customer_receivables)}`, Number(b.position) < 0 ? "kpi-rose" : "", "position.html")}
       ${kpi("افتتاحي البنوك والخزائن", money(b.opening_egp), `رصيد بداية الفترة ${fmtDate(b.start_date)}`, "", "banks.html")}
-      ${kpi(missing > 0 ? "الرصيد المتوقع نهاية الفترة (لا يشمل ما لم يُنقل)" : "الرصيد المتوقع نهاية الفترة",
+      ${kpi("الرصيد المتوقع نهاية الفترة",
             money(b.closing),
-            missing > 0 ? `بعد ${b.days} يوم · يستثني ${money(missing)}` : `بعد ${b.days} يوم`,
+            `بعد ${b.days} يوم`,
             Number(b.closing) < 0 ? "kpi-rose" : "", "cash-flow-details.html")}
       ${kpi("المرحّل لنا", money(b.carry_in), "مستحقات سابقة غير محصلة", "", "weekly-overdue.html")}
       ${kpi("المرحّل علينا", money(b.carry_out), "التزامات وشيكات وموردون مستحقون قبل بداية الفترة", "", "supplier-due-schedule.html")}
@@ -689,9 +685,9 @@ function dataAtText() {
     <div class="table-wrap"><table class="table"><thead id="odThead"></thead><tbody id="odBody"></tbody></table></div>
   </div>
 </div>
-<script src="report-alert.js?v=105636"></script>
-<script src="dp.js?v=105636"></script>
-<script src="fitnum.js?v=105636"></script>
-<script src="brand.js?v=105636"></script>
+<script src="report-alert.js?v=105748"></script>
+<script src="dp.js?v=105748"></script>
+<script src="fitnum.js?v=105748"></script>
+<script src="brand.js?v=105748"></script>
 </body>
 </html>
