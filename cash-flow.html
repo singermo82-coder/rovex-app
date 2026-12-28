@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=085837"></script>
-<script src="printframe.js?v=085837"></script>
+<script src="permguard.js?v=092353"></script>
+<script src="printframe.js?v=092353"></script>
 
-<script src="theme.js?v=085837"></script>
-<script src="iconfamilies.js?v=085837"></script><script src="mobcards.js?v=085837"></script>
+<script src="theme.js?v=092353"></script>
+<script src="iconfamilies.js?v=092353"></script><script src="mobcards.js?v=092353"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,9 +18,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=085837">
-<link rel="stylesheet" href="hubfix.css?v=085837">
-<link rel="stylesheet" href="themes.css?v=085837">
+<link rel="stylesheet" href="styles.css?v=092353">
+<link rel="stylesheet" href="hubfix.css?v=092353">
+<link rel="stylesheet" href="themes.css?v=092353">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <style>
 .cf-live{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--g-text-dim)}
@@ -42,12 +42,12 @@
 .kpi-value{font-size:23px;letter-spacing:-.3px}
 @media(max-width:760px){.kpi-grid{grid-template-columns:1fr 1fr}.kpi-value{font-size:19px}}
 </style>
-<script src="navsimple.js?v=085837"></script>
+<script src="navsimple.js?v=092353"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=085837"></script><script src="mobtabs.js?v=085837" defer></script>
-<script src="i18n.js?v=085837"></script>
+<script src="b-core.js?v=092353"></script><script src="mobtabs.js?v=092353" defer></script>
+<script src="i18n.js?v=092353"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -456,7 +456,19 @@ function dataAtText() {
           </ul>
         </div>
       </section>
-    </div>`;
+    </div>
+
+    <section class="panel" id="obList">
+      <div class="panel-head"><h2>الالتزامات المسجلة</h2>
+        <span class="muted small" id="obListSum">جارٍ التحميل…</span></div>
+      <p class="muted small" style="margin:0 0 8px">كل الالتزامات مهما كان تاريخها — القيم متوقعة، وبتتعدل وقت الصرف الفعلي. الحالة «متوقع» بتظهر في التوقع، و«مسدد/ملغى» بتخرج منه.</p>
+      <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>البيان</th><th>التصنيف</th><th class="num">المبلغ</th><th>العملة</th>
+          <th>تاريخ الاستحقاق</th><th>التكرار</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="obListBody"><tr><td colspan="8" class="muted">جارٍ التحميل…</td></tr></tbody>
+      </table></div>
+    </section>`;
 
   document.getElementById("pick").addEventListener("submit", (ev2) => {
     ev2.preventDefault();
@@ -484,6 +496,68 @@ function dataAtText() {
       location.reload();
     } catch (err) { msg(String(err.message || err)); }
   });
+
+  /* ===== الالتزامات المسجلة: عرض الكل + تعديل المبلغ والتاريخ والحالة ===== */
+  (async function () {
+    const body = document.getElementById("obListBody");
+    const sum = document.getElementById("obListSum");
+    if (!body) return;
+    let rows = [];
+    try { rows = await rpc("cashflow_obligations_list_v1", {}); }
+    catch (e) {
+      body.innerHTML = '<tr><td colspan="8" class="muted">تعذّر تحميل الالتزامات: ' + esc(String(e.message || e)) + '</td></tr>';
+      return;
+    }
+    rows = rows || [];
+    const rec = (r) => r.recurrence === "شهري" ? ("شهري × " + m0(r.recurrence_months || 1)) : "مرة واحدة";
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="8" class="muted">مفيش التزامات مسجلة بعد.</td></tr>';
+      if (sum) sum.textContent = "0 التزام";
+      return;
+    }
+    body.innerHTML = rows.map(r => '<tr data-ob="' + r.id + '">' +
+        '<td>' + esc(r.title) + '</td>' +
+        '<td>' + esc(r.category || "—") + '</td>' +
+        '<td><input class="oba num" type="number" step="0.01" dir="ltr" value="' + Number(r.amount) + '" style="width:120px"></td>' +
+        '<td>' + esc(r.currency) + '</td>' +
+        '<td><input class="obd" type="date" dir="ltr" value="' + String(r.due_date || "").slice(0, 10) + '" style="width:150px"></td>' +
+        '<td>' + rec(r) + '</td>' +
+        '<td><select class="obs">' +
+          ['متوقع', 'مسدد', 'ملغى'].map(st => '<option' + (r.status === st ? ' selected' : '') + '>' + st + '</option>').join('') +
+        '</select></td>' +
+        '<td><button class="btn ob-save" type="button">حفظ</button></td>' +
+      '</tr>').join("");
+    if (sum) sum.textContent = m0(rows.length) + " التزام مسجل · " + m0(rows.filter(r => r.status !== "ملغى").length) + " غير ملغي";
+    body.querySelectorAll("tr[data-ob]").forEach(tr => {
+      const btn = tr.querySelector(".ob-save");
+      if (!btn) return;
+      btn.addEventListener("click", async () => {
+        const id = tr.getAttribute("data-ob");
+        const r = rows.find(x => x.id === id) || {};
+        const amt = Number(tr.querySelector(".oba").value);
+        const dt = tr.querySelector(".obd").value;
+        const st = tr.querySelector(".obs").value;
+        if (!(amt >= 0) || !dt) { msg("المبلغ والتاريخ مطلوبين.", false); return; }
+        btn.disabled = true; const was = btn.textContent; btn.textContent = "…";
+        try {
+          await rpc("cashflow_obligation_save", {
+            p_id: id, p_title: r.title, p_category: r.category, p_amount: amt, p_currency: r.currency,
+            p_due_date: dt, p_recurrence: r.recurrence || "مرة واحدة",
+            p_recurrence_months: Number(r.recurrence_months || 1),
+            p_recurrence_day_mode: r.recurrence_day_mode || "fixed",
+            p_payment_method: r.payment_method || "", p_payment_bank: r.payment_bank_id || null,
+            p_notes: r.notes || ""
+          });
+          if (st !== r.status) await rpc("cashflow_obligation_status_v1", { p_id: id, p_status: st });
+          msg("تم تعديل الالتزام ✓", true);
+          setTimeout(() => location.reload(), 700);
+        } catch (err) {
+          msg(String(err.message || err), false);
+          btn.disabled = false; btn.textContent = was;
+        }
+      });
+    });
+  })();
 
   document.getElementById("savesafe").addEventListener("click", async () => {
     try {
@@ -564,9 +638,9 @@ function dataAtText() {
   }, 15000);
 })();
 </script>
-<script src="report-alert.js?v=085837"></script>
-<script src="dp.js?v=085837"></script>
-<script src="fitnum.js?v=085837"></script>
-<script src="brand.js?v=085837"></script>
+<script src="report-alert.js?v=092353"></script>
+<script src="dp.js?v=092353"></script>
+<script src="fitnum.js?v=092353"></script>
+<script src="brand.js?v=092353"></script>
 </body>
 </html>
