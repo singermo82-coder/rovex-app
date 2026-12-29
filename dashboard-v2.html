@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=114858"></script>
+<script src="permguard.js?v=115053"></script>
 
-<script src="theme.js?v=114858"></script>
-<script src="iconfamilies.js?v=114858"></script><script src="mobcards.js?v=114858"></script>
+<script src="theme.js?v=115053"></script>
+<script src="iconfamilies.js?v=115053"></script><script src="mobcards.js?v=115053"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=114858">
-<link rel="stylesheet" href="hubfix.css?v=114858">
-<link rel="stylesheet" href="themes.css?v=114858">
-<link rel="stylesheet" href="theme.css?v=114858">
+<link rel="stylesheet" href="styles.css?v=115053">
+<link rel="stylesheet" href="hubfix.css?v=115053">
+<link rel="stylesheet" href="themes.css?v=115053">
+<link rel="stylesheet" href="theme.css?v=115053">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=114858"></script>
-<script src="grade-standard.js?v=114858"></script>
-<script src="navsimple.js?v=114858"></script>
+<script src="i18n.js?v=115053"></script>
+<script src="grade-standard.js?v=115053"></script>
+<script src="navsimple.js?v=115053"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -255,8 +255,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=114858"></script>
-<script src="pushowner.js?v=114858"></script>
+<script src="b-dash.js?v=115053"></script>
+<script src="pushowner.js?v=115053"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -616,7 +616,7 @@ function dv2Donut(parts,size,thick,top,sub){
   else segs='<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+R+'" fill="none" stroke="#e4ece9" stroke-width="'+thick+'"></circle>';
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'">'+
     '<circle cx="'+(size/2)+'" cy="'+(size/2)+'" r="'+R+'" fill="none" stroke="#eef3f6" stroke-width="'+thick+'"></circle>'+segs+
-    '<text x="50%" y="46%" text-anchor="middle" fill="#08201c" font-size="'+Math.max(14,Math.round(size/8))+'" font-weight="800" style="font-variant-numeric:tabular-nums">'+(top||"")+'</text>'+
+    '<text x="50%" y="45%" text-anchor="middle" fill="#08201c" font-size="'+Math.max(18,Math.round(size/5.2))+'" font-weight="800" style="font-variant-numeric:tabular-nums">'+(top||"")+'</text>'+
     '<text x="50%" y="59%" text-anchor="middle" fill="#3d5a54" font-size="'+Math.max(11,Math.round(size/13))+'" font-weight="600">'+(sub||"")+'</text></svg>';
 }
 function dv2Legend(parts){
@@ -777,7 +777,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <h1>لوحة الإدارة</h1>
         <div class="sub">أداء التحصيل والموردين والسيولة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
       </div>
-      <div class="st">آخر تحديث · قراءة البيانات ${dataAtText()}<br>مقارنةً بـ ${fmtDate(prevStart)} — ${fmtDate(prevLastIso)}</div>
+      <div class="st">آخر تحديث · قراءة البيانات ${dataAtText()}<br>مقارنةً بـ <span dir="ltr" style="display:inline-block">${fmtDate(prevStart)} — ${fmtDate(prevLastIso)}</span></div>
     </div>
 
     <div class="dv2-kpis">
@@ -895,7 +895,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
               <div>تحت الحد · <b>${Math.max(0, (GRADES.total || 0) - (GRADES.over || 0))} عميل</b></div>
             </div>
           </div>
-          ${dv2TopStat([{ n: "مستخدم", v: D ? num(D.credit_util) : 0 }, { n: "متاح", v: Math.max(0, 100 - (D ? num(D.credit_util) : 0)) }], "أكبر شريحة")}
+          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">مش محسوبة <b>${GRADES.none || 0}</b> عميل · منها مبدئي <b>${GRADES.prov || 0}</b> · تعذّر تقييم <b>${GRADES.failed || 0}</b> · تقييمات <b>${GRADES.total || 0}</b> عميل</div>
         </div>
       </section>
     </div>
@@ -1085,7 +1085,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=114858"></script>
-<script src="brand.js?v=114858"></script>
+<script src="fitnum.js?v=115053"></script>
+<script src="brand.js?v=115053"></script>
 </body>
 </html>
