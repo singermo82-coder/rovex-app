@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=175046"></script>
+<script src="permguard.js?v=175240"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>فاتورة ضريبية</title>
@@ -21,8 +21,8 @@
   <button onclick="window.print()">طباعة</button>
 </div>
 <div class="sheet" id="sheet"></div>
-<script src="invoice-core.js?v=175046"></script>
-<script src="invoice-official-view.js?v=175046"></script>
+<script src="invoice-core.js?v=175240"></script>
+<script src="invoice-official-view.js?v=175240"></script>
 <script>
 (function () {
   var d = window.ROVEX_INV.load();
@@ -30,6 +30,6 @@
   window.ROVEX_OFFICIAL.mount(document.getElementById("sheet"), d, { issued: p.get("issued") === "1" });
 })();
 </script>
-<script src="fitnum.js?v=175046"></script>
+<script src="fitnum.js?v=175240"></script>
 </body>
 </html>
