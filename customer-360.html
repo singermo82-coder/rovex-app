@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=094708"></script>
+<script src="permguard.js?v=095436"></script>
 
-<script src="theme.js?v=094708"></script>
-<script src="iconfamilies.js?v=094708"></script><script src="mobcards.js?v=094708"></script>
+<script src="theme.js?v=095436"></script>
+<script src="iconfamilies.js?v=095436"></script><script src="mobcards.js?v=095436"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=094708">
-<link rel="stylesheet" href="hubfix.css?v=094708">
-<link rel="stylesheet" href="themes.css?v=094708">
+<link rel="stylesheet" href="styles.css?v=095436">
+<link rel="stylesheet" href="hubfix.css?v=095436">
+<link rel="stylesheet" href="themes.css?v=095436">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -39,7 +39,7 @@
 <style>
   .gprov{display:inline-block;margin-inline-start:6px;font-size:11px;padding:1px 6px;border-radius:6px;background:#fef3c7;color:#92400e;white-space:nowrap}
 </style>
-<script src="navsimple.js?v=094708"></script>
+<script src="navsimple.js?v=095436"></script>
 </head>
 <body>
 <div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
@@ -63,9 +63,9 @@
   </div>
 </div>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=094708"></script><script src="mobtabs.js?v=094708" defer></script>
-<script src="i18n.js?v=094708"></script>
-<script src="grade-standard.js?v=094708"></script>
+<script src="b-core.js?v=095436"></script><script src="mobtabs.js?v=095436" defer></script>
+<script src="i18n.js?v=095436"></script>
+<script src="grade-standard.js?v=095436"></script>
 <script>
 (() => {
 const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -193,6 +193,8 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       </table></div>
     </section>
 
+    <section class="panel" id="fr-panel"></section>
+
     <section class="panel">
       <h2>التقييم الائتماني</h2>
       ${gradeBlock}
@@ -211,6 +213,64 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
         <p class="muted small">${esc(sc.note || "")}</p>
         `}
     </section>`;
+  /* ——— الفرشة: قيمة العقد + المسحوب منها + الباقي ——— */
+  (async () => {
+    const box = document.getElementById("fr-panel");
+    if (!box) return;
+    let editing = false;
+
+    const paint = (fr) => {
+      const yr = fr.year || new Date().getFullYear();
+      const col = fr.consumed ? "kpi-rose" : "";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">الفرشة · عقد ${yr}</h2>
+          ${canWrite(me) ? `<button class="btn btn-ghost btn-sm" type="button" id="frOpen">${fr.exists ? "تعديل الفرشة" : "إدخال الفرشة"}</button>` : ""}
+        </div>
+        <div class="kpi-grid">
+          ${kpi("الفرشة", fmtMoney(fr.amount), fr.exists ? `تبدأ ${fmtDate(fr.start_date)}` : "لسه مفيش فرشة للسنة دي")}
+          ${kpi("المسحوب منها", fmtMoney(fr.drawn), fr.exists ? fmtPct(fr.pct, 1) : "—", fr.consumed ? "kpi-rose" : "")}
+          ${kpi("الباقي", fmtMoney(fr.remaining), fr.consumed ? "خلصت — السحب الجديد بالدفع" : "بضاعة لسه من غير دفع", col)}
+        </div>
+        ${fr.note ? `<p class="muted small" style="margin:6px 0 0">${esc(fr.note)}</p>` : ""}
+        <form class="form" id="frForm" hidden style="margin-top:10px">
+          <div class="form-row">
+            <label>مبلغ الفرشة<input name="amount" type="number" step="0.01" min="0" value="${Number(fr.amount || 0)}" required></label>
+            <label>سنة العقد<input name="year" type="number" min="2020" max="2100" value="${yr}" required></label>
+          </div>
+          <label>ملاحظة (اختياري)<input name="note" maxlength="200" value="${esc(fr.note || "")}" placeholder="مثال: فرشة عقد 2027"></label>
+          <div id="frMsg" class="small"></div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-sm" type="submit">حفظ الفرشة</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="frCancel">إلغاء</button>
+          </div>
+        </form>`;
+      const open = document.getElementById("frOpen");
+      const form = document.getElementById("frForm");
+      if (open && form) {
+        open.addEventListener("click", () => { form.hidden = !form.hidden; if (!form.hidden) form.amount.focus(); });
+        document.getElementById("frCancel").addEventListener("click", () => { form.hidden = true; });
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const msg = document.getElementById("frMsg");
+          msg.textContent = "جارٍ الحفظ…";
+          const res = await rpc("customer_frasha_set", {
+            p_customer: id, p_amount: Number(form.amount.value || 0),
+            p_year: Number(form.year.value || yr),
+            p_start_date: null, p_note: form.note.value || null
+          });
+          if (!res || !res.ok) { msg.textContent = (res && res.error) || "تعذّر الحفظ."; return; }
+          paint(res);
+        });
+      }
+    };
+
+    try {
+      const fr = await rpc("customer_frasha_get", { p_customer: id, p_year: null });
+      if (fr && fr.ok) paint(fr);
+    } catch (e) { /* الفرشة مش بتوقف الشاشة */ }
+  })();
+
   /* ——— تعديل بيانات العميل (api.customer_update) ——— */
   (() => {
     const CU_MSG = { "customer.name_required": "الاسم مطلوب", "customer.duplicate_name": "فيه عميل تاني بنفس الاسم",
@@ -271,8 +331,8 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
 })();
 </script>
-<script src="report-alert.js?v=094708"></script>
-<script src="fitnum.js?v=094708"></script>
-<script src="brand.js?v=094708"></script>
+<script src="report-alert.js?v=095436"></script>
+<script src="fitnum.js?v=095436"></script>
+<script src="brand.js?v=095436"></script>
 </body>
 </html>
