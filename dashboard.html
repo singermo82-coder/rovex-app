@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=202929"></script>
+<script src="permguard.js?v=203131"></script>
 
-<script src="theme.js?v=202929"></script>
-<script src="iconfamilies.js?v=202929"></script><script src="mobcards.js?v=202929"></script>
+<script src="theme.js?v=203131"></script>
+<script src="iconfamilies.js?v=203131"></script><script src="mobcards.js?v=203131"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=202929">
-<link rel="stylesheet" href="hubfix.css?v=202929">
-<link rel="stylesheet" href="themes.css?v=202929">
-<link rel="stylesheet" href="theme.css?v=202929">
+<link rel="stylesheet" href="styles.css?v=203131">
+<link rel="stylesheet" href="hubfix.css?v=203131">
+<link rel="stylesheet" href="themes.css?v=203131">
+<link rel="stylesheet" href="theme.css?v=203131">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=202929"></script>
-<script src="grade-standard.js?v=202929"></script>
-<script src="navsimple.js?v=202929"></script>
+<script src="i18n.js?v=203131"></script>
+<script src="grade-standard.js?v=203131"></script>
+<script src="navsimple.js?v=203131"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -449,8 +449,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=202929"></script>
-<script src="pushowner.js?v=202929"></script>
+<script src="b-dash.js?v=203131"></script>
+<script src="pushowner.js?v=203131"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1349,7 +1349,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
       <section class="bp s4 r2">
         <h2>صافي الحركة الشهرية</h2>
-        <div class="bd"><div class="line">${dv2Area(netLine.length ? netLine : [0], 300, 92, "#2563eb")}</div>
+        <div class="bd"><div class="line">${dv2Area(netLine.length ? netLine : [0], 300, 84, "#2563eb")}</div>
           <div class="lnrow">${mKeys.map(function (k, i) { if (i !== 0 && i !== 2 && i !== mKeys.length - 1) return ''; return '<span>' + dv2MonthAr(k).replace(" 20", " ") + '<b class="' + (netLine[i] < 0 ? "neg" : "") + '">' + dv2Short(netLine[i]) + '</b></span>'; }).join("")}</div>
         </div>
       </section>
@@ -1359,9 +1359,39 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
       <section class="bp s4 r2">
         <h2>أعمار متأخرات الموردين</h2>
-        <div class="bd"><div class="donut">${dv2Donut(supAgeParts.some(function (p) { return p.v > 0; }) ? supAgeParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 96, 20, topPct(supAgeParts), topName(supAgeParts))}<div class="lg">${dv2Legend(supAgeParts)}</div></div></div>
+        <div class="bd"><div class="donut">${dv2Donut(supAgeParts.length ? supAgeParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 96, 20, topPct(supAgeParts), topName(supAgeParts))}<div class="lg">${dv2Legend(supAgeParts)}</div></div></div>
       </section>
 
+      <section class="bp s4 r1">
+        <h2>نسبة التحصيل</h2>
+        <div class="bd" style="align-items:center">
+          ${gaugeNeedle(g1, 118, "#0f6fbf", "#dbe7f4", g1Txt)}
+          <div class="gform">المتحصلات ÷ (المتحصلات + متأخرات العملاء)</div>
+        </div>
+      </section>
+      <section class="bp s4 r1">
+        <h2>نسبة السداد للموردين</h2>
+        <div class="bd" style="align-items:center">
+          ${gaugeArc(g2, 112, "#e6a52e", "#f6ecd8", 270, g2Txt)}
+          <div class="gform">السدادات ÷ (السدادات + متأخرات الموردين)</div>
+        </div>
+      </section>
+      <section class="bp s4 r1">
+        <h2>تغطية الكاش للموردين</h2>
+        <div class="bd" style="align-items:center">
+          ${gaugeArc(g3, 112, "#7c3aed", "#e9e1fb", 360, g3Txt)}
+          <div class="gform">الكاش ÷ متأخرات الموردين · <b>${g3x}</b></div>
+        </div>
+      </section>
+
+      <section class="bp s4 r1">
+        <h2>المتحصلات − السدادات في الفترة</h2>
+        <div class="bd kpirow">
+          <div class="kb"><span>المتحصلات</span><b>${money(colSum)}</b></div>
+          <div class="kb"><span>السدادات</span><b>${money(spSum)}</b></div>
+          <div class="kb"><span>صافي الفترة</span><b>${(colSum !== null && spSum !== null) ? money(colSum - spSum) : "—"}</b></div>
+        </div>
+      </section>
       <section class="bp s4 r1">
         <h2>أكبر ٥ عملاء متأخرين</h2>
         <div class="bd">${dv2Hbars(topCust, "#2563eb", ovrTot) || '<div class="muted small">مفيش متأخرات</div>'}</div>
@@ -1369,36 +1399,6 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <section class="bp s4 r1">
         <h2>أكبر ٥ موردين متأخرين</h2>
         <div class="bd">${dv2Hbars(topSup, "#ef4444", supOvTot) || '<div class="muted small">مفيش متأخرات</div>'}</div>
-      </section>
-      <section class="bp s4 r1">
-        <h2>نسبة التحصيل</h2>
-        <div class="bd" style="align-items:center">
-          ${gaugeNeedle(g1, 122, "#0f6fbf", "#dbe7f4", g1Txt)}
-          <div class="gform">المتحصلات ÷ (المتحصلات + متأخرات العملاء)</div>
-        </div>
-      </section>
-      <section class="bp s4 r1">
-        <h2>نسبة السداد للموردين</h2>
-        <div class="bd" style="align-items:center">
-          ${gaugeArc(g2, 116, "#e6a52e", "#f6ecd8", 270, g2Txt)}
-          <div class="gform">السدادات ÷ (السدادات + متأخرات الموردين)</div>
-        </div>
-      </section>
-      <section class="bp s4 r1">
-        <h2>تغطية الكاش للموردين</h2>
-        <div class="bd" style="align-items:center">
-          ${gaugeArc(g3, 116, "#7c3aed", "#e9e1fb", 360, g3Txt)}
-          <div class="gform">الكاش ÷ متأخرات الموردين · <b>${g3x}</b></div>
-        </div>
-      </section>
-      <section class="bp s4 r1">
-        <h2>المتحصلات − السدادات في الفترة</h2>
-        <div class="bd kpirow">
-          <div class="kb"><span>المتحصلات</span><b>${money(colSum)}</b></div>
-          <div class="kb"><span>المتأخرات</span><b>${money(ovrTot)}</b></div>
-          <div class="kb"><span>صافي الفترة</span><b>${(colSum !== null && spSum !== null) ? money(colSum - spSum) : "—"}</b></div>
-          <div class="spark">${dv2Spark(mKeys.map(function (k) { return num((M6[k] || {}).in); }), "#10b981", 260, 34)}</div>
-        </div>
       </section>
     </div>
     </div>
@@ -1656,7 +1656,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=202929"></script>
-<script src="brand.js?v=202929"></script>
+<script src="fitnum.js?v=203131"></script>
+<script src="brand.js?v=203131"></script>
 </body>
 </html>
