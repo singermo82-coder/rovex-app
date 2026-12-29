@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=103046"></script>
+<script src="permguard.js?v=103222"></script>
 
-<script src="theme.js?v=103046"></script>
-<script src="iconfamilies.js?v=103046"></script><script src="mobcards.js?v=103046"></script>
+<script src="theme.js?v=103222"></script>
+<script src="iconfamilies.js?v=103222"></script><script src="mobcards.js?v=103222"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=103046">
-<link rel="stylesheet" href="hubfix.css?v=103046">
-<link rel="stylesheet" href="themes.css?v=103046">
-<link rel="stylesheet" href="theme.css?v=103046">
+<link rel="stylesheet" href="styles.css?v=103222">
+<link rel="stylesheet" href="hubfix.css?v=103222">
+<link rel="stylesheet" href="themes.css?v=103222">
+<link rel="stylesheet" href="theme.css?v=103222">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=103046"></script>
-<script src="grade-standard.js?v=103046"></script>
-<script src="navsimple.js?v=103046"></script>
+<script src="i18n.js?v=103222"></script>
+<script src="grade-standard.js?v=103222"></script>
+<script src="navsimple.js?v=103222"></script>
 
 <style>
 /* ===== معاينة لوحة الإدارة v2 — زجاجي بلون روفيكس ===== */
@@ -153,7 +153,7 @@ body.dv2, body.dv2.rx, body.dv2.rx1, body.dv2.rx2, body.dv2.rx3{background:
   radial-gradient(circle at 88% 12%, rgba(13,148,136,.30), transparent 44%),
   radial-gradient(circle at 60% 96%, rgba(234,179,8,.16), transparent 46%),
   linear-gradient(150deg,#04231f,#07332c 55%,#04201d) !important; color:#eafffb !important}
-body.dv2 #content{padding:18px 18px 40px}
+body.dv2 #content{padding:18px 18px 40px;background:transparent !important}
 .dv2-wrap{display:flex;flex-direction:column;gap:16px}
 .dv2-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;
   background:linear-gradient(140deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
@@ -168,7 +168,7 @@ body.dv2 #content{padding:18px 18px 40px}
   border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
   box-shadow:0 16px 34px rgba(0,0,0,.26);color:#eafffb !important;background-color:transparent}
 .dv2-tile .l,.dv2-kpis .dcard .lbl{font-size:12.5px;color:#a9d8d0 !important}
-.dv2-tile .v{font-size:clamp(15px,1.75vw,23px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;margin-top:6px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.dv2-tile .v{font-size:20px;white-space:nowrap;overflow:visible;font-weight:800;margin-top:6px;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
 .dv2-tile .f{font-size:11.5px;color:#9ccfc6;margin-top:6px}
 .dv2-kpis .dcard{background:linear-gradient(145deg,rgba(255,255,255,.14),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.2);border-radius:18px;color:#eafffb}
 .dv2-kpis .dcard .lbl{color:#a9d8d0;font-size:12.5px}
@@ -214,8 +214,8 @@ body.dv2 #content{padding:18px 18px 40px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=103046"></script>
-<script src="pushowner.js?v=103046"></script>
+<script src="b-dash.js?v=103222"></script>
+<script src="pushowner.js?v=103222"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -476,7 +476,7 @@ function fillBankBal() {
     if (dn && v && v.per_currency && v.per_currency.length) {
       const cols = ["#2ee6c5", "#38bdf8", "#eab308", "#f43f5e", "#a78bfa"];
       const parts = v.per_currency.map(function (c, i) { return { v: c.balance_egp, c: cols[i % cols.length], n: c.currency }; });
-      dn.innerHTML = dv2Donut(parts, 170, 26, fmtMoney2(Number(bal || 0)), "إجمالي بالجنيه") + '<div class="lg">' + dv2Legend(parts) + '</div>';
+      dn.innerHTML = dv2Donut(parts, 170, 26, dv2Short(bal), "إجمالي بالجنيه") + '<div class="lg">' + dv2Legend(parts) + '</div>';
     }
     foot.textContent = "بسعر العملة لكل حساب · " + fmtDate(today);
   });
@@ -505,6 +505,10 @@ function fillSupOv() {
 
 /* ===== dv2 helpers: SVG donuts / bars — أرقام حقيقية فقط ===== */
 function dv2Num(v) { return Number(v || 0); }
+function dv2Short(v) { v = dv2Num(v); var a = Math.abs(v);
+  if (a >= 1e6) return (v / 1e6).toFixed(2) + ' م';
+  if (a >= 1e3) return (v / 1e3).toFixed(1) + ' ألف';
+  return v.toFixed(2); }
 function dv2Donut(parts, size, thick, top, sub) {
   const total = parts.reduce(function (a, p) { return a + Math.max(0, dv2Num(p.v)); }, 0);
   const R = (size - thick) / 2, C = 2 * Math.PI * R;
@@ -624,7 +628,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <h2>الوارد مقابل الخارج</h2>
         <div class="cap">الشهر الحالي · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
         <div class="dv2-donut">
-          ${dv2Donut([{ v: inNow, c: "#2ee6c5" }, { v: outNow, c: "#f43f5e" }], 170, 26, money(netNow), "الصافي")}
+          ${dv2Donut([{ v: inNow, c: "#2ee6c5" }, { v: outNow, c: "#f43f5e" }], 170, 26, dv2Short(netNow), "الصافي")}
           <div class="lg">${dv2Legend([{ n: "الداخل", v: inNow, c: "#2ee6c5" }, { n: "الخارج", v: outNow, c: "#f43f5e" }])}</div>
         </div>
       </section>
@@ -642,7 +646,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
             { v: D ? num(D.aging.bands["31-60"]) : 0, c: "#38bdf8" },
             { v: D ? num(D.aging.bands["61-90"]) : 0, c: "#eab308" },
             { v: D ? num(D.aging.bands["90+"]) : 0, c: "#f43f5e" }
-          ], 170, 26, D ? money(agingTotal) : "—", "إجمالي المتأخر")}
+          ], 170, 26, D ? dv2Short(agingTotal) : "—", "إجمالي المتأخر")}
           <div class="lg">
             <div><i style="background:#2ee6c5"></i>1–30 يوم · <b>${D ? money(num(D.aging.bands["1-30"])) : "—"}</b></div>
             <div><i style="background:#38bdf8"></i>31–60 · <b>${D ? money(num(D.aging.bands["31-60"])) : "—"}</b></div>
@@ -780,7 +784,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=103046"></script>
-<script src="brand.js?v=103046"></script>
+<script src="fitnum.js?v=103222"></script>
+<script src="brand.js?v=103222"></script>
 </body>
 </html>
