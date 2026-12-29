@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=130710"></script>
+<script src="permguard.js?v=130933"></script>
 
-<script src="theme.js?v=130710"></script>
-<script src="iconfamilies.js?v=130710"></script><script src="mobcards.js?v=130710"></script>
+<script src="theme.js?v=130933"></script>
+<script src="iconfamilies.js?v=130933"></script><script src="mobcards.js?v=130933"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=130710">
-<link rel="stylesheet" href="hubfix.css?v=130710">
-<link rel="stylesheet" href="themes.css?v=130710">
-<link rel="stylesheet" href="theme.css?v=130710">
+<link rel="stylesheet" href="styles.css?v=130933">
+<link rel="stylesheet" href="hubfix.css?v=130933">
+<link rel="stylesheet" href="themes.css?v=130933">
+<link rel="stylesheet" href="theme.css?v=130933">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=130710"></script>
-<script src="grade-standard.js?v=130710"></script>
-<script src="navsimple.js?v=130710"></script>
+<script src="i18n.js?v=130933"></script>
+<script src="grade-standard.js?v=130933"></script>
+<script src="navsimple.js?v=130933"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -272,7 +272,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .cf-flt .seg{display:flex;gap:4px;margin:3px 0 2px}
 .cf-flt .seg button{flex:1;font:inherit;font-size:11px;font-weight:800;padding:2px 4px;border-radius:7px;border:1px solid #2b7f6e;background:#0a312c;color:#bfe9df;cursor:pointer}
 .cf-flt .seg button.on{background:#19a98d;border-color:#19a98d;color:#03251f}
-.cf-flt input{width:100%;font:inherit;font-size:11px;font-weight:700;padding:2px 3px;border-radius:6px;border:1px solid #2b7f6e;background:#0a312c;color:#eafaf5;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.cf-flt input,.cf-flt select{width:100%;font:inherit;font-size:11px;font-weight:700;padding:2px 3px;border-radius:6px;border:1px solid #2b7f6e;background:#0a312c;color:#eafaf5;box-sizing:border-box;font-variant-numeric:tabular-nums}
 .cf-flt label{display:block;font-size:10px;color:#8fd6c8;margin-top:3px}
 .cf-flt .ln{margin-top:auto}
 .cf-c{background:linear-gradient(160deg,#0b3a34,#10584c);border:1px solid #1b6a5c;border-radius:12px;padding:6px 9px 7px;color:#eafaf5;display:flex;flex-direction:column;min-width:0}
@@ -367,8 +367,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=130710"></script>
-<script src="pushowner.js?v=130710"></script>
+<script src="b-dash.js?v=130933"></script>
+<script src="pushowner.js?v=130933"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -561,6 +561,18 @@ function rxTopbar(me) {
     }
     return f;
   })();
+  /* قائمة الشهور بالعربي — من ٢٤ شهر فات لـ٦ شهور جاي */
+  const monthOptions = function (sel) {
+    const out = [];
+    const base = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, 1));
+    for (let i = 24; i >= -6; i--) {
+      const d = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() - i, 1));
+      const ym = d.toISOString().slice(0, 7);
+      out.push('<option value="' + ym + '"' + (ym === sel ? " selected" : "") + '>' + dv2MonthAr(ym) + '</option>');
+    }
+    if (sel && !out.some(function (o) { return o.indexOf('value="' + sel + '"') === 0; })) out.unshift('<option value="' + sel + '" selected>' + dv2MonthAr(sel) + '</option>');
+    return out.join("");
+  };
   const PER_FROM = FILTER.from, PER_TO = FILTER.to;
   const PER_DAYS = Math.round((Date.parse(PER_TO) - Date.parse(PER_FROM)) / 86400000) + 1;
   const NEXT_DAY = dayAfter(PER_TO), NEXT_MONTH = monthAfter(PER_TO);
@@ -1095,7 +1107,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
           <button type="button" data-fmode="month" class="${FILTER.mode === "month" ? "on" : ""}">شهر</button>
           <button type="button" data-fmode="range" class="${FILTER.mode === "range" ? "on" : ""}">من / إلى</button>
         </div>
-        <div ${FILTER.mode === "month" ? "" : "hidden"}><input type="month" id="fMonth" value="${FILTER.month || perYm}" aria-label="شهر"></div>
+        <div ${FILTER.mode === "month" ? "" : "hidden"}><select id="fMonth" aria-label="شهر">${monthOptions(FILTER.month || perYm)}</select></div>
         <div ${FILTER.mode === "range" ? "" : "hidden"}>
           <label>من<input type="date" id="fFrom" value="${PER_FROM}" aria-label="من تاريخ"></label>
           <label>إلى<input type="date" id="fTo" value="${PER_TO}" aria-label="إلى تاريخ"></label>
@@ -1507,7 +1519,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=130710"></script>
-<script src="brand.js?v=130710"></script>
+<script src="fitnum.js?v=130933"></script>
+<script src="brand.js?v=130933"></script>
 </body>
 </html>
