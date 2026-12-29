@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=175508"></script>
+<script src="permguard.js?v=175737"></script>
 
-<script src="theme.js?v=175508"></script>
-<script src="iconfamilies.js?v=175508"></script><script src="mobcards.js?v=175508"></script>
+<script src="theme.js?v=175737"></script>
+<script src="iconfamilies.js?v=175737"></script><script src="mobcards.js?v=175737"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=175508">
-<link rel="stylesheet" href="hubfix.css?v=175508">
-<link rel="stylesheet" href="themes.css?v=175508">
-<link rel="stylesheet" href="theme.css?v=175508">
+<link rel="stylesheet" href="styles.css?v=175737">
+<link rel="stylesheet" href="hubfix.css?v=175737">
+<link rel="stylesheet" href="themes.css?v=175737">
+<link rel="stylesheet" href="theme.css?v=175737">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=175508"></script>
-<script src="grade-standard.js?v=175508"></script>
-<script src="navsimple.js?v=175508"></script>
+<script src="i18n.js?v=175737"></script>
+<script src="grade-standard.js?v=175737"></script>
+<script src="navsimple.js?v=175737"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -288,11 +288,11 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .mbars .mb{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%;position:relative;padding-bottom:14px}
 .mbars .mb i{width:12px;border-radius:4px 4px 0 0;display:block}
 .mbars .mb i.i{background:#10b981}.mbars .mb i.o{background:#ef4444}
-.mbars .mb span{position:absolute;bottom:0;font-size:9.5px;color:#5b7291;white-space:nowrap}
+.mbars .mb span{position:absolute;bottom:0;font-size:9px;color:#5b7291;white-space:nowrap;transform:rotate(-20deg);transform-origin:right bottom}
 .mlg{display:flex;gap:14px;font-size:10.5px;color:#41586f;margin-top:3px}
 .mlg i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:4px}
-.lnrow{display:flex;justify-content:space-between;gap:4px;font-size:9.5px;color:#5b7291;margin-top:2px}
-.lnrow b{display:block;color:#0b1f33;font-size:11px}.lnrow b.neg{color:#b3261e}
+.lnrow{display:flex;justify-content:space-between;gap:2px;font-size:9px;color:#5b7291;margin-top:2px;white-space:nowrap;overflow:hidden}
+.lnrow b{display:block;color:#0b1f33;font-size:10px}.lnrow b.neg{color:#b3261e}
 .kpirow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center}
 .kb{background:#eef4fb;border:1px solid #d7e3f0;border-radius:9px;padding:6px 8px}
 .kb span{display:block;font-size:10px;color:#5b7291}
@@ -419,8 +419,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=175508"></script>
-<script src="pushowner.js?v=175508"></script>
+<script src="b-dash.js?v=175737"></script>
+<script src="pushowner.js?v=175737"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -618,6 +618,7 @@ function rxTopbar(me) {
   })();
   window.__MONTHS = MONTHS;
   const DEBUG = /[?&]debug=1/.test(location.search);
+  const MOCK = /[?&]mock=1/.test(location.search);
   if (DEBUG) document.documentElement.classList.add("dbg-on");
   /* ===== فلتر الفترة (كارت ١) — كل تاريخ بيتبعت من هنا، مش مثبّت في الكود ===== */
   const FILTER_KEY = "rovex_dash_period";
@@ -1154,6 +1155,20 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const cfmNote = actFirst ? ("حركة مسجّلة من " + dv2MonthAr(actFirst)) : (pend ? "جارٍ الحساب" : "مفيش حركة مسجّلة");
   const srcLine = "المصدر: ";
 
+  /* ===== وضع المعاينة بأرقام حقيقية (?mock=1) — للعرض بس، مش بيلمس أي بيانات ===== */
+  if (MOCK) {
+    ACT = { colSum: 12450745.22, colCount: 68, spSum: 5232552, spCount: 22, btOutSum: 1459056.47, btOutCount: 10, periodIn: 0, periodOut: 0, months: {} };
+    ACT6 = { months: { "2026-07": { in: 8900000, out: 6400000 }, "2026-08": { in: 10200000, out: 7100000 }, "2026-09": { in: 9600000, out: 8200000 }, "2026-10": { in: 11400000, out: 7600000 }, "2026-11": { in: 0, out: 0 }, "2026-12": { in: 12450745.22, out: 5232552 } } };
+    BANK_TOT = 2905371.83;
+    BANKV = { totals: { balance_egp: 2905371.83 }, per_currency: [{ currency: "EGP", balance_egp: 2419956.52 }, { currency: "USD", balance_egp: 5415.31 }, { currency: "خزينة EGP", balance_egp: 480000 }] };
+    OVR = { totals: { remaining: 7751320 }, rows: [{ name: "عبد الراضي", remaining: 1575000 }, { name: "السد العالي", remaining: 1550000 }, { name: "جولد فلو", remaining: 1494927 }, { name: "القدس", remaining: 1164000 }, { name: "بدوي خير", remaining: 800000 }] };
+    SUPOV = { total_egp: 397047, count: 10, rows: [{ supplier_name: "شركة النور", remaining: 142000, days_overdue: 12 }, { supplier_name: "مؤسسة الأمل", remaining: 96000, days_overdue: 34 }, { supplier_name: "التجارية", remaining: 74000, days_overdue: 52 }, { supplier_name: "السلام", remaining: 51047, days_overdue: 78 }, { supplier_name: "النصر", remaining: 34000, days_overdue: 121 }] };
+    CHK = [];
+    const _mk = function (n, amt, days) { for (let i = 0; i < n; i++) CHK.push({ amount: amt / n, due_date: dv2AddDays(PER_TO, days + i) }); };
+    _mk(19, 5038537, 3); _mk(1, 586518, 40); _mk(1, 586518, 70); _mk(1, 586518, 120);
+    D = { aging: { total: 7751320, bands: { "1-30": 3120000, "31-60": 2450000, "61-90": 1400000, "90+": 781320 } }, overdue_total: 7751320, overdue_rows: [] };
+    window.__MOCK = true;
+  }
   /* ===== أرقام الكروت الستة (من نفس مصادرها) ===== */
   const colSum = ACT ? num(ACT.colSum) : null;
   const spSum = ACT ? num(ACT.spSum) : null;
@@ -1203,6 +1218,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   document.getElementById("content").innerHTML = `
   <div class="dv2-wrap">
+    ${MOCK ? '<div style="background:#b3261e;color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:8px;margin-bottom:4px">وضع المعاينة — أرقام محمد الحقيقية للعرض فقط (?mock=1) · مش قراءة من الداتابيز</div>' : ''}
     <div class="cf-first">
     <div class="dv2-head">
       <div>
@@ -1264,7 +1280,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <section class="bp s4 r2">
         <h2>صافي الحركة الشهرية</h2>
         <div class="bd"><div class="line">${dv2Area(netLine.length ? netLine : [0], 300, 92, "#2563eb")}</div>
-          <div class="lnrow">${mKeys.map(function (k, i) { return '<span>' + dv2MonthAr(k).replace(" 20", " ") + '<b class="' + (netLine[i] < 0 ? "neg" : "") + '">' + dv2Short(netLine[i]) + '</b></span>'; }).join("")}</div>
+          <div class="lnrow">${mKeys.map(function (k, i) { if (i !== 0 && i !== 2 && i !== mKeys.length - 1) return ''; return '<span>' + dv2MonthAr(k).replace(" 20", " ") + '<b class="' + (netLine[i] < 0 ? "neg" : "") + '">' + dv2Short(netLine[i]) + '</b></span>'; }).join("")}</div>
         </div>
       </section>
       <section class="bp s4 r2">
@@ -1543,7 +1559,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=175508"></script>
-<script src="brand.js?v=175508"></script>
+<script src="fitnum.js?v=175737"></script>
+<script src="brand.js?v=175737"></script>
 </body>
 </html>
