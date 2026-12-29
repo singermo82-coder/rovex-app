@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=123313"></script>
+<script src="permguard.js?v=123525"></script>
 
-<script src="theme.js?v=123313"></script>
-<script src="iconfamilies.js?v=123313"></script><script src="mobcards.js?v=123313"></script>
+<script src="theme.js?v=123525"></script>
+<script src="iconfamilies.js?v=123525"></script><script src="mobcards.js?v=123525"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=123313">
-<link rel="stylesheet" href="hubfix.css?v=123313">
-<link rel="stylesheet" href="themes.css?v=123313">
-<link rel="stylesheet" href="theme.css?v=123313">
+<link rel="stylesheet" href="styles.css?v=123525">
+<link rel="stylesheet" href="hubfix.css?v=123525">
+<link rel="stylesheet" href="themes.css?v=123525">
+<link rel="stylesheet" href="theme.css?v=123525">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=123313"></script>
-<script src="grade-standard.js?v=123313"></script>
-<script src="navsimple.js?v=123313"></script>
+<script src="i18n.js?v=123525"></script>
+<script src="grade-standard.js?v=123525"></script>
+<script src="navsimple.js?v=123525"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -263,9 +263,19 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 /* جدول البنوك: تمرير أفقي على الموبايل بدل تراكب الأعمدة */
 .tblscroll{width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
 @media (max-width:768px){
-  .tblscroll table.bank-tbl{width:560px!important;min-width:560px!important;table-layout:auto!important}
-  .tblscroll table.bank-tbl th,.tblscroll table.bank-tbl td{white-space:nowrap!important;padding:5px 8px!important}
-  .tblscroll table.bank-tbl td.amt{font-size:14px!important}
+  .tblscroll{overflow-x:visible}
+  .tblscroll table.bank-tbl{display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important;border-collapse:collapse}
+  .tblscroll table.bank-tbl colgroup,.tblscroll table.bank-tbl thead{display:none!important}
+  .tblscroll table.bank-tbl tbody{display:block!important}
+  .tblscroll table.bank-tbl tr{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid #f1f6f4;padding:6px 2px}
+  .tblscroll table.bank-tbl tr:first-child{border-top:0}
+  .tblscroll table.bank-tbl td{display:block!important;border:0!important;padding:0!important;white-space:normal!important}
+  .tblscroll table.bank-tbl td.nm{flex:1 1 100%;font-size:12px;font-weight:800;color:#0b2b26}
+  .tblscroll table.bank-tbl td.cur{order:1;font-size:11px;font-weight:700;color:#4a6660}
+  .tblscroll table.bank-tbl td.amt{order:2;font-size:14px;font-weight:800;color:#08201c;margin-inline-start:auto}
+  .tblscroll table.bank-tbl td.sh{order:3;flex:1 1 100%;font-size:11px}
+  .tblscroll table.bank-tbl td.sh .b{width:70px;height:7px}
+  .tblscroll table.bank-tbl tr.tot{background:#f2f8f6;border-top:2px solid #dbe7e3}
 }
 @media (min-width:1200px){.rovy-btn{position:fixed!important;bottom:14px!important;right:14px!important;z-index:60!important}}
 @media (max-width:1180px){.dv2-kpis{grid-template-columns:repeat(3,1fr)}.dv2-grid.r2a,.dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
@@ -321,8 +331,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=123313"></script>
-<script src="pushowner.js?v=123313"></script>
+<script src="b-dash.js?v=123525"></script>
+<script src="pushowner.js?v=123525"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1159,7 +1169,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=123313"></script>
-<script src="brand.js?v=123313"></script>
+<script src="fitnum.js?v=123525"></script>
+<script src="brand.js?v=123525"></script>
 </body>
 </html>
