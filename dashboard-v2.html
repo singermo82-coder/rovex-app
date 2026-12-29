@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=114655"></script>
+<script src="permguard.js?v=114858"></script>
 
-<script src="theme.js?v=114655"></script>
-<script src="iconfamilies.js?v=114655"></script><script src="mobcards.js?v=114655"></script>
+<script src="theme.js?v=114858"></script>
+<script src="iconfamilies.js?v=114858"></script><script src="mobcards.js?v=114858"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=114655">
-<link rel="stylesheet" href="hubfix.css?v=114655">
-<link rel="stylesheet" href="themes.css?v=114655">
-<link rel="stylesheet" href="theme.css?v=114655">
+<link rel="stylesheet" href="styles.css?v=114858">
+<link rel="stylesheet" href="hubfix.css?v=114858">
+<link rel="stylesheet" href="themes.css?v=114858">
+<link rel="stylesheet" href="theme.css?v=114858">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=114655"></script>
-<script src="grade-standard.js?v=114655"></script>
-<script src="navsimple.js?v=114655"></script>
+<script src="i18n.js?v=114858"></script>
+<script src="grade-standard.js?v=114858"></script>
+<script src="navsimple.js?v=114858"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -234,7 +234,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 
 /* ===== ضبط الارتفاعات: الشاشة كلها في 1080 بدون سكرول ===== */
 .dv2-grid.r2b{grid-template-rows:200px}
-.dv2-grid.r3{grid-template-rows:186px}
+.dv2-grid.r3{grid-template-rows:188px}
 .dv2-grid.r4{grid-template-rows:192px}
 .dv2-p{padding:2px 9px 3px}
 .dv2-donut{gap:8px;margin-top:1px}
@@ -255,8 +255,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=114655"></script>
-<script src="pushowner.js?v=114655"></script>
+<script src="b-dash.js?v=114858"></script>
+<script src="pushowner.js?v=114858"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -541,8 +541,23 @@ function fillSupOv() {
       const rs = (v.rows || []);
       const b = [0,0,0,0];
       rs.forEach(function (r) { const d = Number(r.days_late || 0); if (d <= 30) b[0] += dv2N(r.remaining); else if (d <= 60) b[1] += dv2N(r.remaining); else if (d <= 90) b[2] += dv2N(r.remaining); else b[3] += dv2N(r.remaining); });
-      sa.innerHTML = dv2Donut([{v:b[0],c:"#f59e0b"},{v:b[1],c:"#f97316"},{v:b[2],c:"#ea580c"},{v:b[3],c:"#b91c1c"}], 112, 18, dv2Short(b.reduce(function(a,x){return a+x;},0)), "إجمالي المتأخر")
-        + dv2Legend([{n:"1–30",v:b[0],c:"#f59e0b"},{n:"31–60",v:b[1],c:"#f97316"},{n:"61–90",v:b[2],c:"#ea580c"},{n:"+90",v:b[3],c:"#b91c1c"}]);
+      sa.innerHTML = '<div class="dv2-donut">' + dv2Donut([{v:b[0],c:"#f59e0b"},{v:b[1],c:"#f97316"},{v:b[2],c:"#ea580c"},{v:b[3],c:"#b91c1c"}], 92, 17, dv2Short(b.reduce(function(a,x){return a+x;},0)), "إجمالي المتأخر")
+        + '<div class="dv2-lg">' + dv2Legend([{n:"1 إلى 30",v:b[0],c:"#f59e0b"},{n:"31 إلى 60",v:b[1],c:"#f97316"},{n:"61 إلى 90",v:b[2],c:"#ea580c"},{n:"أكثر من 90",v:b[3],c:"#b91c1c"}]) + '</div></div>'
+        + dv2TopStat([{n:"1 إلى 30",v:b[0]},{n:"31 إلى 60",v:b[1]},{n:"61 إلى 90",v:b[2]},{n:"أكثر من 90",v:b[3]}], "أكبر شريحة");
+    }
+    const stbl = document.getElementById("supOvTable");
+    if (stbl) {
+      const rows = (v.rows || []).slice().sort(function (a, b) { return (b.days_late || 0) - (a.days_late || 0); }).slice(0, 4);
+      const tot = Number(v.total_egp || 0);
+      stbl.innerHTML = rows.length
+        ? ('<table class="dv2-tbl"><thead><tr><th>المورد</th><th>المبلغ</th><th>أيام</th><th>%</th></tr></thead><tbody>' +
+            rows.map(function (r) {
+              const sh = tot ? (dv2N(r.remaining) / tot * 100) : 0;
+              return '<tr><td>' + esc(r.name || "—") + '</td><td class="num">' + fmtMoney2(dv2N(r.remaining)) + '</td><td class="num muted">' + (r.days_late != null ? r.days_late : '—') + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
+            }).join('') +
+            '<tr class="tot"><td><b>الإجمالي</b></td><td class="num">' + fmtMoney2(tot) + '</td><td class="num muted">' + (v.count || 0) + ' توريد</td><td class="num">100%</td></tr>' +
+            '</tbody></table>')
+        : '<div class="dv2-empty">مفيش متأخرات على الموردين</div>';
     }
     const sb = document.getElementById("supOvBars");
     if (sb) {
@@ -653,7 +668,7 @@ function dv2CashMonths(months,note){
   var mx=Math.max.apply(null, ins.concat(outs).concat([1]));
   var nmax=Math.max.apply(null,nets.concat([0])), nmin=Math.min.apply(null,nets.concat([0]));
   var nrg=(nmax-nmin)||1;
-  var slot=W/n, bw=Math.min(16, slot*0.23), gap=3;
+  var slot=W/n, bw=Math.min(26, slot*0.19), gap=5;
   var g="";
   for(var k=1;k<=3;k++){ var gy=base-(base-top)*k/3; g+='<line x1="0" y1="'+gy.toFixed(1)+'" x2="'+W+'" y2="'+gy.toFixed(1)+'" stroke="#eef3f6" stroke-width="1" stroke-dasharray="3 4"></line>'; }
   var bars="", labels="", pts=[];
@@ -853,17 +868,17 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
               { v: D ? num(D.aging.bands["90+"]) : 0, c: "#dc2626" }
             ], 92, 17, D ? dv2Short(agingTotal) : "—", "إجمالي المتأخر")}
             <div class="dv2-lg">
-              <div><i style="background:#14b8a6"></i>1–30 · <b>${D ? money(num(D.aging.bands["1-30"])) : "—"}</b></div>
-              <div><i style="background:#38bdf8"></i>31–60 · <b>${D ? money(num(D.aging.bands["31-60"])) : "—"}</b></div>
-              <div><i style="background:#eab308"></i>61–90 · <b>${D ? money(num(D.aging.bands["61-90"])) : "—"}</b></div>
-              <div><i style="background:#dc2626"></i>+90 · <b>${D ? money(num(D.aging.bands["90+"])) : "—"}</b></div>
+              <div><i style="background:#14b8a6"></i>1 إلى 30 · <b>${D ? money(num(D.aging.bands["1-30"])) : "—"}</b></div>
+              <div><i style="background:#38bdf8"></i>31 إلى 60 · <b>${D ? money(num(D.aging.bands["31-60"])) : "—"}</b></div>
+              <div><i style="background:#eab308"></i>61 إلى 90 · <b>${D ? money(num(D.aging.bands["61-90"])) : "—"}</b></div>
+              <div><i style="background:#dc2626"></i>أكثر من 90 · <b>${D ? money(num(D.aging.bands["90+"])) : "—"}</b></div>
             </div>
           </div>
           ${dv2TopStat([
-            { n: "1–30", v: D ? num(D.aging.bands["1-30"]) : 0 },
-            { n: "31–60", v: D ? num(D.aging.bands["31-60"]) : 0 },
-            { n: "61–90", v: D ? num(D.aging.bands["61-90"]) : 0 },
-            { n: "+90", v: D ? num(D.aging.bands["90+"]) : 0 }
+            { n: "1 إلى 30", v: D ? num(D.aging.bands["1-30"]) : 0 },
+            { n: "31 إلى 60", v: D ? num(D.aging.bands["31-60"]) : 0 },
+            { n: "61 إلى 90", v: D ? num(D.aging.bands["61-90"]) : 0 },
+            { n: "أكثر من 90", v: D ? num(D.aging.bands["90+"]) : 0 }
           ], "أكبر شريحة")}
         </div>
       </section>
@@ -889,16 +904,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <section class="dv2-p" data-goto="supplier-deliveries.html" role="link" tabindex="0">
         <h2>أكبر الموردين المتأخرين</h2>
         <div class="cap">أقدم استحقاق متأخر · حتى ${fmtDate(today)}</div>
-        <div class="bd">
-          ${supRows.length ? ('<table class="dv2-tbl"><thead><tr><th>المورد</th><th>المبلغ</th><th>أيام</th><th>%</th></tr></thead><tbody>' +
-              supRows.slice(0, 4).map(function (r) {
-                var tot = num(SUP && SUP.total_egp);
-                var sh = tot ? num(r.remaining) / tot * 100 : 0;
-                return '<tr><td>' + esc(r.name || "—") + '</td><td class="num">' + money(r.remaining) + '</td><td class="num muted">' + (r.days_late != null ? r.days_late : '—') + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
-              }).join('') +
-              '<tr class="tot"><td><b>الإجمالي</b></td><td class="num">' + money(SUP ? SUP.total_egp : 0) + '</td><td class="num muted">' + (SUP ? (SUP.count || 0) : 0) + ' توريد</td><td class="num">100%</td></tr>' +
-              '</tbody></table>') : '<div class="dv2-empty">مفيش متأخرات</div>'}
-        </div>
+        <div class="bd" id="supOvTable"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
       <section class="dv2-p">
         <h2>أعمار متأخرات الموردين</h2>
@@ -1079,7 +1085,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=114655"></script>
-<script src="brand.js?v=114655"></script>
+<script src="fitnum.js?v=114858"></script>
+<script src="brand.js?v=114858"></script>
 </body>
 </html>
