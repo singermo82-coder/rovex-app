@@ -155,6 +155,7 @@ const fxNum = (v) => {
       });
     });
     document.getElementById("fxsave").addEventListener("click", save);
+    if (window.dp && dp.refresh) dp.refresh();
   }
 
   async function save() {
@@ -207,6 +208,7 @@ const fxNum = (v) => {
 })();
 </script>
 <script src="report-alert.js?v=083629"></script>
+<script src="dp.js?v=083629"></script>
 <script src="brand.js?v=083629"></script>
 </body>
 </html>
