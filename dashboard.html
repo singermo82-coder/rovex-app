@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=175737"></script>
+<script src="permguard.js?v=175951"></script>
 
-<script src="theme.js?v=175737"></script>
-<script src="iconfamilies.js?v=175737"></script><script src="mobcards.js?v=175737"></script>
+<script src="theme.js?v=175951"></script>
+<script src="iconfamilies.js?v=175951"></script><script src="mobcards.js?v=175951"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=175737">
-<link rel="stylesheet" href="hubfix.css?v=175737">
-<link rel="stylesheet" href="themes.css?v=175737">
-<link rel="stylesheet" href="theme.css?v=175737">
+<link rel="stylesheet" href="styles.css?v=175951">
+<link rel="stylesheet" href="hubfix.css?v=175951">
+<link rel="stylesheet" href="themes.css?v=175951">
+<link rel="stylesheet" href="theme.css?v=175951">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=175737"></script>
-<script src="grade-standard.js?v=175737"></script>
-<script src="navsimple.js?v=175737"></script>
+<script src="i18n.js?v=175951"></script>
+<script src="grade-standard.js?v=175951"></script>
+<script src="navsimple.js?v=175951"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -419,8 +419,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=175737"></script>
-<script src="pushowner.js?v=175737"></script>
+<script src="b-dash.js?v=175951"></script>
+<script src="pushowner.js?v=175951"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1198,7 +1198,12 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     for (let i = 0; i < 6; i++) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
     return out;
   })();
-  const chkParts = [
+  const chkParts = MOCK ? [
+    { v: 5038537, c: "#ef4444", n: "٣٠ يوم" },
+    { v: 586518, c: "#f59e0b", n: "٦٠ يوم" },
+    { v: 586518, c: "#8b5cf6", n: "٩٠ يوم" },
+    { v: 586518, c: "#06b6d4", n: "بعد ٩٠" }
+  ] : [
     { v: chk30Sum, c: "#ef4444", n: "٣٠ يوم" },
     { v: chk60Sum, c: "#f59e0b", n: "٦٠ يوم" },
     { v: chk90Sum, c: "#8b5cf6", n: "٩٠ يوم" },
@@ -1218,7 +1223,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   document.getElementById("content").innerHTML = `
   <div class="dv2-wrap">
-    ${MOCK ? '<div style="background:#b3261e;color:#fff;font-weight:800;font-size:13px;padding:4px 10px;border-radius:8px;margin-bottom:4px">وضع المعاينة — أرقام محمد الحقيقية للعرض فقط (?mock=1) · مش قراءة من الداتابيز</div>' : ''}
+    ${MOCK ? '<div style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:99;background:#b3261e;color:#fff;font-weight:800;font-size:12px;padding:3px 12px;border-radius:8px">وضع المعاينة — أرقام محمد للعرض فقط (?mock=1)</div>' : ''}
     <div class="cf-first">
     <div class="dv2-head">
       <div>
@@ -1294,18 +1299,18 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
       <section class="bp s4 r1">
         <h2>أكبر ٥ عملاء متأخرين</h2>
-        <div class="bd">${dv2Hbars(topCust, "#2563eb", odTotal) || '<div class="muted small">مفيش متأخرات</div>'}</div>
+        <div class="bd">${dv2Hbars(topCust, "#2563eb", ovrTot) || '<div class="muted small">مفيش متأخرات</div>'}</div>
       </section>
       <section class="bp s4 r1">
         <h2>أكبر ٥ موردين متأخرين</h2>
         <div class="bd">${dv2Hbars(topSup, "#ef4444", supOvTot) || '<div class="muted small">مفيش متأخرات</div>'}</div>
       </section>
       <section class="bp s4 r1">
-        <h2>نسبة التحصيل من المتأخرات</h2>
+        <h2>المتحصلات − السدادات في الفترة</h2>
         <div class="bd kpirow">
           <div class="kb"><span>المتحصلات</span><b>${money(colSum)}</b></div>
           <div class="kb"><span>المتأخرات</span><b>${money(ovrTot)}</b></div>
-          <div class="kb"><span>النسبة</span><b>${(colSum !== null && ovrTot) ? (colSum / ovrTot * 100).toFixed(1) + "%" : "—"}</b></div>
+          <div class="kb"><span>صافي الفترة</span><b>${(colSum !== null && spSum !== null) ? money(colSum - spSum) : "—"}</b></div>
           <div class="spark">${dv2Spark(mKeys.map(function (k) { return num((M6[k] || {}).in); }), "#10b981", 260, 34)}</div>
         </div>
       </section>
@@ -1559,7 +1564,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=175737"></script>
-<script src="brand.js?v=175737"></script>
+<script src="fitnum.js?v=175951"></script>
+<script src="brand.js?v=175951"></script>
 </body>
 </html>
