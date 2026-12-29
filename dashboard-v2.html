@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=134533"></script>
+<script src="permguard.js?v=134544"></script>
 
-<script src="theme.js?v=134533"></script>
-<script src="iconfamilies.js?v=134533"></script><script src="mobcards.js?v=134533"></script>
+<script src="theme.js?v=134544"></script>
+<script src="iconfamilies.js?v=134544"></script><script src="mobcards.js?v=134544"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=134533">
-<link rel="stylesheet" href="hubfix.css?v=134533">
-<link rel="stylesheet" href="themes.css?v=134533">
-<link rel="stylesheet" href="theme.css?v=134533">
+<link rel="stylesheet" href="styles.css?v=134544">
+<link rel="stylesheet" href="hubfix.css?v=134544">
+<link rel="stylesheet" href="themes.css?v=134544">
+<link rel="stylesheet" href="theme.css?v=134544">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=134533"></script>
-<script src="grade-standard.js?v=134533"></script>
-<script src="navsimple.js?v=134533"></script>
+<script src="i18n.js?v=134544"></script>
+<script src="grade-standard.js?v=134544"></script>
+<script src="navsimple.js?v=134544"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -389,8 +389,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=134533"></script>
-<script src="pushowner.js?v=134533"></script>
+<script src="b-dash.js?v=134544"></script>
+<script src="pushowner.js?v=134544"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -735,6 +735,7 @@ let PAYR = null;       /* صفوف supplier_payments في الفترة */
 let TXR = null;        /* صفوف bank_transactions في الفترة */
 let COLR = null;       /* صفوف collections في الفترة */
 let SUPOV = null;      /* supplier_overdue_v2 حتى نهاية الفترة */
+let OVR = null;        /* overdue_report.totals.remaining حتى نهاية الفترة */
 function fillBankBal() {
   /* رصيد البنوك والخزائن = رصيد اليوم الحقيقي، مش رصيد أول الشهر (مفيش بيانات بنوك قبل 27/12) */
   if (!BANK_P) BANK_P = rpc("bank_egp_summary", { p_date: PER_TO }).catch(function () { return null; });
@@ -1142,8 +1143,8 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
       <section class="cf-c">
         <h3>٣. المتأخرات على العملاء</h3>
-        <div class="big">${D ? money(odTotal) : "تعذّر"}</div>
-        <div class="ln">${odRows.length} فاتورة متأخرة<br>حتى <b>${fmtDate(PER_TO)}</b><br><span class="src">api.dashboard_bundle · overdue_total · p_date=${PER_TO}</span></div>
+        <div class="big">${na("ovr") ? "تعذّر" : money((OVR && OVR.totals) ? OVR.totals.remaining : null)}</div>
+        <div class="ln">حتى <b>${fmtDate(PER_TO)}</b><br>أرصدة متأخرة على العملاء<br><span class="src">api.overdue_report → totals.remaining · p_report_date=${PER_TO}</span>${errNote("ovr")}</div>
       </section>
       <section class="cf-c">
         <h3>٤. المتأخرات على الموردين</h3>
@@ -1157,8 +1158,8 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
       <section class="cf-c">
         <h3>٦. صافي النقد لو سددت دول من دول</h3>
-        <div class="big">${(na("bank") || na("supov") || !D) ? "تعذّر" : money(num(bankTotalEgp) + num(odTotal) - num(SUPOV && SUPOV.total_egp))}</div>
-        <div class="ln">بنوك <b>${orNA("bank", money(bankTotalEgp))}</b> + عملاء <b>${D ? money(odTotal) : "—"}</b> − موردين <b>${orNA("supov", money(SUPOV ? num(SUPOV.total_egp) : null))}</b><br>حتى <b>${fmtDate(PER_TO)}</b><br><span class="src">٥ + ٣ − ٤ · من نفس المصادر</span></div>
+        <div class="big">${(na("bank") || na("supov") || na("ovr")) ? "تعذّر" : money(num(bankTotalEgp) + num((OVR && OVR.totals) ? OVR.totals.remaining : 0) - num(SUPOV && SUPOV.total_egp))}</div>
+        <div class="ln">بنوك <b>${orNA("bank", money(bankTotalEgp))}</b> + عملاء <b>${orNA("ovr", money((OVR && OVR.totals) ? OVR.totals.remaining : null))}</b> − موردين <b>${orNA("supov", money(SUPOV ? num(SUPOV.total_egp) : null))}</b><br>حتى <b>${fmtDate(PER_TO)}</b><br><span class="src">٥ + ٣ − ٤ · من نفس المصادر</span></div>
       </section>
     </div>
 
@@ -1411,6 +1412,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     const pObl = tryRpc("cashflow_obligations_list_v1", {}, "obl");
     /* ٥ الشيكات المعلّقة — جدول bank_future_checks (supplier_future_checks مش موجود) */
     const pSupOv = tryRpc("supplier_overdue_v2", { p_asof: PER_TO }, "supov");
+    const pOvr = tryRpc("overdue_report", { p_report_date: PER_TO }, "ovr");
     const pChk = (async () => {
       try {
         const v = await getJSON(base + "bank_future_checks?" + _sel + "amount,due_date,status&status=eq." + encodeURIComponent("معلق") + "&due_date=gte." + PER_TO + "&limit=5000");
@@ -1422,20 +1424,20 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     /* ٧ حركة البنك في الفترة */
     const pTx = (async () => { try { const v = await getJSON(base + "bank_transactions?" + _sel + "txn_date,direction,egp_amount,amount&txn_date=gte." + PER_FROM + "&txn_date=lte." + PER_TO + "&limit=5000"); markSrc("tx", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("tx", false, e); return null; } })();
     /* ٨ التحصيلات في الفترة */
-    const pCol = (async () => { try { const v = await getJSON(base + "collections?" + _sel + "collection_date,amount,status,cancelled_at&collection_date=gte." + PER_FROM + "&collection_date=lte." + PER_TO + "&limit=5000"); markSrc("col", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("col", false, e); return null; } })();
+    const pCol = (async () => { try { const v = await getJSON(base + "collections_posted?" + _sel + "collection_date,amount&collection_date=gte." + PER_FROM + "&collection_date=lte." + PER_TO + "&limit=5000"); markSrc("col", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("col", false, e); return null; } })();
     /* ٩ محرك التدفق للفترة المختارة */
     const pCf = tryRpc("cashflow_bundle", { p_start: PER_FROM, p_days: PER_DAYS }, "cf");
-    const got = await Promise.all([pBank, pSupTot, pV3p, pObl, pSupOv, pChk, pPay, pTx, pCol, pCf]);
+    const got = await Promise.all([pBank, pSupTot, pV3p, pObl, pSupOv, pOvr, pChk, pPay, pTx, pCol, pCf]);
     BANKV = got[0]; V3SUP = got[1]; CFM = (got[2] && got[2].monthly) ? got[2].monthly : null;
     OBL = (got[3] === null) ? null : normRows(got[3]);
-    SUPOV = got[4];
-    CHK = got[5]; PAYR = got[6]; TXR = got[7]; COLR = got[8]; cfv = got[9];
+    SUPOV = got[4]; OVR = got[5];
+    CHK = got[6]; PAYR = got[7]; TXR = got[8]; COLR = got[9]; cfv = got[10];
     FWD = V3SUP;   /* توقع الشهور من نفس نداء supplier_total (p_start بكرة · 182 يوم) */
     /* الحركة الفعلية — تجميع صريح من صفوف الجداول نفسها (مفيش رقم محسوب في المعادلة) */
     const months = {};
     const bump = function (ym, k, val) { if (!ym || ym.length < 7) return; months[ym] = months[ym] || { in: 0, out: 0 }; months[ym][k] += val; };
     (TXR || []).forEach(function (x) { const val = Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0)); bump(String(x.txn_date).slice(0, 7), String(x.direction) === "in" ? "in" : "out", val); });
-    (COLR || []).forEach(function (x) { const stt = String(x.status || ""); if (x.cancelled_at || stt === "cancelled" || (stt && stt !== "posted")) return; bump(String(x.collection_date).slice(0, 7), "in", Number(x.amount || 0)); });
+    (COLR || []).forEach(function (x) { bump(String(x.collection_date).slice(0, 7), "in", Number(x.amount || 0)); });
     (PAYR || []).forEach(function (x) { bump(String(x.payment_date).slice(0, 7), "out", Number(x.amount || 0)); });
     let pIn = 0, pOut = 0, lastTxn = null, spSum = 0, spCount = 0, btOutSum = 0, btOutCount = 0;
     Object.keys(months).forEach(function (k) { pIn += months[k].in; pOut += months[k].out; });
@@ -1443,7 +1445,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     (PAYR || []).forEach(function (x) { spSum += Number(x.amount || 0); spCount++; });
     (TXR || []).forEach(function (x) { if (String(x.direction) !== "in") { btOutSum += Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0)); btOutCount++; } });
     let colSum = 0, colCount = 0;
-    (COLR || []).forEach(function (x) { const stt = String(x.status || ""); if (x.cancelled_at || stt === "cancelled" || (stt && stt !== "posted")) return; colSum += Number(x.amount || 0); colCount++; });
+    (COLR || []).forEach(function (x) { colSum += Number(x.amount || 0); colCount++; });
     ACT = { months: months, periodIn: pIn, periodOut: pOut, lastTxn: lastTxn, spSum: spSum, spCount: spCount, btOutSum: btOutSum, btOutCount: btOutCount, colSum: colSum, colCount: colCount };
     /* وضع تشخيص مخفي: ?debug=1 — يطبع تحت كل كارت المصدر والـparams والقيمة الخام */
     const DBG = window.__DBG = {};
@@ -1452,11 +1454,12 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     DBG.v3sup = { src: "api.cashflow_bundle_v3", params: "p_start=" + NEXT_DAY + " p_days=182", val: (V3SUP && V3SUP.supplier_total != null) ? V3SUP.supplier_total : null, rows: "supplier_total" };
     DBG.obl = { src: "api.cashflow_obligations_list_v1", params: "{}", val: (OBL ? OBL.reduce(function (a, o) { return a + Number(o.amount || 0); }, 0) : null), rows: OBL ? OBL.length : null };
     DBG.supov = { src: "api.supplier_overdue_v2", params: "p_asof=" + PER_TO, val: (SUPOV && SUPOV.total_egp != null) ? SUPOV.total_egp : null, rows: (SUPOV && SUPOV.count != null) ? SUPOV.count : null };
-    DBG.col = { src: "table collections", params: PER_FROM + " → " + PER_TO, val: (ACT ? ACT.colSum : null), rows: (ACT ? ACT.colCount : null) };
+    DBG.col = { src: "view collections_posted", params: PER_FROM + " → " + PER_TO, val: (ACT ? ACT.colSum : null), rows: (ACT ? ACT.colCount : null) };
+    DBG.ovr = { src: "api.overdue_report", params: "p_report_date=" + PER_TO, val: (OVR && OVR.totals) ? OVR.totals.remaining : null, rows: "-" };
     DBG.chk = { src: "bank_future_checks", params: "status=eq.معلق due_date>= " + PER_TO, val: (CHK ? CHK.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0) : null), rows: CHK ? CHK.length : null };
     DBG.pay = { src: "supplier_payments", params: PER_FROM + " → " + PER_TO, val: spSum, rows: spCount };
     DBG.tx = { src: "bank_transactions out", params: PER_FROM + " → " + PER_TO, val: btOutSum, rows: btOutCount };
-    const DBG_MAP = [["col"], ["pay"], ["v3sup", "supov"], ["supov"], ["bank"], ["bank", "supov", "v3sup"]];
+    const DBG_MAP = [["col"], ["pay"], ["ovr"], ["supov"], ["bank"], ["bank", "ovr", "supov"]];
     const renderDebug = function () {
       if (!/[?&]debug=1/.test(location.search)) return;
       const cards = document.querySelectorAll(".cf-c");
@@ -1585,7 +1588,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=134533"></script>
-<script src="brand.js?v=134533"></script>
+<script src="fitnum.js?v=134544"></script>
+<script src="brand.js?v=134544"></script>
 </body>
 </html>
