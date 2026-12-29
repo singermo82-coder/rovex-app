@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=220818"></script>
+<script src="permguard.js?v=220828"></script>
 
-<script src="theme.js?v=220818"></script>
-<script src="iconfamilies.js?v=220818"></script><script src="mobcards.js?v=220818"></script>
+<script src="theme.js?v=220828"></script>
+<script src="iconfamilies.js?v=220828"></script><script src="mobcards.js?v=220828"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=220818">
-<link rel="stylesheet" href="hubfix.css?v=220818">
-<link rel="stylesheet" href="themes.css?v=220818">
-<link rel="stylesheet" href="theme.css?v=220818">
+<link rel="stylesheet" href="styles.css?v=220828">
+<link rel="stylesheet" href="hubfix.css?v=220828">
+<link rel="stylesheet" href="themes.css?v=220828">
+<link rel="stylesheet" href="theme.css?v=220828">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=220818"></script>
-<script src="grade-standard.js?v=220818"></script>
-<script src="navsimple.js?v=220818"></script>
+<script src="i18n.js?v=220828"></script>
+<script src="grade-standard.js?v=220828"></script>
+<script src="navsimple.js?v=220828"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -293,6 +293,9 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .donut .lg i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-inline-end:4px;vertical-align:-1px}
 .donut .lg b{color:#0b1f33}
 .mbars{display:flex;align-items:flex-end;gap:10px;height:100%;min-height:60px;padding-top:4px}
+.mbars .mb.emp{align-items:center;justify-content:center;border-inline:1px dashed #d8e2ee;border-radius:6px;background:#f7fafc}
+.mbars .mb.emp em{font-style:normal;position:absolute;top:44%;transform:translateY(-50%);font-size:8.5px;font-weight:700;color:#93a5b8;white-space:nowrap}
+.mnote{font-size:10px;color:#41586f;margin-top:4px;text-align:center;line-height:1.5}
 .mbars .mb{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%;position:relative;padding-bottom:14px}
 .mbars .mb i{width:12px;border-radius:4px 4px 0 0;display:block}
 .mbars .mb i.i{background:#10b981}.mbars .mb i.o{background:#ef4444}
@@ -464,8 +467,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=220818"></script>
-<script src="pushowner.js?v=220818"></script>
+<script src="b-dash.js?v=220828"></script>
+<script src="pushowner.js?v=220828"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1227,7 +1230,10 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   /* ===== وضع المعاينة بأرقام حقيقية (?mock=1) — للعرض بس، مش بيلمس أي بيانات ===== */
   if (MOCK) {
     ACT = { colSum: 12450745.22, colCount: 68, spSum: 5232552, spCount: 22, btOutSum: 1459056.47, btOutCount: 10, periodIn: 0, periodOut: 0, months: {} };
-    ACT6 = { months: { "2026-07": { in: 8900000, out: 6400000 }, "2026-08": { in: 10200000, out: 7100000 }, "2026-09": { in: 9600000, out: 8200000 }, "2026-10": { in: 11400000, out: 7600000 }, "2026-11": { in: 0, out: 0 }, "2026-12": { in: 12450745.22, out: 5232552 } } };
+    const MCASE = (String(location.search).match(/mcase=(\d+)/) || [])[1] || "1";
+    ACT6 = { months: MCASE === "4"
+      ? { "2026-09": { in: 9600000, out: 8200000 }, "2026-10": { in: 11400000, out: 7600000 }, "2026-11": { in: 9110000, out: 6900000 }, "2026-12": { in: 12450745.22, out: 5232552 } }
+      : { "2026-12": { in: 12450745.22, out: 5232552 } } };
     BANK_TOT = 2905371.83;
     BANKV = { totals: { balance_egp: 2905371.83 }, per_currency: [{ currency: "EGP", balance_egp: 2419956.52 }, { currency: "USD", balance_egp: 5415.31 }, { currency: "خزينة EGP", balance_egp: 480000 }] };
     OVR = { totals: { remaining: 7751320 }, rows: [{ name: "عبد الراضي", remaining: 1575000 }, { name: "السد العالي", remaining: 1550000 }, { name: "جولد فلو", remaining: 1494927 }, { name: "القدس", remaining: 1164000 }, { name: "بدوي خير", remaining: 800000 }] };
@@ -1273,9 +1279,10 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const ageBands = [["1-30", "1–30 يوم", "#2563eb"], ["31-60", "31–60 يوم", "#f59e0b"], ["61-90", "61–90 يوم", "#8b5cf6"], ["90+", "أكثر من 90", "#ef4444"]];
   const ageParts = D ? ageBands.map(function (b) { return { v: num(D.aging.bands[b[0]]), c: b[2], n: b[1] }; }).filter(function (p) { return p.v > 0; }) : [];
   const M6 = (ACT6 && ACT6.months) ? ACT6.months : {};
+  /* مدى الرسم: آخر ٤ شهور تنتهي عند شهر نهاية الفلتر */
   const mKeys = (function () {
-    const out = []; const d = new Date(SIX_START + "T00:00:00Z");
-    for (let i = 0; i < 6; i++) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
+    const out = []; const d = new Date(PER_TO + "T00:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 3);
+    for (let i = 0; i < 4; i++) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
     return out;
   })();
   const chkParts = MOCK ? [
@@ -1302,11 +1309,19 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const g6 = (topCust.length && ovrTot) ? (num(topCust[0].v) / ovrTot * 100) : 0;
   const g7 = (topSup.length && supOvTot) ? (num(topSup[0].v) / supOvTot * 100) : 0;
   const g4Txt = g4.toFixed(1) + "%", g5Txt = g5.toFixed(1) + "%", g6Txt = g6.toFixed(1) + "%", g7Txt = g7.toFixed(1) + "%";
+  const mHas = function (k) { const r = M6[k] || {}; return (num(r.in) + num(r.out)) > 0; };
   const barMonths = mKeys.map(function (k) {
+    const lb = dv2MonthAr(k).replace(" 20", " ");
+    if (!mHas(k)) return '<div class="mb emp"><em>مفيش بيانات</em><span>' + lb + '</span></div>';
     const a = num((M6[k] || {}).in), b = num((M6[k] || {}).out), mx = Math.max(a, b, 1);
-    return '<div class="mb"><i class="i" style="height:' + Math.max(2, Math.round(a / mx * 100)) + '%"></i><i class="o" style="height:' + Math.max(2, Math.round(b / mx * 100)) + '%"></i><span>' + dv2MonthAr(k).replace(" 20", " ") + '</span></div>';
+    return '<div class="mb"><i class="i" style="height:' + Math.round(a / mx * 100) + '%"></i><i class="o" style="height:' + Math.round(b / mx * 100) + '%"></i><span>' + lb + '</span></div>';
   }).join("");
-  const netLine = mKeys.map(function (k) { return num((M6[k] || {}).in) - num((M6[k] || {}).out); });
+  const firstAct = mKeys.filter(mHas)[0] || null;
+  const emptyBefore = firstAct ? mKeys.filter(function (k) { return k < firstAct; }) : mKeys.slice();
+  const barsNote = !firstAct ? '<div class="mnote">مفيش حركات مسجلة في الشهور المعروضة</div>'
+    : (emptyBefore.length ? '<div class="mnote">الشهور اللي قبل ' + dv2MonthAr(firstAct).replace(" 20", " ") + ' مفيهاش حركات مسجلة في النظام</div>' : '');
+  const netKeys = mKeys.filter(function (k) { const r = M6[k] || {}; return (num(r.in) + num(r.out)) > 0; });
+  const netLine = netKeys.map(function (k) { return num((M6[k] || {}).in) - num((M6[k] || {}).out); });
   const supAging = ((SUPOV && SUPOV.rows) ? SUPOV.rows : []).reduce(function (a, r) { const d = num(r.days_overdue); const k = d > 90 ? 3 : d > 60 ? 2 : d > 30 ? 1 : 0; a[k] += num(r.remaining || r.amount); return a; }, [0, 0, 0, 0]);
   const supAgeParts = [0, 1, 2, 3].map(function (i) { return { v: supAging[i], c: ["#2563eb", "#f59e0b", "#8b5cf6", "#ef4444"][i], n: ["1–30", "31–60", "61–90", "90+"][i] }; }).filter(function (p) { return p.v > 0; });
 
@@ -1365,7 +1380,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
       <section class="bp s5 r2">
         <h2>المتحصلات مقابل السدادات — آخر ٦ شهور</h2>
-        <div class="bd barsbd"><div class="mbars">${barMonths || '<div class="muted small">مفيش حركة مسجّلة</div>'}</div><div class="mlg"><span><i style="background:#10b981"></i>متحصلات</span><span><i style="background:#ef4444"></i>سدادات</span></div></div>
+        <div class="bd barsbd"><div class="mbars">${barMonths}</div>${barsNote}<div class="mlg"><span><i style="background:#10b981"></i>متحصلات</span><span><i style="background:#ef4444"></i>سدادات</span></div></div>
       </section>
       <section class="bp s3 r2">
         <h2>أعمار المتأخرات على العملاء</h2>
@@ -1375,7 +1390,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <section class="bp s4 r2">
         <h2>صافي الحركة الشهرية</h2>
         <div class="bd"><div class="line">${dv2Area(netLine.length ? netLine : [0], 300, 84, "#2563eb")}</div>
-          <div class="lnrow">${mKeys.map(function (k, i) { if (i !== 0 && i !== 2 && i !== mKeys.length - 1) return ''; return '<span>' + dv2MonthAr(k).replace(" 20", " ") + '<b class="' + (netLine[i] < 0 ? "neg" : "") + '">' + dv2Short(netLine[i]) + '</b></span>'; }).join("")}</div>
+          <div class="lnrow">${netKeys.map(function (k, i) { if (netKeys.length > 3 && i !== 0 && i !== 2 && i !== netKeys.length - 1) return ''; return '<span>' + dv2MonthAr(k).replace(" 20", " ") + '<b class="' + (netLine[i] < 0 ? "neg" : "") + '">' + dv2Short(netLine[i]) + '</b></span>'; }).join("")}</div>
         </div>
       </section>
       <section class="bp s4 r2">
@@ -1664,7 +1679,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=220818"></script>
-<script src="brand.js?v=220818"></script>
+<script src="fitnum.js?v=220828"></script>
+<script src="brand.js?v=220828"></script>
 </body>
 </html>
