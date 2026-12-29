@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="permguard.js?v=115950"></script>
+
+<script src="theme.js?v=115950"></script>
+<script src="iconfamilies.js?v=115950"></script><script src="mobcards.js?v=115950"></script>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة الإدارة — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="styles.css?v=115950">
+<link rel="stylesheet" href="hubfix.css?v=115950">
+<link rel="stylesheet" href="themes.css?v=115950">
+<link rel="stylesheet" href="theme.css?v=115950">
+<script>
+/* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
+(function () {
+  var q = (location.search.match(/[?&]theme=([123])\b/) || [])[1];
+  var saved = null; try { saved = localStorage.getItem("rovex_rx_theme"); } catch (e) {}
+  var m = q || saved || "1";
+  window.__RX_THEME = m;
+  try { localStorage.setItem("rovex_rx_theme", m); } catch (e) {}
+  function apply() { document.body.classList.add("rx", "rx" + m); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply); else apply();
+})();
+</script>
+<style>
+  /* علامة ERP — الصفحة دي مش بتحمّل b-core، فالأنماط هنا */
+  .rx-logo{display:block;height:28px;width:auto;max-height:28px;flex:0 0 auto}
+  .rx-logo-sm{height:28px;max-height:28px}
+  @media (max-width:640px){.rx-logo{height:22px;max-height:22px}.rx-topbar{gap:8px;padding:0 10px 0 0}.rx-topbar .rx-tools{gap:6px}.rx-topbar .rx-themes{gap:4px}.rx-topbar .rx-sw{width:14px;height:14px;border-width:1.5px}.rx-topbar .rx-lang button{padding:4px 6px;font-size:10.5px}.rx-topbar .rx-avatar{width:26px!important;height:26px!important;min-width:26px!important;flex:0 0 26px!important}.rx-topbar .rx-avatar img{width:26px!important;height:26px!important;max-width:26px!important;max-height:26px!important}}
+  .erp-mark{display:inline-block;unicode-bidi:isolate;direction:ltr;background:none;border:0;padding:0;margin:0;color:inherit;font-weight:inherit;font-size:1em;letter-spacing:normal;line-height:inherit;white-space:nowrap}
+  .dash-hero{background:linear-gradient(135deg,#0f8b7a,#0b6f61);color:#fff;border-radius:18px;padding:18px 20px;
+    display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+  .dash-hero h1{font-size:22px;margin:2px 0 4px}
+  .dash-hero .sub{opacity:.85;font-size:12.5px}
+  .dash-hero .stamp{background:rgba(255,255,255,.16);border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.7}
+  .dcards{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .dcard{border-radius:12px;padding:9px 11px;border:1px solid transparent;min-width:0;display:block;text-decoration:none;color:inherit}
+  a.dcard{cursor:pointer;transition:transform .12s,box-shadow .12s}
+  a.dcard:hover{transform:translateY(-1px);box-shadow:0 3px 12px rgba(15,23,42,.12)}
+  a.dcard:focus-visible{outline:2px solid var(--g-brand,#0f8b7a);outline-offset:2px}
+  .dcards-head{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+  .dcards-link{font-size:12px;font-weight:600;color:var(--g-brand,#0f8b7a);text-decoration:none;white-space:nowrap}
+  .dcards-link:hover{text-decoration:underline}
+  .dcard .lbl{font-size:11px;font-weight:600;opacity:.85}
+  .dcard .val{font-size:19px;font-weight:700;margin:3px 0 1px;letter-spacing:-.3px;font-variant-numeric:tabular-nums;direction:ltr;text-align:right}
+  .dcard .foot{font-size:10.5px;opacity:.8;line-height:1.5}
+  .c-teal{background:#e8f5f2;border-color:#c9e6df;color:#0b5c50}
+  .c-blue{background:#e9f0fb;border-color:#cfdcf5;color:#1d3f7a}
+  .c-violet{background:#efeafb;border-color:#ddd3f4;color:#3f2f7a}
+  .c-amber{background:#fdf3e3;border-color:#f4e2c4;color:#7a5312}
+  .c-rose{background:#fbeaea;border-color:#f3d2d2;color:#8a2020}
+  .c-slate{background:#eef1f5;border-color:#dbe1e9;color:#2b3644}
+  .c-green{background:#e9f7ee;border-color:#cfe9d9;color:#12603a}
+  .dsec{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:14px}
+  .dpanel{background:#fff;border:1px solid var(--g-line);border-radius:14px;padding:14px}
+  .dpanel h2{font-size:14px;margin:0 0 2px}
+  .dpanel .cap{color:var(--g-text-dim);font-size:11.5px;margin-bottom:10px}
+  .dpanel[data-goto]{position:relative;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .dpanel[data-goto]:hover{border-color:var(--g-brand,#0f8b7a);box-shadow:0 2px 12px rgba(15,23,42,.07)}
+  .dpanel[data-goto]:focus-visible{outline:2px solid var(--g-brand,#0f8b7a);outline-offset:2px}
+  .dpanel[data-goto]>h2{padding-inline-end:22px}
+  .dpanel[data-goto]::after{content:"\2039";position:absolute;inset-inline-end:11px;top:9px;font-size:20px;line-height:1;color:var(--g-text-dim);opacity:.65}
+  .bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:6px}
+  .bars .b{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;min-width:0}
+  .bars .b i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(180deg,#12a58f,#0b6f61)}
+  .bars .b span{font-size:10px;color:var(--g-text-dim);white-space:nowrap}
+  .aging .row{margin-bottom:9px}
+  .aging .top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+  .aging .track{height:9px;background:var(--g-panel-2);border-radius:6px;overflow:hidden}
+  .aging .fill{height:100%;border-radius:6px}
+  .f1{background:#0f8b7a}.f2{background:#d9a13a}.f3{background:#5a5fc0}.f4{background:#c0505f}
+  .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+  .mini div{background:var(--g-panel-2);border-radius:10px;padding:8px 10px}
+  .mini span{display:block;font-size:10.5px;color:var(--g-text-dim)}
+  .mini b{font-size:15px;font-variant-numeric:tabular-nums;direction:ltr;display:block;text-align:right}
+  .miss{color:#8a1010;font-size:11px}
+  table.dt{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.dt th,table.dt td{padding:6px 8px;border-bottom:1px solid var(--g-line-soft);text-align:right}
+  table.dt td.num,table.dt th.num{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+  @media (max-width:640px){
+    /* ١) مساحة ميتة أقل فوق */
+    .content{padding:10px 12px 30px}
+    .dash-hero{padding:12px 14px;margin:0 0 10px;border-radius:14px;gap:8px}
+    .dash-hero h1{font-size:19px;margin:0 0 2px}
+    .dash-hero .sub{font-size:12px}
+    .dash-hero .stamp{padding:5px 9px;font-size:11px;line-height:1.5;border-radius:9px}
+
+    /* ٣) كارتين في الصف بحد أقصى */
+    .dcards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px;margin-bottom:10px}
+    .dcard{padding:10px 11px;border-radius:11px}
+
+    /* ٢) تسميات مقروءة */
+    .dcard .lbl{font-size:12.5px;line-height:1.35;font-weight:700}
+    .dcard .foot{font-size:11.5px;line-height:1.5}
+
+    /* ٦) الرقم ما يتكسرش على سطرين */
+    .dcard .val{font-size:clamp(12.5px,4.3vw,19px);letter-spacing:-.4px;white-space:nowrap;overflow:hidden}
+
+    .dsec{grid-template-columns:1fr;gap:10px;margin-bottom:10px}
+    .dpanel{padding:12px 12px 10px;border-radius:12px}
+    .dpanel h2{font-size:15px}
+    .dpanel .cap{font-size:11.5px;margin-bottom:8px}
+
+    /* ٤) صندوق الشارت على مقاس الشارت */
+    .bars{height:104px;margin-top:2px;gap:5px}
+    .bars .b span{font-size:9.5px}
+
+    /* ٥) جداول الموبايل: عمودين بالكتير وخط أكبر وصفوف أطول */
+    table.dt{font-size:13.5px}
+    table.dt th{font-size:12px;font-weight:700}
+    table.dt th,table.dt td{padding:12px 8px;line-height:1.35}
+    table.dt.dt-3 th:nth-child(2),table.dt.dt-3 td:nth-child(2){display:none}
+
+    .mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+    .mini span{font-size:11.5px}
+    .mini b{font-size:14.5px;white-space:nowrap}
+
+    /* ٧) الشريط مش sticky على الموبايل: كان بيغطي أول بانل */
+    .rx-topbar{position:static!important}
+    /* ٨) الهيرو سطرين: العنوان + ختم في سطر */
+    .dash-hero{flex-direction:column;gap:6px;padding:10px 12px}
+    .dash-hero .sub-long{display:none}
+    .dash-hero .stamp{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10.5px;line-height:1.4;padding:4px 8px}
+    .dash-hero .stamp div{white-space:nowrap}
+    /* ٩) كروت بطول واحد */
+    .dcard{display:flex;flex-direction:column}
+    .dcard .foot{margin-top:auto;min-height:2.9em}
+    /* ١٠) الاسم تحت الصورة بمسافة متساوية */
+    .rx-topbar .rx-avatar{width:24px!important;height:24px!important;min-width:24px!important;flex:0 0 24px!important}
+    .rx-topbar .rx-avatar img{width:24px!important;height:24px!important;max-width:24px!important;max-height:24px!important}.rx-topbar .rx-brand{flex:0 0 auto!important;justify-content:flex-end!important;margin:0}
+    .rx-topbar .rx-user-name{line-height:1.05}
+  }
+</style>
+<script src="i18n.js?v=115950"></script>
+<script src="grade-standard.js?v=115950"></script>
+<script src="navsimple.js?v=115950"></script>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-dash.js?v=115950"></script>
+<script src="pushowner.js?v=115950"></script>
+<script>
+/* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
+function rxTopbar(me) {
+  if (document.querySelector(".rx-topbar")) return;
+  const name = (me && me.full_name ? String(me.full_name) : "").trim();
+  const parts = name.split(/\s+/).filter(Boolean);
+  const initials = (parts.length >= 2 ? parts[0][0] + " " + parts[1][0] : (parts[0] || "؟").slice(0, 2));
+  const lang = (function () { try { return localStorage.getItem("rovex_lang") || "ar"; } catch (e) { return "ar"; } })();
+  const cur = String(window.__RX_THEME || "1");
+  const sw = (k, c, t) => '<button type="button" class="rx-sw' + (cur === k ? " on" : "") +
+    '" data-rx="' + k + '" title="' + t + '" aria-label="' + t + '" style="--sw:' + c + '"></button>';
+  const el = document.createElement("header");
+  el.className = "rx-topbar";
+  el.innerHTML =
+    '<div class="rx-tools">' +
+      
+      
+      '<div class="rx-user">' +
+    '<button type="button" class="rx-avatar" id="rxAvatar" aria-haspopup="menu" aria-expanded="false" title="' +
+        esc(name) + '"><img id="rxAvImg" alt="" hidden><span id="rxAvIni">' + esc(initials) + "</span></button>" +
+      '<div class="rx-menu" id="rxMenu" hidden role="menu">' +
+        '<div class="rx-menu-head"><div class="rx-menu-name">' + esc(name) + "</div>" +
+        '<div class="rx-menu-role">' + esc(roleLabel(me && me.role)) + "</div></div>" +
+        '<div class="rx-avbox">' +
+          '<div class="rx-av-prev" id="rxPrev"><span id="rxPrevIni">' + esc(initials) + '</span><img id="rxPrevImg" alt="" hidden></div>' +
+          '<div class="rx-av-col">' +
+            '<button type="button" class="rx-mini-btn" id="rxPick">اختيار صورة…</button>' +
+            '<button type="button" class="rx-mini-btn ghost" id="rxDel">إزالة الصورة</button>' +
+            '<div class="rx-av-msg" id="rxAvMsg"></div>' +
+          '</div>' +
+          '<input type="file" id="rxFile" accept="image/jpeg,image/png,image/webp" hidden>' +
+        '</div>' +
+        '<a class="rx-menu-item" href="account.html" role="menuitem">الحساب وكلمة المرور</a>' +
+        '<button type="button" class="rx-menu-item" id="rxOut" role="menuitem">خروج</button>' +
+        '<div class="rx-menu-build" id="rxBuild">build —</div>' +
+      "</div>" +
+          '<span class="rx-user-name">' + esc(name) + '</span>' +
+        '</div>' +
+    '<div class="rx-themes" role="group" aria-label="لون البرنامج">' +
+        sw("1", "#2f4f86", "كحلي فاتح") + sw("2", "#1d7558", "أخضر فاتح") + sw("3", "#8a6a3c", "بيج رملي") +
+      "</div>" +
+'<div class="rx-lang" role="group" aria-label="اللغة">' +
+        '<button type="button" data-lang="ar" class="' + (lang === "ar" ? "on" : "") + '">عربي</button>' +
+        '<button type="button" data-lang="en" class="' + (lang === "en" ? "on" : "") + '">EN</button>' +
+      "</div>" +
+      "</div>" +
+      '<div class="rx-brand"><img class="rx-logo" src="brand/rovex-erp.svg" alt="ROVEX ERP" width="193" height="28"></div>';
+
+  document.body.insertBefore(el, document.body.firstChild);
+
+  /* كروت الأرقام: الشاشة بترسم مجموعتين (٤ + ٤). بنضمهم في شبكة واحدة
+     عشان تبقى ٦ في الصف على اللاب زي المطلوب، مش صفين فيهم فراغ. */
+  var fitCols = function (g) {
+    var n = g.children.length;
+    if (!n) return;
+    /* ٨→٤×٢ · ٦→٦×١ · ٥→٥×١ · ٤→٤×١ — ومفيش صف ناقص في أي عرض فوق ٦٤٠ */
+    var cols = n <= 4 ? n : (n === 5 ? 5 : (n === 6 ? 6 : Math.ceil(n / Math.ceil(n / 4))));
+    g.style.setProperty("--cols", cols);
+    g.style.gridTemplateColumns = "repeat(" + cols + ",minmax(0,1fr))";
+  };
+  var mergeCards = function () {
+    var gs = document.querySelectorAll(".dcards");
+    for (var i = 1; i < gs.length; i++) {
+      while (gs[i].firstElementChild) gs[0].appendChild(gs[i].firstElementChild);
+      gs[i].parentNode.removeChild(gs[i]);
+    }
+    document.querySelectorAll(".dcards").forEach(fitCols);
+  };
+  setTimeout(mergeCards, 1200);
+  setTimeout(mergeCards, 3000);
+
+  const menu = el.querySelector("#rxMenu");
+  const av = el.querySelector("#rxAvatar");
+  const toggle = (on) => {
+    menu.hidden = !on;
+    av.setAttribute("aria-expanded", on ? "true" : "false");
+  };
+  av.addEventListener("click", (e) => { e.stopPropagation(); toggle(menu.hidden); });
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) toggle(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") toggle(false); });
+  el.querySelector("#rxOut").addEventListener("click", () => { if (typeof signOut === "function") signOut(); });
+
+  /* اللغة: نفس مفتاح البرنامج (rovex_lang) ونفس السلوك — إعادة تحميل */
+  el.querySelectorAll("[data-lang]").forEach((b) => b.addEventListener("click", () => {
+    try { localStorage.setItem("rovex_lang", b.dataset.lang); } catch (e) {}
+    location.reload();
+  }));
+
+  /* الثيم: تبديل فوري + محفوظ على الجهاز */
+  el.querySelectorAll("[data-rx]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.rx;
+    document.body.classList.remove("rx1", "rx2", "rx3");
+    document.body.classList.add("rx", "rx" + k);
+    window.__RX_THEME = k;
+    try { localStorage.setItem("rovex_rx_theme", k); } catch (e) {}
+    el.querySelectorAll("[data-rx]").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+
+  /* ===== صورة المستخدم ===== */
+  var avImg = el.querySelector("#rxAvImg"), avIni = el.querySelector("#rxAvIni");
+  var prevImg = el.querySelector("#rxPrevImg"), prevIni = el.querySelector("#rxPrevIni");
+  var fileIn = el.querySelector("#rxFile"), msg = el.querySelector("#rxAvMsg");
+  var say = function (t, bad) { msg.textContent = t || ""; msg.className = "rx-av-msg" + (bad ? " bad" : ""); };
+  var setAv = function (data) {
+    if (!data) {
+      avImg.hidden = true; avIni.hidden = false;
+      prevImg.hidden = true; prevIni.hidden = false;
+      return;
+    }
+    avImg.src = data; avImg.hidden = false; avIni.hidden = true;
+    prevImg.src = data; prevImg.hidden = false; prevIni.hidden = true;
+  };
+  avImg.addEventListener("error", function () { setAv(null); });   /* فشل التحميل → الحرفين */
+  prevImg.addEventListener("error", function () { setAv(null); });
+  var save = function (data, cb) {
+    rpc("my_avatar_set", { p_data: data }).then(function () {
+      setAv(data); say("تم حفظ الصورة ✓"); cb && cb(true);
+    }).catch(function (e) { say((e && e.message) || "تعذّر الحفظ — جرّب صورة أصغر.", true); cb && cb(false); });
+  };
+  el.querySelector("#rxPick").addEventListener("click", function () { fileIn.value = ""; fileIn.click(); });
+  fileIn.addEventListener("change", function () {
+    var f = fileIn.files && fileIn.files[0]; if (!f) return;
+    var ok = /^image\/(jpeg|png|webp)$/.test(f.type);
+    if (!ok) { say("الصيغة غير مدعومة — jpg أو png أو webp فقط.", true); return; }
+    if (f.size > 5 * 1024 * 1024) { say("الصورة أكبر من ٥ ميجا — اختر صورة أصغر.", true); return; }
+    say("جارٍ التجهيز…");
+    var fr = new FileReader();
+    fr.onload = function () {
+      var im = new Image();
+      im.onload = function () {
+        var S = 256, c = document.createElement("canvas");
+        c.width = S; c.height = S;
+        var x = c.getContext("2d");
+        var side = Math.min(im.width, im.height);
+        x.drawImage(im, (im.width - side) / 2, (im.height - side) / 2, side, side, 0, 0, S, S);
+        var out = c.toDataURL("image/webp", 0.9);
+        if (out.indexOf("data:image/webp") !== 0) out = c.toDataURL("image/jpeg", 0.9);
+        prevImg.src = out; prevImg.hidden = false; prevIni.hidden = true;
+        say("معاينة جاهزة — جارٍ الحفظ…");
+        save(out);
+      };
+      im.onerror = function () { say("تعذّر قراءة الصورة.", true); };
+      im.src = fr.result;
+    };
+    fr.onerror = function () { say("تعذّر قراءة الملف.", true); };
+    fr.readAsDataURL(f);
+  });
+  el.querySelector("#rxDel").addEventListener("click", function () {
+    rpc("my_avatar_clear", {}).then(function () { setAv(null); say("تمت الإزالة — رجعنا للحرفين."); })
+      .catch(function () { say("تعذّرت الإزالة.", true); });
+  });
+  rpc("my_avatar", {}).then(function (v) { if (v && v.avatar) setAv(v.avatar); }).catch(function () {});
+
+  /* بصمة البناء: من sw.js نفسه، مش رقم مكتوب */
+  fetch("sw.js", { cache: "no-store" }).then((r) => r.text()).then((t) => {
+    const m2 = /const BUILD = "([^"]+)"/.exec(t);
+    if (m2) el.querySelector("#rxBuild").textContent = "build " + m2[1];
+  }).catch(() => {});
+}
+
+(async () => {
+  const s = requireSession();
+  if (!s) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
+  const monthStart = today.slice(0, 8) + "01";
+  const daysThis = Number(today.slice(8, 10));
+  const prev = new Date(y, m - 2, 1);
+  const prevStart = prev.getFullYear() + "-" + String(prev.getMonth() + 1).padStart(2, "0") + "-01";
+  /* نفس عدد أيام الشهر الحالي، حتى تكون المقارنة يومًا بيوم */
+  const daysPrev = daysThis;
+  const prevLast = new Date(y, m - 2, daysThis);                       // آخر يوم داخل نافذة المقارنة
+  const prevLastIso = prevLast.getFullYear() + "-" + String(prevLast.getMonth() + 1).padStart(2, "0") + "-" + String(prevLast.getDate()).padStart(2, "0");
+  const prevWin = fmtDate(prevStart).slice(0, 5) + "–" + fmtDate(prevLastIso).slice(0, 5);
+
+  const safe = (p) => p.then((v) => ({ ok: true, v })).catch((e) => ({ ok: false, e: e }));
+  /* نداء واحد لكل أرقام الصفحة: api.dashboard_bundle(p_date) — بدل ستة نداءات متزامنة */
+  /* اللقطة السريعة أولًا (تتحدّث كل دقيقة على السيرفر)، والحيّ المباشر احتياطي لو فشلت أو رجعت فاضية */
+  const pBundle = safe((async () => {
+    try {
+      const v = await rpc("dashboard_bundle_fast", { p_date: today });
+      const full = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+      if (full) { if (v.snapshot_at) window.__SNAP_AT = v.snapshot_at; return v; }
+    } catch (e) {}
+    const v2 = await rpc("dashboard_bundle", { p_date: today });
+    if (v2 && v2.snapshot_at) window.__SNAP_AT = v2.snapshot_at;
+    return v2;
+  })());
+
+  /* اللقطة السريعة أولًا ثم الحيّ — نفس منطق dashboard_bundle_fast فوق،
+     عشان التقييمات والحدود المقترحة ما تدفعش ٦٦ نداء حيّ كل فتحة */
+  const fastFirst = async (fastFn, liveFn, args) => {
+    try {
+      const v = await rpc(fastFn, args);
+      const full = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
+      if (full) return v;
+    } catch (e) {}
+    return rpc(liveFn, args).catch(() => null);
+  };
+
+  const meP = rpc("me", {});
+  shell("dashboard", null);   /* الهيكل يظهر فورًا — الاسم والدور لما me توصل */
+  const me = await meP;
+  if (!me.member) { location.href = "signup.html"; return; }
+  applyMe(me);
+  rxTopbar(me);
+
+  const custOf = (r) => r.ok ? (Array.isArray(r.v) ? r.v : (r.v.rows || [])) : null;
+
+  /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
+function dataAtText() {
+  /* اللقطة: الرقم مقروء الساعة كذا، مش لحظي — لازم يبان على الشاشة */
+  if (window.__SNAP_AT) {
+    const sd = new Date(window.__SNAP_AT);
+    if (!isNaN(sd.getTime())) {
+      const pp = function (n) { return (n < 10 ? "0" : "") + n; };
+      return "من لقطة " + pp(sd.getHours()) + ":" + pp(sd.getMinutes());
+    }
+  }
+  const at = window.RPC_DATA_AT || {};
+  const ts = Object.keys(at).map(function (k) { return at[k]; }).filter(function (v) { return v > 0; });
+  if (!ts.length) return "—";
+  const d = new Date(Math.min.apply(null, ts));
+  const p = function (n) { return (n < 10 ? "0" : "") + n; };
+  return p(d.getHours()) + ":" + p(d.getMinutes());
+}
+
+/* عدّادات التقييم — من api.customer_grade، مفيش حساب هنا */
+const GRADES = { A: 0, B: 0, C: 0, D: 0, none: 0, prov: 0, total: 0, over: 0, failed: 0 };
+let CF_FAIL = false, D_FAIL = false;
+function gradesCard() {
+  if (!GRADES.total) return "";
+  const cell = (k, label, color) => `<div><span>${label}</span><b style="color:${color}">${GRADES[k]}</b></div>`;
+  return `<div class="cap" style="margin-top:10px">تقييمات العملاء (${GRADES.total} عميل)</div>
+    <div class="mini">
+      ${cell("A", "ممتاز", "#0f7b5f")}${cell("B", "جيد", "#0e7490")}
+      ${cell("C", "مقبول", "#b45309")}${cell("D", "ضعيف", "#b42318")}
+      ${cell("none", "مش محسوبة", "#55657a")}${cell("prov", "منها مبدئي", "#92400e")}
+    </div>
+    <div style="margin-top:8px">${gradeStandardHtml()}</div>
+    <div class="cap" style="margin-top:6px">
+      ${GRADES.over} عميل عدّى الحد الائتمان المقترح${GRADES.failed ? ` · تعذّر تقييم ${GRADES.failed} عميل` : ""}
+    </div>`;
+}
+let BANK_P = null;
+function fillBankBal() {
+  /* رصيد البنوك والخزائن = رصيد اليوم الحقيقي، مش رصيد أول الشهر (مفيش بيانات بنوك قبل 27/12) */
+  if (!BANK_P) BANK_P = rpc("bank_egp_summary", { p_date: today }).catch(function () { return null; });
+  BANK_P.then(function (v) {
+    const val = document.getElementById("bankBalVal"), foot = document.getElementById("bankBalFoot");
+    if (!val) return;
+    const bal = (v && v.totals && v.totals.balance_egp !== undefined && v.totals.balance_egp !== null) ? v.totals.balance_egp : null;
+    if (bal === null) { val.textContent = "—"; foot.textContent = "تعذّر الحساب"; return; }
+    val.textContent = fmtMoney2(Number(bal || 0));
+    foot.textContent = "بسعر العملة لكل حساب · " + fmtDate(today);
+  });
+}
+let SUPOV_P = null;
+function fillSupOv() {
+  if (!SUPOV_P) SUPOV_P = rpc("supplier_overdue_v2", { p_asof: today }).catch(function () { return null; });
+  SUPOV_P.then(function (v) {
+    const val = document.getElementById("supOvVal"), foot = document.getElementById("supOvFoot");
+    if (!val) return;
+    if (!v) { val.textContent = "—"; foot.textContent = "تعذّر الحساب"; return; }
+    val.textContent = fmtMoney2(Number(v.total_egp || 0));
+    foot.textContent = (v.count || 0) + " توريد متأخر · حتى " + fmtDate(today);
+    const tot = document.getElementById("supOvTotal");
+    if (tot) tot.textContent = fmtMoney2(Number(v.total_egp || 0));
+    const tb = document.getElementById("supOvRows");
+    if (tb) {
+      const rows = (v.rows || []).slice().sort(function (a, b) { return (b.days_late || 0) - (a.days_late || 0); }).slice(0, 8);
+      tb.innerHTML = rows.length ? rows.map(function (r) {
+        return "<tr><td>" + esc(r.name || "—") + "</td><td class=\"muted\">" + (r.days_late || 0) + " يوم</td><td class=\"num\">" + fmtMoney2(Number(r.remaining || 0)) + "</td></tr>";
+      }).join("") : "<tr><td colspan=\"3\" class=\"muted\" style=\"text-align:center\">مفيش متأخرات</td></tr>";
+    }
+  });
+}
+
+function draw(D, CF, CFP, SUP, CUST, pend) {
+  /* رد فاضي أو بدون start_date = فشل، مش «مفيش حركة» */
+  if (CF && (!CF.start_date || (Array.isArray(CF) && !CF.length))) CF = null;
+  const num = (v) => Number(v || 0);
+  const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
+  const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
+  const deltaChip = (a, b) => {
+    if (b === null || a === null) return `<span class="foot">لا مقارنة</span>`;
+    /* نسبة على رقم تغيّرت إشارته لا معنى لها: تُقال الكلمتان والأرقام بجانب بعضها */
+    if ((a < 0) !== (b < 0)) {
+      return `<span class="foot">تحوّل من ${b < 0 ? "سالب" : "موجب"} إلى ${a < 0 ? "سالب" : "موجب"} · ${prevWin} ${money(b)}</span>`;
+    }
+    const p = pct(a, b);
+    if (p === null || !isFinite(p)) return `<span class="foot">لا مقارنة (${prevWin} ${money(b)})</span>`;
+    const up = p >= 0;
+    return `<span class="foot">${up ? "▲" : "▼"} ${Math.abs(p).toFixed(1)}% عن ${prevWin} (${money(b)})</span>`;
+  };
+  /* تلات حالات مختلفة: لسه بيحسب · الخادم ما ردّش · فيه رد ومفيش حركة في الفترة */
+  const bad = CF_FAIL || D_FAIL;
+  const missing = (what) => pend
+    ? `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">…</div><div class="foot">جارٍ الحساب</div></div>`
+    : bad
+      ? `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot miss">تعذّر جلب الرقم: الخادم ما ردّش في الوقت — <a href="#" onclick="location.reload();return false">إعادة المحاولة</a></div></div>`
+      : `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot">مفيش حركة في الفترة</div></div>`;
+
+  /* ---- money this month vs last ---- */
+  /* الداخل = الوارد المخطَّط + التحصيلات الفعلية في نفس الشهر (محمد طلبها 29/12) */
+  const collNow = (D && D.collected_period !== undefined && D.collected_period !== null) ? num(D.collected_period) : 0;
+  const inPlanned = CF ? num(CF.total_in) : null;
+  const inNow = inPlanned === null ? null : inPlanned + collNow;
+  const outNow = CF ? num(CF.total_out) : null;
+  const inPrev = CFP ? num(CFP.total_in) : null, outPrev = CFP ? num(CFP.total_out) : null;
+  const netNow = (inNow !== null && outNow !== null) ? inNow - outNow : null;
+  const netPrev = (inPrev !== null && outPrev !== null) ? inPrev - outPrev : null;
+
+  /* ---- weekly incoming bars (from the cash centre's own weekly rows) ---- */
+  const weeks = (CF && CF.weekly) ? CF.weekly.slice(-8) : [];
+  const wMax = Math.max.apply(null, weeks.map((w) => num(w.incoming)).concat([1]));
+  const barsHtml = weeks.length
+    ? weeks.map((w) => `<div class="b"><i style="height:${Math.max(3, Math.round(num(w.incoming) / wMax * 100))}%"></i><span>${fmtDate(w.week).slice(0, 5)}</span></div>`).join("")
+    : `<div class="muted small">${pend ? "جارٍ الحساب" : (CF_FAIL ? "تعذّر جلب أسابيع الفترة: الخادم ما ردّش في الوقت" : "مفيش أسابيع مسجّلة في الفترة")}</div>`;
+
+  /* ---- aging ---- */
+  const bands = [["1-30", "1–30 يوم", "f1"], ["31-60", "31–60 يوم", "f2"], ["61-90", "61–90 يوم", "f3"], ["90+", "أكثر من 90 يوم", "f4"]];
+  const agingTotal = D ? num(D.aging.total) : 0;
+  const agingHtml = D ? bands.map(([k, label, cls]) => {
+    const amt = num(D.aging.bands[k]);
+    const share = agingTotal ? amt / agingTotal * 100 : 0;
+    return `<div class="row"><div class="top"><span>${label}</span><span><b>${money(amt)}</b> · ${share.toFixed(1)}%</span></div>
+      <div class="track"><div class="fill ${cls}" style="width:${share.toFixed(1)}%"></div></div></div>`;
+  }).join("") : `<div class="muted small">—</div>`;
+
+  /* أدنى رصيد = الإقفال عندما لا تكون هناك حركة بعد يوم الحد الأدنى */
+  const sameFloor = !!(CF && CF.lowest_balance != null && CF.closing != null &&
+    Math.abs(num(CF.lowest_balance) - num(CF.closing)) < 0.005);
+
+  /* ---- tables ---- */
+  const topOverdue = (D && D.overdue_rows ? D.overdue_rows : []).slice(0, 6);
+  const topCustomers = (CUST || []).map((r) => ({ name: r.name || r.customer_name, bal: num(r.open) }))
+    .filter((r) => r.name && r.bal > 0.005).sort((a, b) => b.bal - a.bal).slice(0, 6);
+
+  const supNext = (SUP && SUP.next) ? SUP.next.slice(0, 5) : [];
+
+  document.getElementById("content").innerHTML = `
+    <div class="dash-hero">
+      <div>
+        <div class="sub">${esc(companyName())}</div>
+        <h1>لوحة الإدارة</h1>
+        
+      </div>
+      <div class="stamp">
+        <div>اليوم ${fmtDate(today)}</div>
+        <div>الشهر ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div>مقارنةً بـ ${fmtDate(prevStart)} — ${fmtDate(prevLastIso)} (نفس عدد الأيام)</div>
+        <div>قراءة البيانات ${dataAtText()}</div>
+      </div>
+    </div>
+
+    <div class="dcards-head"><a class="dcards-link" href="cash-flow.html">مركز السيولة ←</a></div>
+    <div class="dcards">
+      ${inNow === null ? missing("الداخل هذا الشهر") : `<div class="dcard c-teal"><div class="lbl">الداخل هذا الشهر</div><div class="val">${money(inNow)}</div><div class="foot">مخطَّط ${money(inPlanned)} · تحصيلات ${money(collNow)}</div></div>`}
+      ${outNow === null ? missing("الخارج هذا الشهر") : `<div class="dcard c-rose"><div class="lbl">الخارج هذا الشهر</div><div class="val">${money(outNow)}</div>${deltaChip(outNow, outPrev)}</div>`}
+      ${netNow === null ? missing("الصافي هذا الشهر") : `<div class="dcard ${netNow >= 0 ? "c-green" : "c-amber"}"><div class="lbl">الصافي هذا الشهر</div><div class="val">${money(netNow)}</div>${deltaChip(netNow, netPrev)}</div>`}
+      ${D ? `<a class="dcard c-blue" href="weekly-overdue.html" aria-label="فتح شاشة التقرير الأسبوعي للمتأخرات"><div class="lbl">المتأخرات على العملاء</div><div class="val">${money(D.overdue_total)}</div><div class="foot">رصيد مُرحّل أسبوعيًا لـ ${(D.overdue_rows || []).length} عميل · حتى ${fmtDate(D.position_date)}</div></a>` : missing("المتأخرات على العملاء")}
+      <a class="dcard c-rose" href="supplier-bulk-deliveries.html" aria-label="فتح شاشة توريدات الموردين"><div class="lbl">متأخرات الموردين</div><div class="val" id="supOvVal">…</div><div class="foot" id="supOvFoot">جارٍ الحساب</div></a>
+    </div>
+
+    <div class="dcards">
+      ${CF ? `<a class="dcard c-slate" href="hub-banks.html" aria-label="فتح شاشة البنوك والخزينة"><div class="lbl">أرصدة البنوك والخزائن</div><div class="val" id="bankBalVal">…</div><div class="foot" id="bankBalFoot">جارٍ الحساب</div></a>` : missing("أرصدة البنوك")}
+      ${CF ? `<div class="dcard ${num(CF.position) >= 0 ? "c-green" : "c-amber"}"><div class="lbl">النقد بعد الالتزامات المرحّلة</div><div class="val">${money(CF.position)}</div><div class="foot">لا يشمل مستحقات العملاء ${money(CF.management ? CF.management.customer_receivables : null)}</div></div>` : missing("النقد بعد الالتزامات")}
+      ${CF ? `<div class="dcard ${num(CF.closing) >= 0 ? "c-green" : "c-rose"}"><div class="lbl">الإقفال المتوقع — ${fmtDate(CF.end_date)}</div><div class="val">${money(CF.closing)}</div><div class="foot">بعد ${CF.days} يوم من ${fmtDate(CF.start_date)}${sameFloor ? " · لا حركة بعد " + fmtDate(CF.lowest_date) : ""}</div></div>` : missing("الإقفال المتوقع")}
+      ${CF ? `<div class="dcard c-violet"><div class="lbl">أدنى رصيد متوقع — ${CF.lowest_date ? fmtDate(CF.lowest_date) : "—"}</div><div class="val">${money(CF.lowest_balance)}</div><div class="foot">${sameFloor ? "هو نفسه الإقفال: لا حركة مجدولة بعد هذا اليوم" : "أقل رصيد داخل الفترة"}</div></div>` : missing("أدنى رصيد")}
+    </div>
+
+    <div class="dsec">
+      <section class="dpanel">
+        <h2>الوارد الأسبوعي</h2>
+        <div class="cap">كل المصادر، من جدول الأسابيع في مركز السيولة · ${CF ? fmtDate(CF.start_date) + " — " + fmtDate(CF.end_date) : "—"}</div>
+        <div class="bars">${barsHtml}</div>
+      </section>
+      <section class="dpanel" data-goto="weekly-overdue.html" role="link" tabindex="0" aria-label="فتح شاشة التقرير الأسبوعي للمتأخرات">
+        <h2>أعمار المتأخرات</h2>
+        <div class="cap">الفواتير المتأخرة فقط · ${D ? money(agingTotal) : "—"} حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+        <div class="aging">${agingHtml}</div>
+      </section>
+    </div>
+
+    <div class="dsec">
+      <section class="dpanel" data-goto="position.html" role="link" tabindex="0" aria-label="فتح شاشة الموقف المالي">
+        <h2>أكبر المتأخرات · ${D ? money(D.overdue_total) : "—"}</h2>
+        <div class="cap">رصيد مُرحّل لكل عميل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+        <table class="dt dt-3"><thead><tr><th>العميل</th><th>المندوب</th><th class="num">المتأخرات</th></tr></thead>
+        <tbody>${topOverdue.length ? topOverdue.map((r) => `<tr><td data-no-i18n>${esc(r.customer_name)}</td><td class="muted">${esc(r.representative || "—")}</td><td class="num">${money(r.remaining)}</td></tr>`).join("") : `<tr><td colspan="3" class="muted" style="text-align:center">مفيش استحقاقات قريبة</td></tr>`}</tbody></table>
+      </section>
+      <section class="dpanel" data-goto="supplier-deliveries.html" role="link" tabindex="0" aria-label="فتح شاشة توريدات الموردين">
+        <h2>متأخرات الموردين · <span id="supOvTotal">…</span></h2>
+        <div class="cap">أقدم استحقاق متأخر لكل مورد · حتى ${fmtDate(today)}</div>
+        <table class="dt dt-3"><thead><tr><th>المورد</th><th>أيام التأخير</th><th class="num">المتأخر</th></tr></thead>
+        <tbody id="supOvRows"><tr><td colspan="3" class="muted">جارٍ الحساب</td></tr></tbody></table>
+      </section>
+    </div>
+
+    <div class="dsec">
+      <section class="dpanel" data-goto="hub-suppliers.html" role="link" tabindex="0" aria-label="فتح شاشة الموردين">
+        <h2>الموردون والمستحقات</h2>
+        <div class="cap">أرقام لوحة الموردين · حتى ${fmtDate(today)}</div>
+        <div class="mini">
+          <div><span>المستحق للموردين</span><b>${SUP ? money(SUP.outstanding) : "—"}</b></div>
+          <div><span>متأخر</span><b>${SUP ? money(SUP.overdue) : "—"}</b></div>
+          <div><span>مسدد هذا الشهر</span><b>${SUP ? money(SUP.paid_mtd) : "—"}</b></div>
+          <div><span>مسدد هذه السنة</span><b>${SUP ? money(SUP.paid_ytd) : "—"}</b></div>
+        </div>
+        ${supNext.length ? `<table class="dt dt-3" style="margin-top:10px"><thead><tr><th>استحقاق قريب</th><th>المورد</th><th class="num">المبلغ</th></tr></thead>
+        <tbody>${supNext.map((r) => `<tr><td>${esc(r.due_date ? fmtDate(r.due_date) : (r.date ? fmtDate(r.date) : "—"))}</td><td>${esc(r.supplier_name || r.name || "—")}</td><td class="num">${money(r.amount != null ? r.amount : r.remaining)}</td></tr>`).join("")}</tbody></table>` : `<div class="muted" style="margin-top:10px;font-size:12.5px">مفيش استحقاقات قريبة</div>`}
+      </section>
+      <section class="dpanel" data-goto="collections.html" role="link" tabindex="0" aria-label="فتح شاشة التحصيل">
+        <h2>التحصيل والائتمان</h2>
+        <div class="cap">من لوحة المتابعة · الفترة ${D ? fmtDate(D.period_start) + " — " + fmtDate(D.period_end) : "—"}</div>
+        <div class="mini">
+          <div><span>تحصيل الفترة</span><b>${D ? money(D.collected_period) : "—"}</b></div>
+          <div><span>تحصيل من بداية السنة</span><b>${D ? money(D.collected_ytd) : "—"}</b></div>
+          <div><span>الرصيد المفتوح</span><b>${D ? money(D.total_open) : "—"}</b></div>
+          <div><span>استخدام حد الائتمان</span><b>${D && D.credit_util != null ? fmtPct(D.credit_util) : "—"}</b></div>
+        </div>
+        <div class="cap" style="margin-top:10px">عملاء نشطون ${D ? D.customers_count : "—"} · مستحق خلال 7 أيام ${D ? money(D.due7) : "—"}</div>
+        ${gradesCard()}
+      </section>
+    </div>
+
+    `;
+  /* الكارت بيترسم من جديد مع كل draw — لازم نعيد تعبئته بعد كل رسم */
+  fillSupOv();
+  fillBankBal();
+  }
+
+  fillSupOv();
+
+  /* أول رسم: كل ما لا ينتظر الخزينة — تظهر أرقامه في نحو ثانيتين */
+  const bR = await pBundle;
+  const b = (bR.ok && bR.v) ? bR.v : {};
+  const dR = { ok: !!b.dashboard, v: b.dashboard };
+  const supR = { ok: !!b.suppliers, v: b.suppliers };
+  const custR = { ok: !!b.customers, v: b.customers };
+  draw(dR.ok ? dR.v : null, null, null, supR.ok ? supR.v : null, custOf(custR), true);
+  document.getElementById("boot").remove();
+
+  /* ثم الرسم الكامل عندما تصل الخزينة */
+  const cfR = { ok: !!b.cashflow, v: b.cashflow };
+  const cfPrevR = { ok: !!b.cashflow_prev, v: b.cashflow_prev };
+  CF_FAIL = !cfR.ok || !cfR.v || (Array.isArray(cfR.v) && !cfR.v.length) || !cfR.v.start_date;
+  D_FAIL = !dR.ok || !dR.v;
+  draw(dR.ok ? dR.v : null, cfR.ok ? cfR.v : null, cfPrevR.ok ? cfPrevR.v : null,
+       supR.ok ? supR.v : null, custOf(custR), false);
+
+  /* التقييمات: نداء لكل عميل على api.customer_grade، وبعدها نعيد الرسم */
+  (async () => {
+    try {
+      const cs = custOf(custR) || [];
+      /* إعادة محاولة واحدة: الفشل بيتحسب «تعذّر»، مش «مش محسوبة» */
+      const call = async (fn, id) => {
+        for (let a = 0; a < 2; a++) {
+          try { const v = await rpc(fn, { p_customer: id, p_as_of: today }); if (v) return v; } catch (e) {}
+        }
+        return null;
+      };
+    /* تبويب النداءات: 66 نداء مرة واحدة بيرجع فشل جزئي، فبنمشي 8 في المرة */
+    const pool = async (items, worker, n) => {
+      const out = new Array(items.length);
+      let idx = 0;
+      const run = async () => { while (idx < items.length) { const k = idx++; out[k] = await worker(items[k]); } };
+      await Promise.all(Array.from({ length: Math.min(n || 8, items.length) }, run));
+      return out;
+    };
+      /* نداء جماعي واحد بدل نداء لكل عميل، مع احتياطي للمشتركين الغائبين عن النداء الجماعي */
+      const bulkG = await fastFirst("customer_grades_fast", "customer_grades", { p_as_of: today });
+      const gArr = Array.isArray(bulkG) ? bulkG : ((bulkG && bulkG.rows) || []);
+      const gMap = new Map(gArr.filter((x) => x && x.customer_id).map((x) => [String(x.customer_id), x]));
+      const missing = cs.filter((c) => !gMap.has(String(c.id)));
+      if (missing.length) {
+        const extra = await pool(missing, (c) => call("customer_grade", c.id), 4);
+        missing.forEach((c, i) => { if (extra[i]) gMap.set(String(c.id), extra[i]); });
+      }
+      const gs = cs.map((c) => gMap.get(String(c.id)) || null);
+      const cpBulk = await fastFirst("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: today });
+      const cpArr = Array.isArray(cpBulk) ? cpBulk : ((cpBulk && cpBulk.rows) || []);
+      const cpMap = new Map(cpArr.map((x) => [String(x.customer_id), x]));
+      const cps = cs.map((c) => cpMap.get(String(c.id)) || null);
+      GRADES.total = cs.length;
+      gs.forEach((g) => {
+        if (!g) { GRADES.failed++; return; }
+        if (g.code === "grade.no_invoice_activity" || g.grade == null) GRADES.none++;
+        else { if (GRADES[g.grade] != null) GRADES[g.grade]++; if (g.provisional) GRADES.prov++; }
+      });
+      GRADES.over = cps.filter((cp) => cp && Number(cp.over_by) > 0).length;
+      draw(dR.ok ? dR.v : null, cfR.ok ? cfR.v : null, cfPrevR.ok ? cfPrevR.v : null,
+           supR.ok ? supR.v : null, custOf(custR), false);
+    } catch (e) {}
+  })();
+
+
+})();
+
+document.addEventListener('click', function (e) {
+  if (e.target.closest('a,button,input,select,textarea')) return;
+  var c = e.target.closest('.dpanel[data-goto]');
+  if (!c) return;
+  location.href = c.getAttribute('data-goto');
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  if (!e.target.closest) return;
+  if (e.target.closest('a,button,input,select,textarea')) return;
+  var c = e.target.closest('.dpanel[data-goto]');
+  if (!c) return;
+  e.preventDefault();
+  location.href = c.getAttribute('data-goto');
+});
+</script>
+<script src="fitnum.js?v=115950"></script>
+<script src="brand.js?v=115950"></script>
+</body>
+</html>
