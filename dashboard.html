@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=101526"></script>
+<script src="permguard.js?v=101946"></script>
 
-<script src="theme.js?v=101526"></script>
-<script src="iconfamilies.js?v=101526"></script><script src="mobcards.js?v=101526"></script>
+<script src="theme.js?v=101946"></script>
+<script src="iconfamilies.js?v=101946"></script><script src="mobcards.js?v=101946"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=101526">
-<link rel="stylesheet" href="hubfix.css?v=101526">
-<link rel="stylesheet" href="themes.css?v=101526">
-<link rel="stylesheet" href="theme.css?v=101526">
+<link rel="stylesheet" href="styles.css?v=101946">
+<link rel="stylesheet" href="hubfix.css?v=101946">
+<link rel="stylesheet" href="themes.css?v=101946">
+<link rel="stylesheet" href="theme.css?v=101946">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,14 +142,14 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=101526"></script>
-<script src="grade-standard.js?v=101526"></script>
-<script src="navsimple.js?v=101526"></script>
+<script src="i18n.js?v=101946"></script>
+<script src="grade-standard.js?v=101946"></script>
+<script src="navsimple.js?v=101946"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=101526"></script>
-<script src="pushowner.js?v=101526"></script>
+<script src="b-dash.js?v=101946"></script>
+<script src="pushowner.js?v=101946"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -453,7 +453,11 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       : `<div class="dcard c-slate"><div class="lbl">${what}</div><div class="val">—</div><div class="foot">مفيش حركة في الفترة</div></div>`;
 
   /* ---- money this month vs last ---- */
-  const inNow = CF ? num(CF.total_in) : null, outNow = CF ? num(CF.total_out) : null;
+  /* الداخل = الوارد المخطَّط + التحصيلات الفعلية في نفس الشهر (محمد طلبها 29/12) */
+  const collNow = (D && D.collected_period !== undefined && D.collected_period !== null) ? num(D.collected_period) : 0;
+  const inPlanned = CF ? num(CF.total_in) : null;
+  const inNow = inPlanned === null ? null : inPlanned + collNow;
+  const outNow = CF ? num(CF.total_out) : null;
   const inPrev = CFP ? num(CFP.total_in) : null, outPrev = CFP ? num(CFP.total_out) : null;
   const netNow = (inNow !== null && outNow !== null) ? inNow - outNow : null;
   const netPrev = (inPrev !== null && outPrev !== null) ? inPrev - outPrev : null;
@@ -503,7 +507,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
     <div class="dcards-head"><a class="dcards-link" href="cash-flow.html">مركز السيولة ←</a></div>
     <div class="dcards">
-      ${inNow === null ? missing("الداخل هذا الشهر") : `<div class="dcard c-teal"><div class="lbl">الداخل هذا الشهر</div><div class="val">${money(inNow)}</div>${deltaChip(inNow, inPrev)}</div>`}
+      ${inNow === null ? missing("الداخل هذا الشهر") : `<div class="dcard c-teal"><div class="lbl">الداخل هذا الشهر</div><div class="val">${money(inNow)}</div><div class="foot">مخطَّط ${money(inPlanned)} · تحصيلات ${money(collNow)}</div></div>`}
       ${outNow === null ? missing("الخارج هذا الشهر") : `<div class="dcard c-rose"><div class="lbl">الخارج هذا الشهر</div><div class="val">${money(outNow)}</div>${deltaChip(outNow, outPrev)}</div>`}
       ${netNow === null ? missing("الصافي هذا الشهر") : `<div class="dcard ${netNow >= 0 ? "c-green" : "c-amber"}"><div class="lbl">الصافي هذا الشهر</div><div class="val">${money(netNow)}</div>${deltaChip(netNow, netPrev)}</div>`}
       ${D ? `<a class="dcard c-blue" href="weekly-overdue.html" aria-label="فتح شاشة التقرير الأسبوعي للمتأخرات"><div class="lbl">المتأخرات على العملاء</div><div class="val">${money(D.overdue_total)}</div><div class="foot">رصيد مُرحّل أسبوعيًا لـ ${(D.overdue_rows || []).length} عميل · حتى ${fmtDate(D.position_date)}</div></a>` : missing("المتأخرات على العملاء")}
@@ -661,7 +665,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=101526"></script>
-<script src="brand.js?v=101526"></script>
+<script src="fitnum.js?v=101946"></script>
+<script src="brand.js?v=101946"></script>
 </body>
 </html>
