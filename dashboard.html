@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=125107"></script>
+<script src="permguard.js?v=125310"></script>
 
-<script src="theme.js?v=125107"></script>
-<script src="iconfamilies.js?v=125107"></script><script src="mobcards.js?v=125107"></script>
+<script src="theme.js?v=125310"></script>
+<script src="iconfamilies.js?v=125310"></script><script src="mobcards.js?v=125310"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=125107">
-<link rel="stylesheet" href="hubfix.css?v=125107">
-<link rel="stylesheet" href="themes.css?v=125107">
-<link rel="stylesheet" href="theme.css?v=125107">
+<link rel="stylesheet" href="styles.css?v=125310">
+<link rel="stylesheet" href="hubfix.css?v=125310">
+<link rel="stylesheet" href="themes.css?v=125310">
+<link rel="stylesheet" href="theme.css?v=125310">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=125107"></script>
-<script src="grade-standard.js?v=125107"></script>
-<script src="navsimple.js?v=125107"></script>
+<script src="i18n.js?v=125310"></script>
+<script src="grade-standard.js?v=125310"></script>
+<script src="navsimple.js?v=125310"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -355,8 +355,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=125107"></script>
-<script src="pushowner.js?v=125107"></script>
+<script src="b-dash.js?v=125310"></script>
+<script src="pushowner.js?v=125310"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -943,6 +943,32 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const chk30 = chkPend.filter(function (c) { return c.due_date >= today && c.due_date <= d30; });
   const chk30Sum = chk30.reduce(function (a, c) { return a + num(c.amount); }, 0);
   const chkPendSum = chkPend.reduce(function (a, c) { return a + num(c.amount); }, 0);
+  const d60 = dv2AddDays(today, 60), d90 = dv2AddDays(today, 90);
+  const chk60 = chkPend.filter(function (c) { return c.due_date > d30 && c.due_date <= d60; });
+  const chk90 = chkPend.filter(function (c) { return c.due_date > d60 && c.due_date <= d90; });
+  const chk60Sum = chk60.reduce(function (a, c) { return a + num(c.amount); }, 0);
+  const chk90Sum = chk90.reduce(function (a, c) { return a + num(c.amount); }, 0);
+  const supTotal = num(SUP && SUP.total_egp);
+  const oblAll = (OBL || []).filter(function (o) { var st = String(o.status || ""); return !st || /open|مستحق|pending|معلق/i.test(st); });
+  const oblSum = oblAll.reduce(function (a, o) { return a + num(o.amount); }, 0);
+  const oblCount = oblAll.length;
+  const paidTotal = ACT ? (num(ACT.spSum) + num(ACT.btOutSum)) : 0;
+  const fwdM = (FWD && FWD.monthly) ? FWD.monthly : [];
+  const fwdRows3 = fwdM.slice(0, 3);
+  const fwdIn3 = fwdRows3.reduce(function (a, m) { return a + num(m.incoming); }, 0);
+  const riskDate = (FWD && FWD.first_risk_date) ? String(FWD.first_risk_date).slice(0, 10) : null;
+  const riskCls = riskDate ? "warn" : "";
+  const riskBig = riskDate ? fmtDate(riskDate) : (FWD ? "مفيش عجز" : "—");
+  const riskLine = riskDate
+    ? ("أول تاريخ كاش متوقع سالب · أقل رصيد " + money(FWD.lowest_balance) + " يوم " + fmtDate(FWD.lowest_date) + " · إقفال " + fmtDate(FWD.end_date) + " = " + money(FWD.closing))
+    : (FWD ? ("الكاش مش هيعطل لحد " + fmtDate(FWD.end_date) + " · أقل رصيد " + money(FWD.lowest_balance)) : "جارٍ الحساب…");
+  const fwdTable = fwdM.length ? ('<table><thead><tr><th>الشهر</th><th>داخل متوقع</th><th>خارج متوقع</th><th>الصافي</th><th>الرصيد التراكمي</th></tr></thead><tbody>' +
+      fwdM.map(function (m) {
+        const net = num(m.incoming) - num(m.outgoing), cl = num(m.closing);
+        return '<tr class="' + (cl < 0 ? 'bad' : '') + '"><td class="m">' + dv2MonthAr(m.month) + '</td><td>' + money(m.incoming) + '</td><td>' + money(m.outgoing) + '</td><td class="' + (net < 0 ? 'neg' : '') + '">' + money(net) + '</td><td class="' + (cl < 0 ? 'neg' : '') + '">' + money(cl) + '</td></tr>';
+      }).join('') +
+      '</tbody></table>') : '<div class="dv2-empty">مفيش توقع متاح</div>';
+
   const actM = (ACT && ACT.months) ? ACT.months : {};
   const cfmMonths = CFM || [];
   let actFirst = null;
@@ -1351,7 +1377,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=125107"></script>
-<script src="brand.js?v=125107"></script>
+<script src="fitnum.js?v=125310"></script>
+<script src="brand.js?v=125310"></script>
 </body>
 </html>
