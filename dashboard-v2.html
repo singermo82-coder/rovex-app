@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=103601"></script>
+<script src="permguard.js?v=103832"></script>
 
-<script src="theme.js?v=103601"></script>
-<script src="iconfamilies.js?v=103601"></script><script src="mobcards.js?v=103601"></script>
+<script src="theme.js?v=103832"></script>
+<script src="iconfamilies.js?v=103832"></script><script src="mobcards.js?v=103832"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=103601">
-<link rel="stylesheet" href="hubfix.css?v=103601">
-<link rel="stylesheet" href="themes.css?v=103601">
-<link rel="stylesheet" href="theme.css?v=103601">
+<link rel="stylesheet" href="styles.css?v=103832">
+<link rel="stylesheet" href="hubfix.css?v=103832">
+<link rel="stylesheet" href="themes.css?v=103832">
+<link rel="stylesheet" href="theme.css?v=103832">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=103601"></script>
-<script src="grade-standard.js?v=103601"></script>
-<script src="navsimple.js?v=103601"></script>
+<script src="i18n.js?v=103832"></script>
+<script src="grade-standard.js?v=103832"></script>
+<script src="navsimple.js?v=103832"></script>
 
 <style>
 body.dv2{background:#eef3f6 !important}
@@ -205,8 +205,8 @@ body.dv2 #content{background:transparent !important;padding:16px 18px 40px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=103601"></script>
-<script src="pushowner.js?v=103601"></script>
+<script src="b-dash.js?v=103832"></script>
+<script src="pushowner.js?v=103832"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -461,6 +461,8 @@ function fillBankBal() {
     const bal = (v && v.totals && v.totals.balance_egp !== undefined && v.totals.balance_egp !== null) ? v.totals.balance_egp : null;
     if (bal === null) { val.textContent = "—"; foot.textContent = "تعذّر الحساب"; return; }
     val.textContent = fmtMoney2(Number(bal || 0));
+    const bs = document.getElementById("bankSpark");
+    if (bs && v && v.per_currency) bs.innerHTML = dv2Spark(v.per_currency.map(function(c){return c.balance_egp;}),"#1d4ed8",84,26);
     const dn = document.getElementById("dv2BankDonut");
     if (dn && v && v.per_currency && v.per_currency.length) {
       const cols = ["#14b8a6", "#38bdf8", "#eab308", "#dc2626", "#a78bfa"];
@@ -481,6 +483,8 @@ function fillSupOv() {
     foot.textContent = (v.count || 0) + " توريد متأخر · حتى " + fmtDate(today);
     const tot = document.getElementById("supOvTotal");
     if (tot) tot.textContent = fmtMoney2(Number(v.total_egp || 0));
+    const ss = document.getElementById("supSpark");
+    if (ss) ss.innerHTML = dv2Spark((v.rows||[]).map(function(r){return r.remaining;}),"#b45309",84,26);
     const sb = document.getElementById("supOvBars");
     if (sb) {
       const rs = (v.rows || []).slice().sort(function (a, b) { return (b.days_late || 0) - (a.days_late || 0); }).slice(0, 6);
@@ -634,27 +638,27 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <div class="dv2-k">
         <div class="top"><div class="ic" style="background:#e6f7f2;color:#0f8f7a">↓</div><div class="l">التحصيلات هذا الشهر</div></div>
         <div class="v">${money(collNow)}</div>
-        <div class="row">${dv2Spark(weeks.map(function(w){return w.incoming;}),"#14b8a6",84,26)}<span class="bd nt">فعلية</span></div>
+        <div class="row">${dv2Spark(weeks.map(function(w){return w.incoming;}),"#14b8a6",84,26)}<span class="bd up">${D && num(D.total_open) ? (num(collNow)/(num(collNow)+num(D.total_open))*100).toFixed(1)+"% من المفتوح" : "فعلية"}</span></div>
       </div>
       <div class="dv2-k">
         <div class="top"><div class="ic" style="background:#fdeaea;color:#c23434">!</div><div class="l">المتأخرات على العملاء</div></div>
         <div class="v">${D ? money(D.overdue_total) : "—"}</div>
-        <div class="row">${dv2Spark((D && D.aging) ? [num(D.aging.bands["1-30"]),num(D.aging.bands["31-60"]),num(D.aging.bands["61-90"]),num(D.aging.bands["90+"])] : [],"#dc2626",84,26)}<span class="bd dn">${D ? (D.overdue_rows||[]).length + " عميل" : "—"}</span></div>
+        <div class="row">${dv2Spark((D && D.aging) ? [num(D.aging.bands["1-30"]),num(D.aging.bands["31-60"]),num(D.aging.bands["61-90"]),num(D.aging.bands["90+"])] : [],"#dc2626",84,26)}<span class="bd dn">${D && num(D.total_open) ? (num(D.overdue_total)/num(D.total_open)*100).toFixed(1)+"% من المفتوح" : "—"}</span></div>
       </div>
       <div class="dv2-k">
         <div class="top"><div class="ic" style="background:#fef3e2;color:#b45309">!</div><div class="l">متأخرات الموردين</div></div>
         <div class="v" id="supOvVal">…</div>
-        <div class="row"><span class="bd nt" id="supOvFoot">جارٍ الحساب</span></div>
+        <div class="row"><span id="supSpark"></span><span class="bd nt" id="supOvFoot">جارٍ الحساب</span></div>
       </div>
       <div class="dv2-k">
         <div class="top"><div class="ic" style="background:#e8f1ff;color:#1d4ed8">₤</div><div class="l">أرصدة البنوك والخزينة</div></div>
         <div class="v" id="bankBalVal">…</div>
-        <div class="row"><span class="bd nt" id="bankBalFoot">جارٍ الحساب</span></div>
+        <div class="row"><span id="bankSpark"></span><span class="bd nt" id="bankBalFoot">جارٍ الحساب</span></div>
       </div>
       <div class="dv2-k">
         <div class="top"><div class="ic" style="background:${netNow >= 0 ? "#e6f7f2" : "#fdeaea"};color:${netNow >= 0 ? "#0f8f7a" : "#c23434"}">=</div><div class="l">صافي الشهر</div></div>
         <div class="v">${money(netNow)}</div>
-        <div class="row">${deltaChip(netNow, netPrev)}</div>
+        <div class="row">${dv2Spark(CF && CF.weekly ? CF.weekly.map(function(w){return num(w.incoming)-num(w.outgoing);}) : [],"#0f8f7a",84,26)}<span class="bd ${netNow !== null && netPrev !== null ? (netNow >= netPrev ? "up" : "dn") : "nt"}">${netNow !== null && netPrev !== null && num(netPrev) !== 0 ? ((netNow-netPrev)/Math.abs(netPrev)*100).toFixed(1)+"%" : "صافي"}</span></div>
       </div>
     </div>
 
@@ -715,6 +719,17 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div id="supOvBars"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
       <section class="dv2-p">
+        <h2>الافتتاحيات والمرحّل</h2>
+        <div class="cap">من محرك التدفق · ${CF ? fmtDate(CF.start_date) : "—"}</div>
+        <table class="dv2-tbl"><tbody>
+          <tr><td>الافتتاحيات المسجّلة (أرصدة بداية الفترة)</td><td class="num">${CF ? money(CF.opening_egp) : "—"}</td></tr>
+          <tr><td>التزامات مرحّلة داخل الفترة</td><td class="num">${CF ? money(CF.carry_out) : "—"}</td></tr>
+          <tr><td>التزامات مرحّلة من قبل الفترة</td><td class="num">${CF ? money(CF.carry_in) : "—"}</td></tr>
+          <tr><td>مستحقات العملاء</td><td class="num">${CF ? money(CF.management ? CF.management.customer_receivables : null) : "—"}</td></tr>
+          <tr><td>الإقفال المتوقع — ${CF ? fmtDate(CF.end_date) : "—"}</td><td class="num">${CF ? money(CF.closing) : "—"}</td></tr>
+        </tbody></table>
+      </section>
+      <section class="dv2-p">
         <h2>نسبة التحصيل من المفتوح</h2>
         <div class="cap">التحصيلات ÷ (التحصيلات + الرصيد المفتوح)</div>
         <div style="display:flex;justify-content:center;margin-top:8px">
@@ -754,10 +769,9 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   document.getElementById("boot").remove();
 
   /* ثم الرسم الكامل عندما تصل الخزينة */
-  let cfv = b.cashflow;
-  if (!cfv || !cfv.start_date) {
-    try { cfv = await rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis }); } catch (e) {}
-  }
+  let cfv = null;
+  try { cfv = await rpc("cashflow_bundle", { p_start: monthStart, p_days: daysThis }); } catch (e) {}
+  if (!cfv || !cfv.start_date) cfv = b.cashflow;
   const cfR = { ok: !!cfv, v: cfv };
   const cfPrevR = { ok: !!b.cashflow_prev, v: b.cashflow_prev };
   CF_FAIL = !cfR.ok || !cfR.v || (Array.isArray(cfR.v) && !cfR.v.length) || !cfR.v.start_date;
@@ -829,7 +843,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=103601"></script>
-<script src="brand.js?v=103601"></script>
+<script src="fitnum.js?v=103832"></script>
+<script src="brand.js?v=103832"></script>
 </body>
 </html>
