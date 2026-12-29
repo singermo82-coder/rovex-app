@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=134139"></script>
+<script src="permguard.js?v=134323"></script>
 
-<script src="theme.js?v=134139"></script>
-<script src="iconfamilies.js?v=134139"></script><script src="mobcards.js?v=134139"></script>
+<script src="theme.js?v=134323"></script>
+<script src="iconfamilies.js?v=134323"></script><script src="mobcards.js?v=134323"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=134139">
-<link rel="stylesheet" href="hubfix.css?v=134139">
-<link rel="stylesheet" href="themes.css?v=134139">
-<link rel="stylesheet" href="theme.css?v=134139">
+<link rel="stylesheet" href="styles.css?v=134323">
+<link rel="stylesheet" href="hubfix.css?v=134323">
+<link rel="stylesheet" href="themes.css?v=134323">
+<link rel="stylesheet" href="theme.css?v=134323">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=134139"></script>
-<script src="grade-standard.js?v=134139"></script>
-<script src="navsimple.js?v=134139"></script>
+<script src="i18n.js?v=134323"></script>
+<script src="grade-standard.js?v=134323"></script>
+<script src="navsimple.js?v=134323"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -389,8 +389,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=134139"></script>
-<script src="pushowner.js?v=134139"></script>
+<script src="b-dash.js?v=134323"></script>
+<script src="pushowner.js?v=134323"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -992,44 +992,47 @@ function dv2BankTable(rows, totalEgp, pend){
 
 /* ===== كابينة الكاش: الخط التراكمي من الكاش الفعلي + الصافي الشهري (مش opening_egp) ===== */
 function fillCockpit() {
-  const fwd = (FWD && FWD.monthly) ? FWD.monthly.slice() : [];
-  const thisYm = perYm;
-  const rows = fwd.filter(function (m) { return String(m.month) > thisYm; })
-    .sort(function (a, b) { return String(a.month) < String(b.month) ? -1 : 1; });
-  let run = (BANK_TOT !== null && !isNaN(BANK_TOT)) ? BANK_TOT : null;
-  const calc = rows.map(function (m) {
-    const net = Number(m.incoming || 0) - Number(m.outgoing || 0);
-    if (run !== null) run += net;
-    return { month: m.month, in: Number(m.incoming || 0), out: Number(m.outgoing || 0), net: net, cum: run };
-  });
-  const tbl = document.getElementById("cfFwd");
-  if (tbl) {
-    tbl.innerHTML = calc.length
-      ? ('<table><thead><tr><th>الشهر</th><th>داخل متوقع</th><th>خارج متوقع</th><th>الصافي</th><th>الرصيد التراكمي</th></tr></thead><tbody>' +
-        calc.map(function (x) {
-          return '<tr class="' + (x.cum !== null && x.cum < 0 ? 'bad' : '') + '"><td class="m">' + dv2MonthAr(x.month) + '</td><td>' + fmtMoney2(x.in) + '</td><td>' + fmtMoney2(x.out) + '</td><td class="' + (x.net < 0 ? 'neg' : '') + '">' + fmtMoney2(x.net) + '</td><td class="' + (x.cum !== null && x.cum < 0 ? 'neg' : '') + '">' + (x.cum === null ? "—" : fmtMoney2(x.cum)) + '</td></tr>';
-        }).join('') +
-        '<tr class="tot"><td class="m">الإجمالي</td><td>' + fmtMoney2(calc.reduce(function (a, x) { return a + x.in; }, 0)) + '</td><td>' + fmtMoney2(calc.reduce(function (a, x) { return a + x.out; }, 0)) + '</td><td>' + fmtMoney2(calc.reduce(function (a, x) { return a + x.net; }, 0)) + '</td><td>' + (calc.length && calc[calc.length - 1].cum !== null ? fmtMoney2(calc[calc.length - 1].cum) : "—") + '</td></tr>' +
-        '</tbody></table>')
-      : '<div class="dv2-empty">مفيش توقع متاح</div>';
-  }
   const big = document.getElementById("cfRiskBig"), line = document.getElementById("cfRiskLine"), card = document.getElementById("cfRiskCard");
   if (!big || !line) return;
   const _s = window.__SRC || {};
-  if (_s.v3m && _s.v3m.ok === false) { big.textContent = "تعذّر"; line.innerHTML = "cashflow_bundle_v3 فشلت: " + _s.v3m.err + "<br><span class=\"src\">مافيش رقم معروض بدل الفشل</span>"; return; }
-  if (_s.bank && _s.bank.ok === false) { big.textContent = "تعذّر"; line.innerHTML = "bank_egp_summary فشلت — البداية لازم كاش فعلي: " + _s.bank.err; return; }
-  if (run === null) { big.textContent = "…"; line.innerHTML = "جارٍ الحساب…"; return; }
-  const firstBad = calc.filter(function (x) { return x.cum !== null && x.cum < 0; })[0];
-  const lowest = calc.reduce(function (a, x) { return (x.cum !== null && (a === null || x.cum < a.cum)) ? x : a; }, null);
+  const _na = function (k) { return !!(_s[k] && _s[k].ok === false); };
+  if (_na("chk") || _na("obl") || _na("bank")) {
+    big.textContent = "تعذّر";
+    line.innerHTML = "محتاج الشيكات والالتزامات والكاش مع بعض: " +
+      [_na("chk") ? "شيكات" : "", _na("obl") ? "التزامات" : "", _na("bank") ? "كاش" : ""].filter(Boolean).join(" · ") +
+      "<br><span class=\"src\">مافيش رقم معروض بدل الفشل</span>";
+    return;
+  }
+  if (BANK_TOT === null || isNaN(BANK_TOT)) { big.textContent = "…"; line.innerHTML = "جارٍ الحساب…"; return; }
+  /* الاستحقاقات: كل التزام مسجّل + كل شيك معلّق، مرتبين بالتاريخ، مطروحين من الكاش الفعلي */
+  const items = [];
+  (OBL || []).forEach(function (o) { if (o && o.due_date && String(o.due_date) >= PER_TO) items.push({ d: String(o.due_date), a: Number(o.amount || 0) }); });
+  (CHK || []).forEach(function (c) { if (c && c.due_date && String(c.due_date) >= PER_TO) items.push({ d: String(c.due_date), a: Number(c.amount || 0) }); });
+  const daySum = {};
+  items.forEach(function (it) { daySum[it.d] = (daySum[it.d] || 0) + it.a; });
+  const days = Object.keys(daySum).sort();
+  let run = BANK_TOT, firstBad = null, lowest = null;
+  days.forEach(function (d) {
+    run -= daySum[d];
+    if (run < 0 && !firstBad) firstBad = d;
+    if (lowest === null || run < lowest.v) lowest = { d: d, v: run };
+  });
+  if (!days.length) {
+    if (card) card.classList.remove("warn");
+    big.textContent = "مفيش استحقاقات";
+    line.innerHTML = "مفيش التزامات ولا شيكات مستحقة بعد " + fmtDate(PER_TO) + "<br><span class=\"src\">cashflow_obligations_list_v1 · bank_future_checks</span>";
+    return;
+  }
   if (firstBad) {
     if (card) card.classList.add("warn");
-    big.textContent = dv2MonthAr(firstBad.month);
-    line.innerHTML = "أول شهر رصيده التراكمي سالب · أقل رصيد <b>" + fmtMoney2(lowest.cum) + "</b> في نهاية " + dv2MonthAr(lowest.month) +
-      "<br>البداية: كاش فعلي <b>" + fmtMoney2(BANK_TOT) + "</b> (bank_egp_summary) + الصافي الشهري<br><span class=\"src\">cashflow_bundle_v3 → monthly (توقع) · الخط محسوب على الكاش الفعلي</span>";
+    big.textContent = fmtDate(firstBad);
+    line.innerHTML = "أول يوم الكاش يقلب سالب · أقل رصيد <b>" + fmtMoney2(lowest.v) + "</b> في " + fmtDate(lowest.d) +
+      "<br>البداية: كاش فعلي <b>" + fmtMoney2(BANK_TOT) + "</b> − الاستحقاقات بالترتيب (" + items.length + " استحقاق)<br><span class=\"src\">cashflow_obligations_list_v1 + bank_future_checks · مرتبين بالتاريخ</span>";
   } else {
     if (card) card.classList.remove("warn");
     big.textContent = "مفيش عجز";
-    line.innerHTML = "الكاش مش هيعطل لحد <b>" + dv2MonthAr(calc.length ? calc[calc.length - 1].month : thisYm) + "</b> · أقل رصيد <b>" + fmtMoney2(lowest ? lowest.cum : BANK_TOT) + "</b><br><span class=\"src\">cashflow_bundle_v3 → monthly (توقع)</span>";
+    line.innerHTML = "الكاش بيغطي كل الاستحقاقات لحد <b>" + fmtDate(days[days.length - 1]) + "</b> · أقل رصيد <b>" + fmtMoney2(lowest.v) + "</b> في " + fmtDate(lowest.d) +
+      "<br>البداية: كاش فعلي <b>" + fmtMoney2(BANK_TOT) + "</b> − الاستحقاقات بالترتيب (" + items.length + " استحقاق)<br><span class=\"src\">cashflow_obligations_list_v1 + bank_future_checks · مرتبين بالتاريخ</span>";
   }
 }
 
@@ -1195,13 +1198,6 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
     </div>
 
-    <section class="dv2-p cf-fc">
-      <h2>توقع الكاش الشهري</h2>
-      <div class="cap">داخل متوقع · خارج متوقع · صافي · رصيد تراكمي · الشهور اللي فيها عجز بالأحمر · المصدر: cashflow_bundle_v3</div>
-      <div class="bd">
-        <div class="tscroll" id="cfFwd">${fwdTable}</div>
-      </div>
-    </section>
     </div>
 
     <div class="dv2-kpis">
@@ -1447,7 +1443,6 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     /* ٢ مستحقات الموردين — cashflow_bundle_v3 · p_start من بكرة و p_days 182 */
     const pSupTot = tryRpc("cashflow_bundle_v3", { p_start: NEXT_DAY, p_days: 182 }, "v3sup");
     /* ٣ الشهور الأمامية — cashflow_bundle_v3 · p_start أول الشهر اللي بعد الفترة و p_days 181 */
-    const pFwd = tryRpc("cashflow_bundle_v3", { p_start: NEXT_MONTH, p_days: 181 }, "v3m");
     /* ٣ب شهور الفترة نفسها — لنفس المحرك، لرسم التدفق */
     const pV3p = tryRpc("cashflow_bundle_v3", { p_start: PER_FROM, p_days: PER_DAYS }, "v3p");
     /* ٤ الالتزامات المسجّلة — api.cashflow_obligations_list_v1 */
@@ -1467,10 +1462,11 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     const pCol = (async () => { try { const v = await getJSON(base + "collections?" + _sel + "collection_date,amount,status,cancelled_at&collection_date=gte." + PER_FROM + "&collection_date=lte." + PER_TO + "&limit=5000"); markSrc("col", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("col", false, e); return null; } })();
     /* ٩ محرك التدفق للفترة المختارة */
     const pCf = tryRpc("cashflow_bundle", { p_start: PER_FROM, p_days: PER_DAYS }, "cf");
-    const got = await Promise.all([pBank, pSupTot, pFwd, pV3p, pObl, pChk, pPay, pTx, pCol, pCf]);
-    BANKV = got[0]; V3SUP = got[1]; FWD = got[2]; CFM = (got[3] && got[3].monthly) ? got[3].monthly : null;
-    OBL = (got[4] === null) ? null : normRows(got[4]);
-    CHK = got[5]; PAYR = got[6]; TXR = got[7]; COLR = got[8]; cfv = got[9];
+    const got = await Promise.all([pBank, pSupTot, pV3p, pObl, pChk, pPay, pTx, pCol, pCf]);
+    BANKV = got[0]; V3SUP = got[1]; CFM = (got[2] && got[2].monthly) ? got[2].monthly : null;
+    OBL = (got[3] === null) ? null : normRows(got[3]);
+    CHK = got[4]; PAYR = got[5]; TXR = got[6]; COLR = got[7]; cfv = got[8];
+    FWD = V3SUP;   /* توقع الشهور من نفس نداء supplier_total (p_start بكرة · 182 يوم) */
     /* الحركة الفعلية — تجميع صريح من صفوف الجداول نفسها (مفيش رقم محسوب في المعادلة) */
     const months = {};
     const bump = function (ym, k, val) { if (!ym || ym.length < 7) return; months[ym] = months[ym] || { in: 0, out: 0 }; months[ym][k] += val; };
@@ -1488,12 +1484,11 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     DBG.filter = { src: "min/max حركة", params: "4 جداول", val: MIN_D + " → " + MAX_D, rows: MONTHS.length + " شهر" };
     DBG.bank = { src: "api.bank_egp_summary", params: "p_date=" + PER_TO, val: (BANKV && BANKV.totals) ? BANKV.totals.balance_egp : null, rows: (BANKV && BANKV.per_currency) ? BANKV.per_currency.length : null };
     DBG.v3sup = { src: "api.cashflow_bundle_v3", params: "p_start=" + NEXT_DAY + " p_days=182", val: (V3SUP && V3SUP.supplier_total != null) ? V3SUP.supplier_total : null, rows: "supplier_total" };
-    DBG.v3m = { src: "api.cashflow_bundle_v3", params: "p_start=" + NEXT_MONTH + " p_days=181", val: (FWD && FWD.monthly && FWD.monthly[0]) ? (FWD.monthly[0].month + " closing " + FWD.monthly[0].closing) : null, rows: (FWD && FWD.monthly) ? FWD.monthly.length : null };
     DBG.obl = { src: "api.cashflow_obligations_list_v1", params: "{}", val: (OBL ? OBL.reduce(function (a, o) { return a + Number(o.amount || 0); }, 0) : null), rows: OBL ? OBL.length : null };
     DBG.chk = { src: "bank_future_checks", params: "status=eq.معلق due_date>= " + PER_TO, val: (CHK ? CHK.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0) : null), rows: CHK ? CHK.length : null };
     DBG.pay = { src: "supplier_payments", params: PER_FROM + " → " + PER_TO, val: spSum, rows: spCount };
     DBG.tx = { src: "bank_transactions out", params: PER_FROM + " → " + PER_TO, val: btOutSum, rows: btOutCount };
-    const DBG_MAP = [["bank"], ["v3sup", "chk", "obl"], ["pay", "tx"], ["v3m"], ["v3m", "bank"]];
+    const DBG_MAP = [["bank"], ["v3sup", "chk", "obl"], ["pay", "tx"], ["v3sup"], ["v3sup", "chk", "obl", "bank"]];
     const renderDebug = function () {
       if (!/[?&]debug=1/.test(location.search)) return;
       const cards = document.querySelectorAll(".cf-c");
@@ -1622,7 +1617,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=134139"></script>
-<script src="brand.js?v=134139"></script>
+<script src="fitnum.js?v=134323"></script>
+<script src="brand.js?v=134323"></script>
 </body>
 </html>
