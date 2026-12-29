@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=115812"></script>
+<script src="permguard.js?v=115950"></script>
 
-<script src="theme.js?v=115812"></script>
-<script src="iconfamilies.js?v=115812"></script><script src="mobcards.js?v=115812"></script>
+<script src="theme.js?v=115950"></script>
+<script src="iconfamilies.js?v=115950"></script><script src="mobcards.js?v=115950"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=115812">
-<link rel="stylesheet" href="hubfix.css?v=115812">
-<link rel="stylesheet" href="themes.css?v=115812">
-<link rel="stylesheet" href="theme.css?v=115812">
+<link rel="stylesheet" href="styles.css?v=115950">
+<link rel="stylesheet" href="hubfix.css?v=115950">
+<link rel="stylesheet" href="themes.css?v=115950">
+<link rel="stylesheet" href="theme.css?v=115950">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=115812"></script>
-<script src="grade-standard.js?v=115812"></script>
-<script src="navsimple.js?v=115812"></script>
+<script src="i18n.js?v=115950"></script>
+<script src="grade-standard.js?v=115950"></script>
+<script src="navsimple.js?v=115950"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -269,8 +269,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=115812"></script>
-<script src="pushowner.js?v=115812"></script>
+<script src="b-dash.js?v=115950"></script>
+<script src="pushowner.js?v=115950"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -726,7 +726,7 @@ function dv2BankTable(rows, totalEgp, pend){
   order.forEach(function (key) {
     var g = groups[key];
     g.rows.sort(function (a, b) { return Math.abs(b.nat) - Math.abs(a.nat); });
-    var base = Math.abs(g.native) || 1;
+    var base = g.rows.reduce(function (a, r) { return a + Math.abs(r.nat); }, 0) || 1;   /* النسبة من إجمالي الأرصدة المطلقة */
     var multi = order.length > 1;
     g.rows.forEach(function (r) {
       if (budget <= 0) { hidden++; return; }
@@ -742,9 +742,11 @@ function dv2BankTable(rows, totalEgp, pend){
     }
   });
   if (hidden) body += '<tr><td class="nm" colspan="4" style="color:#4a6660;font-weight:700">+' + hidden + ' حساب تاني</td></tr>';
+  var anyNeg = rows.some(function (x) { var v = (x.native !== null && x.native !== undefined) ? dv2N(x.native) : dv2N(x.egp); return v < 0; });
+  var totPct = anyNeg ? "—" : "100%";
   var tot = order.length > 1
-    ? '<tr class="tot"><td class="nm">الإجمالي بالجنيه</td><td class="cur">EGP</td><td class="amt">' + fmtMoney2(totalEgp) + '</td><td class="sh"><b>100%</b></td></tr>'
-    : '<tr class="tot"><td class="nm">الإجمالي</td><td class="cur">' + esc(order[0]) + '</td><td class="amt">' + fmtMoney2(groups[order[0]].native) + '</td><td class="sh"><b>100%</b></td></tr>';
+    ? '<tr class="tot"><td class="nm">الإجمالي بالجنيه</td><td class="cur">EGP</td><td class="amt">' + fmtMoney2(totalEgp) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>'
+    : '<tr class="tot"><td class="nm">الإجمالي</td><td class="cur">' + esc(order[0]) + '</td><td class="amt">' + fmtMoney2(groups[order[0]].native) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>';
   return '<table class="bank-tbl"><colgroup><col style="width:42%"><col style="width:14%"><col style="width:26%"><col style="width:18%"></colgroup>' +
     '<thead><tr><th>الحساب</th><th>العملة</th><th>الرصيد</th><th>النسبة</th></tr></thead><tbody>' + body + tot + '</tbody></table>';
 }
@@ -1130,7 +1132,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=115812"></script>
-<script src="brand.js?v=115812"></script>
+<script src="fitnum.js?v=115950"></script>
+<script src="brand.js?v=115950"></script>
 </body>
 </html>
