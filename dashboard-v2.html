@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=125310"></script>
+<script src="permguard.js?v=125544"></script>
 
-<script src="theme.js?v=125310"></script>
-<script src="iconfamilies.js?v=125310"></script><script src="mobcards.js?v=125310"></script>
+<script src="theme.js?v=125544"></script>
+<script src="iconfamilies.js?v=125544"></script><script src="mobcards.js?v=125544"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=125310">
-<link rel="stylesheet" href="hubfix.css?v=125310">
-<link rel="stylesheet" href="themes.css?v=125310">
-<link rel="stylesheet" href="theme.css?v=125310">
+<link rel="stylesheet" href="styles.css?v=125544">
+<link rel="stylesheet" href="hubfix.css?v=125544">
+<link rel="stylesheet" href="themes.css?v=125544">
+<link rel="stylesheet" href="theme.css?v=125544">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=125310"></script>
-<script src="grade-standard.js?v=125310"></script>
-<script src="navsimple.js?v=125310"></script>
+<script src="i18n.js?v=125544"></script>
+<script src="grade-standard.js?v=125544"></script>
+<script src="navsimple.js?v=125544"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -283,6 +283,11 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .cf-fc td.m{font-weight:800;color:#0b2b26}
 .cf-fc td.neg{color:#c23434;font-weight:800}
 .cf-fc tr.bad td{background:#fdf1f1}
+
+.cf-first{min-height:calc(100vh - 58px);display:flex;flex-direction:column;gap:7px}
+.cf-first .cf-fc{flex:1 1 auto;display:flex;flex-direction:column}
+.cf-first .cf-fc .bd{flex:1 1 auto;min-height:0}
+.cf-first .cf-fc .tscroll{max-height:100%}
 @media (min-width:1200px){.rovy-btn{position:fixed!important;bottom:14px!important;right:14px!important;z-index:60!important}}
 @media (max-width:1180px){.dv2-kpis{grid-template-columns:repeat(3,1fr)}.dv2-grid.r2a,.dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
 @media (max-width:760px){
@@ -301,6 +306,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
   .dv2-grid{display:contents}
   .dv2-kpis,.dv2-kpis.k3{grid-template-columns:1fr;gap:8px;order:0;margin-bottom:0}
   .cf-cock{grid-template-columns:1fr;gap:8px}
+  .cf-first{min-height:0}
   .cf-c .big{font-size:24px}
   .dv2-k{width:100%;height:auto}
   .dv2-k .v{font-size:22px}
@@ -355,8 +361,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=125310"></script>
-<script src="pushowner.js?v=125310"></script>
+<script src="b-dash.js?v=125544"></script>
+<script src="pushowner.js?v=125544"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -620,6 +626,7 @@ function fillBankBal() {
     const bal = (v && v.totals && v.totals.balance_egp !== undefined && v.totals.balance_egp !== null) ? v.totals.balance_egp : null;
     if (bal === null) { val.textContent = "—"; foot.textContent = "تعذّر الحساب"; return; }
     val.textContent = fmtMoney2(Number(bal || 0));
+    const cc = document.getElementById("cfCash"); if (cc) cc.textContent = fmtMoney2(Number(bal || 0));
     const bs = document.getElementById("bankSpark");
     if (bs && v && v.per_currency) bs.innerHTML = dv2Spark(v.per_currency.map(function(c){return c.balance_egp;}),"#1d4ed8",84,26);
     const dn = document.getElementById("dv2BankDonut");
@@ -953,7 +960,8 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const oblSum = oblAll.reduce(function (a, o) { return a + num(o.amount); }, 0);
   const oblCount = oblAll.length;
   const paidTotal = ACT ? (num(ACT.spSum) + num(ACT.btOutSum)) : 0;
-  const fwdM = (FWD && FWD.monthly) ? FWD.monthly : [];
+  const thisYm = monthStart.slice(0, 7);
+  const fwdM = ((FWD && FWD.monthly) ? FWD.monthly : []).filter(function (m) { return String(m.month) > thisYm; });
   const fwdRows3 = fwdM.slice(0, 3);
   const fwdIn3 = fwdRows3.reduce(function (a, m) { return a + num(m.incoming); }, 0);
   const riskDate = (FWD && FWD.first_risk_date) ? String(FWD.first_risk_date).slice(0, 10) : null;
@@ -978,6 +986,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   document.getElementById("content").innerHTML = `
   <div class="dv2-wrap">
+    <div class="cf-first">
     <div class="dv2-head">
       <div>
         <h1>لوحة الإدارة</h1>
@@ -989,7 +998,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     <div class="cf-cock">
       <section class="cf-c">
         <h3>١. الكاش فين دلوقتي</h3>
-        <div class="big">${money(bankTotalEgp)}</div>
+        <div class="big" id="cfCash">${money(bankTotalEgp)}</div>
         <div class="ln">بنوك + خزينة + عملات · <b>${bankRows.length}</b> حساب<br>آخر حركة مسجّلة: <b>${ACT && ACT.lastTxn ? fmtDate(ACT.lastTxn) : "—"}</b><br><span class="src">المصدر: bank_balances · bank_transactions</span></div>
       </section>
       <section class="cf-c">
@@ -1023,6 +1032,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         </div>
       </div>
     </section>
+    </div>
 
     <div class="dv2-kpis">
       <div class="dv2-k">
@@ -1377,7 +1387,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=125310"></script>
-<script src="brand.js?v=125310"></script>
+<script src="fitnum.js?v=125544"></script>
+<script src="brand.js?v=125544"></script>
 </body>
 </html>
