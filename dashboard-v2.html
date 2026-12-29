@@ -1,26 +1,26 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=125935"></script>
+<script src="permguard.js?v=130456"></script>
 
-<script src="theme.js?v=125935"></script>
-<script src="iconfamilies.js?v=125935"></script><script src="mobcards.js?v=125935"></script>
+<script src="theme.js?v=130456"></script>
+<script src="iconfamilies.js?v=130456"></script><script src="mobcards.js?v=130456"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة الإدارة (معاينة) — ROVEX ERP</title>
+<title>لوحة الإدارة — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=125935">
-<link rel="stylesheet" href="hubfix.css?v=125935">
-<link rel="stylesheet" href="themes.css?v=125935">
-<link rel="stylesheet" href="theme.css?v=125935">
+<link rel="stylesheet" href="styles.css?v=130456">
+<link rel="stylesheet" href="hubfix.css?v=130456">
+<link rel="stylesheet" href="themes.css?v=130456">
+<link rel="stylesheet" href="theme.css?v=130456">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=125935"></script>
-<script src="grade-standard.js?v=125935"></script>
-<script src="navsimple.js?v=125935"></script>
+<script src="i18n.js?v=130456"></script>
+<script src="grade-standard.js?v=130456"></script>
+<script src="navsimple.js?v=130456"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -268,7 +268,13 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .tscroll table.dv2-tbl thead th{position:sticky;top:0;background:#f7fbfa;z-index:1}
 .dv2-grid.r5b3{grid-template-columns:repeat(3,1fr);grid-template-rows:188px}
 /* ===== كابينة الكاش ===== */
-.cf-cock{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.cf-cock{display:grid;grid-template-columns:1.3fr repeat(5,1fr);gap:7px}
+.cf-flt .seg{display:flex;gap:4px;margin:3px 0 2px}
+.cf-flt .seg button{flex:1;font:inherit;font-size:11px;font-weight:800;padding:2px 4px;border-radius:7px;border:1px solid #2b7f6e;background:#0a312c;color:#bfe9df;cursor:pointer}
+.cf-flt .seg button.on{background:#19a98d;border-color:#19a98d;color:#03251f}
+.cf-flt input{width:100%;font:inherit;font-size:11px;font-weight:700;padding:2px 3px;border-radius:6px;border:1px solid #2b7f6e;background:#0a312c;color:#eafaf5;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.cf-flt label{display:block;font-size:10px;color:#8fd6c8;margin-top:3px}
+.cf-flt .ln{margin-top:auto}
 .cf-c{background:linear-gradient(160deg,#0b3a34,#10584c);border:1px solid #1b6a5c;border-radius:12px;padding:6px 9px 7px;color:#eafaf5;display:flex;flex-direction:column;min-width:0}
 .cf-c h3{font-size:14px;font-weight:800;color:#ffffff;margin:0;line-height:1.2}
 .cf-c .big{font-size:24px;font-weight:800;color:#ffffff;font-variant-numeric:tabular-nums;line-height:1.15;margin:2px 0 3px}
@@ -361,8 +367,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=125935"></script>
-<script src="pushowner.js?v=125935"></script>
+<script src="b-dash.js?v=130456"></script>
+<script src="pushowner.js?v=130456"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -531,9 +537,37 @@ function rxTopbar(me) {
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
     catch (e) { return new Date().toISOString().slice(0, 10); }
   })();
-  const y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7));
-  const monthStart = today.slice(0, 8) + "01";
-  const daysThis = Number(today.slice(8, 10));
+  /* ===== فلتر الفترة (كارت ١) — كل تاريخ بيتبعت من هنا، مش مثبّت في الكود ===== */
+  const FILTER_KEY = "rovex_dash_period";
+  const _iso = (d) => d.toISOString().slice(0, 10);
+  const lastDayOf = function (ym) { const yy = Number(ym.slice(0, 4)), mm = Number(ym.slice(5, 7)); return String(new Date(Date.UTC(yy, mm, 0)).getUTCDate()).padStart(2, "0"); };
+  const dayAfter = function (iso) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + 1); return _iso(d); };
+  const monthAfter = function (iso) { const yy = Number(iso.slice(0, 4)), mm = Number(iso.slice(5, 7)); return _iso(new Date(Date.UTC(yy, mm, 1))); };
+  const FILTER = (function () {
+    let f = null;
+    try { f = JSON.parse(localStorage.getItem(FILTER_KEY) || "null"); } catch (e) {}
+    const cy = today.slice(0, 7);
+    if (!f || !f.mode) f = { mode: "month", month: cy };
+    if (f.mode === "month") {
+      const ym = /^\d{4}-\d{2}$/.test(String(f.month || "")) ? String(f.month) : cy;
+      f.mode = "month"; f.month = ym;
+      f.from = ym + "-01";
+      f.to = (ym === cy) ? today : ym + "-" + lastDayOf(ym);
+    } else {
+      f.mode = "range";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.from || ""))) f.from = cy + "-01";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.to || ""))) f.to = today;
+      if (f.from > f.to) { const t = f.from; f.from = f.to; f.to = t; }
+    }
+    return f;
+  })();
+  const PER_FROM = FILTER.from, PER_TO = FILTER.to;
+  const PER_DAYS = Math.round((Date.parse(PER_TO) - Date.parse(PER_FROM)) / 86400000) + 1;
+  const NEXT_DAY = dayAfter(PER_TO), NEXT_MONTH = monthAfter(PER_TO);
+  const perYm = PER_TO.slice(0, 7);
+  const y = Number(PER_FROM.slice(0, 4)), m = Number(PER_FROM.slice(5, 7));
+  const monthStart = PER_FROM;
+  const daysThis = PER_DAYS;
   const prev = new Date(y, m - 2, 1);
   const prevStart = prev.getFullYear() + "-" + String(prev.getMonth() + 1).padStart(2, "0") + "-01";
   /* نفس عدد أيام الشهر الحالي، حتى تكون المقارنة يومًا بيوم */
@@ -547,11 +581,11 @@ function rxTopbar(me) {
   /* اللقطة السريعة أولًا (تتحدّث كل دقيقة على السيرفر)، والحيّ المباشر احتياطي لو فشلت أو رجعت فاضية */
   const pBundle = safe((async () => {
     try {
-      const v = await rpc("dashboard_bundle_fast", { p_date: today });
+      const v = await rpc("dashboard_bundle_fast", { p_date: PER_TO });
       const full = v && (Array.isArray(v) ? v.length : Object.keys(v).length);
       if (full) { if (v.snapshot_at) window.__SNAP_AT = v.snapshot_at; return v; }
     } catch (e) {}
-    const v2 = await rpc("dashboard_bundle", { p_date: today });
+    const v2 = await rpc("dashboard_bundle", { p_date: PER_TO });
     if (v2 && v2.snapshot_at) window.__SNAP_AT = v2.snapshot_at;
     return v2;
   })());
@@ -614,13 +648,18 @@ function gradesCard() {
 let BANK_P = null;
 let CFM = null;   /* شهور التدفق النقدي الستة من cashflow_bundle_v3 (توقعات) */
 let ACT = null;   /* الحركة الفعلية المسجّلة: تحصيلات + بنوك + مدفوعات، شهري */
-let CHK = null;   /* شيكات الموردين من supplier_future_checks */
+let CHK = null;   /* الشيكات المعلّقة من جدول bank_future_checks */
 let FWD = null;   /* توقع الكاش الأمامي من cashflow_bundle_v3 */
 let OBL = null;   /* الالتزامات المسجّلة cashflow_obligations */
 let BANK_TOT = null;   /* إجمالي أرصدة البنوك والخزائن بالجنيه من bank_egp_summary */
+let BANKV = null;      /* رد bank_egp_summary كامل */
+let V3SUP = null;      /* cashflow_bundle_v3 → supplier_total */
+let PAYR = null;       /* صفوف supplier_payments في الفترة */
+let TXR = null;        /* صفوف bank_transactions في الفترة */
+let COLR = null;       /* صفوف collections في الفترة */
 function fillBankBal() {
   /* رصيد البنوك والخزائن = رصيد اليوم الحقيقي، مش رصيد أول الشهر (مفيش بيانات بنوك قبل 27/12) */
-  if (!BANK_P) BANK_P = rpc("bank_egp_summary", { p_date: today }).catch(function () { return null; });
+  if (!BANK_P) BANK_P = rpc("bank_egp_summary", { p_date: PER_TO }).catch(function () { return null; });
   BANK_P.then(function (v) {
     const val = document.getElementById("bankBalVal"), foot = document.getElementById("bankBalFoot");
     if (!val) return;
@@ -638,18 +677,18 @@ function fillBankBal() {
       const parts = v.per_currency.map(function (c, i) { return { v: c.balance_egp, c: cols[i % cols.length], n: c.currency }; });
       dn.innerHTML = dv2Donut(parts, 104, 18, dv2Short(bal), "إجمالي بالجنيه") + '<div class="dv2-lg">' + dv2Legend(parts) + '</div>';
     }
-    foot.textContent = "بسعر العملة لكل حساب · " + fmtDate(today);
+    foot.textContent = "بسعر العملة لكل حساب · " + fmtDate(PER_TO);
   });
 }
 let SUPOV_P = null;
 function fillSupOv() {
-  if (!SUPOV_P) SUPOV_P = rpc("supplier_overdue_v2", { p_asof: today }).catch(function () { return null; });
+  if (!SUPOV_P) SUPOV_P = rpc("supplier_overdue_v2", { p_asof: PER_TO }).catch(function () { return null; });
   SUPOV_P.then(function (v) {
     const val = document.getElementById("supOvVal"), foot = document.getElementById("supOvFoot");
     if (!val) return;
     if (!v) { val.textContent = "—"; foot.textContent = "تعذّر الحساب"; return; }
     val.textContent = fmtMoney2(Number(v.total_egp || 0));
-    foot.textContent = (v.count || 0) + " توريد متأخر · حتى " + fmtDate(today);
+    foot.textContent = (v.count || 0) + " توريد متأخر · حتى " + fmtDate(PER_TO);
     const tot = document.getElementById("supOvTotal");
     if (tot) tot.textContent = fmtMoney2(Number(v.total_egp || 0));
     const ss = document.getElementById("supSpark");
@@ -669,7 +708,7 @@ function fillSupOv() {
       const rows = all.slice(0, 40);
       const tot = Number(v.total_egp || 0);
       const note = document.getElementById("supOvNote");
-      if (note) note.textContent = all.length + " توريد متأخر · حتى " + fmtDate(today);
+      if (note) note.textContent = all.length + " توريد متأخر · حتى " + fmtDate(PER_TO);
       stbl.innerHTML = rows.length
         ? ('<table class="dv2-tbl"><thead><tr><th>المورد</th><th>المبلغ</th><th>أيام</th><th>%</th></tr></thead><tbody>' +
             rows.map(function (r) {
@@ -877,7 +916,7 @@ function dv2BankTable(rows, totalEgp, pend){
 /* ===== كابينة الكاش: الخط التراكمي من الكاش الفعلي + الصافي الشهري (مش opening_egp) ===== */
 function fillCockpit() {
   const fwd = (FWD && FWD.monthly) ? FWD.monthly.slice() : [];
-  const thisYm = monthStart.slice(0, 7);
+  const thisYm = perYm;
   const rows = fwd.filter(function (m) { return String(m.month) > thisYm; })
     .sort(function (a, b) { return String(a.month) < String(b.month) ? -1 : 1; });
   let run = (BANK_TOT !== null && !isNaN(BANK_TOT)) ? BANK_TOT : null;
@@ -899,6 +938,9 @@ function fillCockpit() {
   }
   const big = document.getElementById("cfRiskBig"), line = document.getElementById("cfRiskLine"), card = document.getElementById("cfRiskCard");
   if (!big || !line) return;
+  const _s = window.__SRC || {};
+  if (_s.v3m && _s.v3m.ok === false) { big.textContent = "تعذّر"; line.innerHTML = "cashflow_bundle_v3 فشلت: " + _s.v3m.err + "<br><span class=\"src\">مافيش رقم معروض بدل الفشل</span>"; return; }
+  if (_s.bank && _s.bank.ok === false) { big.textContent = "تعذّر"; line.innerHTML = "bank_egp_summary فشلت — البداية لازم كاش فعلي: " + _s.bank.err; return; }
   if (run === null) { big.textContent = "…"; line.innerHTML = "جارٍ الحساب…"; return; }
   const firstBad = calc.filter(function (x) { return x.cum !== null && x.cum < 0; })[0];
   const lowest = calc.reduce(function (a, x) { return (x.cum !== null && (a === null || x.cum < a.cum)) ? x : a; }, null);
@@ -919,6 +961,12 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   if (CF && (!CF.start_date || (Array.isArray(CF) && !CF.length))) CF = null;
   const num = (v) => Number(v || 0);
   const money = (v) => (v === null || v === undefined || isNaN(Number(v))) ? "—" : fmtMoney2(Number(v));
+  /* فرق صريح بين «صفر حقيقي» و«الاستدعاء فشل» — الفشل مايتعرضش كـ0 */
+  const SRC = window.__SRC || {};
+  const na = (k) => !!(SRC[k] && SRC[k].ok === false);
+  const why = (k) => (SRC[k] && SRC[k].err) ? SRC[k].err : "";
+  const orNA = (k, html) => na(k) ? '<span style="color:#ffd0c4">تعذّر</span>' : html;
+  const errNote = (k) => na(k) ? '<br><span class="miss">تعذّر: ' + why(k) + '</span>' : '';
   const pct = (a, b) => (b ? ((a - b) / Math.abs(b)) * 100 : null);
   const deltaChip = (a, b) => {
     if (b === null || a === null) return `<span class="foot">لا مقارنة</span>`;
@@ -990,21 +1038,22 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const flowNet = flowIn - flowOut;
   const chkAll = (CHK || []);
   const chkPend = chkAll.filter(function (c) { var s = String(c.status || c.state || ""); return s.indexOf("معلق") > -1 || /pending/i.test(s); });
-  const d30 = dv2AddDays(today, 30);
-  const chk30 = chkPend.filter(function (c) { return c.due_date >= today && c.due_date <= d30; });
+  const d30 = dv2AddDays(PER_TO, 30);
+  const chk30 = chkPend.filter(function (c) { return c.due_date >= PER_TO && c.due_date <= d30; });
   const chk30Sum = chk30.reduce(function (a, c) { return a + num(c.amount); }, 0);
   const chkPendSum = chkPend.reduce(function (a, c) { return a + num(c.amount); }, 0);
-  const d60 = dv2AddDays(today, 60), d90 = dv2AddDays(today, 90);
+  const d60 = dv2AddDays(PER_TO, 60), d90 = dv2AddDays(PER_TO, 90);
   const chk60 = chkPend.filter(function (c) { return c.due_date > d30 && c.due_date <= d60; });
   const chk90 = chkPend.filter(function (c) { return c.due_date > d60 && c.due_date <= d90; });
   const chk60Sum = chk60.reduce(function (a, c) { return a + num(c.amount); }, 0);
   const chk90Sum = chk90.reduce(function (a, c) { return a + num(c.amount); }, 0);
-  const supTotal = num(SUP && SUP.total_egp);
+  /* مستحقات الموردين = cashflow_bundle_v3.supplier_total (p_start بكرة · 182 يوم) */
+  const supTotal = (V3SUP && V3SUP.supplier_total != null) ? num(V3SUP.supplier_total) : null;
   const oblAll = (OBL || []).filter(function (o) { var st = String(o.status || ""); return !st || /open|مستحق|pending|معلق/i.test(st); });
   const oblSum = oblAll.reduce(function (a, o) { return a + num(o.amount); }, 0);
   const oblCount = oblAll.length;
-  const paidTotal = ACT ? (num(ACT.spSum) + num(ACT.btOutSum)) : 0;
-  const thisYm = monthStart.slice(0, 7);
+  const paidTotal = (ACT && !na("pay") && !na("tx")) ? (num(ACT.spSum) + num(ACT.btOutSum)) : null;
+  const thisYm = perYm;
   const fwdM = ((FWD && FWD.monthly) ? FWD.monthly : []).filter(function (m) { return String(m.month) > thisYm; });
   const fwdRows3 = fwdM.slice(0, 3);
   const fwdIn3 = fwdRows3.reduce(function (a, m) { return a + num(m.incoming); }, 0);
@@ -1034,31 +1083,44 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     <div class="dv2-head">
       <div>
         <h1>لوحة الإدارة</h1>
-        <div class="sub">أداء التحصيل والموردين والسيولة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div class="sub">أداء التحصيل والموردين والسيولة · ${fmtDate(PER_FROM)} — ${fmtDate(PER_TO)}</div>
       </div>
-      <div class="st">آخر تحديث · قراءة البيانات ${dataAtText()}<br>الفترة: <span dir="ltr" style="display:inline-block">${fmtDate(monthStart)} — ${fmtDate(today)}</span></div>
+      <div class="st">آخر تحديث · قراءة البيانات ${dataAtText()}<br>الفترة: <span dir="ltr" style="display:inline-block">${fmtDate(PER_FROM)} — ${fmtDate(PER_TO)}</span></div>
     </div>
 
     <div class="cf-cock">
+      <section class="cf-c cf-flt">
+        <h3>الفترة</h3>
+        <div class="seg">
+          <button type="button" data-fmode="month" class="${FILTER.mode === "month" ? "on" : ""}">شهر</button>
+          <button type="button" data-fmode="range" class="${FILTER.mode === "range" ? "on" : ""}">من / إلى</button>
+        </div>
+        <div ${FILTER.mode === "month" ? "" : "hidden"}><input type="month" id="fMonth" value="${FILTER.month || perYm}" aria-label="شهر"></div>
+        <div ${FILTER.mode === "range" ? "" : "hidden"}>
+          <label>من<input type="date" id="fFrom" value="${PER_FROM}" aria-label="من تاريخ"></label>
+          <label>إلى<input type="date" id="fTo" value="${PER_TO}" aria-label="إلى تاريخ"></label>
+        </div>
+        <div class="ln">المعروض: <b><span dir="ltr" style="display:inline-block">${fmtDate(PER_FROM)} — ${fmtDate(PER_TO)}</span></b> (${PER_DAYS} يوم)<br><span class="src">الفلتر ده بيحكم كل رقم في الشاشة</span></div>
+      </section>
       <section class="cf-c">
         <h3>١. الكاش فين دلوقتي</h3>
-        <div class="big" id="cfCash">${money(bankTotalEgp)}</div>
+        <div class="big" id="cfCash">${na("bank") ? "تعذّر" : money(bankTotalEgp)}</div>
         <div class="ln">بنوك + خزينة + عملات · <b>${bankRows.length}</b> حساب<br>آخر حركة مسجّلة: <b>${ACT && ACT.lastTxn ? fmtDate(ACT.lastTxn) : "—"}</b><br><span class="src">المصدر: bank_balances · bank_transactions</span></div>
       </section>
       <section class="cf-c">
         <h3>٢. عليه إيه</h3>
-        <div class="big">${money(supTotal + chkPendSum + oblSum)}</div>
-        <div class="ln">موردين <b>${money(supTotal)}</b> · شيكات <b>${money(chkPendSum)}</b><br>شيكات: ٣٠ يوم <b>${money(chk30Sum)}</b> · ٦٠ <b>${money(chk60Sum)}</b> · ٩٠ <b>${money(chk90Sum)}</b><br>التزامات مسجّلة <b>${money(oblSum)}</b> (${oblCount})<br><span class="src">supplier_overdue_v2 · supplier_future_checks · cashflow_obligations</span></div>
+        <div class="big">${(na("v3sup") || na("chk") || na("obl")) ? "تعذّر" : money(num(supTotal) + chkPendSum + oblSum)}</div>
+        <div class="ln">موردين <b>${orNA("v3sup", money(supTotal))}</b> · شيكات <b>${orNA("chk", money(chkPendSum))}</b><br>شيكات: ٣٠ يوم <b>${orNA("chk", money(chk30Sum))}</b> · ٦٠ <b>${orNA("chk", money(chk60Sum))}</b> · ٩٠ <b>${orNA("chk", money(chk90Sum))}</b><br>التزامات مسجّلة <b>${orNA("obl", money(oblSum))}</b> (${na("obl") ? "—" : oblCount})<br><span class="src">cashflow_bundle_v3.supplier_total · bank_future_checks · cashflow_obligations_list_v1</span>${errNote("v3sup")}${errNote("chk")}${errNote("obl")}</div>
       </section>
       <section class="cf-c">
         <h3>٣. سدد قد إيه</h3>
-        <div class="big">${money(paidTotal)}</div>
-        <div class="ln">للموردين <b>${money(ACT ? ACT.spSum : 0)}</b> (${ACT ? ACT.spCount : 0} حركة)<br>مصروفات بنكية <b>${money(ACT ? ACT.btOutSum : 0)}</b> (${ACT ? ACT.btOutCount : 0} حركة)<br>من ${fmtDate(monthStart)} لـ${fmtDate(today)}<br><span class="src">supplier_payments · bank_transactions · <b>تقديري</b></span></div>
+        <div class="big">${na("pay") || na("tx") ? "تعذّر" : money(paidTotal)}</div>
+        <div class="ln">للموردين <b>${orNA("pay", money(ACT ? ACT.spSum : null))}</b> (${ACT && !na("pay") ? ACT.spCount : "—"} حركة)<br>مصروفات بنكية <b>${orNA("tx", money(ACT ? ACT.btOutSum : null))}</b> (${ACT && !na("tx") ? ACT.btOutCount : "—"} حركة)<br>من ${fmtDate(PER_FROM)} لـ${fmtDate(PER_TO)}<br><span class="src">supplier_payments · bank_transactions · <b>تقديري</b></span></div>
       </section>
       <section class="cf-c">
         <h3>٤. هيسدد قد إيه</h3>
-        <div class="big">${money(fwdIn3)}</div>
-        <div class="ln">${fwdRows3.length ? fwdRows3.map(function (m) { return dv2MonthAr(m.month) + " <b>" + money(num(m.incoming)) + "</b>"; }).join("<br>") : "مفيش توقع في الفترة"}<br><span class="src">cashflow_bundle_v3 → monthly (توقع)</span></div>
+        <div class="big">${na("v3m") ? "تعذّر" : money(fwdIn3)}</div>
+        <div class="ln">${fwdRows3.length ? fwdRows3.map(function (m) { return dv2MonthAr(m.month) + " <b>" + money(num(m.incoming)) + "</b>"; }).join("<br>") : "مفيش توقع في الفترة"}<br><span class="src">cashflow_bundle_v3 → monthly · من ${fmtDate(NEXT_MONTH)} (توقع)</span>${errNote("v3m")}</div>
       </section>
       <section class="cf-c" id="cfRiskCard">
         <h3>٥. هيعطل امتى</h3>
@@ -1081,7 +1143,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="top"><div class="ic" style="background:#e6f7f2;color:#0f8f7a">↓</div><div class="l">التحصيلات هذا الشهر</div></div>
         <div class="v">${money(collNow)}</div>
         <div class="row">${dv2Spark(weeks.map(function(w){return w.incoming;}),"#14b8a6",84,26)}<span class="bd up">posted</span></div>
-        <div class="how">${srcLine}api.dashboard → collected_period · ${fmtDate(monthStart)}→${fmtDate(today)}</div>
+        <div class="how">${srcLine}api.dashboard → collected_period · ${fmtDate(PER_FROM)}→${fmtDate(PER_TO)}</div>
       </div>
       <div class="dv2-k">
         <div class="top"><div class="ic" style="background:${flowNet >= 0 ? "#e6f7f2" : "#fdeaea"};color:${flowNet >= 0 ? "#0f8f7a" : "#c23434"}">=</div><div class="l">صافي الشهر</div></div>
@@ -1093,7 +1155,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="top"><div class="ic" style="background:#e8f1ff;color:#1d4ed8">₤</div><div class="l">أرصدة البنوك والخزينة</div></div>
         <div class="v" id="bankBalVal">…</div>
         <div class="row"><span id="bankSpark"></span><span class="bd nt" id="bankBalFoot">جارٍ الحساب</span></div>
-        <div class="how">${srcLine}api.bank_egp_summary · كل حساب بسعر عملته · ${fmtDate(today)}</div>
+        <div class="how">${srcLine}api.bank_egp_summary · كل حساب بسعر عملته · ${fmtDate(PER_TO)}</div>
       </div>
       <div class="dv2-k rose">
         <div class="top"><div class="ic" style="background:#fdeaea;color:#c23434">!</div><div class="l">المتأخرات على العملاء</div></div>
@@ -1105,7 +1167,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="top"><div class="ic" style="background:#fef3e2;color:#b45309">!</div><div class="l">متأخرات الموردين</div></div>
         <div class="v" id="supOvVal">…</div>
         <div class="row"><span id="supSpark"></span><span class="bd nt" id="supOvFoot">جارٍ الحساب</span></div>
-        <div class="how">${srcLine}api.supplier_overdue_v2 · توريدات فات ميعادها · ${fmtDate(today)}</div>
+        <div class="how">${srcLine}api.supplier_overdue_v2 · توريدات فات ميعادها · ${fmtDate(PER_TO)}</div>
       </div>
     </div>
 
@@ -1202,17 +1264,17 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     <div class="dv2-grid r4">
       <section class="dv2-p" style="--mo:6" data-goto="supplier-deliveries.html" role="link" tabindex="0">
         <h2>الموردين المتأخرين</h2>
-        <div class="cap" id="supOvNote">${srcLine}api.supplier_overdue_v2 · حتى ${fmtDate(today)}</div>
+        <div class="cap" id="supOvNote">${srcLine}api.supplier_overdue_v2 · حتى ${fmtDate(PER_TO)}</div>
         <div class="bd" id="supOvTable"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
       <section class="dv2-p" style="--mo:7">
         <h2>أعمار متأخرات الموردين</h2>
-        <div class="cap">${srcLine}api.supplier_overdue_v2 → أيام التأخير · ${fmtDate(today)}</div>
+        <div class="cap">${srcLine}api.supplier_overdue_v2 → أيام التأخير · ${fmtDate(PER_TO)}</div>
         <div class="bd" id="supAging"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
       <section class="dv2-p" style="--mo:8">
         <h2>الشيكات المستحقة خلال ٣٠ يوم</h2>
-        <div class="cap">${srcLine}api.supplier_future_checks · ${fmtDate(today)} → ${fmtDate(d30)}</div>
+        <div class="cap">${srcLine}bank_future_checks · ${fmtDate(PER_TO)} → ${fmtDate(d30)}</div>
         <div class="bd">
           <div class="dv2-donut">
             ${dv2Donut([{ v: chk30Sum, c: "#38bdf8" }, { v: Math.max(0, chkPendSum - chk30Sum), c: "#1d4ed8" }], 92, 17, dv2Short(chk30Sum), "خلال 30 يوم")}
@@ -1238,13 +1300,13 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
           <div class="dv2-lg" style="flex:1 1 auto;min-width:0;gap:3px">
             <div><i style="background:#14b8a6"></i>تحصيلات · <b>${money(collNow)}</b></div>
             <div><i style="background:#e2ece9"></i>مفتوح · <b>${D ? money(D.total_open) : "—"}</b></div>
-            <div><i style="background:#0f8f7a"></i>${fmtDate(monthStart)} → ${fmtDate(today)}</div>
+            <div><i style="background:#0f8f7a"></i>${fmtDate(PER_FROM)} → ${fmtDate(PER_TO)}</div>
           </div>
         </div>
       </section>
       <section class="dv2-p" style="--mo:10">
         <h2>الوارد مقابل الخارج</h2>
-        <div class="cap">${srcLine}حركة مسجّلة من جداول الحركة · <b>تقديري</b> · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div class="cap">${srcLine}حركة مسجّلة من جداول الحركة · <b>تقديري</b> · ${fmtDate(PER_FROM)} — ${fmtDate(PER_TO)}</div>
         <div class="bd">
           <div class="dv2-donut">
             ${dv2Donut([{ v: flowIn, c: "#14b8a6" }, { v: flowOut, c: "#dc2626" }], 92, 17, dv2Short(flowNet), "الصافي")}
@@ -1293,78 +1355,61 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   /* ثم الرسم الكامل عندما تصل الخزينة */
   let cfv = null;
+  const SRC = window.__SRC = {};
+  const markSrc = function (k, ok, err) {
+    SRC[k] = { ok: !!ok, err: ok ? "" : String((err && (err.message || err.hint)) || err || "فشل الاستدعاء").slice(0, 140) };
+  };
+  const normRows = function (v) { return Array.isArray(v) ? v : ((v && v.rows) || []); };
+  const getJSON = async function (url) {
+    const r = await fetch(url, { headers: headers() });
+    if (!r.ok) throw new Error("HTTP " + r.status + " · " + String(url).split("/rest/v1/")[1]);
+    return await r.json();
+  };
+  const _sel = "select=";
   try {
-    const _t = new Date().toISOString().slice(0, 10);
-    /* الشهور الستة: من أول الشهر قبل ٥ شهور لحد النهارده — نفس محرك التدفق، قراءة بس */
-    const _y = Number(_t.slice(0, 4)), _m = Number(_t.slice(5, 7));
-    const _s6 = new Date(_y, _m - 6, 1);
-    const _six = _s6.getFullYear() + "-" + String(_s6.getMonth() + 1).padStart(2, "0") + "-01";
-    const _days6 = Math.round((Date.parse(_t) - Date.parse(_six)) / 86400000) + 1;
-    /* الحركة الفعلية المسجّلة: قراءة مباشرة من جداول الحركة (SELECT فقط) */
-    const pAct = (async function () {
+    const base = N.url + "/rest/v1/";
+    /* ١ الكاش الفعلي — api.bank_egp_summary · p_date إجباري (مفيش default) */
+    const pBank = (async () => { try { const v = await rpc("bank_egp_summary", { p_date: PER_TO }); markSrc("bank", true); return v; } catch (e) { markSrc("bank", false, e); return null; } })();
+    /* ٢ مستحقات الموردين — cashflow_bundle_v3 · p_start من بكرة و p_days 182 */
+    const pSupTot = (async () => { try { const v = await rpc("cashflow_bundle_v3", { p_start: NEXT_DAY, p_days: 182 }); markSrc("v3sup", true); return v; } catch (e) { markSrc("v3sup", false, e); return null; } })();
+    /* ٣ الشهور الأمامية — cashflow_bundle_v3 · p_start أول الشهر اللي بعد الفترة و p_days 181 */
+    const pFwd = (async () => { try { const v = await rpc("cashflow_bundle_v3", { p_start: NEXT_MONTH, p_days: 181 }); markSrc("v3m", true); return v; } catch (e) { markSrc("v3m", false, e); return null; } })();
+    /* ٣ب شهور الفترة نفسها — لنفس المحرك، لرسم التدفق */
+    const pV3p = (async () => { try { const v = await rpc("cashflow_bundle_v3", { p_start: PER_FROM, p_days: PER_DAYS }); markSrc("v3p", true); return v; } catch (e) { markSrc("v3p", false, e); return null; } })();
+    /* ٤ الالتزامات المسجّلة — api.cashflow_obligations_list_v1 */
+    const pObl = (async () => { try { const v = await rpc("cashflow_obligations_list_v1", {}); markSrc("obl", true); return v; } catch (e) { markSrc("obl", false, e); return null; } })();
+    /* ٥ الشيكات المعلّقة — جدول bank_future_checks (supplier_future_checks مش موجود) */
+    const pChk = (async () => {
       try {
-        const hh = headers();
-        const base = N.url + "/rest/v1/";
-        const got = await Promise.all([
-          fetch(base + "bank_transactions?select=txn_date,direction,egp_amount,amount&txn_date=gte." + _six + "&limit=5000", { headers: hh }).then(function (r) { return r.ok ? r.json() : []; }),
-          fetch(base + "collections?select=collection_date,amount,status,cancelled_at&collection_date=gte." + _six + "&limit=5000", { headers: hh }).then(function (r) { return r.ok ? r.json() : []; }),
-          fetch(base + "supplier_payments?select=payment_date,amount&payment_date=gte." + _six + "&limit=5000", { headers: hh }).then(function (r) { return r.ok ? r.json() : []; })
-        ]);
-        const bt = Array.isArray(got[0]) ? got[0] : [], col = Array.isArray(got[1]) ? got[1] : [], sp = Array.isArray(got[2]) ? got[2] : [];
-        const months = {};
-        const bump = function (ym, k, val) { if (!ym || ym.length < 7) return; months[ym] = months[ym] || { in: 0, out: 0 }; months[ym][k] += val; };
-        bt.forEach(function (x) {
-          const val = Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0));
-          bump(String(x.txn_date).slice(0, 7), String(x.direction) === "in" ? "in" : "out", val);
-        });
-        col.forEach(function (x) {
-          const stt = String(x.status || "");
-          if (x.cancelled_at || stt === "cancelled" || (stt && stt !== "posted")) return;
-          bump(String(x.collection_date).slice(0, 7), "in", Number(x.amount || 0));
-        });
-        sp.forEach(function (x) { bump(String(x.payment_date).slice(0, 7), "out", Number(x.amount || 0)); });
-        let pIn = 0, pOut = 0;
-        const thisYm = monthStart.slice(0, 7);
-        Object.keys(months).forEach(function (k) { if (k >= thisYm) { pIn += months[k].in; pOut += months[k].out; } });
-        let lastTxn = null, spSum = 0, spCount = 0, btOutSum = 0, btOutCount = 0;
-        bt.forEach(function (x) { if (!lastTxn || String(x.txn_date) > lastTxn) lastTxn = String(x.txn_date); });
-        sp.forEach(function (x) { spSum += Number(x.amount || 0); spCount++; });
-        bt.forEach(function (x) { if (String(x.direction) !== "in") { btOutSum += Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0)); btOutCount++; } });
-        return { months: months, periodIn: pIn, periodOut: pOut, lastTxn: lastTxn, spSum: spSum, spCount: spCount, btOutSum: btOutSum, btOutCount: btOutCount };
-      } catch (e) { return null; }
+        const v = await getJSON(base + "bank_future_checks?" + _sel + "amount,due_date,currency,status&status=eq." + encodeURIComponent("معلق") + "&due_date=gte." + PER_TO + "&limit=5000");
+        markSrc("chk", true); return Array.isArray(v) ? v : [];
+      } catch (e) { markSrc("chk", false, e); return null; }
     })();
-    const _both = await Promise.all([
-      rpc("cashflow_bundle", { p_start: _t.slice(0, 8) + "01", p_days: Number(_t.slice(8, 10)) }),
-      rpc("cashflow_bundle_v3", { p_start: _six, p_days: _days6 }).catch(function () { return null; }),
-      (async function () {
-        try {
-          const v = await rpc("supplier_future_checks", {});
-          const arr = Array.isArray(v) ? v : ((v && v.rows) || []);
-          if (arr.length) return arr;
-        } catch (e) {}
-        try {
-          const hh = headers();
-          const r = await fetch(N.url + "/rest/v1/bank_future_checks?select=check_no,amount,currency,due_date,status,state,supplier_name&limit=1000", { headers: hh });
-          return r.ok ? await r.json() : [];
-        } catch (e) { return []; }
-      })(),
-      pAct,
-      rpc("cashflow_bundle_v3", { p_start: today, p_days: 92 }).catch(function () { return null; }),
-      (async function () {
-        try {
-          const hh = headers();
-          const r = await fetch(N.url + "/rest/v1/cashflow_obligations?select=title,category,amount,currency,due_date,status&due_date=gte." + today + "&limit=500", { headers: hh });
-          return r.ok ? await r.json() : [];
-        } catch (e) { return []; }
-      })()
-    ]);
-    cfv = _both[0];
-    CFM = (_both[1] && _both[1].monthly) ? _both[1].monthly : null;
-    CHK = Array.isArray(_both[2]) ? _both[2] : ((_both[2] && _both[2].rows) || null);
-    ACT = _both[3] || null;
-    FWD = _both[4] || null;
-    OBL = Array.isArray(_both[5]) ? _both[5] : null;
-    if (!cfv || !cfv.start_date) { window.__cfErr = "empty:" + JSON.stringify(cfv).slice(0, 120); }
+    /* ٦ مدفوعات الموردين في الفترة */
+    const pPay = (async () => { try { const v = await getJSON(base + "supplier_payments?" + _sel + "amount,payment_date&payment_date=gte." + PER_FROM + "&payment_date=lte." + PER_TO + "&limit=5000"); markSrc("pay", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("pay", false, e); return null; } })();
+    /* ٧ حركة البنك في الفترة */
+    const pTx = (async () => { try { const v = await getJSON(base + "bank_transactions?" + _sel + "txn_date,direction,egp_amount,amount&txn_date=gte." + PER_FROM + "&txn_date=lte." + PER_TO + "&limit=5000"); markSrc("tx", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("tx", false, e); return null; } })();
+    /* ٨ التحصيلات في الفترة */
+    const pCol = (async () => { try { const v = await getJSON(base + "collections?" + _sel + "collection_date,amount,status,cancelled_at&collection_date=gte." + PER_FROM + "&collection_date=lte." + PER_TO + "&limit=5000"); markSrc("col", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("col", false, e); return null; } })();
+    /* ٩ محرك التدفق للفترة المختارة */
+    const pCf = (async () => { try { const v = await rpc("cashflow_bundle", { p_start: PER_FROM, p_days: PER_DAYS }); markSrc("cf", true); return v; } catch (e) { markSrc("cf", false, e); return null; } })();
+    const got = await Promise.all([pBank, pSupTot, pFwd, pV3p, pObl, pChk, pPay, pTx, pCol, pCf]);
+    BANKV = got[0]; V3SUP = got[1]; FWD = got[2]; CFM = (got[3] && got[3].monthly) ? got[3].monthly : null;
+    OBL = (got[4] === null) ? null : normRows(got[4]);
+    CHK = got[5]; PAYR = got[6]; TXR = got[7]; COLR = got[8]; cfv = got[9];
+    /* الحركة الفعلية — تجميع صريح من صفوف الجداول نفسها (مفيش رقم محسوب في المعادلة) */
+    const months = {};
+    const bump = function (ym, k, val) { if (!ym || ym.length < 7) return; months[ym] = months[ym] || { in: 0, out: 0 }; months[ym][k] += val; };
+    (TXR || []).forEach(function (x) { const val = Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0)); bump(String(x.txn_date).slice(0, 7), String(x.direction) === "in" ? "in" : "out", val); });
+    (COLR || []).forEach(function (x) { const stt = String(x.status || ""); if (x.cancelled_at || stt === "cancelled" || (stt && stt !== "posted")) return; bump(String(x.collection_date).slice(0, 7), "in", Number(x.amount || 0)); });
+    (PAYR || []).forEach(function (x) { bump(String(x.payment_date).slice(0, 7), "out", Number(x.amount || 0)); });
+    let pIn = 0, pOut = 0, lastTxn = null, spSum = 0, spCount = 0, btOutSum = 0, btOutCount = 0;
+    Object.keys(months).forEach(function (k) { pIn += months[k].in; pOut += months[k].out; });
+    (TXR || []).forEach(function (x) { if (!lastTxn || String(x.txn_date) > lastTxn) lastTxn = String(x.txn_date); });
+    (PAYR || []).forEach(function (x) { spSum += Number(x.amount || 0); spCount++; });
+    (TXR || []).forEach(function (x) { if (String(x.direction) !== "in") { btOutSum += Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0)); btOutCount++; } });
+    ACT = { months: months, periodIn: pIn, periodOut: pOut, lastTxn: lastTxn, spSum: spSum, spCount: spCount, btOutSum: btOutSum, btOutCount: btOutCount };
+    if (BANKV && BANKV.totals && BANKV.totals.balance_egp != null) { BANK_TOT = Number(BANKV.totals.balance_egp); const cc = document.getElementById("cfCash"); if (cc) cc.textContent = fmtMoney2(BANK_TOT); }
   } catch (e) { window.__cfErr = String((e && (e.message || e.hint || e)) || e).slice(0, 200); }
   if (!cfv || !cfv.start_date) cfv = b.cashflow;
   const cfR = { ok: !!cfv, v: cfv };
@@ -1383,7 +1428,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       /* إعادة محاولة واحدة: الفشل بيتحسب «تعذّر»، مش «مش محسوبة» */
       const call = async (fn, id) => {
         for (let a = 0; a < 2; a++) {
-          try { const v = await rpc(fn, { p_customer: id, p_as_of: today }); if (v) return v; } catch (e) {}
+          try { const v = await rpc(fn, { p_customer: id, p_as_of: PER_TO }); if (v) return v; } catch (e) {}
         }
         return null;
       };
@@ -1396,7 +1441,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       return out;
     };
       /* نداء جماعي واحد بدل نداء لكل عميل، مع احتياطي للمشتركين الغائبين عن النداء الجماعي */
-      const bulkG = await fastFirst("customer_grades_fast", "customer_grades", { p_as_of: today });
+      const bulkG = await fastFirst("customer_grades_fast", "customer_grades", { p_as_of: PER_TO });
       const gArr = Array.isArray(bulkG) ? bulkG : ((bulkG && bulkG.rows) || []);
       const gMap = new Map(gArr.filter((x) => x && x.customer_id).map((x) => [String(x.customer_id), x]));
       const missing = cs.filter((c) => !gMap.has(String(c.id)));
@@ -1405,7 +1450,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         missing.forEach((c, i) => { if (extra[i]) gMap.set(String(c.id), extra[i]); });
       }
       const gs = cs.map((c) => gMap.get(String(c.id)) || null);
-      const cpBulk = await fastFirst("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: today });
+      const cpBulk = await fastFirst("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: PER_TO });
       const cpArr = Array.isArray(cpBulk) ? cpBulk : ((cpBulk && cpBulk.rows) || []);
       const cpMap = new Map(cpArr.map((x) => [String(x.customer_id), x]));
       const cps = cs.map((c) => cpMap.get(String(c.id)) || null);
@@ -1424,9 +1469,31 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
 })();
 
+/* فلتر الفترة: الاختيار يتخزن ويتعاد تحميل الشاشة كلها — كل الاستعلامات تتبني من جديد */
+document.addEventListener("change", function (e) {
+  const t = e.target;
+  if (!t || !t.id) return;
+  if (t.id === "fMonth") { if (!t.value) return; localStorage.setItem("rovex_dash_period", JSON.stringify({ mode: "month", month: t.value })); location.reload(); return; }
+  if (t.id === "fFrom" || t.id === "fTo") {
+    const f = (document.getElementById("fFrom") || {}).value, g = (document.getElementById("fTo") || {}).value;
+    if (!f || !g) return;
+    localStorage.setItem("rovex_dash_period", JSON.stringify({ mode: "range", from: f, to: g }));
+    location.reload();
+  }
+});
+document.addEventListener("click", function (e) {
+  const b = e.target.closest ? e.target.closest("[data-fmode]") : null;
+  if (!b) return;
+  let cur = {};
+  try { cur = JSON.parse(localStorage.getItem("rovex_dash_period") || "{}"); } catch (err) {}
+  const m = b.getAttribute("data-fmode");
+  if (m === "month") localStorage.setItem("rovex_dash_period", JSON.stringify({ mode: "month", month: cur.month || "" }));
+  else localStorage.setItem("rovex_dash_period", JSON.stringify({ mode: "range", from: cur.from || "", to: cur.to || "" }));
+  location.reload();
+});
 document.addEventListener('click', function (e) {
   if (e.target.closest('a,button,input,select,textarea')) return;
-  var c = e.target.closest('.dpanel[data-goto]');
+  var c = e.target.closest('[data-goto]');
   if (!c) return;
   location.href = c.getAttribute('data-goto');
 });
@@ -1434,13 +1501,13 @@ document.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   if (!e.target.closest) return;
   if (e.target.closest('a,button,input,select,textarea')) return;
-  var c = e.target.closest('.dpanel[data-goto]');
+  var c = e.target.closest('[data-goto]');
   if (!c) return;
   e.preventDefault();
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=125935"></script>
-<script src="brand.js?v=125935"></script>
+<script src="fitnum.js?v=130456"></script>
+<script src="brand.js?v=130456"></script>
 </body>
 </html>
