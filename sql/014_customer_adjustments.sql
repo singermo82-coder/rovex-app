@@ -86,6 +86,10 @@ begin
     return jsonb_build_object('ok', false, 'error', 'حساب 1120 أو 4200 مش موجود في دليل الحسابات');
   end if;
 
+  if api.my_role() not in ('owner','accountant') then
+    return jsonb_build_object('ok', false, 'error', 'دورك للعرض فقط');
+  end if;
+
   v_period := api.period_start(p_date);
 
   for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
