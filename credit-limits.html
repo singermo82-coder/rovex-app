@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="permguard.js?v=094708"></script>
+
+<script src="theme.js?v=094708"></script>
+<script src="iconfamilies.js?v=094708"></script><script src="mobcards.js?v=094708"></script>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>حدود الائتمان — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="styles.css?v=094708">
+<link rel="stylesheet" href="hubfix.css?v=094708">
+<link rel="stylesheet" href="themes.css?v=094708">
+<style>
+  .cl-bar{height:7px;border-radius:6px;background:#e8eef0;overflow:hidden;min-width:70px}
+  .cl-bar > i{display:block;height:100%;border-radius:6px;background:#0b8f7e}
+  .cl-bar.warn > i{background:#c98a00}
+  .cl-bar.over > i{background:#b42318}
+  .cl-num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cl-row-warn td{background:#fffdf3}
+  .cl-row-over td{background:#fff5f4}
+  .cl-settings{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .cl-settings label{font-size:12.5px;color:#4c5b66;display:flex;flex-direction:column;gap:4px}
+  .cl-settings input[type=number]{width:90px}
+  .cl-note{font-size:12.5px;line-height:1.8;color:#4c5b66}
+  @media (max-width:760px){ .cl-hide-sm{display:none} }
+</style>
+<script src="navsimple.js?v=094708"></script>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js?v=094708"></script><script src="mobtabs.js?v=094708" defer></script>
+<script src="i18n.js?v=094708"></script>
+<script>
+/* حدود الائتمان الشهرية — الحد بيتقاس على مسحوبات العميل من البضاعة في الشهر
+   الميلادي (فواتير العملاء − المرتجعات، بدون فواتير النولون).
+   الحاجز بيقف عند الحد بالظبط، والتجاوز بموافقة المدير المالي ومسجّل باسمه. */
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("creditlimits", me);
+
+  const params = new URLSearchParams(location.search);
+  const mParam = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.get("m") || "") ? params.get("m") : "";
+  const focusId = params.get("c") || "";
+  const isOwner = me.role === "owner";
+
+  let D = null, filter = "all", q = "";
+
+  const statusChip = (s) => s === "reached"
+    ? `<span class="chip chip-warn">وقف الحد</span>`
+    : s === "warn" ? `<span class="chip chip-warn">قرب الحد</span>`
+    : s === "ok" ? `<span class="chip chip-teal">متاح</span>`
+    : `<span class="chip">بدون سحب</span>`;
+
+  function rowsFiltered() {
+    let rows = (D && D.rows) || [];
+    if (filter === "warn") rows = rows.filter((r) => r.status === "warn");
+    else if (filter === "reached") rows = rows.filter((r) => r.status === "reached");
+    else if (filter === "drawn") rows = rows.filter((r) => Number(r.drawn) > 0);
+    if (q.trim()) {
+      const s = q.trim();
+      rows = rows.filter((r) => (r.name || "").includes(s) || (r.representative || "").includes(s));
+    }
+    return rows;
+  }
+
+  function render() {
+    const rows = rowsFiltered();
+    const t = D.totals || {};
+    const warn = Number(D.warn_pct || 90);
+    const curMonth = (D.month || "").slice(0, 7);
+    const monthOptions = (() => {
+      const now = new Date();
+      const out = [];
+      for (let i = 0; i < 13; i++) {
+        const d = new Date(Date.UTC(now.getFullYear(), now.getMonth() - i, 1));
+        const ym = d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0");
+        const label = d.toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric", timeZone: "UTC" });
+        out.push(`<option value="${ym}"${ym === curMonth ? " selected" : ""}>${label}</option>`);
+      }
+      if (curMonth && !out.some((o) => o.indexOf('value="' + curMonth + '"') === 0)) {
+        const [y, mo] = curMonth.split("-");
+        const label = new Date(Date.UTC(Number(y), Number(mo) - 1, 1))
+          .toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric", timeZone: "UTC" });
+        out.unshift(`<option value="${curMonth}" selected>${label}</option>`);
+      }
+      return out.join("");
+    })();
+    const sum = rows.reduce((a, r) => ({
+      limit: a.limit + Number(r.credit_limit || 0),
+      extra: a.extra + Number(r.extra_approved || 0),
+      drawn: a.drawn + Number(r.drawn || 0),
+      available: a.available + Number(r.available || 0)
+    }), { limit: 0, extra: 0, drawn: 0, available: 0 });
+    document.getElementById("content").innerHTML = `
+      ${pageHead("العملاء", "حدود الائتمان الشهرية",
+        `شهر ${D.month_label} · العتبة ${warn}% · الحد محسوب على مسحوبات البضاعة في الشهر`,
+        `<a class="btn btn-ghost" href="credit-limits-print.html?m=${encodeURIComponent((D.month || "").slice(0, 7))}" data-printframe>طباعة / PDF</a>
+         <a class="btn btn-ghost" href="credit-limits.html?m=${encodeURIComponent((D.month || "").slice(0, 7))}">تحديث</a>`)}
+      <section class="panel">
+        <form class="filters" id="cl-f">
+          <select name="m" aria-label="الشهر" style="min-width:170px">${monthOptions}</select>
+          <select name="f" aria-label="الحالة">
+            <option value="all" ${filter === "all" ? "selected" : ""}>كل العملاء اللي ليهم حد</option>
+            <option value="warn" ${filter === "warn" ? "selected" : ""}>قربوا من الحد</option>
+            <option value="reached" ${filter === "reached" ? "selected" : ""}>وصلوا الحد وموقوفين</option>
+            <option value="drawn" ${filter === "drawn" ? "selected" : ""}>اللي سحبوا في الشهر ده</option>
+          </select>
+          <input name="q" value="${esc(q)}" placeholder="ابحث باسم العميل أو المندوب" aria-label="بحث">
+          <button class="btn" type="submit">عرض</button>
+        </form>
+
+        <div class="kpi-grid">
+          ${kpi("إجمالي الحدود", fmtMoney(t.limit), `${D.count} عميل ليه حد`)}
+          ${kpi("المسحوب في الشهر", fmtMoney(t.drawn), `من ${fmtMoney(t.limit)} · ${fmtPct(t.pct, 1)}`, Number(t.pct) >= 100 ? "kpi-rose" : "")}
+          ${kpi("المتاح", fmtMoney(t.available), "الباقي قبل وقف الطلبيات")}
+          ${kpi("قربوا من الحد", String(D.near_count), `فوق ${warn}% لسه ماوصلوش`, Number(D.near_count) > 0 ? "kpi-rose" : "")}
+          ${kpi("وصلوا الحد", String(D.reached_count), "طلبياتهم موقوفة الشهر ده", Number(D.reached_count) > 0 ? "kpi-rose" : "")}
+          ${kpi("معتمد إضافي", fmtMoney(t.extra), "تجاوزات بموافقة المدير المالي")}
+        </div>
+        ${D.unlimited_count ? `<p class="muted small" style="margin:8px 0 0">${D.unlimited_count} عميل مالهمش حد ائتماني مسجّل — مش داخلين في التقرير.</p>` : ""}
+      </section>
+
+      <section class="panel">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr>
+              <th>العميل</th><th class="cl-hide-sm">المندوب</th>
+              <th class="num">الحد</th><th class="num cl-hide-sm">معتمد إضافي</th>
+              <th class="num">المسحوب</th><th>النسبة</th>
+              <th class="num">المتاح</th><th>الحالة</th>
+            </tr></thead>
+            <tbody>
+              ${rows.map((r) => {
+                const pct = Math.min(Number(r.pct || 0), 100);
+                const cls = r.status === "reached" ? "over" : (r.status === "warn" ? "warn" : "");
+                const rowCls = r.status === "reached" ? "cl-row-over" : (r.status === "warn" ? "cl-row-warn" : "");
+                const isFocus = focusId && focusId === r.customer_id;
+                return `<tr class="clickable ${rowCls}" ${isFocus ? 'style="outline:2px solid #0b8f7e;outline-offset:-2px"' : ""}
+                            onclick="location.href='customer-360.html?id=${r.customer_id}'">
+                  <td><strong>${esc(r.name)}</strong></td>
+                  <td class="muted cl-hide-sm">${esc(r.representative || "—")}</td>
+                  <td class="num cl-num">${fmtMoney(r.credit_limit)}</td>
+                  <td class="num cl-num cl-hide-sm">${Number(r.extra_approved) ? fmtMoney(r.extra_approved) : "—"}</td>
+                  <td class="num cl-num">${fmtMoney(r.drawn)}</td>
+                  <td>
+                    <div style="display:flex;align-items:center;gap:8px">
+                      <div class="cl-bar ${cls}"><i style="width:${pct}%"></i></div>
+                      <span class="cl-num" style="min-width:52px">${fmtPct(r.pct, 1)}</span>
+                    </div>
+                  </td>
+                  <td class="num cl-num">${fmtMoney(r.available)}</td>
+                  <td>${statusChip(r.status)}</td>
+                </tr>`;
+              }).join("") || `<tr><td colspan="8" class="empty">مفيش عملاء مطابقين للفلتر.</td></tr>`}
+            </tbody>
+            ${rows.length ? `<tfoot><tr>
+              <th colspan="2">إجمالي اللي ظاهرين</th>
+              <th class="num">${fmtMoney(sum.limit)}</th>
+              <th class="num cl-hide-sm">${sum.extra ? fmtMoney(sum.extra) : "—"}</th>
+              <th class="num">${fmtMoney(sum.drawn)}</th>
+              <th class="num">${sum.limit + sum.extra > 0 ? fmtPct(sum.drawn * 100 / (sum.limit + sum.extra), 1) : "—"}</th>
+              <th class="num">${fmtMoney(sum.available)}</th>
+              <th></th>
+            </tr></tfoot>` : ""}
+          </table>
+        </div>
+      </section>
+
+      ${isOwner ? `
+      <section class="panel">
+        <h2 style="margin:0 0 8px">إعدادات الحد</h2>
+        <form class="cl-settings" id="cl-set">
+          <label>نسبة التحذير %<input type="number" name="warn" min="1" max="100" step="1" value="${warn}"></label>
+          <label style="flex-direction:row;align-items:center;gap:6px">
+            <input type="checkbox" name="block" ${D.block_enabled ? "checked" : ""}> وقف الطلبيات عند الحد
+          </label>
+          <label style="flex-direction:row;align-items:center;gap:6px">
+            <input type="checkbox" name="notify" ${D.notify_enabled ? "checked" : ""}> إشعارات على الأجهزة
+          </label>
+          <button class="btn btn-primary btn-sm" type="submit">حفظ الإعدادات</button>
+          <span id="cl-set-msg" class="muted small"></span>
+        </form>
+      </section>` : ""}
+    `;
+
+    document.getElementById("cl-f").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const p = new URLSearchParams();
+      if (f.m.value) p.set("m", f.m.value);
+      if (f.f.value !== "all") p.set("f", f.f.value);
+      if (f.q.value.trim()) p.set("q", f.q.value.trim());
+      location.href = "credit-limits.html" + (p.toString() ? "?" + p.toString() : "");
+    });
+
+    const setF = document.getElementById("cl-set");
+    if (setF) setF.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target, msg = document.getElementById("cl-set-msg");
+      msg.textContent = "جارٍ الحفظ…";
+      const r = await rpc("credit_settings_set", {
+        p_warn_pct: Number(f.warn.value || 90),
+        p_block_enabled: f.block.checked,
+        p_notify_enabled: f.notify.checked
+      });
+      if (!r || !r.ok) { msg.textContent = (r && r.error) || "تعذّر الحفظ."; return; }
+      msg.textContent = "اتحفظ. الإعدادات بتتطبق على كل الشاشات والإشعارات.";
+      await load();
+    });
+  }
+
+  async function load() {
+    D = await rpc("credit_limits_report", { p_month: mParam ? mParam + "-01" : null });
+    filter = params.get("f") || filter;
+    q = params.get("q") || q;
+    document.getElementById("boot") && document.getElementById("boot").remove();
+    render();
+  }
+
+  await load();
+})();
+</script>
+<script src="fitnum.js?v=094708"></script>
+<script src="brand.js?v=094708"></script>
+</body>
+</html>

@@ -1,11 +1,11 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084419"></script>
-<script src="printframe.js?v=084419"></script>
+<script src="permguard.js?v=094708"></script>
+<script src="printframe.js?v=094708"></script>
 
-<script src="theme.js?v=084419"></script>
-<script src="iconfamilies.js?v=084419"></script><script src="mobcards.js?v=084419"></script>
+<script src="theme.js?v=094708"></script>
+<script src="iconfamilies.js?v=094708"></script><script src="mobcards.js?v=094708"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,17 +18,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084419">
-<link rel="stylesheet" href="hubfix.css?v=084419">
-<link rel="stylesheet" href="themes.css?v=084419">
+<link rel="stylesheet" href="styles.css?v=094708">
+<link rel="stylesheet" href="hubfix.css?v=094708">
+<link rel="stylesheet" href="themes.css?v=094708">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="navsimple.js?v=084419"></script>
+<script src="navsimple.js?v=094708"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084419"></script><script src="mobtabs.js?v=084419" defer></script>
-<script src="i18n.js?v=084419"></script>
+<script src="b-core.js?v=094708"></script><script src="mobtabs.js?v=094708" defer></script>
+<script src="i18n.js?v=094708"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -60,6 +60,7 @@
             ${customers.map(c => `<option value="${c.id}" ${v.customer_id === c.id ? "selected" : ""}>${esc(c.name)}${c.credit_days != null ? " — " + c.credit_days + " يوم" : ""}</option>`).join("")}
           </select>
         </label>
+        <div id="credit-box" class="small" style="margin:-6px 0 10px"></div>
         <div class="form-row">
           <label>قيمة الفاتورة بالعملة الأصلية<input name="amount" type="number" step="0.01" min="0" value="${amountVal}" required></label>
           <label>العملة<input value="${esc(v.currency || "EGP")}" readonly></label>
@@ -92,19 +93,102 @@
       </form>
       ${id && (inv.allocations || []).length ? `<div class="notes">${inv.allocations.length} توزيع تحصيل على هذه الفاتورة، بإجمالي ${fmtMoney(inv.allocations.reduce((a,x)=>a+Number(x.amount||0),0))}.</div>` : ""}
     </section>`;
-  document.getElementById("f").addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const f = e.target, box = document.getElementById("msg");
-    box.innerHTML = "";
-    const res = await rpc("invoice_save", {
-      p_id: id || null, p_invoice_no: f.invoice_no.value.trim(), p_invoice_date: f.invoice_date.value,
-      p_customer: f.customer.value, p_amount: Number(f.amount.value),
-      p_settled: Number(f.settled.value || 0), p_status: f.status.value, p_notes: f.notes.value,
-      p_currency: "EGP", p_exclude: f.exclude.value === "1", p_reason: f.reason.value
+  const form = document.getElementById("f");
+
+  /* ---------- حد السحب الشهري: عرض الحالة قبل الحفظ ---------- */
+  const creditBox = document.getElementById("credit-box");
+  let creditNow = null;
+  async function loadCredit() {
+    creditBox.innerHTML = "";
+    creditNow = null;
+    try {
+      const st = await rpc("credit_limit_status", { p_customer: form.customer.value, p_month: null });
+      if (!st || !st.ok || st.status === "unlimited") return;
+      creditNow = st;
+      const pct = Math.min(Number(st.pct || 0), 100);
+      const col = st.status === "reached" ? "#b42318" : (st.status === "warn" ? "#c98a00" : "#0b8f7e");
+      creditBox.innerHTML =
+        `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">` +
+        `<span class="muted">حد السحب ${esc(st.month_label)}:</span>` +
+        `<span style="display:inline-block;height:7px;width:130px;border-radius:6px;background:#e8eef0;overflow:hidden">` +
+        `<span style="display:block;height:100%;width:${pct}%;background:${col}"></span></span>` +
+        `<b style="color:${col}">${fmtMoney(st.drawn)} من ${fmtMoney(st.cap)} (${fmtPct(st.pct, 1)})</b>` +
+        `<span class="muted">· فاضل ${fmtMoney(st.available)}</span>` +
+        (st.status === "reached" ? `<b style="color:#b42318">· الحد خلص — الطلبيات موقوفة الشهر ده</b>` : "") +
+        (Number(st.extra_approved) ? `<span class="muted">· معتمد إضافي ${fmtMoney(st.extra_approved)}</span>` : "") +
+        `</div>`;
+    } catch (e) { /* الشاشة تشتغل عادي لو الحالة مش متاحة */ }
+  }
+  form.customer.addEventListener("change", loadCredit);
+  await loadCredit();
+
+  /* ---------- الحفظ ---------- */
+  async function saveInvoice() {
+    return rpc("invoice_save", {
+      p_id: id || null, p_invoice_no: form.invoice_no.value.trim(), p_invoice_date: form.invoice_date.value,
+      p_customer: form.customer.value, p_amount: Number(form.amount.value),
+      p_settled: Number(form.settled.value || 0), p_status: form.status.value, p_notes: form.notes.value,
+      p_currency: "EGP", p_exclude: form.exclude.value === "1", p_reason: form.reason.value
     });
-    if (!res.ok) { box.innerHTML = errorBox(res.error); return; }
-    location.href = "invoices.html";
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const box = document.getElementById("msg");
+    box.innerHTML = "";
+    const res = await saveInvoice();
+    if (res.ok) { location.href = "invoices.html"; return; }
+    if (res.code === "credit.limit_exceeded") { showCreditBlock(res, box); return; }
+    box.innerHTML = errorBox(res.error);
   });
+
+  /* ---------- وقف الحد: رسالة واضحة + تجاوز بموافقة المدير المالي ---------- */
+  function showCreditBlock(res, box) {
+    const c = res.credit || {};
+    const canOverride = me.role === "owner" || me.role === "finance_manager";
+    box.innerHTML = `
+      <div class="alert" style="border-color:#f1b3ad;background:#fff5f4">
+        <strong>الفاتورة اتقفلت — العميل وصل حد السحب الشهري.</strong>
+        <div style="margin:6px 0 2px;line-height:1.9">
+          الحد ${fmtMoney(c.cap)} · المسحوب ${fmtMoney(c.drawn)} · الفاتورة دي ${fmtMoney(c.requested)} ·
+          هيعدّي الحد بـ <b>${fmtMoney(c.over_by)}</b>.
+        </div>
+        <div class="muted small">يفتح لوحده أول الشهر الجاي، أو المدير المالي يعتمد تجاوز للشهر ده.</div>
+        ${canOverride ? `
+        <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+          <label style="font-size:12.5px">مبلغ التجاوز المعتمد
+            <input id="ov-amount" type="number" step="0.01" min="0.01" value="${Math.ceil(Number(c.over_by || 0) * 100) / 100}" style="display:block;margin-top:4px;width:160px">
+          </label>
+          <label style="font-size:12.5px;flex:1;min-width:200px">سبب التجاوز
+            <input id="ov-reason" type="text" maxlength="200" placeholder="مثال: طلبية معتمدة من المدير المالي" style="display:block;margin-top:4px;width:100%">
+          </label>
+          <button class="btn btn-primary btn-sm" type="button" id="ov-go">اعتماد التجاوز وحفظ الفاتورة</button>
+        </div>
+        <div id="ov-msg" class="small" style="margin-top:6px"></div>` :
+        `<div class="muted small" style="margin-top:8px">التجاوز بموافقة المدير المالي — كلّمه يفتحه من حسابه.</div>`}
+      </div>`;
+    const go = document.getElementById("ov-go");
+    if (!go) return;
+    go.addEventListener("click", async () => {
+      const msg = document.getElementById("ov-msg");
+      const extra = Number(document.getElementById("ov-amount").value || 0);
+      const reason = (document.getElementById("ov-reason").value || "").trim();
+      if (!(extra > 0)) { msg.textContent = "مبلغ التجاوز لازم يكون أكبر من صفر."; return; }
+      if (!reason) { msg.textContent = "اكتب سبب التجاوز — الموافقة بتتسجل باسمك."; return; }
+      go.disabled = true;
+      msg.textContent = "جارٍ اعتماد التجاوز…";
+      const ov = await rpc("credit_override_create", {
+        p_customer: form.customer.value, p_extra: extra, p_reason: reason, p_month: null
+      });
+      if (!ov || !ov.ok) { go.disabled = false; msg.textContent = (ov && ov.error) || "تعذّر اعتماد التجاوز."; return; }
+      msg.textContent = "اتعتمد. جارٍ حفظ الفاتورة…";
+      const res2 = await saveInvoice();
+      if (res2.ok) { location.href = "invoices.html"; return; }
+      go.disabled = false;
+      msg.textContent = (res2 && res2.error) || "الفاتورة لسه مش راضية تتحفظ.";
+      await loadCredit();
+    });
+  }
   const del = document.getElementById("del");
   if (del) del.addEventListener("click", async () => {
     if (!confirm("حذف هذه الفاتورة؟")) return;
@@ -113,8 +197,8 @@
   });
 })();
 </script>
-<script src="dp.js?v=084419"></script>
-<script src="fitnum.js?v=084419"></script>
-<script src="brand.js?v=084419"></script>
+<script src="dp.js?v=094708"></script>
+<script src="fitnum.js?v=094708"></script>
+<script src="brand.js?v=094708"></script>
 </body>
 </html>

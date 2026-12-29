@@ -266,6 +266,7 @@ const NAV_MODULES = [
           { href: "period-compare.html", key: "periodcmp", label: "المقارنات الزمنية" },
           { href: "statement.html", key: "statement", label: "كشف حساب عميل" },
           { href: "customer-360.html", key: "c360", label: "ملف العميل" },
+          { href: "credit-limits.html", key: "creditlimits", label: "حدود الائتمان" },
           { href: "grade-criteria.html", key: "gradecrit", label: "معايير التقييم" },
           { href: "rep-grades.html", key: "repgrades", label: "تقييم المناديب" } ] },
       { label: "الفواتير", links: [
@@ -435,6 +436,7 @@ const CUSTOMERS_BAR = [
   ["statement.html", "statement", "كشف حساب عميل"],
   ["customer-360.html", "c360", "ملف العميل"],
   ["collections.html", "collections", "التحصيلات"],
+  ["credit-limits.html", "creditlimits", "حدود الائتمان"],
   ["upcoming-dues.html", "upcoming", "الاستحقاقات"],
   ["weekly-entry.html", "wentry", "إدخال الأرقام"],
   ["weekly-overdue.html", "weekly", "التقرير الأسبوعي"],

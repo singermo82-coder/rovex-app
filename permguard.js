@@ -19,6 +19,7 @@
       "customer-360.html": "customers", "customer-opening-balances.html": "customers",
       "due-schedule.html": "customers", "upcoming-dues.html": "customers",
       "collections.html": "collections", "customer-effects.html": "collections",
+      "credit-limits.html": "customers", "credit-limits-print.html": "customers",
       "invoices.html": "invoices", "invoice-edit.html": "invoices", "invoice-print.html": "invoices",
       "inv-official.html": "invoices", "invoice-import.html": "invoices",
       "bank-daily-entry.html": "banks", "bank-due-checks.html": "banks", "banks.html": "banks",

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084419"></script>
+<script src="permguard.js?v=094708"></script>
 
-<script src="theme.js?v=084419"></script>
-<script src="iconfamilies.js?v=084419"></script><script src="mobcards.js?v=084419"></script>
+<script src="theme.js?v=094708"></script>
+<script src="iconfamilies.js?v=094708"></script><script src="mobcards.js?v=094708"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,17 +17,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084419">
-<link rel="stylesheet" href="hubfix.css?v=084419">
-<link rel="stylesheet" href="themes.css?v=084419">
+<link rel="stylesheet" href="styles.css?v=094708">
+<link rel="stylesheet" href="hubfix.css?v=094708">
+<link rel="stylesheet" href="themes.css?v=094708">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="navsimple.js?v=084419"></script>
+<script src="navsimple.js?v=094708"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084419"></script><script src="mobtabs.js?v=084419" defer></script>
-<script src="i18n.js?v=084419"></script>
+<script src="b-core.js?v=094708"></script><script src="mobtabs.js?v=094708" defer></script>
+<script src="i18n.js?v=094708"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -43,23 +43,23 @@
   const years = await rpc("invoice_years", {});
   const rows = await rpc("invoices_list", { p_year: year, p_q: q, p_status: status });
 
-  /* تحذير حد الائتمان من api.customer_credit_proposal — تحذير بس، مش منع */
-  const TODAY = new Date().toISOString().slice(0, 10);
+  /* حالة حد السحب الشهري — نفس أرقام شاشة «حدود الائتمان» (credit_limits_report) */
   const creditBy = new Map();
   {
-    /* نداء جماعي واحد api.customer_credit_proposals بدل نداء لكل عميل */
-    const bulk = await rpcFast("customer_credit_proposals_fast", "customer_credit_proposals", { p_as_of: TODAY }).catch(() => null);
-    const arr = Array.isArray(bulk) ? bulk : ((bulk && bulk.rows) || []);
-    arr.forEach((x) => { if (x && x.customer_id) creditBy.set(String(x.customer_id), x); });
+    const rep = await rpc("credit_limits_report", { p_month: null }).catch(() => null);
+    ((rep && rep.rows) || []).forEach((x) => { if (x && x.customer_id) creditBy.set(String(x.customer_id), x); });
   }
-  /* التحذير مرة واحدة لكل عميل (أول فاتورة له في القائمة) — مش بانر ومش على كل صف */
+  /* الشارة مرة واحدة لكل عميل (أول فاتورة له في القائمة) — مش على كل صف */
   const seenCust = new Set();
   const creditWarn = (r) => {
     const key = String(r.customer_id);
     const cp = creditBy.get(key);
-    if (!cp || !(Number(cp.over_by) > 0) || seenCust.has(key)) return "";
+    if (!cp || (cp.status !== "warn" && cp.status !== "reached") || seenCust.has(key)) return "";
     seenCust.add(key);
-    return ` <span class="chip chip-warn" title="الحد المقترح ${fmtMoney(cp.proposed_limit)} · المحتجز ${fmtMoney(cp.held)}">عدّى الحد المقترح بـ ${fmtMoney(cp.over_by)}</span>`;
+    const tip = `مسحوب الشهر ${fmtMoney(cp.drawn)} من ${fmtMoney(cp.cap)} (${fmtPct(cp.pct, 1)})`;
+    return cp.status === "reached"
+      ? ` <span class="chip chip-warn" title="${tip}">وقف الحد — ${fmtPct(cp.pct, 0)}</span>`
+      : ` <span class="chip chip-warn" title="${tip}">قرب الحد — ${fmtPct(cp.pct, 0)}</span>`;
   };
   document.getElementById("boot").remove();
   const tot = rows.reduce((a, r) => ({ amount: a.amount + Number(r.amount || 0), out: a.out + Number(r.outstanding || 0) }), { amount: 0, out: 0 });
@@ -132,7 +132,7 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=084419"></script>
-<script src="brand.js?v=084419"></script>
+<script src="fitnum.js?v=094708"></script>
+<script src="brand.js?v=094708"></script>
 </body>
 </html>
