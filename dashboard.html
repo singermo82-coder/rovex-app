@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=123716"></script>
+<script src="permguard.js?v=123901"></script>
 
-<script src="theme.js?v=123716"></script>
-<script src="iconfamilies.js?v=123716"></script><script src="mobcards.js?v=123716"></script>
+<script src="theme.js?v=123901"></script>
+<script src="iconfamilies.js?v=123901"></script><script src="mobcards.js?v=123901"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=123716">
-<link rel="stylesheet" href="hubfix.css?v=123716">
-<link rel="stylesheet" href="themes.css?v=123716">
-<link rel="stylesheet" href="theme.css?v=123716">
+<link rel="stylesheet" href="styles.css?v=123901">
+<link rel="stylesheet" href="hubfix.css?v=123901">
+<link rel="stylesheet" href="themes.css?v=123901">
+<link rel="stylesheet" href="theme.css?v=123901">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=123716"></script>
-<script src="grade-standard.js?v=123716"></script>
-<script src="navsimple.js?v=123716"></script>
+<script src="i18n.js?v=123901"></script>
+<script src="grade-standard.js?v=123901"></script>
+<script src="navsimple.js?v=123901"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -262,21 +262,6 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 
 /* جدول البنوك: تمرير أفقي على الموبايل بدل تراكب الأعمدة */
 .tblscroll{width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
-@media (max-width:768px){
-  .tblscroll{overflow-x:visible}
-  #content .tblscroll table.bank-tbl{display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important;border-collapse:collapse}
-  #content .tblscroll table.bank-tbl colgroup,#content .tblscroll table.bank-tbl thead{display:none!important}
-  #content .tblscroll table.bank-tbl tbody{display:block!important}
-  #content .tblscroll table.bank-tbl tr{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid #f1f6f4;padding:6px 2px}
-  #content .tblscroll table.bank-tbl tr:first-child{border-top:0}
-  #content .tblscroll table.bank-tbl td{display:block!important;border:0!important;padding:0!important;white-space:normal!important}
-  #content .tblscroll table.bank-tbl td.nm{flex:1 1 100%;font-size:12px;font-weight:800;color:#0b2b26}
-  #content .tblscroll table.bank-tbl td.cur{order:1;font-size:11px;font-weight:700;color:#4a6660}
-  #content .tblscroll table.bank-tbl td.amt{order:2;font-size:14px;font-weight:800;color:#08201c;margin-inline-start:auto}
-  #content .tblscroll table.bank-tbl td.sh{order:3;flex:1 1 100%;font-size:11px}
-  #content .tblscroll table.bank-tbl td.sh .b{width:70px;height:7px}
-  #content .tblscroll table.bank-tbl tr.tot{background:#f2f8f6;border-top:2px solid #dbe7e3}
-}
 @media (min-width:1200px){.rovy-btn{position:fixed!important;bottom:14px!important;right:14px!important;z-index:60!important}}
 @media (max-width:1180px){.dv2-kpis{grid-template-columns:repeat(3,1fr)}.dv2-grid.r2a,.dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
 @media (max-width:760px){
@@ -313,26 +298,40 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
   .dv2-rows .a{font-size:12px}
   .dv2-rgb{order:99}
   .dv2-chip .v{font-size:16px}
-  #content .dv2-p table.dv2-tbl,#content .dv2-p table.bank-tbl{display:table!important;height:auto!important;table-layout:auto;width:auto;min-width:100%}
-  #content .dv2-p table.bank-tbl{min-width:520px}
-  #content .dv2-p table.dv2-tbl{min-width:460px}
+  #content .dv2-p table.dv2-tbl{display:table!important;height:auto!important;table-layout:auto;width:auto;min-width:460px}
   #content .dv2-p .bd{overflow-x:auto!important}
-  #content .dv2-p table.dv2-tbl thead,#content .dv2-p table.bank-tbl thead{display:table-header-group!important}
-  #content .dv2-p table.dv2-tbl tbody,#content .dv2-p table.bank-tbl tbody{display:table-row-group!important}
-  #content .dv2-p table.dv2-tbl tr,#content .dv2-p table.bank-tbl tr{display:table-row!important}
-  #content .dv2-p table.dv2-tbl td,#content .dv2-p table.bank-tbl td,#content .dv2-p table.dv2-tbl th,#content .dv2-p table.bank-tbl th{display:table-cell!important}
-  #content .dv2-p table.dv2-tbl td,#content .dv2-p table.dv2-tbl th,#content .dv2-p table.bank-tbl td,#content .dv2-p table.bank-tbl th{white-space:nowrap;padding:4px 7px!important;height:auto!important;line-height:1.25}
+  #content .dv2-p table.dv2-tbl thead{display:table-header-group!important}
+  #content .dv2-p table.dv2-tbl tbody{display:table-row-group!important}
+  #content .dv2-p table.dv2-tbl tr{display:table-row!important}
+  #content .dv2-p table.dv2-tbl td,#content .dv2-p table.dv2-tbl th{display:table-cell!important}
+  #content .dv2-p table.dv2-tbl td,#content .dv2-p table.dv2-tbl th{white-space:nowrap;padding:4px 7px!important;height:auto!important;line-height:1.25}
   .dv2-p .bd{overflow-x:auto;overflow-y:visible}
   .dv2-kpis .dv2-k .v{font-size:22px!important}
   .dv2-top .v{font-size:14px}
+}
+
+@media (max-width:768px){
+  .tblscroll{overflow-x:visible}
+  #content .tblscroll table.bank-tbl{display:block!important;width:100%!important;min-width:0!important;table-layout:auto!important;border-collapse:collapse}
+  #content .tblscroll table.bank-tbl colgroup,#content .tblscroll table.bank-tbl thead{display:none!important}
+  #content .tblscroll table.bank-tbl tbody{display:block!important}
+  #content .tblscroll table.bank-tbl tr{display:flex!important;flex-wrap:wrap;align-items:center;gap:4px 8px;border-top:1px solid #f1f6f4;padding:6px 2px}
+  #content .tblscroll table.bank-tbl tr:first-child{border-top:0}
+  #content .tblscroll table.bank-tbl td{display:block!important;border:0!important;padding:0!important;white-space:normal!important}
+  #content .tblscroll table.bank-tbl td.nm{flex:1 1 100%;font-size:12px;font-weight:800;color:#0b2b26}
+  #content .tblscroll table.bank-tbl td.cur{order:1;font-size:11px;font-weight:700;color:#4a6660}
+  #content .tblscroll table.bank-tbl td.amt{order:2;font-size:14px;font-weight:800;color:#08201c;margin-inline-start:auto}
+  #content .tblscroll table.bank-tbl td.sh{order:3;flex:1 1 100%;font-size:11px}
+  #content .tblscroll table.bank-tbl td.sh .b{width:70px;height:7px}
+  #content .tblscroll table.bank-tbl tr.tot{background:#f2f8f6;border-top:2px solid #dbe7e3}
 }
 
 </style>
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=123716"></script>
-<script src="pushowner.js?v=123716"></script>
+<script src="b-dash.js?v=123901"></script>
+<script src="pushowner.js?v=123901"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1169,7 +1168,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=123716"></script>
-<script src="brand.js?v=123716"></script>
+<script src="fitnum.js?v=123901"></script>
+<script src="brand.js?v=123901"></script>
 </body>
 </html>
