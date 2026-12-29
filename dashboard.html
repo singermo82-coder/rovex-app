@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=132128"></script>
+<script src="permguard.js?v=132332"></script>
 
-<script src="theme.js?v=132128"></script>
-<script src="iconfamilies.js?v=132128"></script><script src="mobcards.js?v=132128"></script>
+<script src="theme.js?v=132332"></script>
+<script src="iconfamilies.js?v=132332"></script><script src="mobcards.js?v=132332"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=132128">
-<link rel="stylesheet" href="hubfix.css?v=132128">
-<link rel="stylesheet" href="themes.css?v=132128">
-<link rel="stylesheet" href="theme.css?v=132128">
+<link rel="stylesheet" href="styles.css?v=132332">
+<link rel="stylesheet" href="hubfix.css?v=132332">
+<link rel="stylesheet" href="themes.css?v=132332">
+<link rel="stylesheet" href="theme.css?v=132332">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=132128"></script>
-<script src="grade-standard.js?v=132128"></script>
-<script src="navsimple.js?v=132128"></script>
+<script src="i18n.js?v=132332"></script>
+<script src="grade-standard.js?v=132332"></script>
+<script src="navsimple.js?v=132332"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#0a1526 0%,#101f33 48%,#070f1c 100%) !important}
@@ -277,6 +277,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .cf-flt select:focus,.cf-flt input:focus{outline:2px solid #2dd4bf;outline-offset:1px}
 .cf-flt label{display:block;font-size:10px;color:#8fb3d9;margin-top:3px}
 .cf-flt .ln{margin-top:auto}
+.dbg{margin-top:6px;border-top:1px dashed #4a6a8c;padding-top:4px;font-size:10px;line-height:1.5;color:#9fb8d0;direction:ltr;text-align:left;word-break:break-word}
+.dbg b{color:#cfe3f5;font-weight:700}
 .cf-c{background:linear-gradient(160deg,#0d1b2a,#152a45);border:1px solid #24405f;border-radius:12px;padding:6px 9px 7px;color:#eaf1fa;display:flex;flex-direction:column;min-width:0}
 .cf-c h3{font-size:14px;font-weight:800;color:#ffffff;margin:0;line-height:1.2}
 .cf-c .big{font-size:24px;font-weight:800;color:#ffffff;font-variant-numeric:tabular-nums;line-height:1.15;margin:2px 0 3px}
@@ -374,8 +376,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=132128"></script>
-<script src="pushowner.js?v=132128"></script>
+<script src="b-dash.js?v=132332"></script>
+<script src="pushowner.js?v=132332"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -988,7 +990,7 @@ function fillCockpit() {
   const lowest = calc.reduce(function (a, x) { return (x.cum !== null && (a === null || x.cum < a.cum)) ? x : a; }, null);
   if (firstBad) {
     if (card) card.classList.add("warn");
-    big.textContent = fmtDate(firstBad.month + "-01");
+    big.textContent = dv2MonthAr(firstBad.month);
     line.innerHTML = "أول شهر رصيده التراكمي سالب · أقل رصيد <b>" + fmtMoney2(lowest.cum) + "</b> في نهاية " + dv2MonthAr(lowest.month) +
       "<br>البداية: كاش فعلي <b>" + fmtMoney2(BANK_TOT) + "</b> (bank_egp_summary) + الصافي الشهري<br><span class=\"src\">cashflow_bundle_v3 → monthly (توقع) · الخط محسوب على الكاش الفعلي</span>";
   } else {
@@ -1459,6 +1461,41 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     (PAYR || []).forEach(function (x) { spSum += Number(x.amount || 0); spCount++; });
     (TXR || []).forEach(function (x) { if (String(x.direction) !== "in") { btOutSum += Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0)); btOutCount++; } });
     ACT = { months: months, periodIn: pIn, periodOut: pOut, lastTxn: lastTxn, spSum: spSum, spCount: spCount, btOutSum: btOutSum, btOutCount: btOutCount };
+    /* وضع تشخيص مخفي: ?debug=1 — يطبع تحت كل كارت المصدر والـparams والقيمة الخام */
+    const DBG = window.__DBG = {};
+    DBG.filter = { src: "min/max حركة", params: "4 جداول", val: MIN_D + " → " + MAX_D, rows: MONTHS.length + " شهر" };
+    DBG.bank = { src: "api.bank_egp_summary", params: "p_date=" + PER_TO, val: (BANKV && BANKV.totals) ? BANKV.totals.balance_egp : null, rows: (BANKV && BANKV.per_currency) ? BANKV.per_currency.length : null };
+    DBG.v3sup = { src: "api.cashflow_bundle_v3", params: "p_start=" + NEXT_DAY + " p_days=182", val: (V3SUP && V3SUP.supplier_total != null) ? V3SUP.supplier_total : null, rows: "supplier_total" };
+    DBG.v3m = { src: "api.cashflow_bundle_v3", params: "p_start=" + NEXT_MONTH + " p_days=181", val: (FWD && FWD.monthly && FWD.monthly[0]) ? (FWD.monthly[0].month + " closing " + FWD.monthly[0].closing) : null, rows: (FWD && FWD.monthly) ? FWD.monthly.length : null };
+    DBG.obl = { src: "api.cashflow_obligations_list_v1", params: "{}", val: (OBL ? OBL.reduce(function (a, o) { return a + Number(o.amount || 0); }, 0) : null), rows: OBL ? OBL.length : null };
+    DBG.chk = { src: "bank_future_checks", params: "status=eq.معلق due_date>= " + PER_TO, val: (CHK ? CHK.reduce(function (a, c) { return a + Number(c.amount || 0); }, 0) : null), rows: CHK ? CHK.length : null };
+    DBG.pay = { src: "supplier_payments", params: PER_FROM + " → " + PER_TO, val: spSum, rows: spCount };
+    DBG.tx = { src: "bank_transactions out", params: PER_FROM + " → " + PER_TO, val: btOutSum, rows: btOutCount };
+    const DBG_MAP = [["filter"], ["bank"], ["v3sup", "chk", "obl"], ["pay", "tx"], ["v3m"], ["v3m", "bank"]];
+    const renderDebug = function () {
+      if (!/[?&]debug=1/.test(location.search)) return;
+      const cards = document.querySelectorAll(".cf-c");
+      for (let i = 0; i < cards.length && i < DBG_MAP.length; i++) {
+        const box = cards[i];
+        if (!box || box.querySelector(".dbg")) continue;
+        const html = DBG_MAP[i].map(function (k) {
+          const d = DBG[k] || {};
+          const st = (SRC[k] && SRC[k].ok === false) ? ("FAILED: " + SRC[k].err) : "ok";
+          return "<div><b>" + k + "</b> · " + (d.src || "") + " · " + (d.params || "") + " · raw=" + (d.val === null || d.val === undefined ? "null" : d.val) + " · rows=" + (d.rows === null || d.rows === undefined ? "?" : d.rows) + " · " + st + "</div>";
+        }).join("");
+        const el = document.createElement("div");
+        el.className = "dbg";
+        el.innerHTML = html;
+        box.appendChild(el);
+      }
+    };
+    window.__renderDebug = renderDebug;
+    if (/[?&]debug=1/.test(location.search)) {
+      renderDebug();
+      const ct = document.getElementById("content");
+      if (ct && window.MutationObserver) { const mo = new MutationObserver(function () { renderDebug(); }); mo.observe(ct, { childList: true }); }
+      setTimeout(renderDebug, 4000);
+    }
     if (BANKV && BANKV.totals && BANKV.totals.balance_egp != null) { BANK_TOT = Number(BANKV.totals.balance_egp); const cc = document.getElementById("cfCash"); if (cc) cc.textContent = fmtMoney2(BANK_TOT); }
   } catch (e) { window.__cfErr = String((e && (e.message || e.hint || e)) || e).slice(0, 200); }
   if (!cfv || !cfv.start_date) cfv = b.cashflow;
@@ -1557,7 +1594,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=132128"></script>
-<script src="brand.js?v=132128"></script>
+<script src="fitnum.js?v=132332"></script>
+<script src="brand.js?v=132332"></script>
 </body>
 </html>
