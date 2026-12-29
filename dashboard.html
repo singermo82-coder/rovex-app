@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=175240"></script>
+<script src="permguard.js?v=175508"></script>
 
-<script src="theme.js?v=175240"></script>
-<script src="iconfamilies.js?v=175240"></script><script src="mobcards.js?v=175240"></script>
+<script src="theme.js?v=175508"></script>
+<script src="iconfamilies.js?v=175508"></script><script src="mobcards.js?v=175508"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=175240">
-<link rel="stylesheet" href="hubfix.css?v=175240">
-<link rel="stylesheet" href="themes.css?v=175240">
-<link rel="stylesheet" href="theme.css?v=175240">
+<link rel="stylesheet" href="styles.css?v=175508">
+<link rel="stylesheet" href="hubfix.css?v=175508">
+<link rel="stylesheet" href="themes.css?v=175508">
+<link rel="stylesheet" href="theme.css?v=175508">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=175240"></script>
-<script src="grade-standard.js?v=175240"></script>
-<script src="navsimple.js?v=175240"></script>
+<script src="i18n.js?v=175508"></script>
+<script src="grade-standard.js?v=175508"></script>
+<script src="navsimple.js?v=175508"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -419,8 +419,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=175240"></script>
-<script src="pushowner.js?v=175240"></script>
+<script src="b-dash.js?v=175508"></script>
+<script src="pushowner.js?v=175508"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -674,6 +674,8 @@ function rxTopbar(me) {
   const PER_DAYS = Math.round((Date.parse(PER_TO) - Date.parse(PER_FROM)) / 86400000) + 1;
   const NEXT_DAY = dayAfter(PER_TO), NEXT_MONTH = monthAfter(PER_TO);
   const perYm = PER_TO.slice(0, 7);
+  /* نافذة ٦ شهور تنتهي عند آخر يوم في الفلتر — للرسوم الزمنية بس */
+  const SIX_START = (function () { const d = new Date(PER_TO + "T00:00:00Z"); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 5); return d.toISOString().slice(0, 10); })();
   const y = Number(PER_FROM.slice(0, 4)), m = Number(PER_FROM.slice(5, 7));
   const monthStart = PER_FROM;
   const daysThis = PER_DAYS;
@@ -769,6 +771,7 @@ let COLR = null;       /* صفوف collections في الفترة */
 let SUPOV = null;      /* supplier_overdue_v2 حتى نهاية الفترة */
 let OVR = null;        /* overdue_report.totals.remaining حتى نهاية الفترة */
 let COL_SRC = "view collections_posted";
+let ACT6 = null;       /* تجميع ٦ شهور تنتهي عند نهاية الفلتر — للرسوم */
 function fillBankBal() {
   /* رصيد البنوك والخزائن = رصيد اليوم الحقيقي، مش رصيد أول الشهر (مفيش بيانات بنوك قبل 27/12) */
   if (!BANK_P) BANK_P = rpc("bank_egp_summary", { p_date: PER_TO }).catch(function () { return null; });
@@ -1158,25 +1161,42 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const supOvTot = SUPOV ? num(SUPOV.total_egp) : null;
   const bankTot = (BANK_TOT !== null && !isNaN(BANK_TOT)) ? BANK_TOT : null;
   const netCash = (bankTot !== null && ovrTot !== null && supOvTot !== null) ? (bankTot + ovrTot - supOvTot) : null;
+  const topPct = function (parts) {
+    const t = parts.reduce(function (a, p) { return a + num(p.v); }, 0);
+    if (!t) return "";
+    const mx = parts.reduce(function (a, p) { return (num(p.v) > num(a.v)) ? p : a; }, parts[0]);
+    return (num(mx.v) / t * 100).toFixed(0) + "%";
+  };
+  const topName = function (parts) {
+    if (!parts.length) return "";
+    const mx = parts.reduce(function (a, p) { return (num(p.v) > num(a.v)) ? p : a; }, parts[0]);
+    const n = String(mx.n || ""); return n.length > 14 ? n.slice(0, 14) : n;
+  };
   const PAL = ["#2563eb", "#f59e0b", "#10b981", "#ef4444", "#8b5cf6", "#06b6d4", "#f472b6", "#84cc16", "#e11d48", "#0ea5e9"];
   const curRows = (BANKV && BANKV.per_currency) ? BANKV.per_currency : [];
   const curParts = curRows.map(function (c, i) { return { v: num(c.balance_egp), c: PAL[i % PAL.length], n: String(c.currency || "") }; }).filter(function (p) { return p.v > 0; });
   const ageBands = [["1-30", "1–30 يوم", "#2563eb"], ["31-60", "31–60 يوم", "#f59e0b"], ["61-90", "61–90 يوم", "#8b5cf6"], ["90+", "أكثر من 90", "#ef4444"]];
   const ageParts = D ? ageBands.map(function (b) { return { v: num(D.aging.bands[b[0]]), c: b[2], n: b[1] }; }).filter(function (p) { return p.v > 0; }) : [];
-  const mKeys = Object.keys(ACT && ACT.months ? ACT.months : {}).sort().slice(-6);
+  const M6 = (ACT6 && ACT6.months) ? ACT6.months : {};
+  const mKeys = (function () {
+    const out = []; const d = new Date(SIX_START + "T00:00:00Z");
+    for (let i = 0; i < 6; i++) { out.push(d.toISOString().slice(0, 7)); d.setUTCMonth(d.getUTCMonth() + 1); }
+    return out;
+  })();
   const chkParts = [
     { v: chk30Sum, c: "#ef4444", n: "٣٠ يوم" },
     { v: chk60Sum, c: "#f59e0b", n: "٦٠ يوم" },
     { v: chk90Sum, c: "#8b5cf6", n: "٩٠ يوم" },
     { v: Math.max(0, chkPendSum - chk30Sum - chk60Sum - chk90Sum), c: "#06b6d4", n: "بعد ٩٠" }
   ];
-  const topCust = (odRows || []).slice(0, 5).map(function (r) { return { n: r.name || r.customer_name || "—", v: num(r.remaining) }; });
+  const ovrRows = (OVR && (OVR.rows || OVR.customers || OVR.items)) ? (OVR.rows || OVR.customers || OVR.items) : [];
+  const topCust = ovrRows.slice(0, 5).map(function (r) { return { n: r.name || r.customer_name || r.customer || "—", v: num(r.remaining != null ? r.remaining : r.open) }; });
   const topSup = ((SUPOV && SUPOV.rows) ? SUPOV.rows : []).slice(0, 5).map(function (r) { return { n: r.supplier_name || r.name || "—", v: num(r.remaining || r.amount) }; });
   const barMonths = mKeys.map(function (k) {
-    const a = num(ACT.months[k].in), b = num(ACT.months[k].out), mx = Math.max(a, b, 1);
+    const a = num((M6[k] || {}).in), b = num((M6[k] || {}).out), mx = Math.max(a, b, 1);
     return '<div class="mb"><i class="i" style="height:' + Math.max(2, Math.round(a / mx * 100)) + '%"></i><i class="o" style="height:' + Math.max(2, Math.round(b / mx * 100)) + '%"></i><span>' + dv2MonthAr(k).replace(" 20", " ") + '</span></div>';
   }).join("");
-  const netLine = mKeys.map(function (k) { return num(ACT.months[k].in) - num(ACT.months[k].out); });
+  const netLine = mKeys.map(function (k) { return num((M6[k] || {}).in) - num((M6[k] || {}).out); });
   const supAging = ((SUPOV && SUPOV.rows) ? SUPOV.rows : []).reduce(function (a, r) { const d = num(r.days_overdue); const k = d > 90 ? 3 : d > 60 ? 2 : d > 30 ? 1 : 0; a[k] += num(r.remaining || r.amount); return a; }, [0, 0, 0, 0]);
   const supAgeParts = [0, 1, 2, 3].map(function (i) { return { v: supAging[i], c: ["#2563eb", "#f59e0b", "#8b5cf6", "#ef4444"][i], n: ["1–30", "31–60", "61–90", "90+"][i] }; }).filter(function (p) { return p.v > 0; });
 
@@ -1230,7 +1250,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     <div class="board">
       <section class="bp s4 r2">
         <h2>تكوين أرصدة البنوك والخزينة</h2>
-        <div class="bd"><div class="donut">${dv2Donut(curParts.length ? curParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 118, 26, dv2Short(bankTot || 0), "إجمالي بالجنيه")}<div class="lg">${dv2Legend(curParts)}</div></div></div>
+        <div class="bd"><div class="donut">${dv2Donut(curParts.length ? curParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 118, 26, topPct(curParts), topName(curParts))}<div class="lg">${dv2Legend(curParts)}</div></div></div>
       </section>
       <section class="bp s5 r2">
         <h2>المتحصلات مقابل السدادات — آخر ٦ شهور</h2>
@@ -1238,7 +1258,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
       <section class="bp s3 r2">
         <h2>أعمار المتأخرات على العملاء</h2>
-        <div class="bd"><div class="donut">${dv2Donut(ageParts.length ? ageParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, dv2Short(odTotal), "إجمالي")}<div class="lg">${dv2Legend(ageParts)}</div></div></div>
+        <div class="bd"><div class="donut">${dv2Donut(ageParts.length ? ageParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, topPct(ageParts), topName(ageParts))}<div class="lg">${dv2Legend(ageParts)}</div></div></div>
       </section>
 
       <section class="bp s4 r2">
@@ -1249,11 +1269,11 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
       <section class="bp s4 r2">
         <h2>الشيكات المعلّقة — شرائح الاستحقاق</h2>
-        <div class="bd"><div class="donut">${dv2Donut(chkParts.filter(function (p) { return p.v > 0; }).length ? chkParts.filter(function (p) { return p.v > 0; }) : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, dv2Short(chkPendSum), "إجمالي")}<div class="lg">${dv2Legend(chkParts.filter(function (p) { return p.v > 0; }))}</div></div></div>
+        <div class="bd"><div class="donut">${dv2Donut(chkParts.filter(function (p) { return p.v > 0; }).length ? chkParts.filter(function (p) { return p.v > 0; }) : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, topPct(chkParts), topName(chkParts))}<div class="lg">${dv2Legend(chkParts.filter(function (p) { return p.v > 0; }))}</div></div></div>
       </section>
       <section class="bp s4 r2">
         <h2>أعمار متأخرات الموردين</h2>
-        <div class="bd"><div class="donut">${dv2Donut(supAgeParts.some(function (p) { return p.v > 0; }) ? supAgeParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, dv2Short(supOvTot || 0), "إجمالي")}<div class="lg">${dv2Legend(supAgeParts)}</div></div></div>
+        <div class="bd"><div class="donut">${dv2Donut(supAgeParts.some(function (p) { return p.v > 0; }) ? supAgeParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, topPct(supAgeParts), topName(supAgeParts))}<div class="lg">${dv2Legend(supAgeParts)}</div></div></div>
       </section>
 
       <section class="bp s4 r1">
@@ -1270,7 +1290,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
           <div class="kb"><span>المتحصلات</span><b>${money(colSum)}</b></div>
           <div class="kb"><span>المتأخرات</span><b>${money(ovrTot)}</b></div>
           <div class="kb"><span>النسبة</span><b>${(colSum !== null && ovrTot) ? (colSum / ovrTot * 100).toFixed(1) + "%" : "—"}</b></div>
-          <div class="spark">${dv2Spark(mKeys.map(function (k) { return num(ACT.months[k].in); }), "#10b981", 260, 34)}</div>
+          <div class="spark">${dv2Spark(mKeys.map(function (k) { return num((M6[k] || {}).in); }), "#10b981", 260, 34)}</div>
         </div>
       </section>
     </div>
@@ -1333,6 +1353,10 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     const pObl = tryRpc("cashflow_obligations_list_v1", {}, "obl");
     /* ٥ الشيكات المعلّقة — جدول bank_future_checks (supplier_future_checks مش موجود) */
     const pSupOv = tryRpc("supplier_overdue_v2", { p_asof: PER_TO }, "supov");
+    /* نافذة الست شهور للرسوم: آخر يوم في الفلتر ونازل ٦ شهور */
+    const pTx6 = (async () => { try { const v = await getJSON(base + "bank_transactions?" + _sel + "txn_date,direction,egp_amount,amount&txn_date=gte." + SIX_START + "&txn_date=lte." + PER_TO + "&limit=5000"); return Array.isArray(v) ? v : []; } catch (e) { return null; } })();
+    const pPay6 = (async () => { try { const v = await getJSON(base + "supplier_payments?" + _sel + "amount,payment_date&payment_date=gte." + SIX_START + "&payment_date=lte." + PER_TO + "&limit=5000"); return Array.isArray(v) ? v : []; } catch (e) { return null; } })();
+    const pCol6 = (async () => { try { const v = await getJSON(base + "collections?" + _sel + "collection_date,amount&status=eq.posted&needs_confirmation=eq.false&collection_date=gte." + SIX_START + "&collection_date=lte." + PER_TO + "&limit=5000"); return Array.isArray(v) ? v : []; } catch (e) { return null; } })();
     const pOvr = tryRpc("overdue_report", { p_report_date: PER_TO }, "ovr");
     const pChk = (async () => {
       try {
@@ -1349,11 +1373,20 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     const pCol = (async () => { try { const v = await getJSON(base + "collections?" + _sel + "collection_date,amount&status=eq.posted&needs_confirmation=eq.false&collection_date=gte." + PER_FROM + "&collection_date=lte." + PER_TO + "&limit=5000"); markSrc("col", true); return Array.isArray(v) ? v : []; } catch (e) { markSrc("col", false, e); return null; } })();
     /* ٩ محرك التدفق للفترة المختارة */
     const pCf = tryRpc("cashflow_bundle", { p_start: PER_FROM, p_days: PER_DAYS }, "cf");
-    const got = await Promise.all([pBank, pSupTot, pV3p, pObl, pSupOv, pOvr, pChk, pPay, pTx, pCol, pCf]);
+    const got = await Promise.all([pBank, pSupTot, pV3p, pObl, pSupOv, pOvr, pChk, pPay, pTx, pCol, pCf, pTx6, pPay6, pCol6]);
     BANKV = got[0]; V3SUP = got[1]; CFM = (got[2] && got[2].monthly) ? got[2].monthly : null;
     OBL = (got[3] === null) ? null : normRows(got[3]);
     SUPOV = got[4]; OVR = got[5];
     CHK = got[6]; PAYR = got[7]; TXR = got[8]; COLR = got[9]; cfv = got[10];
+    /* تجميع الست شهور للرسوم */
+    (function () {
+      const m6 = {};
+      const b6 = function (ym, k, val) { if (!ym || ym.length < 7) return; m6[ym] = m6[ym] || { in: 0, out: 0 }; m6[ym][k] += val; };
+      (got[11] || []).forEach(function (x) { b6(String(x.txn_date).slice(0, 7), String(x.direction) === "in" ? "in" : "out", Number(x.egp_amount != null ? x.egp_amount : (x.amount || 0))); });
+      (got[13] || []).forEach(function (x) { b6(String(x.collection_date).slice(0, 7), "in", Number(x.amount || 0)); });
+      (got[12] || []).forEach(function (x) { b6(String(x.payment_date).slice(0, 7), "out", Number(x.amount || 0)); });
+      ACT6 = { months: m6 };
+    })();
     FWD = V3SUP;   /* توقع الشهور من نفس نداء supplier_total (p_start بكرة · 182 يوم) */
     /* الحركة الفعلية — تجميع صريح من صفوف الجداول نفسها (مفيش رقم محسوب في المعادلة) */
     const months = {};
@@ -1510,7 +1543,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=175240"></script>
-<script src="brand.js?v=175240"></script>
+<script src="fitnum.js?v=175508"></script>
+<script src="brand.js?v=175508"></script>
 </body>
 </html>
