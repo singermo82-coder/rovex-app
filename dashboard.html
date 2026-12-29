@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=120141"></script>
+<script src="permguard.js?v=120313"></script>
 
-<script src="theme.js?v=120141"></script>
-<script src="iconfamilies.js?v=120141"></script><script src="mobcards.js?v=120141"></script>
+<script src="theme.js?v=120313"></script>
+<script src="iconfamilies.js?v=120313"></script><script src="mobcards.js?v=120313"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=120141">
-<link rel="stylesheet" href="hubfix.css?v=120141">
-<link rel="stylesheet" href="themes.css?v=120141">
-<link rel="stylesheet" href="theme.css?v=120141">
+<link rel="stylesheet" href="styles.css?v=120313">
+<link rel="stylesheet" href="hubfix.css?v=120313">
+<link rel="stylesheet" href="themes.css?v=120313">
+<link rel="stylesheet" href="theme.css?v=120313">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=120141"></script>
-<script src="grade-standard.js?v=120141"></script>
-<script src="navsimple.js?v=120141"></script>
+<script src="i18n.js?v=120313"></script>
+<script src="grade-standard.js?v=120313"></script>
+<script src="navsimple.js?v=120313"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -251,7 +251,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .bank-tbl td.cur{font-size:12px;font-weight:700;color:#4a6660}
 .bank-tbl td.amt{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;color:#08201c}
 .bank-tbl td.sh{white-space:nowrap}
-.bank-tbl td.sh .b{display:inline-block;width:52px;height:7px;border-radius:5px;background:#eef3f6;overflow:hidden;vertical-align:-1px;margin-inline-end:5px}
+.bank-tbl td.sh .b{display:inline-block;width:34px;height:7px;border-radius:5px;background:#eef3f6;overflow:hidden;vertical-align:-1px;margin-inline-end:5px}
 .bank-tbl td.sh .b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
 .bank-tbl td.sh b{font-size:12px;font-weight:800;color:#33544e}
 .bank-tbl tr.tot td{background:#f2f8f6;border-top:2px solid #dbe7e3;font-weight:800}
@@ -269,8 +269,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=120141"></script>
-<script src="pushowner.js?v=120141"></script>
+<script src="b-dash.js?v=120313"></script>
+<script src="pushowner.js?v=120313"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -747,7 +747,7 @@ function dv2BankTable(rows, totalEgp, pend){
   var tot = order.length > 1
     ? '<tr class="tot"><td class="nm">الإجمالي بالجنيه</td><td class="cur">EGP</td><td class="amt">' + fmtMoney2(totalEgp) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>'
     : '<tr class="tot"><td class="nm">الإجمالي</td><td class="cur">' + esc(order[0]) + '</td><td class="amt">' + fmtMoney2(groups[order[0]].native) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>';
-  return '<table class="bank-tbl"><colgroup><col style="width:42%"><col style="width:14%"><col style="width:26%"><col style="width:18%"></colgroup>' +
+  return '<table class="bank-tbl"><colgroup><col style="width:38%"><col style="width:12%"><col style="width:24%"><col style="width:26%"></colgroup>' +
     '<thead><tr><th>الحساب</th><th>العملة</th><th>الرصيد</th><th>النسبة</th></tr></thead><tbody>' + body + tot + '</tbody></table>';
 }
 
@@ -1132,7 +1132,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=120141"></script>
-<script src="brand.js?v=120141"></script>
+<script src="fitnum.js?v=120313"></script>
+<script src="brand.js?v=120313"></script>
 </body>
 </html>
