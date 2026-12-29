@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=122216"></script>
+<script src="permguard.js?v=122410"></script>
 
-<script src="theme.js?v=122216"></script>
-<script src="iconfamilies.js?v=122216"></script><script src="mobcards.js?v=122216"></script>
+<script src="theme.js?v=122410"></script>
+<script src="iconfamilies.js?v=122410"></script><script src="mobcards.js?v=122410"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=122216">
-<link rel="stylesheet" href="hubfix.css?v=122216">
-<link rel="stylesheet" href="themes.css?v=122216">
-<link rel="stylesheet" href="theme.css?v=122216">
+<link rel="stylesheet" href="styles.css?v=122410">
+<link rel="stylesheet" href="hubfix.css?v=122410">
+<link rel="stylesheet" href="themes.css?v=122410">
+<link rel="stylesheet" href="theme.css?v=122410">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=122216"></script>
-<script src="grade-standard.js?v=122216"></script>
-<script src="navsimple.js?v=122216"></script>
+<script src="i18n.js?v=122410"></script>
+<script src="grade-standard.js?v=122410"></script>
+<script src="navsimple.js?v=122410"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -245,6 +245,20 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .dv2-top{padding-inline-start:7px}
 
 
+/* ===== جدول أرصدة البنوك والخزائن ===== */
+.bank-tbl{width:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.bank-tbl th{font-size:12px;color:#2c4a44;font-weight:800;text-align:right;padding:0 6px 3px;border-bottom:1px solid #e2ece9;white-space:nowrap}
+.bank-tbl td{padding:3px 6px;font-size:12px;color:#0b2b26;border-top:1px solid #f1f6f4;vertical-align:middle}
+.bank-tbl td.nm{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bank-tbl td.cur{font-size:12px;font-weight:700;color:#4a6660}
+.bank-tbl td.amt{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;color:#08201c}
+.bank-tbl td.sh{white-space:nowrap}
+.bank-tbl td.sh .b{display:inline-block;width:34px;height:7px;border-radius:5px;background:#eef3f6;overflow:hidden;vertical-align:-1px;margin-inline-end:5px}
+.bank-tbl td.sh .b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
+.bank-tbl td.sh b{font-size:12px;font-weight:800;color:#33544e}
+.bank-tbl tr.tot td{background:#f2f8f6;border-top:2px solid #dbe7e3;font-weight:800}
+.dv2-grid.r1{grid-template-columns:1fr;grid-template-rows:auto}
+.dv2-kpis.k3{grid-template-columns:repeat(3,1fr)}
 @media (min-width:1200px){.rovy-btn{position:fixed!important;bottom:14px!important;right:14px!important;z-index:60!important}}
 @media (max-width:1180px){.dv2-kpis{grid-template-columns:repeat(3,1fr)}.dv2-grid.r2a,.dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
 @media (max-width:760px){
@@ -292,8 +306,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=122216"></script>
-<script src="pushowner.js?v=122216"></script>
+<script src="b-dash.js?v=122410"></script>
+<script src="pushowner.js?v=122410"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -591,17 +605,17 @@ function fillSupOv() {
     const stbl = document.getElementById("supOvTable");
     if (stbl) {
       const all = (v.rows || []).slice().sort(function (a, b) { return (b.days_late || 0) - (a.days_late || 0); });
-      const rows = all.slice(0, 5);
+      const rows = all.slice(0, 40);
       const tot = Number(v.total_egp || 0);
       const note = document.getElementById("supOvNote");
-      if (note) note.textContent = "أعلى " + Math.min(5, all.length) + " من " + all.length + " توريد متأخر · إجمالي كل الصفوف";
+      if (note) note.textContent = all.length + " توريد متأخر · حتى " + fmtDate(today);
       stbl.innerHTML = rows.length
         ? ('<table class="dv2-tbl"><thead><tr><th>المورد</th><th>المبلغ</th><th>أيام</th><th>%</th></tr></thead><tbody>' +
             rows.map(function (r) {
               const sh = tot ? (dv2N(r.remaining) / tot * 100) : 0;
               return '<tr><td>' + esc(r.name || "—") + '</td><td class="num">' + fmtMoney2(dv2N(r.remaining)) + '</td><td class="num muted">' + (r.days_late != null ? r.days_late : '—') + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
             }).join('') +
-            '<tr class="tot"><td><b>إجمالي كل الصفوف (' + all.length + ')</b></td><td class="num">' + fmtMoney2(tot) + '</td><td class="num muted">' + (v.count || 0) + ' توريد</td><td class="num">100%</td></tr>' +
+            '<tr class="tot"><td><b>الإجمالي (' + all.length + ' توريد)</b></td><td class="num">' + fmtMoney2(tot) + '</td><td class="num muted">' + (v.count || 0) + ' توريد</td><td class="num">100%</td></tr>' +
             '</tbody></table>')
         : '<div class="dv2-empty">مفيش متأخرات على الموردين</div>';
     }
@@ -756,6 +770,48 @@ function dv2CashMonths(months, actM, note){
     (note?'<span style="color:#4a6660;font-weight:600">'+note+'</span>':'')+'</div>';
 }
 
+function dv2BankTable(rows, totalEgp, pend){
+  if(!rows || !rows.length) return '<div class="dv2-empty">' + (pend ? "جارٍ الحساب…" : "مفيش حسابات مسجّلة") + '</div>';
+  var CC = /\b(EGP|USD|EUR|SAR|AED|GBP|KWD|QAR|JOD)\b/g;
+  var clean = function (n) { return String(n || "—").replace(CC, " ").replace(/\s{2,}/g, " ").replace(/[\s\-–]+$/, "").trim() || "—"; };
+  var groups = {}, order = [];
+  rows.forEach(function (x) {
+    var c = String(x.currency || "EGP").toUpperCase();
+    if (!groups[c]) { groups[c] = { c: c, rows: [], native: 0, egp: 0 }; order.push(c); }
+    var nat = (x.native !== null && x.native !== undefined) ? dv2N(x.native) : dv2N(x.egp);
+    groups[c].rows.push({ name: clean(x.name), nat: nat, egp: dv2N(x.egp) });
+    groups[c].native += nat; groups[c].egp += dv2N(x.egp);
+  });
+  order.sort(function (a, b) { return Math.abs(groups[b].egp) - Math.abs(groups[a].egp); });
+  var budget = 6, hidden = 0, body = "";
+  order.forEach(function (key) {
+    var g = groups[key];
+    g.rows.sort(function (a, b) { return Math.abs(b.nat) - Math.abs(a.nat); });
+    var base = g.rows.reduce(function (a, r) { return a + Math.abs(r.nat); }, 0) || 1;
+    var multi = order.length > 1;
+    g.rows.forEach(function (r) {
+      if (budget <= 0) { hidden++; return; }
+      budget--;
+      var sh = Math.abs(r.nat) / base * 100;
+      body += '<tr><td class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +
+        '<td class="cur">' + esc(g.c) + '</td>' +
+        '<td class="amt">' + fmtMoney2(r.nat) + '</td>' +
+        '<td class="sh"><span class="b"><i style="width:' + Math.max(2, Math.min(100, sh)).toFixed(0) + '%"></i></span><b>' + sh.toFixed(1) + '%</b></td></tr>';
+    });
+    if (multi && g.rows.length) {
+      body += '<tr class="tot"><td class="nm">إجمالي ' + esc(g.c) + '</td><td class="cur">' + esc(g.c) + '</td><td class="amt">' + fmtMoney2(g.native) + '</td><td class="sh"><b>100%</b></td></tr>';
+    }
+  });
+  if (hidden) body += '<tr><td class="nm" colspan="4" style="color:#4a6660;font-weight:700">+' + hidden + ' حساب تاني</td></tr>';
+  var anyNeg = rows.some(function (x) { var v = (x.native !== null && x.native !== undefined) ? dv2N(x.native) : dv2N(x.egp); return v < 0; });
+  var totPct = anyNeg ? "—" : "100%";
+  var tot = order.length > 1
+    ? '<tr class="tot"><td class="nm">الإجمالي بالجنيه</td><td class="cur">EGP</td><td class="amt">' + fmtMoney2(totalEgp) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>'
+    : '<tr class="tot"><td class="nm">الإجمالي</td><td class="cur">' + esc(order[0]) + '</td><td class="amt">' + fmtMoney2(groups[order[0]].native) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>';
+  return '<table class="bank-tbl"><colgroup><col style="width:38%"><col style="width:12%"><col style="width:24%"><col style="width:26%"></colgroup>' +
+    '<thead><tr><th>الحساب</th><th>العملة</th><th>الرصيد</th><th>النسبة</th></tr></thead><tbody>' + body + tot + '</tbody></table>';
+}
+
 function draw(D, CF, CFP, SUP, CUST, pend) {
   /* رد فاضي أو بدون start_date = فشل، مش «مفيش حركة» */
   if (CF && (!CF.start_date || (Array.isArray(CF) && !CF.length))) CF = null;
@@ -819,75 +875,36 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   const supNext = (SUP && SUP.next) ? SUP.next.slice(0, 5) : [];
 
-  /* ===== الأساس: فواتير متأخرة فعلاً (نفس مصدر كارت الأعمار) + حركة فعلية ===== */
+  /* ===== ٨ كروت: أرقام محمد المؤكدة + الجداول الكاملة ===== */
+  const bankRows = (CF && CF.bank_balances) ? CF.bank_balances : [];
+  const bankTotalEgp = bankRows.reduce(function (a, x) { return a + num(x.egp); }, 0);
   const custAll = (CUST || []);
-  const creditAll = custAll.reduce(function (a, c) { return a + num(c.credit_limit); }, 0);
-  const odRowsAll = (D && D.overdue_rows) ? D.overdue_rows.slice() : [];
-  const odRows = odRowsAll.filter(function (r) { return num(r.due_invoice) > 0.005; })
-    .sort(function (a, b) { return num(b.due_invoice) - num(a.due_invoice); });
-  const odTotal = (D && D.aging && D.aging.total != null) ? num(D.aging.total)
-    : odRows.reduce(function (a, r) { return a + num(r.due_invoice); }, 0);
-  const odOfOpen = (D && num(D.total_open)) ? odTotal / num(D.total_open) * 100 : 0;
-  const odTop = odRows[0] || null;
-  const odShare = (odTop && odTotal) ? num(odTop.due_invoice) / odTotal * 100 : 0;
-  const odInvCount = (D && D.aging && D.aging.count_total != null) ? num(D.aging.count_total) : odRows.length;
-
-  /* حركة فعلية: تحصيلات + إيداعات بنكية (داخل) · مدفوعات موردين + حركات بنكية (خارج) */
-  const actM = (ACT && ACT.months) ? ACT.months : {};
-  const actIn = ACT ? num(ACT.periodIn) : null;
-  const actOut = ACT ? num(ACT.periodOut) : null;
-  const netAct = (actIn !== null && actOut !== null) ? actIn - actOut : null;
-  const flowIn = (actIn !== null) ? actIn : inNow;
-  const flowOut = (actOut !== null) ? actOut : outNow;
-  const flowNet = (netAct !== null) ? netAct : netNow;
-
-  /* الشيكات: من النهارده لحد +٣٠ يوم */
+  const odRows = (D && D.overdue_rows) ? D.overdue_rows.slice().sort(function (a, b) { return num(b.remaining) - num(a.remaining); }) : [];
+  const odTotal = (D && D.overdue_total != null) ? num(D.overdue_total) : odRows.reduce(function (a, r) { return a + num(r.remaining); }, 0);
   const chkAll = (CHK || []);
   const chkPend = chkAll.filter(function (c) { var s = String(c.status || c.state || ""); return s.indexOf("معلق") > -1 || /pending/i.test(s); });
   const d30 = dv2AddDays(today, 30);
   const chk30 = chkPend.filter(function (c) { return c.due_date >= today && c.due_date <= d30; });
   const chk30Sum = chk30.reduce(function (a, c) { return a + num(c.amount); }, 0);
   const chkPendSum = chkPend.reduce(function (a, c) { return a + num(c.amount); }, 0);
-
-  const cfmMonths = CFM || [];
-  let actFirst = null;
-  cfmMonths.forEach(function (m) { if (!actFirst && actM[m.month] && (num(actM[m.month].in) || num(actM[m.month].out))) actFirst = m.month; });
-  const cfmNote = actFirst ? ("حركة مسجّلة من " + dv2MonthAr(actFirst)) : (pend ? "جارٍ الحساب" : "مفيش حركة مسجّلة في الست شهور");
+  const chkDays = function (c) { if (!c.due_date) return null; return Math.round((Date.parse(c.due_date) - Date.parse(today)) / 86400000); };
 
   document.getElementById("content").innerHTML = `
   <div class="dv2-wrap">
     <div class="dv2-head">
       <div>
         <h1>لوحة الإدارة</h1>
-        <div class="sub">أداء التحصيل والموردين والسيولة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div class="sub">المتأخرات والسيولة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
       </div>
       <div class="st">آخر تحديث · قراءة البيانات ${dataAtText()}<br>الفترة: <span dir="ltr" style="display:inline-block">${fmtDate(monthStart)} — ${fmtDate(today)}</span></div>
     </div>
 
-    <div class="dv2-kpis">
-      <div class="dv2-k">
-        <div class="top"><div class="ic" style="background:#e6f7f2;color:#0f8f7a">↓</div><div class="l">التحصيلات هذا الشهر</div></div>
-        <div class="v">${money(collNow)}</div>
-        <div class="row">${dv2Spark(weeks.map(function(w){return w.incoming;}),"#14b8a6",84,26)}<span class="bd up">${D && num(D.total_open) ? (num(collNow)/(num(collNow)+num(D.total_open))*100).toFixed(1)+"% من المفتوح" : "فعلية"}</span></div>
-        <div class="how">تحصيلات مسجّلة (posted) من ${fmtDate(monthStart)} لـ${fmtDate(today)}</div>
-      </div>
-      <div class="dv2-k">
-        <div class="top"><div class="ic" style="background:${flowNet >= 0 ? "#e6f7f2" : "#fdeaea"};color:${flowNet >= 0 ? "#0f8f7a" : "#c23434"}">=</div><div class="l">صافي الشهر</div></div>
-        <div class="v">${money(flowNet)}</div>
-        <div class="row">${dv2Spark(CF && CF.weekly ? CF.weekly.map(function(w){return num(w.incoming)-num(w.outgoing);}) : [],"#0f8f7a",84,26)}<span class="bd nt">حركة فعلية</span></div>
-        <div class="how">داخل فعلي ${money(flowIn)} − خارج فعلي ${money(flowOut)}</div>
-      </div>
-      <div class="dv2-k blue">
-        <div class="top"><div class="ic" style="background:#e8f1ff;color:#1d4ed8">₤</div><div class="l">أرصدة البنوك والخزينة</div></div>
-        <div class="v" id="bankBalVal">…</div>
-        <div class="row"><span id="bankSpark"></span><span class="bd nt" id="bankBalFoot">جارٍ الحساب</span></div>
-        <div class="how">كل حساب وخزنة بسعر عملتها · ${fmtDate(today)}</div>
-      </div>
+    <div class="dv2-kpis k3">
       <div class="dv2-k rose">
         <div class="top"><div class="ic" style="background:#fdeaea;color:#c23434">!</div><div class="l">المتأخرات على العملاء</div></div>
         <div class="v">${D ? money(odTotal) : "—"}</div>
-        <div class="row">${dv2Spark((D && D.aging) ? [num(D.aging.bands["1-30"]),num(D.aging.bands["31-60"]),num(D.aging.bands["61-90"]),num(D.aging.bands["90+"])] : [],"#dc2626",84,26)}<span class="bd dn">${odOfOpen.toFixed(1)}% من المفتوح</span></div>
-        <div class="how">فواتير فات ميعادها · ${odRows.length} عميل عليهم فواتير متأخرة</div>
+        <div class="row">${dv2Spark((D && D.aging) ? [num(D.aging.bands["1-30"]),num(D.aging.bands["31-60"]),num(D.aging.bands["61-90"]),num(D.aging.bands["90+"])] : [],"#dc2626",84,26)}<span class="bd dn">${odRows.length} عميل متأخر</span></div>
+        <div class="how">رصيد المتأخرات المرحّل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
       </div>
       <div class="dv2-k amber">
         <div class="top"><div class="ic" style="background:#fef3e2;color:#b45309">!</div><div class="l">متأخرات الموردين</div></div>
@@ -895,112 +912,59 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="row"><span id="supSpark"></span><span class="bd nt" id="supOvFoot">جارٍ الحساب</span></div>
         <div class="how">توريدات فات ميعادها ولسه من غير شيك · ${fmtDate(today)}</div>
       </div>
+      <div class="dv2-k blue">
+        <div class="top"><div class="ic" style="background:#e8f1ff;color:#1d4ed8">₤</div><div class="l">أرصدة البنوك والخزينة</div></div>
+        <div class="v" id="bankBalVal">…</div>
+        <div class="row"><span id="bankSpark"></span><span class="bd nt" id="bankBalFoot">جارٍ الحساب</span></div>
+        <div class="how">كل حساب وخزنة بسعر عملتها · ${fmtDate(today)}</div>
+      </div>
     </div>
 
-    <div class="dv2-grid r2b">
-      <section class="dv2-p dv2-cfm" style="--mo:1">
-        <h2>التدفق النقدي — آخر ٦ شهور</h2>
-        <div class="cap">مملوء = حركة مسجّلة · مخطط = متوقع من فواتير والتزامات · ${cfmNote}</div>
-        <div class="bd">${dv2CashMonths(cfmMonths, actM, "")}</div>
+    <div class="dv2-grid r1">
+      <section class="dv2-p" style="--mo:1">
+        <h2>أرصدة البنوك والخزائن بالتفصيل</h2>
+        <div class="cap">كل حساب بعملته · النسبة من إجمالي الأرصدة المطلقة · حتى ${fmtDate(today)}</div>
+        <div class="bd">${dv2BankTable(bankRows, bankTotalEgp, pend)}</div>
       </section>
-      <section class="dv2-p" style="--mo:2">
-        <h2>أعمال المتأخرات</h2>
-        <div class="cap">فواتير العملاء المتأخرة · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+    </div>
+
+    <div class="dv2-grid r1">
+      <section class="dv2-p" style="--mo:2" data-goto="position.html" role="link" tabindex="0">
+        <h2>كل العملاء المتأخرين</h2>
+        <div class="cap">${odRows.length} عميل · رصيد المتأخرات المرحّل حتى ${D ? fmtDate(D.position_date) : "—"}</div>
         <div class="bd">
-          <div class="dv2-chips">
-            <div class="dv2-chip"><div class="k">عملاء عليهم فواتير</div><div class="v">${odRows.length}</div></div>
-            <div class="dv2-chip"><div class="k">فواتير متأخرة</div><div class="v">${odInvCount}</div></div>
-            <div class="dv2-chip"><div class="k">من المفتوح</div><div class="v">${odOfOpen.toFixed(1)}%</div></div>
-          </div>
-          <div class="dv2-rows">
-            ${odRows.length ? odRows.slice(0, 4).map(function (r) {
-              var sh = odTotal ? num(r.due_invoice) / odTotal * 100 : 0;
-              var mx = odTop ? num(odTop.due_invoice) || 1 : 1;
-              return '<div class="r"><span class="n">' + esc(r.customer_name || "—") + '</span>' +
-                '<span class="bar"><i style="width:' + Math.max(3, Math.round(num(r.due_invoice) / mx * 100)) + '%;background:linear-gradient(90deg,#fb7185,#dc2626)"></i></span>' +
-                '<span class="a">' + money(r.due_invoice) + '</span><span class="p">' + sh.toFixed(1) + '%</span></div>';
-            }).join("") : '<div class="dv2-empty">مفيش فواتير متأخرة</div>'}
-          </div>
-          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">أكبر متأخر: <b>${odTop ? esc(odTop.customer_name) : "—"}</b> · ${odTop ? money(odTop.due_invoice) : "—"} (${odShare.toFixed(1)}% من المتأخر) · إجمالي المفتوح ${D ? money(D.total_open) : "—"}</div>
+          ${odRows.length ? ('<table class="dv2-tbl"><thead><tr><th>العميل</th><th>المبلغ</th><th>أيام التأخير</th><th>النسبة</th></tr></thead><tbody>' +
+              odRows.map(function (r) {
+                var sh = odTotal ? num(r.remaining) / odTotal * 100 : 0;
+                var dd = (r.days_late != null) ? r.days_late : (r.days_since_due != null ? r.days_since_due : null);
+                return '<tr><td>' + esc(r.customer_name || "—") + '</td><td class="num">' + money(r.remaining) + '</td><td class="num muted">' + (dd != null ? dd : "—") + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
+              }).join('') +
+              '<tr class="tot"><td><b>الإجمالي (' + odRows.length + ' عميل)</b></td><td class="num">' + money(odTotal) + '</td><td class="num muted">—</td><td class="num">100%</td></tr>' +
+              '</tbody></table>') : '<div class="dv2-empty">مفيش متأخرات</div>'}
         </div>
+      </section>
+    </div>
+
+    <div class="dv2-grid r1">
+      <section class="dv2-p" style="--mo:3" data-goto="supplier-deliveries.html" role="link" tabindex="0">
+        <h2>الموردين المتأخرين</h2>
+        <div class="cap" id="supOvNote">كل التوريدات المتأخرة · حتى ${fmtDate(today)}</div>
+        <div class="bd" id="supOvTable"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
     </div>
 
     <div class="dv2-grid r3">
-      <section class="dv2-p" data-goto="position.html" role="link" tabindex="0" style="--mo:4">
-        <h2>أكبر العملاء المتأخرين</h2>
-        <div class="cap">أعلى ${Math.min(5, odRows.length)} من ${odRows.length} عميل · فواتير متأخرة حتى ${D ? fmtDate(D.position_date) : "—"}</div>
-        <div class="bd">
-          ${odRows.length ? ('<table class="dv2-tbl"><thead><tr><th>العميل</th><th>المبلغ</th><th>حد الائتمان</th><th>%</th></tr></thead><tbody>' +
-              odRows.slice(0, 5).map(function (r) {
-                var sh = odTotal ? num(r.due_invoice) / odTotal * 100 : 0;
-                return '<tr><td>' + esc(r.customer_name) + '</td><td class="num">' + money(r.due_invoice) + '</td><td class="num muted">' + money(r.credit_limit) + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
-              }).join('') +
-              '<tr class="tot"><td><b>إجمالي كل الصفوف (' + odRows.length + ')</b></td><td class="num">' + money(odTotal) + '</td><td class="num muted">' + money(creditAll) + '</td><td class="num">100%</td></tr>' +
-              '</tbody></table>') : '<div class="dv2-empty">مفيش فواتير متأخرة</div>'}
-        </div>
-      </section>
-      <section class="dv2-p" data-goto="weekly-overdue.html" role="link" tabindex="0" style="--mo:3">
-        <h2>أعمار المتأخرات</h2>
-        <div class="cap">فواتير العملاء المتأخرة · ${D ? fmtDate(D.position_date) : "—"}</div>
-        <div class="bd">
-          <div class="dv2-donut">
-            ${dv2Donut([
-              { v: D ? num(D.aging.bands["1-30"]) : 0, c: "#14b8a6" },
-              { v: D ? num(D.aging.bands["31-60"]) : 0, c: "#38bdf8" },
-              { v: D ? num(D.aging.bands["61-90"]) : 0, c: "#eab308" },
-              { v: D ? num(D.aging.bands["90+"]) : 0, c: "#dc2626" }
-            ], 92, 17, D ? dv2Short(agingTotal) : "—", "إجمالي المتأخر")}
-            <div class="dv2-lg">
-              <div><i style="background:#14b8a6"></i>1 إلى 30 · <b>${D ? money(num(D.aging.bands["1-30"])) : "—"}</b></div>
-              <div><i style="background:#38bdf8"></i>31 إلى 60 · <b>${D ? money(num(D.aging.bands["31-60"])) : "—"}</b></div>
-              <div><i style="background:#eab308"></i>61 إلى 90 · <b>${D ? money(num(D.aging.bands["61-90"])) : "—"}</b></div>
-              <div><i style="background:#dc2626"></i>أكثر من 90 · <b>${D ? money(num(D.aging.bands["90+"])) : "—"}</b></div>
-            </div>
-          </div>
-          ${dv2TopStat([
-            { n: "1 إلى 30", v: D ? num(D.aging.bands["1-30"]) : 0 },
-            { n: "31 إلى 60", v: D ? num(D.aging.bands["31-60"]) : 0 },
-            { n: "61 إلى 90", v: D ? num(D.aging.bands["61-90"]) : 0 },
-            { n: "أكثر من 90", v: D ? num(D.aging.bands["90+"]) : 0 }
-          ], "أكبر شريحة")}
-        </div>
-      </section>
-      <section class="dv2-p" data-goto="credit-limits.html" role="link" tabindex="0" style="--mo:5">
-        <h2>حدود الائتمان</h2>
-        <div class="cap">استخدام الحد المسجّل · ${custAll.length} عميل</div>
-        <div class="bd">
-          <div class="dv2-donut">
-            ${dv2Donut([{ v: (D ? num(D.credit_util) : 0), c: "#eab308" }, { v: Math.max(0, 100 - (D ? num(D.credit_util) : 0)), c: "#16a34a" }], 92, 17, (D ? num(D.credit_util).toFixed(2) : "—") + "%", "استخدام الحد")}
-            <div class="dv2-lg">
-              <div><i style="background:#eab308"></i>مستخدم · <b>${D ? num(D.credit_util).toFixed(2) : "—"}%</b></div>
-              <div><i style="background:#16a34a"></i>متاح · <b>${D ? Math.max(0, 100 - num(D.credit_util)).toFixed(2) : "—"}%</b></div>
-              <div>عدّوا الحد المقترح · <b>${GRADES.over || 0} عميل</b></div>
-              <div>تحت الحد · <b>${Math.max(0, (GRADES.total || 0) - (GRADES.over || 0))} عميل</b></div>
-            </div>
-          </div>
-          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">مش محسوبة <b>${GRADES.none || 0}</b> · منها مبدئي <b>${GRADES.prov || 0}</b> · تعذّر تقييم <b>${GRADES.failed || 0}</b> · تقييمات <b>${GRADES.total || 0}</b> عميل</div>
-        </div>
-      </section>
-    </div>
-
-    <div class="dv2-grid r4">
-      <section class="dv2-p" data-goto="supplier-deliveries.html" role="link" tabindex="0" style="--mo:6">
-        <h2>أكبر الموردين المتأخرين</h2>
-        <div class="cap" id="supOvNote">أقدم استحقاق متأخر · حتى ${fmtDate(today)}</div>
-        <div class="bd" id="supOvTable"><div class="dv2-empty">جارٍ الحساب…</div></div>
-      </section>
-      <section class="dv2-p" style="--mo:7">
+      <section class="dv2-p" style="--mo:4">
         <h2>أعمار متأخرات الموردين</h2>
         <div class="cap">توزيع المتأخر على أيام التأخير · حتى ${fmtDate(today)}</div>
         <div class="bd" id="supAging"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
-      <section class="dv2-p" style="--mo:8">
-        <h2>الشيكات</h2>
-        <div class="cap">شيكات معلقة · نافذة ${fmtDate(today)} → ${fmtDate(d30)}</div>
+      <section class="dv2-p" style="--mo:5">
+        <h2>الشيكات المستحقة خلال ٣٠ يوم</h2>
+        <div class="cap">شيكات معلقة · ${fmtDate(today)} → ${fmtDate(d30)}</div>
         <div class="bd">
           <div class="dv2-donut">
-            ${dv2Donut([{ v: chk30Sum, c: "#38bdf8" }, { v: Math.max(0, chkPendSum - chk30Sum), c: "#1d4ed8" }], 92, 17, dv2Short(chk30Sum), "مستحق 30 يوم")}
+            ${dv2Donut([{ v: chk30Sum, c: "#38bdf8" }, { v: Math.max(0, chkPendSum - chk30Sum), c: "#1d4ed8" }], 92, 17, dv2Short(chk30Sum), "خلال 30 يوم")}
             <div class="dv2-lg">
               <div><i style="background:#38bdf8"></i>مستحق خلال ٣٠ يوم · <b>${money(chk30Sum)}</b></div>
               <div><i style="background:#1d4ed8"></i>إجمالي الشيكات المعلقة · <b>${money(chkPendSum)}</b></div>
@@ -1010,37 +974,22 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
           <div class="cap" style="height:auto;white-space:normal;line-height:1.35">${chk30.length} شيك خلال ٣٠ يوم · ${chkPend.length} شيك معلق إجمالًا</div>
         </div>
       </section>
-    </div>
-
-    <div class="dv2-grid r5b">
-      <section class="dv2-p" style="--mo:10">
-        <h2>نسبة التحصيل من المفتوح</h2>
+      <section class="dv2-p" style="--mo:6">
+        <h2>نسبة التحصيل من الفواتير المفتوحة</h2>
         <div class="cap">التحصيلات ÷ (التحصيلات + الرصيد المفتوح)</div>
-        <div class="bd" style="flex-direction:row;align-items:center;gap:14px">
+        <div class="bd" style="flex-direction:row;align-items:center;gap:12px">
           <div style="flex:0 0 auto;display:flex;justify-content:center">
-            ${dv2Gauge((D && (num(D.collected_period) + num(D.total_open))) ? (num(D.collected_period) / (num(D.collected_period) + num(D.total_open)) * 100) : 0, 210, "", "من إجمالي المفتوح")}
+            ${dv2Gauge((D && (num(D.collected_period) + num(D.total_open))) ? (num(D.collected_period) / (num(D.collected_period) + num(D.total_open)) * 100) : 0, 150, "", "من المفتوح")}
           </div>
-          <div class="dv2-lg" style="flex:1 1 auto;min-width:0;gap:6px">
-            <div><i style="background:#14b8a6"></i>تحصيلات الفترة · <b>${money(collNow)}</b></div>
-            <div><i style="background:#e2ece9"></i>الرصيد المفتوح · <b>${D ? money(D.total_open) : "—"}</b></div>
-            <div><i style="background:#0f8f7a"></i>من ${fmtDate(monthStart)} إلى ${fmtDate(today)}</div>
-            <div><i style="background:#fbbf24"></i>${D ? money(num(D.total_open) - num(collNow)) : "—"} لسه ما اتحصّلش</div>
+          <div class="dv2-lg" style="flex:1 1 auto;min-width:0;gap:4px">
+            <div><i style="background:#14b8a6"></i>تحصيلات · <b>${money(collNow)}</b></div>
+            <div><i style="background:#e2ece9"></i>مفتوح · <b>${D ? money(D.total_open) : "—"}</b></div>
+            <div><i style="background:#0f8f7a"></i>${fmtDate(monthStart)} → ${fmtDate(today)}</div>
           </div>
-        </div>
-      </section>
-      <section class="dv2-p" style="--mo:9">
-        <h2>الوارد مقابل الخارج</h2>
-        <div class="cap">حركة فعلية مسجّلة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
-        <div class="bd">
-          <div class="dv2-donut">
-            ${dv2Donut([{ v: flowIn, c: "#14b8a6" }, { v: flowOut, c: "#dc2626" }], 92, 17, dv2Short(flowNet), "الصافي")}
-            <div class="dv2-lg">${dv2Legend([{ n: "الداخل الفعلي", v: flowIn, c: "#14b8a6" }, { n: "الخارج الفعلي", v: flowOut, c: "#dc2626" }])}</div>
-          </div>
-          ${dv2TopStat([{ n: "الداخل", v: flowIn }, { n: "الخارج", v: flowOut }], "أكبر شريحة")}
         </div>
       </section>
     </div>
-    <div class="dv2-rgb" style="display:flex;gap:5px;margin-top:4px;border-radius:10px;overflow:hidden;height:14px">
+    <div class="dv2-rgb" style="display:flex;gap:5px;margin-top:6px;border-radius:10px;overflow:hidden;height:14px">
       <div style="flex:1;background:linear-gradient(90deg,#0f8f7a,#14b8a6)"></div>
       <div style="flex:1;background:linear-gradient(90deg,#38bdf8,#1d4ed8)"></div>
       <div style="flex:1;background:linear-gradient(90deg,#fbbf24,#d97706)"></div>
@@ -1050,6 +999,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     </div>
   </div>
 `
+
 
 
 
@@ -1194,7 +1144,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=122216"></script>
-<script src="brand.js?v=122216"></script>
+<script src="fitnum.js?v=122410"></script>
+<script src="brand.js?v=122410"></script>
 </body>
 </html>
