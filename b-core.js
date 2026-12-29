@@ -272,7 +272,8 @@ const NAV_MODULES = [
           { href: "invoices.html", key: "invoices", label: "الفواتير" },
           { href: "invoice-import.html", key: "import", label: "استيراد فواتير" } ] },
       { label: "التحصيل", links: [
-          { href: "collections.html", key: "collections", label: "التحصيل" } ] },
+          { href: "collections.html", key: "collections", label: "التحصيل" },
+          { href: "customer-effects.html", key: "effects", label: "مؤثرات العملاء اليومية" } ] },
       { label: "المتأخرات", links: [
           { href: "due-schedule.html", key: "due", label: "جدول الاستحقاقات" },
           { href: "upcoming-dues.html", key: "upcoming", label: "الاستحقاقات القادمة" },

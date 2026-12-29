@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<script src="permguard.js?v=083344"></script>
+
+<script src="theme.js?v=083344"></script>
+<script src="iconfamilies.js?v=083344"></script><script src="mobcards.js?v=083344"></script>
+<link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
+<link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مؤثرات العملاء اليومية — ROVEX ERP</title>
+<link rel="icon" href="favicon.ico?v=4" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff">
+<link rel="stylesheet" href="styles.css?v=083344">
+<link rel="stylesheet" href="hubfix.css?v=083344">
+<link rel="stylesheet" href="themes.css?v=083344">
+<meta name="apple-mobile-web-app-title" content="ROVEX ERP">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+@media (max-width:899px){
+  .table-wrap{overflow-x:auto}
+  .table-wrap table th:first-child,
+  .table-wrap table td:first-child{
+    position:sticky;right:0;z-index:2;
+    background:#fff;padding-right:10px;
+    box-shadow:-8px 0 10px -8px rgba(15,23,32,.35);
+  }
+  .table-wrap table thead th:first-child{background:#f4f7f8;z-index:3}
+  .table-wrap table tbody tr:nth-child(even) td:first-child{background:#fafbfc}
+  .table-wrap table tbody tr:hover td:first-child{background:#f1f6f5}
+}
+.fx-in{width:100%;min-width:88px;text-align:left;direction:ltr;padding:6px 8px;border:1px solid #d7dee3;border-radius:8px;font-size:14px;background:#fff}
+.fx-in:focus{outline:2px solid #0d7a63;outline-offset:-1px}
+.fx-note{width:100%;min-width:150px;text-align:right;direction:rtl;padding:6px 8px;border:1px solid #d7dee3;border-radius:8px;font-size:14px}
+.fx-tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fx-tools input[type=date]{direction:ltr}
+.fx-mark{color:#0d7a63;font-weight:700;margin-inline-start:6px}
+.fx-total{font-variant-numeric:tabular-nums}
+</style>
+<script src="navsimple.js?v=083344"></script>
+</head>
+<body>
+<div id="boot" class="skeleton">جارٍ التحميل…</div>
+<script src="b-core.js?v=083344"></script><script src="mobtabs.js?v=083344" defer></script>
+<script src="i18n.js?v=083344"></script>
+<script>
+const FX_TYPES = ["collection", "coupon", "discount", "freight", "return_amount"];
+const FX_LABEL = { collection: "تحصيل", coupon: "كوبون", discount: "خصم", freight: "نولون", return_amount: "مرتجع" };
+let FX = { day: null, data: null, bank: "", q: "" };
+
+const fxToday = () => { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); };
+const fxNum = (v) => {
+  const t = String(v == null ? "" : v).replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[^\d.]/g, "");
+  const n = Number(t);
+  return isFinite(n) ? n : 0;
+};
+
+(async () => {
+  if (!requireSession()) return;
+  const me = await rpc("me", {});
+  if (!me.member) { location.href = "signup.html"; return; }
+  shell("effects", me);
+
+  const params = new URLSearchParams(location.search);
+  FX.day = params.get("d") || fxToday();
+  FX.data = await rpc("customer_effects_day", { p_date: FX.day });
+  document.getElementById("boot").remove();
+  render();
+
+  function render() {
+    const rows = FX.data.rows || [];
+    const banks = FX.data.banks || [];
+    const saved = FX.data.saved || [];
+    const shown = rows.filter((r) => !FX.q || String(r.name).indexOf(FX.q) >= 0);
+    const tot = (k) => saved.reduce((s, x) => s + (x.type === FX_LABEL[k] ? Number(x.amount) : 0), 0);
+
+    document.getElementById("content").innerHTML = `
+      ${pageHead("العملاء", "مؤثرات العملاء اليومية", "",
+        `<div class="fx-tools">
+           <input type="date" id="fxday" value="${FX.day}" dir="ltr" aria-label="التاريخ">
+           <select id="fxbank" aria-label="الخزينة أو البنك" style="min-width:170px">
+             <option value="">الخزينة / البنك</option>
+             ${banks.map((b) => `<option value="${b.id}"${b.id === FX.bank ? " selected" : ""}>${esc(b.name)} (${esc(b.currency)})</option>`).join("")}
+           </select>
+           <input id="fxq" value="${esc(FX.q)}" placeholder="بحث" aria-label="بحث" style="min-width:140px">
+           <button class="btn btn-primary" id="fxsave" type="button">حفظ</button>
+         </div>`)}
+      <div id="fxmsg"></div>
+      <section class="panel">
+        <div class="panel-head"><h2>اليوم</h2>
+          <span class="muted small">${fmtDate(FX.day)}</span></div>
+        <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
+        <div class="table-wrap"><table class="table">
+          <thead><tr>
+            <th>العميل</th>
+            <th class="num">تحصيل</th>
+            <th class="num">كوبون</th>
+            <th class="num">خصم</th>
+            <th class="num">نولون</th>
+            <th class="num">مرتجع</th>
+            <th>ملاحظة</th>
+          </tr></thead>
+          <tbody>${shown.map((r) => `
+            <tr data-cid="${r.customer_id}"
+                data-sc="${Number(r.collection)}" data-sp="${Number(r.coupon)}" data-sd="${Number(r.discount)}"
+                data-sf="${Number(r.freight)}" data-sr="${Number(r.return_amount)}">
+              <td class="strong">${esc(r.name)}${r.saved ? `<span class="fx-mark" title="محفوظ">✓</span>` : ""}
+                <div class="muted small">${fmtMoney(r.overdue)}</div></td>
+              <td><input class="fx-in" data-k="collection" inputmode="decimal" value="${r.collection ? r.collection : ""}"></td>
+              <td><input class="fx-in" data-k="coupon" inputmode="decimal" value="${r.coupon ? r.coupon : ""}"></td>
+              <td><input class="fx-in" data-k="discount" inputmode="decimal" value="${r.discount ? r.discount : ""}"></td>
+              <td><input class="fx-in" data-k="freight" inputmode="decimal" value="${r.freight ? r.freight : ""}"></td>
+              <td><input class="fx-in" data-k="return_amount" inputmode="decimal" value="${r.return_amount ? r.return_amount : ""}"></td>
+              <td><input class="fx-note" data-k="notes" value="${esc(r.notes || "")}"></td>
+            </tr>`).join("") || `<tr><td colspan="7" class="empty">—</td></tr>`}
+          </tbody>
+        </table></div>
+      </section>
+      ${saved.length ? `
+      <section class="panel">
+        <div class="panel-head"><h2>المسجل</h2>
+          <span class="muted small">تحصيل ${fmtMoney(tot("collection"))} · كوبون ${fmtMoney(tot("coupon"))} · خصم ${fmtMoney(tot("discount"))} · نولون ${fmtMoney(tot("freight"))} · مرتجع ${fmtMoney(tot("return_amount"))}</span></div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>العميل</th><th>النوع</th><th class="num">المبلغ</th><th>ملاحظة</th></tr></thead>
+          <tbody>${saved.map((s) => `<tr>
+            <td class="strong">${esc(s.customer_name)}</td>
+            <td>${esc(s.type)}</td>
+            <td class="num strong">${fmtMoney(s.amount)}</td>
+            <td class="muted">${esc(s.note || "")}</td>
+          </tr>`).join("")}</tbody>
+        </table></div>
+      </section>` : ""}`;
+
+    document.getElementById("fxday").addEventListener("change", (e) => {
+      const v = e.target.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+      location.href = "customer-effects.html?d=" + v;
+    });
+    document.getElementById("fxbank").addEventListener("change", (e) => { FX.bank = e.target.value; });
+    document.getElementById("fxq").addEventListener("input", (e) => {
+      FX.q = e.target.value;
+      const list = Array.from(document.querySelectorAll("tbody tr[data-cid]"));
+      list.forEach((tr) => {
+        const name = tr.querySelector("td.strong") ? tr.querySelector("td.strong").textContent : "";
+        tr.style.display = (!FX.q || name.indexOf(FX.q) >= 0) ? "" : "none";
+      });
+    });
+    document.getElementById("fxsave").addEventListener("click", save);
+  }
+
+  async function save() {
+    const btn = document.getElementById("fxsave");
+    const msg = document.getElementById("fxmsg");
+    msg.innerHTML = "";
+    const rows = [];
+    let needBank = false;
+    document.querySelectorAll("tbody tr[data-cid]").forEach((tr) => {
+      const get = (k) => {
+        const el = tr.querySelector('[data-k="' + k + '"]');
+        return el ? fxNum(el.value) : 0;
+      };
+      const savedOf = (k) => Number(tr.dataset["s" + { collection: "c", coupon: "p", discount: "d", freight: "f", return_amount: "r" }[k]] || 0);
+      const out = { customer_id: tr.dataset.cid };
+      let any = false;
+      FX_TYPES.forEach((k) => {
+        const delta = Math.max(0, Math.round((get(k) - savedOf(k)) * 100) / 100);
+        if (delta > 0) { out[k] = delta; any = true; }
+      });
+      if (out.collection > 0) needBank = true;
+      const noteEl = tr.querySelector('[data-k="notes"]');
+      if (any) { out.notes = noteEl ? noteEl.value : ""; rows.push(out); }
+    });
+
+    if (!rows.length) { msg.innerHTML = '<div class="alert">مفيش قيم جديدة.</div>'; return; }
+    if (needBank && !FX.bank) { msg.innerHTML = '<div class="alert">اختر الخزينة أو البنك للتحصيل.</div>'; return; }
+
+    btn.disabled = true;
+    try {
+      const res = await rpc("customer_effects_save_v2", {
+        p_date: FX.day, p_bank: FX.bank || null, p_rows: rows,
+        p_actor: (session() && session().user && session().user.id) || null
+      });
+      if (!res || !res.ok) {
+        msg.innerHTML = `<div class="alert">${esc((res && res.error) || "تعذّر الحفظ.")}</div>`;
+        btn.disabled = false;
+        return;
+      }
+      if (window.cacheClear) cacheClear();
+      FX.data = await rpc("customer_effects_day", { p_date: FX.day });
+      render();
+      document.getElementById("fxmsg").innerHTML =
+        `<div class="alert alert-ok">تم الحفظ · تحصيل ${fmtMoney(res.collections_total)} · كوبون وخصم ومرتجع ${fmtMoney(res.reductions_total)} · نولون ${fmtMoney(res.freight_total)}</div>`;
+    } catch (e) {
+      msg.innerHTML = `<div class="alert">${esc((e && e.message) || "تعذّر الحفظ.")}</div>`;
+      btn.disabled = false;
+    }
+  }
+})();
+</script>
+<script src="report-alert.js?v=083344"></script>
+<script src="brand.js?v=083344"></script>
+</body>
+</html>
