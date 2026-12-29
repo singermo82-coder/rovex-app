@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=125544"></script>
+<script src="permguard.js?v=125737"></script>
 
-<script src="theme.js?v=125544"></script>
-<script src="iconfamilies.js?v=125544"></script><script src="mobcards.js?v=125544"></script>
+<script src="theme.js?v=125737"></script>
+<script src="iconfamilies.js?v=125737"></script><script src="mobcards.js?v=125737"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=125544">
-<link rel="stylesheet" href="hubfix.css?v=125544">
-<link rel="stylesheet" href="themes.css?v=125544">
-<link rel="stylesheet" href="theme.css?v=125544">
+<link rel="stylesheet" href="styles.css?v=125737">
+<link rel="stylesheet" href="hubfix.css?v=125737">
+<link rel="stylesheet" href="themes.css?v=125737">
+<link rel="stylesheet" href="theme.css?v=125737">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=125544"></script>
-<script src="grade-standard.js?v=125544"></script>
-<script src="navsimple.js?v=125544"></script>
+<script src="i18n.js?v=125737"></script>
+<script src="grade-standard.js?v=125737"></script>
+<script src="navsimple.js?v=125737"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -361,8 +361,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=125544"></script>
-<script src="pushowner.js?v=125544"></script>
+<script src="b-dash.js?v=125737"></script>
+<script src="pushowner.js?v=125737"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -617,6 +617,7 @@ let ACT = null;   /* الحركة الفعلية المسجّلة: تحصيلا�
 let CHK = null;   /* شيكات الموردين من supplier_future_checks */
 let FWD = null;   /* توقع الكاش الأمامي من cashflow_bundle_v3 */
 let OBL = null;   /* الالتزامات المسجّلة cashflow_obligations */
+let BANK_TOT = null;   /* إجمالي أرصدة البنوك والخزائن بالجنيه من bank_egp_summary */
 function fillBankBal() {
   /* رصيد البنوك والخزائن = رصيد اليوم الحقيقي، مش رصيد أول الشهر (مفيش بيانات بنوك قبل 27/12) */
   if (!BANK_P) BANK_P = rpc("bank_egp_summary", { p_date: today }).catch(function () { return null; });
@@ -626,7 +627,9 @@ function fillBankBal() {
     const bal = (v && v.totals && v.totals.balance_egp !== undefined && v.totals.balance_egp !== null) ? v.totals.balance_egp : null;
     if (bal === null) { val.textContent = "—"; foot.textContent = "تعذّر الحساب"; return; }
     val.textContent = fmtMoney2(Number(bal || 0));
-    const cc = document.getElementById("cfCash"); if (cc) cc.textContent = fmtMoney2(Number(bal || 0));
+    BANK_TOT = Number(bal || 0);
+    const cc = document.getElementById("cfCash"); if (cc) cc.textContent = fmtMoney2(BANK_TOT);
+    fillCockpit();
     const bs = document.getElementById("bankSpark");
     if (bs && v && v.per_currency) bs.innerHTML = dv2Spark(v.per_currency.map(function(c){return c.balance_egp;}),"#1d4ed8",84,26);
     const dn = document.getElementById("dv2BankDonut");
@@ -870,6 +873,47 @@ function dv2BankTable(rows, totalEgp, pend){
     '<thead><tr><th>الحساب</th><th>العملة</th><th>الرصيد</th><th>النسبة</th></tr></thead><tbody>' + body + tot + '</tbody></table>';
 }
 
+
+/* ===== كابينة الكاش: الخط التراكمي من الكاش الفعلي + الصافي الشهري (مش opening_egp) ===== */
+function fillCockpit() {
+  const fwd = (FWD && FWD.monthly) ? FWD.monthly.slice() : [];
+  const thisYm = monthStart.slice(0, 7);
+  const rows = fwd.filter(function (m) { return String(m.month) > thisYm; })
+    .sort(function (a, b) { return String(a.month) < String(b.month) ? -1 : 1; });
+  let run = (BANK_TOT !== null && !isNaN(BANK_TOT)) ? BANK_TOT : null;
+  const calc = rows.map(function (m) {
+    const net = Number(m.incoming || 0) - Number(m.outgoing || 0);
+    if (run !== null) run += net;
+    return { month: m.month, in: Number(m.incoming || 0), out: Number(m.outgoing || 0), net: net, cum: run };
+  });
+  const tbl = document.getElementById("cfFwd");
+  if (tbl) {
+    tbl.innerHTML = calc.length
+      ? ('<table><thead><tr><th>الشهر</th><th>داخل متوقع</th><th>خارج متوقع</th><th>الصافي</th><th>الرصيد التراكمي</th></tr></thead><tbody>' +
+        calc.map(function (x) {
+          return '<tr class="' + (x.cum !== null && x.cum < 0 ? 'bad' : '') + '"><td class="m">' + dv2MonthAr(x.month) + '</td><td>' + fmtMoney2(x.in) + '</td><td>' + fmtMoney2(x.out) + '</td><td class="' + (x.net < 0 ? 'neg' : '') + '">' + fmtMoney2(x.net) + '</td><td class="' + (x.cum !== null && x.cum < 0 ? 'neg' : '') + '">' + (x.cum === null ? "—" : fmtMoney2(x.cum)) + '</td></tr>';
+        }).join('') +
+        '<tr class="tot"><td class="m">الإجمالي</td><td>' + fmtMoney2(calc.reduce(function (a, x) { return a + x.in; }, 0)) + '</td><td>' + fmtMoney2(calc.reduce(function (a, x) { return a + x.out; }, 0)) + '</td><td>' + fmtMoney2(calc.reduce(function (a, x) { return a + x.net; }, 0)) + '</td><td>' + (calc.length && calc[calc.length - 1].cum !== null ? fmtMoney2(calc[calc.length - 1].cum) : "—") + '</td></tr>' +
+        '</tbody></table>')
+      : '<div class="dv2-empty">مفيش توقع متاح</div>';
+  }
+  const big = document.getElementById("cfRiskBig"), line = document.getElementById("cfRiskLine"), card = document.getElementById("cfRiskCard");
+  if (!big || !line) return;
+  if (run === null) { big.textContent = "…"; line.innerHTML = "جارٍ الحساب…"; return; }
+  const firstBad = calc.filter(function (x) { return x.cum !== null && x.cum < 0; })[0];
+  const lowest = calc.reduce(function (a, x) { return (x.cum !== null && (a === null || x.cum < a.cum)) ? x : a; }, null);
+  if (firstBad) {
+    if (card) card.classList.add("warn");
+    big.textContent = fmtDate(firstBad.month + "-01");
+    line.innerHTML = "أول شهر رصيده التراكمي سالب · أقل رصيد <b>" + fmtMoney2(lowest.cum) + "</b> في نهاية " + dv2MonthAr(lowest.month) +
+      "<br>البداية: كاش فعلي <b>" + fmtMoney2(BANK_TOT) + "</b> (bank_egp_summary) + الصافي الشهري<br><span class=\"src\">cashflow_bundle_v3 → monthly (توقع) · الخط محسوب على الكاش الفعلي</span>";
+  } else {
+    if (card) card.classList.remove("warn");
+    big.textContent = "مفيش عجز";
+    line.innerHTML = "الكاش مش هيعطل لحد <b>" + dv2MonthAr(calc.length ? calc[calc.length - 1].month : thisYm) + "</b> · أقل رصيد <b>" + fmtMoney2(lowest ? lowest.cum : BANK_TOT) + "</b><br><span class=\"src\">cashflow_bundle_v3 → monthly (توقع)</span>";
+  }
+}
+
 function draw(D, CF, CFP, SUP, CUST, pend) {
   /* رد فاضي أو بدون start_date = فشل، مش «مفيش حركة» */
   if (CF && (!CF.start_date || (Array.isArray(CF) && !CF.length))) CF = null;
@@ -1016,10 +1060,10 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="big">${money(fwdIn3)}</div>
         <div class="ln">${fwdRows3.length ? fwdRows3.map(function (m) { return dv2MonthAr(m.month) + " <b>" + money(num(m.incoming)) + "</b>"; }).join("<br>") : "مفيش توقع في الفترة"}<br><span class="src">cashflow_bundle_v3 → monthly (توقع)</span></div>
       </section>
-      <section class="cf-c ${riskCls}">
+      <section class="cf-c" id="cfRiskCard">
         <h3>٥. هيعطل امتى</h3>
-        <div class="big">${riskBig}</div>
-        <div class="ln">${riskLine}<br><span class="src">cashflow_bundle_v3 → first_risk_date · lowest_balance · حتى ${FWD ? fmtDate(FWD.end_date) : "—"}</span></div>
+        <div class="big" id="cfRiskBig">${riskBig}</div>
+        <div class="ln" id="cfRiskLine">${riskLine}</div>
       </section>
     </div>
 
@@ -1027,9 +1071,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       <h2>توقع الكاش الشهري</h2>
       <div class="cap">داخل متوقع · خارج متوقع · صافي · رصيد تراكمي · الشهور اللي فيها عجز بالأحمر · المصدر: cashflow_bundle_v3</div>
       <div class="bd">
-        <div class="tscroll">
-          ${fwdTable}
-        </div>
+        <div class="tscroll" id="cfFwd">${fwdTable}</div>
       </div>
     </section>
     </div>
@@ -1294,7 +1336,18 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     const _both = await Promise.all([
       rpc("cashflow_bundle", { p_start: _t.slice(0, 8) + "01", p_days: Number(_t.slice(8, 10)) }),
       rpc("cashflow_bundle_v3", { p_start: _six, p_days: _days6 }).catch(function () { return null; }),
-      rpc("supplier_future_checks", {}).catch(function () { return null; }),
+      (async function () {
+        try {
+          const v = await rpc("supplier_future_checks", {});
+          const arr = Array.isArray(v) ? v : ((v && v.rows) || []);
+          if (arr.length) return arr;
+        } catch (e) {}
+        try {
+          const hh = headers();
+          const r = await fetch(N.url + "/rest/v1/bank_future_checks?select=check_no,amount,currency,due_date,status,state,supplier_name&limit=1000", { headers: hh });
+          return r.ok ? await r.json() : [];
+        } catch (e) { return []; }
+      })(),
       pAct,
       rpc("cashflow_bundle_v3", { p_start: today, p_days: 92 }).catch(function () { return null; }),
       (async function () {
@@ -1387,7 +1440,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=125544"></script>
-<script src="brand.js?v=125544"></script>
+<script src="fitnum.js?v=125737"></script>
+<script src="brand.js?v=125737"></script>
 </body>
 </html>
