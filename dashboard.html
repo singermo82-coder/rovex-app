@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=220828"></script>
+<script src="permguard.js?v=221140"></script>
 
-<script src="theme.js?v=220828"></script>
-<script src="iconfamilies.js?v=220828"></script><script src="mobcards.js?v=220828"></script>
+<script src="theme.js?v=221140"></script>
+<script src="iconfamilies.js?v=221140"></script><script src="mobcards.js?v=221140"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=220828">
-<link rel="stylesheet" href="hubfix.css?v=220828">
-<link rel="stylesheet" href="themes.css?v=220828">
-<link rel="stylesheet" href="theme.css?v=220828">
+<link rel="stylesheet" href="styles.css?v=221140">
+<link rel="stylesheet" href="hubfix.css?v=221140">
+<link rel="stylesheet" href="themes.css?v=221140">
+<link rel="stylesheet" href="theme.css?v=221140">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=220828"></script>
-<script src="grade-standard.js?v=220828"></script>
-<script src="navsimple.js?v=220828"></script>
+<script src="i18n.js?v=221140"></script>
+<script src="grade-standard.js?v=221140"></script>
+<script src="navsimple.js?v=221140"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -294,8 +294,13 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .donut .lg b{color:#0b1f33}
 .mbars{display:flex;align-items:flex-end;gap:10px;height:100%;min-height:60px;padding-top:4px}
 .mbars .mb.emp{align-items:center;justify-content:center;border-inline:1px dashed #d8e2ee;border-radius:6px;background:#f7fafc}
-.mbars .mb.emp em{font-style:normal;position:absolute;top:44%;transform:translateY(-50%);font-size:8.5px;font-weight:700;color:#93a5b8;white-space:nowrap}
+.mbars .mb.emp em{font-style:normal;position:absolute;top:42%;left:0;right:0;transform:none;text-align:center;writing-mode:horizontal-tb;font-size:9px;font-weight:700;color:#8fa3b8;white-space:nowrap}
 .mnote{font-size:10px;color:#41586f;margin-top:4px;text-align:center;line-height:1.5}
+.netone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:100%;text-align:center}
+.netone b{font-size:23px;font-weight:900;color:#0b1f33;font-variant-numeric:tabular-nums}
+.netone b.neg{color:#b3261e}
+.netone span{font-size:10.5px;color:#41586f;font-weight:700}
+.netone em{font-style:normal;font-size:9.5px;color:#8fa3b8}
 .mbars .mb{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%;position:relative;padding-bottom:14px}
 .mbars .mb i{width:12px;border-radius:4px 4px 0 0;display:block}
 .mbars .mb i.i{background:#10b981}.mbars .mb i.o{background:#ef4444}
@@ -467,8 +472,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=220828"></script>
-<script src="pushowner.js?v=220828"></script>
+<script src="b-dash.js?v=221140"></script>
+<script src="pushowner.js?v=221140"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1311,7 +1316,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const g4Txt = g4.toFixed(1) + "%", g5Txt = g5.toFixed(1) + "%", g6Txt = g6.toFixed(1) + "%", g7Txt = g7.toFixed(1) + "%";
   const mHas = function (k) { const r = M6[k] || {}; return (num(r.in) + num(r.out)) > 0; };
   const barMonths = mKeys.map(function (k) {
-    const lb = dv2MonthAr(k).replace(" 20", " ");
+    const lb = dv2MonthAr(k).replace(/\s*20\d\d$/, "");
     if (!mHas(k)) return '<div class="mb emp"><em>مفيش بيانات</em><span>' + lb + '</span></div>';
     const a = num((M6[k] || {}).in), b = num((M6[k] || {}).out), mx = Math.max(a, b, 1);
     return '<div class="mb"><i class="i" style="height:' + Math.round(a / mx * 100) + '%"></i><i class="o" style="height:' + Math.round(b / mx * 100) + '%"></i><span>' + lb + '</span></div>';
@@ -1319,7 +1324,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const firstAct = mKeys.filter(mHas)[0] || null;
   const emptyBefore = firstAct ? mKeys.filter(function (k) { return k < firstAct; }) : mKeys.slice();
   const barsNote = !firstAct ? '<div class="mnote">مفيش حركات مسجلة في الشهور المعروضة</div>'
-    : (emptyBefore.length ? '<div class="mnote">الشهور اللي قبل ' + dv2MonthAr(firstAct).replace(" 20", " ") + ' مفيهاش حركات مسجلة في النظام</div>' : '');
+    : (emptyBefore.length ? '<div class="mnote">الشهور اللي قبل ' + dv2MonthAr(firstAct).replace(/\s*20\d\d$/, "") + ' مفيهاش حركات مسجلة في النظام</div>' : '');
   const netKeys = mKeys.filter(function (k) { const r = M6[k] || {}; return (num(r.in) + num(r.out)) > 0; });
   const netLine = netKeys.map(function (k) { return num((M6[k] || {}).in) - num((M6[k] || {}).out); });
   const supAging = ((SUPOV && SUPOV.rows) ? SUPOV.rows : []).reduce(function (a, r) { const d = num(r.days_overdue); const k = d > 90 ? 3 : d > 60 ? 2 : d > 30 ? 1 : 0; a[k] += num(r.remaining || r.amount); return a; }, [0, 0, 0, 0]);
@@ -1379,7 +1384,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="bd"><div class="donut">${dv2Donut(curParts.length ? curParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 100, 22, topPct(curParts), topName(curParts))}<div class="lg">${dv2Legend(curParts)}</div></div></div>
       </section>
       <section class="bp s5 r2">
-        <h2>المتحصلات مقابل السدادات — آخر ٦ شهور</h2>
+        <h2>المتحصلات مقابل السدادات — آخر ٤ شهور</h2>
         <div class="bd barsbd"><div class="mbars">${barMonths}</div>${barsNote}<div class="mlg"><span><i style="background:#10b981"></i>متحصلات</span><span><i style="background:#ef4444"></i>سدادات</span></div></div>
       </section>
       <section class="bp s3 r2">
@@ -1389,7 +1394,9 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
       <section class="bp s4 r2">
         <h2>صافي الحركة الشهرية</h2>
-        <div class="bd"><div class="line">${dv2Area(netLine.length ? netLine : [0], 300, 84, "#2563eb")}</div>
+        <div class="bd">${netLine.length >= 2
+          ? '<div class="line">' + dv2Area(netLine, 300, 84, "#2563eb") + '</div>'
+          : '<div class="netone">' + (netLine.length ? '<b class="' + (netLine[0] < 0 ? "neg" : "") + '">' + money(netLine[0]) + '</b><span>' + dv2MonthAr(netKeys[0]).replace(/\s*20\d\d$/, "") + ' — المتحصلات − السدادات</span><em>شهر واحد بس فيه حركة — الخط هيترسم لما يبقى فيه شهرين</em>' : '<em>مفيش حركات مسجلة في الشهور المعروضة</em>') + '</div>'}
           <div class="lnrow">${netKeys.map(function (k, i) { if (netKeys.length > 3 && i !== 0 && i !== 2 && i !== netKeys.length - 1) return ''; return '<span>' + dv2MonthAr(k).replace(" 20", " ") + '<b class="' + (netLine[i] < 0 ? "neg" : "") + '">' + dv2Short(netLine[i]) + '</b></span>'; }).join("")}</div>
         </div>
       </section>
@@ -1679,7 +1686,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=220828"></script>
-<script src="brand.js?v=220828"></script>
+<script src="fitnum.js?v=221140"></script>
+<script src="brand.js?v=221140"></script>
 </body>
 </html>
