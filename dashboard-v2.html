@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=120313"></script>
+<script src="permguard.js?v=120835"></script>
 
-<script src="theme.js?v=120313"></script>
-<script src="iconfamilies.js?v=120313"></script><script src="mobcards.js?v=120313"></script>
+<script src="theme.js?v=120835"></script>
+<script src="iconfamilies.js?v=120835"></script><script src="mobcards.js?v=120835"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=120313">
-<link rel="stylesheet" href="hubfix.css?v=120313">
-<link rel="stylesheet" href="themes.css?v=120313">
-<link rel="stylesheet" href="theme.css?v=120313">
+<link rel="stylesheet" href="styles.css?v=120835">
+<link rel="stylesheet" href="hubfix.css?v=120835">
+<link rel="stylesheet" href="themes.css?v=120835">
+<link rel="stylesheet" href="theme.css?v=120835">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=120313"></script>
-<script src="grade-standard.js?v=120313"></script>
-<script src="navsimple.js?v=120313"></script>
+<script src="i18n.js?v=120835"></script>
+<script src="grade-standard.js?v=120835"></script>
+<script src="navsimple.js?v=120835"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -236,6 +236,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .dv2-grid.r2b{grid-template-rows:200px}
 .dv2-grid.r3{grid-template-rows:188px}
 .dv2-grid.r4{grid-template-rows:192px}
+.dv2-grid.r5b{grid-template-columns:1fr 1fr;grid-template-rows:188px}
 .dv2-p{padding:2px 9px 3px}
 .dv2-donut{gap:8px;margin-top:1px}
 .dv2-donut svg{width:78px;height:78px}
@@ -243,19 +244,6 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .dv2-k .how{min-height:19px}
 .dv2-top{padding-inline-start:7px}
 
-/* ===== جدول أرصدة البنوك والخزائن ===== */
-.bank-tbl{width:100%;height:100%;table-layout:fixed;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.bank-tbl th{font-size:12px;color:#2c4a44;font-weight:800;text-align:right;padding:0 4px 2px;border-bottom:1px solid #e2ece9;white-space:nowrap}
-.bank-tbl td{padding:1px 4px;font-size:12px;color:#0b2b26;border-top:1px solid #f1f6f4;vertical-align:middle}
-.bank-tbl td.nm{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bank-tbl td.cur{font-size:12px;font-weight:700;color:#4a6660}
-.bank-tbl td.amt{font-size:14px;font-weight:800;text-align:right;white-space:nowrap;color:#08201c}
-.bank-tbl td.sh{white-space:nowrap}
-.bank-tbl td.sh .b{display:inline-block;width:34px;height:7px;border-radius:5px;background:#eef3f6;overflow:hidden;vertical-align:-1px;margin-inline-end:5px}
-.bank-tbl td.sh .b i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#60a5fa,#1d4ed8)}
-.bank-tbl td.sh b{font-size:12px;font-weight:800;color:#33544e}
-.bank-tbl tr.tot td{background:#f2f8f6;border-top:2px solid #dbe7e3;font-weight:800}
-.bank-tbl tr.tot td.amt{font-size:14px}
 @media (min-width:1200px){.rovy-btn{position:fixed!important;bottom:14px!important;right:14px!important;z-index:60!important}}
 @media (max-width:1180px){.dv2-kpis{grid-template-columns:repeat(3,1fr)}.dv2-grid.r2a,.dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
 @media (max-width:760px){
@@ -269,8 +257,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=120313"></script>
-<script src="pushowner.js?v=120313"></script>
+<script src="b-dash.js?v=120835"></script>
+<script src="pushowner.js?v=120835"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -709,48 +697,6 @@ function dv2CashMonths(months,note){
     (note?'<span style="color:#4a6660;font-weight:600">'+note+'</span>':'')+'</div>';
 }
 
-function dv2BankTable(rows, totalEgp, pend){
-  if(!rows || !rows.length) return '<div class="dv2-empty">' + (pend ? "جارٍ الحساب…" : "مفيش حسابات مسجّلة") + '</div>';
-  var CC = /\b(EGP|USD|EUR|SAR|AED|GBP|KWD|QAR|JOD)\b/g;
-  var clean = function (n) { return String(n || "—").replace(CC, " ").replace(/\s{2,}/g, " ").replace(/[\s\-–]+$/, "").trim() || "—"; };
-  var groups = {}, order = [];
-  rows.forEach(function (x) {
-    var c = String(x.currency || "EGP").toUpperCase();
-    if (!groups[c]) { groups[c] = { c: c, rows: [], native: 0, egp: 0 }; order.push(c); }
-    var nat = (x.native !== null && x.native !== undefined) ? dv2N(x.native) : dv2N(x.egp);
-    groups[c].rows.push({ name: clean(x.name), nat: nat, egp: dv2N(x.egp) });
-    groups[c].native += nat; groups[c].egp += dv2N(x.egp);
-  });
-  order.sort(function (a, b) { return Math.abs(groups[b].egp) - Math.abs(groups[a].egp); });
-  var budget = 6, hidden = 0, body = "";
-  order.forEach(function (key) {
-    var g = groups[key];
-    g.rows.sort(function (a, b) { return Math.abs(b.nat) - Math.abs(a.nat); });
-    var base = g.rows.reduce(function (a, r) { return a + Math.abs(r.nat); }, 0) || 1;   /* النسبة من إجمالي الأرصدة المطلقة */
-    var multi = order.length > 1;
-    g.rows.forEach(function (r) {
-      if (budget <= 0) { hidden++; return; }
-      budget--;
-      var sh = Math.abs(r.nat) / base * 100;
-      body += '<tr><td class="nm" title="' + esc(r.name) + '">' + esc(r.name) + '</td>' +
-        '<td class="cur">' + esc(g.c) + '</td>' +
-        '<td class="amt">' + fmtMoney2(r.nat) + '</td>' +
-        '<td class="sh"><span class="b"><i style="width:' + Math.max(2, Math.min(100, sh)).toFixed(0) + '%"></i></span><b>' + sh.toFixed(1) + '%</b></td></tr>';
-    });
-    if (multi && g.rows.length) {
-      body += '<tr class="tot"><td class="nm">إجمالي ' + esc(g.c) + '</td><td class="cur">' + esc(g.c) + '</td><td class="amt">' + fmtMoney2(g.native) + '</td><td class="sh"><b>100%</b></td></tr>';
-    }
-  });
-  if (hidden) body += '<tr><td class="nm" colspan="4" style="color:#4a6660;font-weight:700">+' + hidden + ' حساب تاني</td></tr>';
-  var anyNeg = rows.some(function (x) { var v = (x.native !== null && x.native !== undefined) ? dv2N(x.native) : dv2N(x.egp); return v < 0; });
-  var totPct = anyNeg ? "—" : "100%";
-  var tot = order.length > 1
-    ? '<tr class="tot"><td class="nm">الإجمالي بالجنيه</td><td class="cur">EGP</td><td class="amt">' + fmtMoney2(totalEgp) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>'
-    : '<tr class="tot"><td class="nm">الإجمالي</td><td class="cur">' + esc(order[0]) + '</td><td class="amt">' + fmtMoney2(groups[order[0]].native) + '</td><td class="sh"><b>' + totPct + '</b></td></tr>';
-  return '<table class="bank-tbl"><colgroup><col style="width:38%"><col style="width:12%"><col style="width:24%"><col style="width:26%"></colgroup>' +
-    '<thead><tr><th>الحساب</th><th>العملة</th><th>الرصيد</th><th>النسبة</th></tr></thead><tbody>' + body + tot + '</tbody></table>';
-}
-
 function draw(D, CF, CFP, SUP, CUST, pend) {
   /* رد فاضي أو بدون start_date = فشل، مش «مفيش حركة» */
   if (CF && (!CF.start_date || (Array.isArray(CF) && !CF.length))) CF = null;
@@ -984,7 +930,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
       </section>
     </div>
 
-    <div class="dv2-grid r3">
+    <div class="dv2-grid r5b">
       <section class="dv2-p">
         <h2>نسبة التحصيل من المفتوح</h2>
         <div class="cap">التحصيلات ÷ (التحصيلات + الرصيد المفتوح)</div>
@@ -1006,11 +952,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
           ${dv2TopStat([{ n: "الداخل", v: inNow }, { n: "الخارج", v: outNow }], "أكبر شريحة")}
         </div>
       </section>
-      <section class="dv2-p">
-        <h2>أرصدة البنوك والخزائن بالتفصيل</h2>
-        <div class="cap">كل حساب بعملته · حتى ${fmtDate(today)}</div>
-        <div class="bd">${dv2BankTable(bankRows, bankTotalEgp, pend)}</div>
-      </section>
+
     </div>
     <div style="display:flex;gap:5px;margin-top:4px;border-radius:10px;overflow:hidden;height:14px">
       <div style="flex:1;background:linear-gradient(90deg,#0f8f7a,#14b8a6)"></div>
@@ -1132,7 +1074,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=120313"></script>
-<script src="brand.js?v=120313"></script>
+<script src="fitnum.js?v=120835"></script>
+<script src="brand.js?v=120835"></script>
 </body>
 </html>
