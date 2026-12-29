@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=124107"></script>
+<script src="permguard.js?v=124743"></script>
 
-<script src="theme.js?v=124107"></script>
-<script src="iconfamilies.js?v=124107"></script><script src="mobcards.js?v=124107"></script>
+<script src="theme.js?v=124743"></script>
+<script src="iconfamilies.js?v=124743"></script><script src="mobcards.js?v=124743"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=124107">
-<link rel="stylesheet" href="hubfix.css?v=124107">
-<link rel="stylesheet" href="themes.css?v=124107">
-<link rel="stylesheet" href="theme.css?v=124107">
+<link rel="stylesheet" href="styles.css?v=124743">
+<link rel="stylesheet" href="hubfix.css?v=124743">
+<link rel="stylesheet" href="themes.css?v=124743">
+<link rel="stylesheet" href="theme.css?v=124743">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=124107"></script>
-<script src="grade-standard.js?v=124107"></script>
-<script src="navsimple.js?v=124107"></script>
+<script src="i18n.js?v=124743"></script>
+<script src="grade-standard.js?v=124743"></script>
+<script src="navsimple.js?v=124743"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#14b8a633,transparent 46%),radial-gradient(circle at 86% 8%,#0ea5e92e,transparent 44%),linear-gradient(160deg,#05231f 0%,#083530 48%,#04191a 100%) !important}
@@ -262,6 +262,11 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 
 /* جدول البنوك: تمرير أفقي على الموبايل بدل تراكب الأعمدة */
 .tblscroll{width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+
+/* ===== الجداول الطويلة: تمرير جوه الكارت، الصفحة تفضل 1080 ===== */
+.tscroll{max-height:100%;overflow-y:auto;overflow-x:hidden;width:100%}
+.tscroll table.dv2-tbl thead th{position:sticky;top:0;background:#f7fbfa;z-index:1}
+.dv2-grid.r5b3{grid-template-columns:repeat(3,1fr);grid-template-rows:188px}
 @media (min-width:1200px){.rovy-btn{position:fixed!important;bottom:14px!important;right:14px!important;z-index:60!important}}
 @media (max-width:1180px){.dv2-kpis{grid-template-columns:repeat(3,1fr)}.dv2-grid.r2a,.dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4{grid-template-columns:1fr 1fr;grid-template-rows:auto}}
 @media (max-width:760px){
@@ -285,7 +290,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
   .dv2-p{width:100%;height:auto!important;order:var(--mo,0);padding:6px 10px 8px}
   .dv2-p h2{font-size:14px;height:auto;white-space:normal;line-height:1.25}
   .dv2-p .cap{height:auto;white-space:normal;line-height:1.3}
-  .dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4,.dv2-grid.r5b{grid-template-rows:none}
+  .dv2-grid.r2b,.dv2-grid.r3,.dv2-grid.r4,.dv2-grid.r5b,.dv2-grid.r5b3{grid-template-columns:none;grid-template-rows:none}
   .dv2-cfm .bd{overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
   .dv2-cfm svg{width:760px;max-width:none;height:auto}
   .dv2-cfm svg text{font-size:13px}
@@ -306,6 +311,7 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
   #content .dv2-p table.dv2-tbl td,#content .dv2-p table.dv2-tbl th{display:table-cell!important}
   #content .dv2-p table.dv2-tbl td,#content .dv2-p table.dv2-tbl th{white-space:nowrap;padding:4px 7px!important;height:auto!important;line-height:1.25}
   .dv2-p .bd{overflow-x:auto;overflow-y:visible}
+  .tscroll{max-height:none;overflow-y:visible}
   .dv2-kpis .dv2-k .v{font-size:22px!important}
   .dv2-top .v{font-size:14px}
 }
@@ -331,8 +337,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=124107"></script>
-<script src="pushowner.js?v=124107"></script>
+<script src="b-dash.js?v=124743"></script>
+<script src="pushowner.js?v=124743"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -900,121 +906,224 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
 
   const supNext = (SUP && SUP.next) ? SUP.next.slice(0, 5) : [];
 
-  /* ===== ٨ كروت: أرقام محمد المؤكدة + الجداول الكاملة ===== */
+  /* ===== الأرقام: كل رقم من مصدره المكتوب تحته ===== */
   const bankRows = (CF && CF.bank_balances) ? CF.bank_balances : [];
   const bankTotalEgp = bankRows.reduce(function (a, x) { return a + num(x.egp); }, 0);
   const custAll = (CUST || []);
   const odRows = (D && D.overdue_rows) ? D.overdue_rows.slice().sort(function (a, b) { return num(b.remaining) - num(a.remaining); }) : [];
   const odTotal = (D && D.overdue_total != null) ? num(D.overdue_total) : odRows.reduce(function (a, r) { return a + num(r.remaining); }, 0);
+  const actIn = ACT ? num(ACT.periodIn) : null;
+  const actOut = ACT ? num(ACT.periodOut) : null;
+  const flowIn = (actIn !== null) ? actIn : (inNow || 0);
+  const flowOut = (actOut !== null) ? actOut : (outNow || 0);
+  const flowNet = flowIn - flowOut;
   const chkAll = (CHK || []);
   const chkPend = chkAll.filter(function (c) { var s = String(c.status || c.state || ""); return s.indexOf("معلق") > -1 || /pending/i.test(s); });
   const d30 = dv2AddDays(today, 30);
   const chk30 = chkPend.filter(function (c) { return c.due_date >= today && c.due_date <= d30; });
   const chk30Sum = chk30.reduce(function (a, c) { return a + num(c.amount); }, 0);
   const chkPendSum = chkPend.reduce(function (a, c) { return a + num(c.amount); }, 0);
-  const chkDays = function (c) { if (!c.due_date) return null; return Math.round((Date.parse(c.due_date) - Date.parse(today)) / 86400000); };
+  const actM = (ACT && ACT.months) ? ACT.months : {};
+  const cfmMonths = CFM || [];
+  let actFirst = null;
+  cfmMonths.forEach(function (m) { if (!actFirst && actM[m.month] && (num(actM[m.month].in) || num(actM[m.month].out))) actFirst = m.month; });
+  const cfmNote = actFirst ? ("حركة مسجّلة من " + dv2MonthAr(actFirst)) : (pend ? "جارٍ الحساب" : "مفيش حركة مسجّلة");
+  const srcLine = "المصدر: ";
 
   document.getElementById("content").innerHTML = `
   <div class="dv2-wrap">
     <div class="dv2-head">
       <div>
         <h1>لوحة الإدارة</h1>
-        <div class="sub">المتأخرات والسيولة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div class="sub">أداء التحصيل والموردين والسيولة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
       </div>
       <div class="st">آخر تحديث · قراءة البيانات ${dataAtText()}<br>الفترة: <span dir="ltr" style="display:inline-block">${fmtDate(monthStart)} — ${fmtDate(today)}</span></div>
     </div>
 
-    <div class="dv2-kpis k3">
-      <div class="dv2-k rose">
-        <div class="top"><div class="ic" style="background:#fdeaea;color:#c23434">!</div><div class="l">المتأخرات على العملاء</div></div>
-        <div class="v">${D ? money(odTotal) : "—"}</div>
-        <div class="row">${dv2Spark((D && D.aging) ? [num(D.aging.bands["1-30"]),num(D.aging.bands["31-60"]),num(D.aging.bands["61-90"]),num(D.aging.bands["90+"])] : [],"#dc2626",84,26)}<span class="bd dn">${odRows.length} عميل متأخر</span></div>
-        <div class="how">رصيد المتأخرات المرحّل · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+    <div class="dv2-kpis">
+      <div class="dv2-k">
+        <div class="top"><div class="ic" style="background:#e6f7f2;color:#0f8f7a">↓</div><div class="l">التحصيلات هذا الشهر</div></div>
+        <div class="v">${money(collNow)}</div>
+        <div class="row">${dv2Spark(weeks.map(function(w){return w.incoming;}),"#14b8a6",84,26)}<span class="bd up">posted</span></div>
+        <div class="how">${srcLine}api.dashboard → collected_period · ${fmtDate(monthStart)}→${fmtDate(today)}</div>
       </div>
-      <div class="dv2-k amber">
-        <div class="top"><div class="ic" style="background:#fef3e2;color:#b45309">!</div><div class="l">متأخرات الموردين</div></div>
-        <div class="v" id="supOvVal">…</div>
-        <div class="row"><span id="supSpark"></span><span class="bd nt" id="supOvFoot">جارٍ الحساب</span></div>
-        <div class="how">توريدات فات ميعادها ولسه من غير شيك · ${fmtDate(today)}</div>
+      <div class="dv2-k">
+        <div class="top"><div class="ic" style="background:${flowNet >= 0 ? "#e6f7f2" : "#fdeaea"};color:${flowNet >= 0 ? "#0f8f7a" : "#c23434"}">=</div><div class="l">صافي الشهر</div></div>
+        <div class="v">${money(flowNet)}</div>
+        <div class="row">${dv2Spark(CF && CF.weekly ? CF.weekly.map(function(w){return num(w.incoming)-num(w.outgoing);}) : [],"#0f8f7a",84,26)}<span class="bd nt">حركة فعلية</span></div>
+        <div class="how">${srcLine}تحصيلات + حركات بنكية + مدفوعات · داخل ${money(flowIn)} − خارج ${money(flowOut)}</div>
       </div>
       <div class="dv2-k blue">
         <div class="top"><div class="ic" style="background:#e8f1ff;color:#1d4ed8">₤</div><div class="l">أرصدة البنوك والخزينة</div></div>
         <div class="v" id="bankBalVal">…</div>
         <div class="row"><span id="bankSpark"></span><span class="bd nt" id="bankBalFoot">جارٍ الحساب</span></div>
-        <div class="how">كل حساب وخزنة بسعر عملتها · ${fmtDate(today)}</div>
+        <div class="how">${srcLine}api.bank_egp_summary · كل حساب بسعر عملته · ${fmtDate(today)}</div>
+      </div>
+      <div class="dv2-k rose">
+        <div class="top"><div class="ic" style="background:#fdeaea;color:#c23434">!</div><div class="l">المتأخرات على العملاء</div></div>
+        <div class="v">${D ? money(odTotal) : "—"}</div>
+        <div class="row">${dv2Spark((D && D.aging) ? [num(D.aging.bands["1-30"]),num(D.aging.bands["31-60"]),num(D.aging.bands["61-90"]),num(D.aging.bands["90+"])] : [],"#dc2626",84,26)}<span class="bd dn">${odRows.length} عميل</span></div>
+        <div class="how">${srcLine}api.overdue_report → رصيد آخر الفترة · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+      </div>
+      <div class="dv2-k amber">
+        <div class="top"><div class="ic" style="background:#fef3e2;color:#b45309">!</div><div class="l">متأخرات الموردين</div></div>
+        <div class="v" id="supOvVal">…</div>
+        <div class="row"><span id="supSpark"></span><span class="bd nt" id="supOvFoot">جارٍ الحساب</span></div>
+        <div class="how">${srcLine}api.supplier_overdue_v2 · توريدات فات ميعادها · ${fmtDate(today)}</div>
       </div>
     </div>
 
-    <div class="dv2-grid r1">
-      <section class="dv2-p" style="--mo:1">
-        <h2>أرصدة البنوك والخزائن بالتفصيل</h2>
-        <div class="cap">كل حساب بعملته · النسبة من إجمالي الأرصدة المطلقة · حتى ${fmtDate(today)}</div>
-        <div class="bd"><div class="tblscroll">${dv2BankTable(bankRows, bankTotalEgp, pend)}</div></div>
+    <div class="dv2-grid r2b">
+      <section class="dv2-p dv2-cfm" style="--mo:1">
+        <h2>التدفق النقدي — آخر ٦ شهور</h2>
+        <div class="cap">مملوء = حركة مسجّلة · مخطط = متوقع · المصدر: cashflow_bundle_v3 + حركات مسجّلة · ${cfmNote}</div>
+        <div class="bd">${dv2CashMonths(cfmMonths, actM, "")}</div>
       </section>
-    </div>
-
-    <div class="dv2-grid r1">
-      <section class="dv2-p" style="--mo:2" data-goto="position.html" role="link" tabindex="0">
-        <h2>كل العملاء المتأخرين</h2>
-        <div class="cap">${odRows.length} عميل · رصيد المتأخرات المرحّل حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+      <section class="dv2-p" style="--mo:2">
+        <h2>أعمال المتأخرات</h2>
+        <div class="cap">${srcLine}api.overdue_report (صفوف الكشف) · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
         <div class="bd">
-          ${odRows.length ? ('<table class="dv2-tbl"><thead><tr><th>العميل</th><th>المبلغ</th><th>أيام التأخير</th><th>النسبة</th></tr></thead><tbody>' +
-              odRows.map(function (r) {
-                var sh = odTotal ? num(r.remaining) / odTotal * 100 : 0;
-                var dd = (r.days_late != null) ? r.days_late : (r.days_since_due != null ? r.days_since_due : null);
-                return '<tr><td>' + esc(r.customer_name || "—") + '</td><td class="num">' + money(r.remaining) + '</td><td class="num muted">' + (dd != null ? dd : "—") + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
-              }).join('') +
-              '<tr class="tot"><td><b>الإجمالي (' + odRows.length + ' عميل)</b></td><td class="num">' + money(odTotal) + '</td><td class="num muted">—</td><td class="num">100%</td></tr>' +
-              '</tbody></table>') : '<div class="dv2-empty">مفيش متأخرات</div>'}
+          <div class="dv2-chips">
+            <div class="dv2-chip"><div class="k">عملاء في الكشف</div><div class="v">${odRows.length}</div></div>
+            <div class="dv2-chip"><div class="k">فواتير متأخرة</div><div class="v">${D && D.aging ? num(D.aging.count_total) : 0}</div></div>
+            <div class="dv2-chip"><div class="k">من المفتوح</div><div class="v">${D && num(D.total_open) ? (odTotal / num(D.total_open) * 100).toFixed(1) : "—"}%</div></div>
+          </div>
+          <div class="dv2-rows">
+            ${odRows.length ? odRows.slice(0, 4).map(function (r) {
+              var mx = odRows[0] ? num(odRows[0].remaining) || 1 : 1;
+              var sh = odTotal ? num(r.remaining) / odTotal * 100 : 0;
+              return '<div class="r"><span class="n">' + esc(r.customer_name || "—") + '</span>' +
+                '<span class="bar"><i style="width:' + Math.max(3, Math.round(num(r.remaining) / mx * 100)) + '%;background:linear-gradient(90deg,#fb7185,#dc2626)"></i></span>' +
+                '<span class="a">' + money(r.remaining) + '</span><span class="p">' + sh.toFixed(1) + '%</span></div>';
+            }).join("") : '<div class="dv2-empty">مفيش متأخرات</div>'}
+          </div>
+          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">أكبر متأخر: <b>${odRows[0] ? esc(odRows[0].customer_name) : "—"}</b> · ${odRows[0] ? money(odRows[0].remaining) : "—"}</div>
         </div>
       </section>
     </div>
 
-    <div class="dv2-grid r1">
-      <section class="dv2-p" style="--mo:3" data-goto="supplier-deliveries.html" role="link" tabindex="0">
-        <h2>الموردين المتأخرين</h2>
-        <div class="cap" id="supOvNote">كل التوريدات المتأخرة · حتى ${fmtDate(today)}</div>
-        <div class="bd" id="supOvTable"><div class="dv2-empty">جارٍ الحساب…</div></div>
+    <div class="dv2-grid r3">
+      <section class="dv2-p" style="--mo:3" data-goto="position.html" role="link" tabindex="0">
+        <h2>كل العملاء المتأخرين</h2>
+        <div class="cap">${odRows.length} عميل · ${srcLine}api.overdue_report · حتى ${D ? fmtDate(D.position_date) : "—"}</div>
+        <div class="bd">
+          <div class="tscroll">
+            ${odRows.length ? ('<table class="dv2-tbl"><thead><tr><th>العميل</th><th>المبلغ</th><th>أيام</th><th>%</th></tr></thead><tbody>' +
+                odRows.map(function (r) {
+                  var sh = odTotal ? num(r.remaining) / odTotal * 100 : 0;
+                  var dd = (r.days_late != null) ? r.days_late : null;
+                  return '<tr><td>' + esc(r.customer_name || "—") + '</td><td class="num">' + money(r.remaining) + '</td><td class="num muted">' + (dd != null ? dd : "—") + '</td><td class="num">' + sh.toFixed(1) + '%</td></tr>';
+                }).join('') +
+                '<tr class="tot"><td><b>الإجمالي (' + odRows.length + ')</b></td><td class="num">' + money(odTotal) + '</td><td class="num muted">—</td><td class="num">100%</td></tr>' +
+                '</tbody></table>') : '<div class="dv2-empty">مفيش متأخرات</div>'}
+          </div>
+        </div>
+      </section>
+      <section class="dv2-p" style="--mo:4" data-goto="weekly-overdue.html" role="link" tabindex="0">
+        <h2>أعمار المتأخرات</h2>
+        <div class="cap">${srcLine}api.invoice_position عبر dashboard.aging · ${D ? fmtDate(D.position_date) : "—"}</div>
+        <div class="bd">
+          <div class="dv2-donut">
+            ${dv2Donut([
+              { v: D ? num(D.aging.bands["1-30"]) : 0, c: "#14b8a6" },
+              { v: D ? num(D.aging.bands["31-60"]) : 0, c: "#38bdf8" },
+              { v: D ? num(D.aging.bands["61-90"]) : 0, c: "#eab308" },
+              { v: D ? num(D.aging.bands["90+"]) : 0, c: "#dc2626" }
+            ], 92, 17, D ? dv2Short(agingTotal) : "—", "إجمالي المتأخر")}
+            <div class="dv2-lg">
+              <div><i style="background:#14b8a6"></i>1 إلى 30 · <b>${D ? money(num(D.aging.bands["1-30"])) : "—"}</b></div>
+              <div><i style="background:#38bdf8"></i>31 إلى 60 · <b>${D ? money(num(D.aging.bands["31-60"])) : "—"}</b></div>
+              <div><i style="background:#eab308"></i>61 إلى 90 · <b>${D ? money(num(D.aging.bands["61-90"])) : "—"}</b></div>
+              <div><i style="background:#dc2626"></i>أكثر من 90 · <b>${D ? money(num(D.aging.bands["90+"])) : "—"}</b></div>
+            </div>
+          </div>
+          ${dv2TopStat([
+            { n: "1 إلى 30", v: D ? num(D.aging.bands["1-30"]) : 0 },
+            { n: "31 إلى 60", v: D ? num(D.aging.bands["31-60"]) : 0 },
+            { n: "61 إلى 90", v: D ? num(D.aging.bands["61-90"]) : 0 },
+            { n: "أكثر من 90", v: D ? num(D.aging.bands["90+"]) : 0 }
+          ], "أكبر شريحة")}
+        </div>
+      </section>
+      <section class="dv2-p" style="--mo:5" data-goto="credit-limits.html" role="link" tabindex="0">
+        <h2>حدود الائتمان</h2>
+        <div class="cap">${srcLine}api.dashboard → credit_util · ${custAll.length} عميل</div>
+        <div class="bd">
+          <div class="dv2-donut">
+            ${dv2Donut([{ v: (D ? num(D.credit_util) : 0), c: "#eab308" }, { v: Math.max(0, 100 - (D ? num(D.credit_util) : 0)), c: "#16a34a" }], 92, 17, (D ? num(D.credit_util).toFixed(2) : "—") + "%", "استخدام الحد")}
+            <div class="dv2-lg">
+              <div><i style="background:#eab308"></i>مستخدم · <b>${D ? num(D.credit_util).toFixed(2) : "—"}%</b></div>
+              <div><i style="background:#16a34a"></i>متاح · <b>${D ? Math.max(0, 100 - num(D.credit_util)).toFixed(2) : "—"}%</b></div>
+              <div>عدّوا الحد المقترح · <b>${GRADES.over || 0} عميل</b></div>
+              <div>تحت الحد · <b>${Math.max(0, (GRADES.total || 0) - (GRADES.over || 0))} عميل</b></div>
+            </div>
+          </div>
+          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">مش محسوبة <b>${GRADES.none || 0}</b> · منها مبدئي <b>${GRADES.prov || 0}</b> · تعذّر تقييم <b>${GRADES.failed || 0}</b></div>
+        </div>
       </section>
     </div>
 
-    <div class="dv2-grid r3">
-      <section class="dv2-p" style="--mo:4">
+    <div class="dv2-grid r4">
+      <section class="dv2-p" style="--mo:6" data-goto="supplier-deliveries.html" role="link" tabindex="0">
+        <h2>الموردين المتأخرين</h2>
+        <div class="cap" id="supOvNote">${srcLine}api.supplier_overdue_v2 · حتى ${fmtDate(today)}</div>
+        <div class="bd" id="supOvTable"><div class="dv2-empty">جارٍ الحساب…</div></div>
+      </section>
+      <section class="dv2-p" style="--mo:7">
         <h2>أعمار متأخرات الموردين</h2>
-        <div class="cap">توزيع المتأخر على أيام التأخير · حتى ${fmtDate(today)}</div>
+        <div class="cap">${srcLine}api.supplier_overdue_v2 → أيام التأخير · ${fmtDate(today)}</div>
         <div class="bd" id="supAging"><div class="dv2-empty">جارٍ الحساب…</div></div>
       </section>
-      <section class="dv2-p" style="--mo:5">
+      <section class="dv2-p" style="--mo:8">
         <h2>الشيكات المستحقة خلال ٣٠ يوم</h2>
-        <div class="cap">شيكات معلقة · ${fmtDate(today)} → ${fmtDate(d30)}</div>
+        <div class="cap">${srcLine}api.supplier_future_checks · ${fmtDate(today)} → ${fmtDate(d30)}</div>
         <div class="bd">
           <div class="dv2-donut">
             ${dv2Donut([{ v: chk30Sum, c: "#38bdf8" }, { v: Math.max(0, chkPendSum - chk30Sum), c: "#1d4ed8" }], 92, 17, dv2Short(chk30Sum), "خلال 30 يوم")}
             <div class="dv2-lg">
               <div><i style="background:#38bdf8"></i>مستحق خلال ٣٠ يوم · <b>${money(chk30Sum)}</b></div>
-              <div><i style="background:#1d4ed8"></i>إجمالي الشيكات المعلقة · <b>${money(chkPendSum)}</b></div>
+              <div><i style="background:#1d4ed8"></i>إجمالي المعلقة · <b>${money(chkPendSum)}</b></div>
             </div>
           </div>
           ${dv2TopStat([{ n: "خلال ٣٠ يوم", v: chk30Sum }, { n: "بعد ٣٠ يوم", v: Math.max(0, chkPendSum - chk30Sum) }], "أكبر شريحة")}
-          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">${chk30.length} شيك خلال ٣٠ يوم · ${chkPend.length} شيك معلق إجمالًا</div>
+          <div class="cap" style="height:auto;white-space:normal;line-height:1.35">${chk30.length} شيك خلال ٣٠ يوم · ${chkPend.length} معلق إجمالًا</div>
         </div>
       </section>
-      <section class="dv2-p" style="--mo:6">
-        <h2>نسبة التحصيل من الفواتير المفتوحة</h2>
-        <div class="cap">التحصيلات ÷ (التحصيلات + الرصيد المفتوح)</div>
-        <div class="bd" style="flex-direction:row;align-items:center;gap:12px">
+    </div>
+
+    <div class="dv2-grid r5b3">
+      <section class="dv2-p" style="--mo:9">
+        <h2>نسبة التحصيل من المفتوح</h2>
+        <div class="cap">${srcLine}api.dashboard → التحصيلات ÷ (التحصيلات + المفتوح)</div>
+        <div class="bd" style="flex-direction:row;align-items:center;gap:10px">
           <div style="flex:0 0 auto;display:flex;justify-content:center">
-            ${dv2Gauge((D && (num(D.collected_period) + num(D.total_open))) ? (num(D.collected_period) / (num(D.collected_period) + num(D.total_open)) * 100) : 0, 150, "", "من المفتوح")}
+            ${dv2Gauge((D && (num(D.collected_period) + num(D.total_open))) ? (num(D.collected_period) / (num(D.collected_period) + num(D.total_open)) * 100) : 0, 132, "", "من المفتوح")}
           </div>
-          <div class="dv2-lg" style="flex:1 1 auto;min-width:0;gap:4px">
+          <div class="dv2-lg" style="flex:1 1 auto;min-width:0;gap:3px">
             <div><i style="background:#14b8a6"></i>تحصيلات · <b>${money(collNow)}</b></div>
             <div><i style="background:#e2ece9"></i>مفتوح · <b>${D ? money(D.total_open) : "—"}</b></div>
             <div><i style="background:#0f8f7a"></i>${fmtDate(monthStart)} → ${fmtDate(today)}</div>
           </div>
         </div>
       </section>
+      <section class="dv2-p" style="--mo:10">
+        <h2>الوارد مقابل الخارج</h2>
+        <div class="cap">${srcLine}حركة فعلية مسجّلة · ${fmtDate(monthStart)} — ${fmtDate(today)}</div>
+        <div class="bd">
+          <div class="dv2-donut">
+            ${dv2Donut([{ v: flowIn, c: "#14b8a6" }, { v: flowOut, c: "#dc2626" }], 92, 17, dv2Short(flowNet), "الصافي")}
+            <div class="dv2-lg">${dv2Legend([{ n: "الداخل", v: flowIn, c: "#14b8a6" }, { n: "الخارج", v: flowOut, c: "#dc2626" }])}</div>
+          </div>
+          ${dv2TopStat([{ n: "الداخل", v: flowIn }, { n: "الخارج", v: flowOut }], "أكبر شريحة")}
+        </div>
+      </section>
+      <section class="dv2-p" style="--mo:11">
+        <h2>أرصدة البنوك والخزائن بالتفصيل</h2>
+        <div class="cap">${srcLine}cashflow_bundle → bank_balances · النسبة من إجمالي الأرصدة المطلقة</div>
+        <div class="bd"><div class="tblscroll">${dv2BankTable(bankRows, bankTotalEgp, pend)}</div></div>
+      </section>
     </div>
-    <div class="dv2-rgb" style="display:flex;gap:5px;margin-top:6px;border-radius:10px;overflow:hidden;height:14px">
+    <div class="dv2-rgb" style="display:flex;gap:5px;margin-top:5px;border-radius:10px;overflow:hidden;height:14px">
       <div style="flex:1;background:linear-gradient(90deg,#0f8f7a,#14b8a6)"></div>
       <div style="flex:1;background:linear-gradient(90deg,#38bdf8,#1d4ed8)"></div>
       <div style="flex:1;background:linear-gradient(90deg,#fbbf24,#d97706)"></div>
@@ -1024,6 +1133,7 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
     </div>
   </div>
 `
+
 
 
 
@@ -1169,7 +1279,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=124107"></script>
-<script src="brand.js?v=124107"></script>
+<script src="fitnum.js?v=124743"></script>
+<script src="brand.js?v=124743"></script>
 </body>
 </html>
