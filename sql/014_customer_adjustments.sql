@@ -176,6 +176,15 @@ begin
                                        adjustment_date, note, ref_id, created_by)
       values (v_tenant, cid, 'نولون', v_frt, p_date, v_notes, v_inv_id, p_actor);
 
+      -- العميل اللي عليه «مستحق يدوي» في الأسبوع: المحرك بيستخدم الرقم اليدوي بدل
+      -- مجموع الفواتير، فالنولون لازم يزيد الرقم اليدوي كمان، وإلا الفاتورة تظهر
+      -- في الكشف من غير ما الرصيد يتحرك.
+      update weekly_overdue_manual_due
+         set manual_due = coalesce(manual_due, 0) + v_frt,
+             updated_at = now(),
+             updated_by = p_actor
+       where tenant_id = v_tenant and period_start = v_period and customer_id = cid;
+
       n_frt := n_frt + 1; v_tot_frt := v_tot_frt + v_frt;
       v_saved := v_saved || jsonb_build_object('customer_id', cid, 'type', 'نولون',
                                                'amount', round(v_frt,2), 'ref', v_inv_id);
