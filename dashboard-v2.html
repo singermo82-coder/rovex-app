@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=202535"></script>
+<script src="permguard.js?v=202722"></script>
 
-<script src="theme.js?v=202535"></script>
-<script src="iconfamilies.js?v=202535"></script><script src="mobcards.js?v=202535"></script>
+<script src="theme.js?v=202722"></script>
+<script src="iconfamilies.js?v=202722"></script><script src="mobcards.js?v=202722"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=202535">
-<link rel="stylesheet" href="hubfix.css?v=202535">
-<link rel="stylesheet" href="themes.css?v=202535">
-<link rel="stylesheet" href="theme.css?v=202535">
+<link rel="stylesheet" href="styles.css?v=202722">
+<link rel="stylesheet" href="hubfix.css?v=202722">
+<link rel="stylesheet" href="themes.css?v=202722">
+<link rel="stylesheet" href="theme.css?v=202722">
 <script>
 /* اختيار النموذج قبل الرسم: يمنع أي وميض للشكل القديم */
 (function () {
@@ -142,9 +142,9 @@
     .rx-topbar .rx-user-name{line-height:1.05}
   }
 </style>
-<script src="i18n.js?v=202535"></script>
-<script src="grade-standard.js?v=202535"></script>
-<script src="navsimple.js?v=202535"></script>
+<script src="i18n.js?v=202722"></script>
+<script src="grade-standard.js?v=202722"></script>
+<script src="navsimple.js?v=202722"></script>
 
 <style>
 body.dv2{background:radial-gradient(circle at 14% 0%,#2dd4bf26,transparent 46%),radial-gradient(circle at 86% 8%,#3b82f62e,transparent 44%),linear-gradient(160deg,#17304f 0%,#1e3f66 48%,#122842 100%) !important}
@@ -298,6 +298,8 @@ body.dv2 #content{background:transparent !important;padding:6px 14px 2px}
 .kb span{display:block;font-size:10px;color:#5b7291}
 .kb b{font-size:12.5px;color:#0b1f33;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpirow .spark{margin-top:2px;text-align:center}
+.gform{font-size:10px;color:#5b7291;text-align:center;margin-top:3px;line-height:1.45}
+.gform b{color:#0b1f33}
 /* شريط الفلتر: مستقل فوق الكروت، مش كارت */
 .cf-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#f7fafd;border:1px solid #c9d8e8;border-radius:14px;padding:8px 12px;margin:2px 0 8px;color:#0f2035}
 .cf-bar .fcol{display:flex;align-items:center;gap:6px}
@@ -447,8 +449,8 @@ html.dbg-on .cf-c .src{display:inline}
 </head>
 <body class="dv2">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-dash.js?v=202535"></script>
-<script src="pushowner.js?v=202535"></script>
+<script src="b-dash.js?v=202722"></script>
+<script src="pushowner.js?v=202722"></script>
 <script>
 /* الشريط العلوي الموحّد: ROVEX يمين، المستخدم ولافته والأفاتار شمال */
 function rxTopbar(me) {
@@ -1058,6 +1060,30 @@ function dv2BankTable(rows, totalEgp, pend){
 
 
 /* ===== كابينة الكاش: الخط التراكمي من الكاش الفعلي + الصافي الشهري (مش opening_egp) ===== */
+function gaugeArc(pct, size, color, track, sweep, valTxt) {
+  pct = Math.max(0, Math.min(100, Number(pct) || 0));
+  var r = (size - 20) / 2, C = 2 * Math.PI * r, span = C * sweep / 360, off = span * (1 - pct / 100);
+  var cx = size / 2, cy = size / 2, rot = -90 + (360 - sweep) / 2;
+  var tr = "rotate(" + rot + " " + cx + " " + cy + ")";
+  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 ' + size + ' ' + size + '">' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + track + '" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + span + ' ' + C + '" transform="' + tr + '"></circle>' +
+    '<circle class="arc" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + span + ' ' + C + '" stroke-dashoffset="' + span + '" data-off="' + off + '" transform="' + tr + '" style="transition:stroke-dashoffset .95s cubic-bezier(.22,.61,.36,1)"></circle>' +
+    '<text x="50%" y="52%" text-anchor="middle" fill="#0b1f33" font-size="' + Math.round(size / 5.4) + '" font-weight="900" style="font-variant-numeric:tabular-nums">' + valTxt + '</text></svg>';
+}
+function gaugeNeedle(pct, size, color, track, valTxt) {
+  pct = Math.max(0, Math.min(100, Number(pct) || 0));
+  var r = (size - 20) / 2, C = Math.PI * r, off = C * (1 - pct / 100);
+  var cx = size / 2, cy = size / 2, h = size / 2 + 12;
+  var ang = -90 + pct * 1.8;
+  var d = "M " + (cx - r) + " " + cy + " A " + r + " " + r + " 0 0 1 " + (cx + r) + " " + cy;
+  return '<svg width="' + size + '" height="' + h + '" viewBox="0 0 ' + size + ' ' + h + '">' +
+    '<path d="' + d + '" fill="none" stroke="' + track + '" stroke-width="13" stroke-linecap="round"></path>' +
+    '<path class="arc" d="' + d + '" fill="none" stroke="' + color + '" stroke-width="13" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '" data-off="' + off + '" style="transition:stroke-dashoffset .95s cubic-bezier(.22,.61,.36,1)"></path>' +
+    '<g class="needle" data-rot="' + ang + '" style="transform:rotate(-90deg);transform-origin:' + cx + 'px ' + cy + 'px;transition:transform .95s cubic-bezier(.22,.61,.36,1)">' +
+    '<line x1="' + cx + '" y1="' + cy + '" x2="' + cx + '" y2="' + (cy - r + 16) + '" stroke="' + color + '" stroke-width="3.5" stroke-linecap="round"></line></g>' +
+    '<circle cx="' + cx + '" cy="' + cy + '" r="5.5" fill="' + color + '"></circle>' +
+    '<text x="50%" y="' + (cy - 6) + '" text-anchor="middle" fill="#0b1f33" font-size="' + Math.round(size / 6) + '" font-weight="900" style="font-variant-numeric:tabular-nums">' + valTxt + '</text></svg>';
+}
 function fillCockpit() { /* كارت «هيعطل امتى» اتشال — مفيش توقع شهري */ }
 
 function draw(D, CF, CFP, SUP, CUST, pend) {
@@ -1204,6 +1230,14 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
   const supOvTot = SUPOV ? num(SUPOV.total_egp) : null;
   const bankTot = (BANK_TOT !== null && !isNaN(BANK_TOT)) ? BANK_TOT : null;
   const netCash = (bankTot !== null && ovrTot !== null && supOvTot !== null) ? (bankTot + ovrTot - supOvTot) : null;
+  const g1 = (colSum !== null && ovrTot) ? (colSum / (colSum + ovrTot) * 100) : 0;
+  const g2 = (spSum !== null && supOvTot) ? (spSum / (spSum + supOvTot) * 100) : 0;
+  const g3xRaw = (bankTot !== null && supOvTot) ? (bankTot / supOvTot) : null;
+  const g3 = (g3xRaw !== null) ? Math.min(100, g3xRaw * 100) : 0;
+  const g1Txt = g1.toFixed(1) + "%";
+  const g2Txt = g2.toFixed(1) + "%";
+  const g3Txt = g3.toFixed(0) + "%";
+  const g3x = (g3xRaw !== null) ? (g3xRaw.toFixed(1) + "×") : "—";
   const collNowG = (D && D.collected_period != null) ? num(D.collected_period) : null;
   const openG = (D && D.total_open != null) ? num(D.total_open) : null;
   const gaugePct = (collNowG !== null && openG !== null && (collNowG + openG) > 0) ? (collNowG / (collNowG + openG) * 100) : 0;
@@ -1328,15 +1362,15 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
         <div class="bd"><div class="donut">${dv2Donut(supAgeParts.some(function (p) { return p.v > 0; }) ? supAgeParts : [{ v: 1, c: "#cbd5e1", n: "—" }], 112, 24, topPct(supAgeParts), topName(supAgeParts))}<div class="lg">${dv2Legend(supAgeParts)}</div></div></div>
       </section>
 
-      <section class="bp s3 r1">
+      <section class="bp s6 r1">
         <h2>أكبر ٥ عملاء متأخرين</h2>
         <div class="bd">${dv2Hbars(topCust, "#2563eb", ovrTot) || '<div class="muted small">مفيش متأخرات</div>'}</div>
       </section>
-      <section class="bp s3 r1">
+      <section class="bp s6 r1">
         <h2>أكبر ٥ موردين متأخرين</h2>
         <div class="bd">${dv2Hbars(topSup, "#ef4444", supOvTot) || '<div class="muted small">مفيش متأخرات</div>'}</div>
       </section>
-      <section class="bp s3 r1">
+      <section class="bp s4 r1">
         <h2>المتحصلات − السدادات في الفترة</h2>
         <div class="bd kpirow">
           <div class="kb"><span>المتحصلات</span><b>${money(colSum)}</b></div>
@@ -1345,16 +1379,36 @@ function draw(D, CF, CFP, SUP, CUST, pend) {
           <div class="spark">${dv2Spark(mKeys.map(function (k) { return num((M6[k] || {}).in); }), "#10b981", 260, 34)}</div>
         </div>
       </section>
-      <section class="bp s3 r1">
-        <h2>نسبة التحصيل من المفتوح</h2>
+      <section class="bp s4 r1">
+        <h2>نسبة التحصيل</h2>
         <div class="bd" style="align-items:center">
-          ${dv2Gauge(gaugePct, 150, "", "من إجمالي المفتوح")}
-          <div style="font-size:10.5px;color:#41586f;text-align:center;margin-top:2px">تحصيلات <b style="color:#0b1f33">${money(collNowG)}</b> · مفتوح <b style="color:#0b1f33">${money(openG)}</b></div>
+          ${gaugeNeedle(g1, 150, "#0f6fbf", "#dbe7f4", g1Txt)}
+          <div class="gform">المتحصلات ÷ (المتحصلات + متأخرات العملاء)</div>
+        </div>
+      </section>
+      <section class="bp s4 r1">
+        <h2>نسبة السداد للموردين</h2>
+        <div class="bd" style="align-items:center">
+          ${gaugeArc(g2, 140, "#e6a52e", "#f6ecd8", 270, g2Txt)}
+          <div class="gform">السدادات ÷ (السدادات + متأخرات الموردين)</div>
+        </div>
+      </section>
+      <section class="bp s4 r1">
+        <h2>تغطية الكاش للموردين</h2>
+        <div class="bd" style="align-items:center">
+          ${gaugeArc(g3, 140, "#7c3aed", "#e9e1fb", 360, g3Txt)}
+          <div class="gform">الكاش ÷ متأخرات الموردين · <b>${g3x}</b></div>
         </div>
       </section>
     </div>
     </div>
   </div>`;
+  requestAnimationFrame(function () {
+    requestAnimationFrame(function () {
+      document.querySelectorAll(".bp .arc").forEach(function (el) { const o = el.getAttribute("data-off"); if (o !== null) el.style.strokeDashoffset = o; });
+      document.querySelectorAll(".bp .needle").forEach(function (el) { const r = el.getAttribute("data-rot"); if (r !== null) el.style.transform = "rotate(" + r + "deg)"; });
+    });
+  });
 
 
 
@@ -1602,7 +1656,7 @@ document.addEventListener('keydown', function (e) {
   location.href = c.getAttribute('data-goto');
 });
 </script>
-<script src="fitnum.js?v=202535"></script>
-<script src="brand.js?v=202535"></script>
+<script src="fitnum.js?v=202722"></script>
+<script src="brand.js?v=202722"></script>
 </body>
 </html>
