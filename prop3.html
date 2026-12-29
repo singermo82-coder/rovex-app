@@ -1,0 +1,19 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ستايل ٣</title>
+<style>
+body{margin:0;background:#f6f7f9;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;padding:34px}
+.row{display:grid;gap:16px;max-width:1100px}
+.c{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:14px 18px;display:grid;grid-template-columns:1fr auto;gap:6px 18px;align-items:center}
+.c .lbl{font-size:15px;font-weight:800;color:#233c57}
+.c .note{font-size:12.5px;color:#63798f}
+.c .v{font-size:38px;font-weight:900;color:#0b1f33;font-variant-numeric:tabular-nums;text-align:left;grid-row:1/3;grid-column:2}
+.c .bar{grid-column:1/3;height:6px;border-radius:4px;background:#eef2f7;overflow:hidden}
+.c .bar i{display:block;height:100%;border-radius:4px;background:#0f6fbf}
+.c .src{grid-column:1/3;font-size:11.5px;color:#8a9db2;margin-top:2px}
+.c.gold .bar i{background:#c9932f}.c.gold .v{color:#8a5a12}
+.c.red .bar i{background:#c0392b}.c.red .v{color:#b3261e}
+</style></head><body>
+<div class="row">
+<div class="c"><div class="lbl">الكاش الفعلي</div><div class="note">٣ بنوك وخزائن · آخر حركة 27/12/2026</div><div class="v">2,905,371.83</div><div class="bar"><i style="width:32%"></i></div><div class="src">المصدر: bank_egp_summary</div></div>
+<div class="c gold"><div class="lbl">مستحقات الموردين</div><div class="note">مستحق خلال ١٨٢ يوم · ٣٨ مورد</div><div class="v">9,035,726.00</div><div class="bar"><i style="width:100%"></i></div><div class="src">المصدر: cashflow_bundle_v3 → supplier_total</div></div>
+<div class="c red"><div class="lbl">شيكات معلّقة</div><div class="note">٢٢ شيك · منها 5,038,537 في ٣٠ يوم</div><div class="v">6,798,091.00</div><div class="bar"><i style="width:75%"></i></div><div class="src">المصدر: bank_future_checks · status=معلق</div></div>
+</div></body></html>
