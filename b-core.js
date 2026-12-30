@@ -648,12 +648,14 @@ const PRINT_CSS = `
 .print-doc h3 { font-size:13px; margin:12px 0 5px; }
 .print-doc table { width:100%; border-collapse:collapse; font-size:10px; font-variant-numeric:tabular-nums; }
 .print-doc thead { display:table-header-group; }
-.print-doc th { background:#eef5f8; color:#33424f; font-weight:700; font-size:12px; height:40px;
-  text-align:right; padding:4px 7px; border:1px solid #d8e3e8; border-bottom:2px solid #b9cbd5; }
-.print-doc td { padding:3px 7px; line-height:1.35; border:1px solid #d8e3e8; }
+.print-doc th { background:#eef5f8; color:#33424f; font-weight:700; font-size:11px; height:40px;
+  text-align:right; padding:4px 6px; border:1px solid #d8e3e8; border-bottom:2px solid #b9cbd5;
+  white-space:nowrap !important; word-break:normal !important; overflow-wrap:normal !important; letter-spacing:0; }
+.print-doc td { padding:3px 7px; line-height:1.35; border:1px solid #d8e3e8; word-break:normal !important; overflow-wrap:normal !important; }
 .print-doc tbody tr:nth-child(even) td { background:#fbfdfe; }
 .print-doc tfoot th, .print-doc tfoot td { background:#f2f7f9; border-top:2px solid #b9cbd5; font-weight:700; }
-.print-doc .num, .print-doc td.n { text-align:right; direction:ltr; unicode-bidi:embed; }
+.print-doc .num, .print-doc td.n { text-align:right; direction:ltr; unicode-bidi:embed;
+  white-space:nowrap !important; word-break:normal !important; overflow-wrap:normal !important; }
 .print-foot { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between;
   border-top:1px solid #d8d8d8; padding-top:5px; font-size:10px; color:#55616e; }
 @media print {
