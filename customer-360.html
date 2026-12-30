@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=081323"></script>
+<script src="permguard.js?v=092312"></script>
 
-<script src="theme.js?v=081323"></script>
-<script src="iconfamilies.js?v=081323"></script><script src="mobcards.js?v=081323"></script>
+<script src="theme.js?v=092312"></script>
+<script src="iconfamilies.js?v=092312"></script><script src="mobcards.js?v=092312"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=081323">
-<link rel="stylesheet" href="hubfix.css?v=081323">
-<link rel="stylesheet" href="themes.css?v=081323">
+<link rel="stylesheet" href="styles.css?v=092312">
+<link rel="stylesheet" href="hubfix.css?v=092312">
+<link rel="stylesheet" href="themes.css?v=092312">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -32,6 +32,9 @@
 .cu-grid label.wide{grid-column:1/-1}
 .cu-grid input,.cu-grid textarea{font:inherit;padding:8px 10px;border:1px solid var(--g-line,#d9dee6);border-radius:10px;background:#fff;color:#0f172a}
 .cu-grid textarea{min-height:64px;resize:vertical}
+.cu-row{display:flex;gap:6px;align-items:center}
+.cu-row input{flex:1;min-width:0}
+.cu-row em{font-style:normal;font-size:12px;color:#64748b;white-space:nowrap}
 .cu-err{margin-top:9px;font-size:12.5px;color:#b91c1c;min-height:16px}
 .cu-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 @media(max-width:560px){.cu-grid{grid-template-columns:1fr}}
@@ -39,7 +42,7 @@
 <style>
   .gprov{display:inline-block;margin-inline-start:6px;font-size:11px;padding:1px 6px;border-radius:6px;background:#fef3c7;color:#92400e;white-space:nowrap}
 </style>
-<script src="navsimple.js?v=081323"></script>
+<script src="navsimple.js?v=092312"></script>
 </head>
 <body>
 <div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
@@ -50,7 +53,8 @@
       <label>التليفون<input id="cu_phone" inputmode="tel" autocomplete="off"></label>
       <label>المندوب<input id="cu_rep" list="cu_reps" autocomplete="off"><datalist id="cu_reps"></datalist></label>
       <label>حد الائتمان<input id="cu_limit" inputmode="decimal" autocomplete="off"></label>
-      <label>العنوان<input id="cu_address" autocomplete="off"></label>
+      <label>فترة السداد<span class="cu-row"><input id="cu_days" inputmode="numeric" dir="ltr" min="0" max="365" step="1" value="0"><em>يوم</em></span></label>
+      <label class="wide">العنوان<input id="cu_address" autocomplete="off"></label>
       <label>السجل التجاري<input id="cu_cr" autocomplete="off"></label>
       <label>البطاقة الضريبية<input id="cu_tax" autocomplete="off"></label>
       <label class="wide">ملاحظات<textarea id="cu_notes"></textarea></label>
@@ -63,9 +67,9 @@
   </div>
 </div>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=081323"></script><script src="mobtabs.js?v=081323" defer></script>
-<script src="i18n.js?v=081323"></script>
-<script src="grade-standard.js?v=081323"></script>
+<script src="b-core.js?v=092312"></script><script src="mobtabs.js?v=092312" defer></script>
+<script src="i18n.js?v=092312"></script>
+<script src="grade-standard.js?v=092312"></script>
 <script>
 (() => {
 const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -135,7 +139,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
   document.getElementById("content").innerHTML = `
     ${pageHead("العملاء", c.name || "ملف العميل",
-      `${c.status || ""} · ${c.representative || "بلا مندوب"} · حد ائتماني ${fmtMoney(c.credit_limit)} · ${c.credit_days || 0} يوم`,
+      `${c.status || ""} · ${c.representative || "بلا مندوب"} · حد الائتمان: ${fmtMoney(c.credit_limit)} جنيه · فترة السداد: ${c.credit_days == null ? "—" : Number(c.credit_days) + " يوم"}`,
       `${canWrite(me) ? `<button class="btn btn-primary" type="button" id="cuOpen">تعديل</button>` : ""}
        <a class="btn btn-ghost" href="customer-360-print.html?id=${encodeURIComponent(id)}&d=${asOf}">طباعة</a>
        <a class="btn btn-ghost" href="statement.html?id=${encodeURIComponent(id)}">كشف الحساب</a>`)}
@@ -281,14 +285,17 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
     const el = (x) => document.getElementById(x);
     const src = Object.assign({}, c, full || {});
     const orig = { name: src.name || "", phone: src.phone || "", representative: src.representative || "",
-      credit_limit: src.credit_limit == null ? "" : String(src.credit_limit), address: src.address || "",
+      credit_limit: src.credit_limit == null ? "" : String(src.credit_limit),
+      credit_days: src.credit_days == null ? "0" : String(src.credit_days), address: src.address || "",
       commercial_register: src.commercial_register || "", tax_card: src.tax_card || "", notes: src.notes || "" };
     const fill = () => {
       Object.assign(orig, { name: (full&&full.name)||orig.name, phone: (full&&full.phone)||"", representative: (full&&full.representative)||"",
         credit_limit: full && full.credit_limit != null ? String(full.credit_limit) : orig.credit_limit,
+        credit_days: full && full.credit_days != null ? String(full.credit_days) : orig.credit_days,
         address: (full&&full.address)||"", commercial_register: (full&&full.commercial_register)||"",
         tax_card: (full&&full.tax_card)||"", notes: (full&&full.notes)||"" }); el("cu_name").value = orig.name; el("cu_phone").value = orig.phone; el("cu_rep").value = orig.representative;
-      el("cu_limit").value = orig.credit_limit; el("cu_address").value = orig.address; el("cu_cr").value = orig.commercial_register;
+      el("cu_limit").value = orig.credit_limit; el("cu_days").value = orig.credit_days;
+      el("cu_address").value = orig.address; el("cu_cr").value = orig.commercial_register;
       el("cu_tax").value = orig.tax_card; el("cu_notes").value = orig.notes; err.textContent = ""; };
     const op = document.getElementById("cuOpen");
     if (op) op.addEventListener("click", async () => { fill(); bg.classList.add("on"); if (!full) { try { const d = await rpc("customer_detail", { p_id: id }); full = (d && d.customer) || null; } catch (_) {} if (full) fill(); } });
@@ -297,12 +304,20 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
     document.getElementById("cuSave").addEventListener("click", async () => {
       const patch = {};
       const map = { name: "cu_name", phone: "cu_phone", representative: "cu_rep", credit_limit: "cu_limit",
+        credit_days: "cu_days",
         address: "cu_address", commercial_register: "cu_cr", tax_card: "cu_tax", notes: "cu_notes" };
       Object.entries(map).forEach(([k, id2]) => {
         const v = el(id2).value.trim();
         if (k === "credit_limit") {
           const num = v === "" ? 0 : Number(v.replace(/[^0-9.\-]/g, ""));
           if (String(num) !== String(Number(orig.credit_limit || 0))) patch[k] = num;
+          return;
+        }
+        if (k === "credit_days") {
+          let num = v === "" ? 0 : parseInt(v.replace(/[^0-9]/g, ""), 10);
+          if (!Number.isFinite(num) || num < 0) num = 0;
+          if (num > 365) num = 365;
+          if (String(num) !== String(Number(orig.credit_days || 0))) patch[k] = num;
           return;
         }
         if (v !== (orig[k] || "")) patch[k] = v;
@@ -329,8 +344,8 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
 })();
 </script>
-<script src="report-alert.js?v=081323"></script>
-<script src="fitnum.js?v=081323"></script>
-<script src="brand.js?v=081323"></script>
+<script src="report-alert.js?v=092312"></script>
+<script src="fitnum.js?v=092312"></script>
+<script src="brand.js?v=092312"></script>
 </body>
 </html>
