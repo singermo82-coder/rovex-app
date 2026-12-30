@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=094720"></script>
+<script src="permguard.js?v=100029"></script>
 
-<script src="theme.js?v=094720"></script>
-<script src="iconfamilies.js?v=094720"></script><script src="mobcards.js?v=094720"></script>
+<script src="theme.js?v=100029"></script>
+<script src="iconfamilies.js?v=100029"></script><script src="mobcards.js?v=100029"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,17 +17,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=094720">
-<link rel="stylesheet" href="hubfix.css?v=094720">
-<link rel="stylesheet" href="themes.css?v=094720">
+<link rel="stylesheet" href="styles.css?v=100029">
+<link rel="stylesheet" href="hubfix.css?v=100029">
+<link rel="stylesheet" href="themes.css?v=100029">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="navsimple.js?v=094720"></script>
+<script src="navsimple.js?v=100029"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=094720"></script><script src="mobtabs.js?v=094720" defer></script>
-<script src="i18n.js?v=094720"></script>
+<script src="b-core.js?v=100029"></script><script src="mobtabs.js?v=100029" defer></script>
+<script src="i18n.js?v=100029"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -42,7 +42,8 @@
   const from = params.get("from") || today.slice(0, 8) + "01";
   const to = params.get("to") || today;
 
-  const st = await rpc("customer_statement", { p_customer: id, p_from: from, p_to: to });
+  const st = await rpc("customer_statement_v3", { p_customer: id, p_from: from, p_to: to });
+  const canDel = me.role === "owner" || me.role === "finance_manager";
   document.getElementById("boot").remove();
   if (!st) { document.getElementById("content").innerHTML = errorBox("العميل غير موجود."); return; }
 
@@ -75,13 +76,13 @@
       <table class="table stmt-table">
         <thead>
           <tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>تفاصيل</th>
-              <th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th></tr>
+              <th class="num">مدين</th><th class="num">دائن</th><th class="num">الرصيد</th>${canDel ? "<th></th>" : ""}</tr>
         </thead>
         <tbody>
           <tr class="brought">
             <td>${fmtDate(st.from)}</td><td>رصيد مُدوَّر</td><td>—</td><td>ما قبل الفترة</td>
             <td class="num">—</td><td class="num">—</td>
-            <td class="num strong">${fmtMoney(st.brought_forward)}</td>
+            <td class="num strong">${fmtMoney(st.brought_forward)}</td>${canDel ? "<td></td>" : ""}
           </tr>
           ${rows.map(r => `
             <tr>
@@ -92,14 +93,19 @@
               <td class="num">${money(r.debit)}</td>
               <td class="num">${money(r.credit)}</td>
               <td class="num">${fmtMoney(r.running)}</td>
-            </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}
+              ${canDel ? `<td class="st-delcell">${(r.entity_type === "invoice" || r.entity_type === "collection") && r.entity_id
+                ? `<button class="btn btn-ghost btn-sm st-del" type="button"
+                     data-type="${esc(r.entity_type)}" data-id="${esc(r.entity_id)}"
+                     data-ref="${esc(r.reference || "")}" data-kind="${esc(r.kind || "")}"
+                     data-amount="${Number(r.debit || 0) || Number(r.credit || 0) || 0}">حذف</button>` : ""}</td>` : ""}
+            </tr>`).join("") || `<tr><td colspan="${canDel ? 8 : 7}" class="empty">لا توجد حركة في هذه الفترة.</td></tr>`}
         </tbody>
         <tfoot>
           <tr>
             <th colspan="4">الإجمالي</th>
             <th class="num">${fmtMoney(st.debit_total)}</th>
             <th class="num">${fmtMoney(st.credit_total)}</th>
-            <th class="num">${fmtMoney(st.closing)}</th>
+            <th class="num">${fmtMoney(st.closing)}</th>${canDel ? "<th></th>" : ""}
           </tr>
         </tfoot>
       </table>
@@ -116,11 +122,102 @@
     e.preventDefault();
     location.href = `statement.html?id=${id}&from=${e.target.from.value}&to=${e.target.to.value}`;
   });
+  /* ——— حذف حركة (api.movement_delete_check / api.movement_delete) ——— */
+  (() => {
+    if (!canDel) return;
+    const bg = document.createElement("div");
+    bg.className = "stdel-bg";
+    bg.innerHTML = `<div class="stdel-box" role="dialog" aria-modal="true" aria-labelledby="stdelTitle">
+      <h3 id="stdelTitle">حذف حركة من كشف الحساب</h3>
+      <div id="stdelBody" class="small"></div>
+      <label class="stdel-lbl">سبب الحذف (إلزامي)
+        <input id="stdelReason" type="text" maxlength="200" placeholder="مثال: تحصيل مسجّل مرتين بالغلط">
+      </label>
+      <div id="stdelMsg" class="small"></div>
+      <div class="stdel-acts">
+        <button class="btn btn-ghost" type="button" id="stdelCancel">إلغاء</button>
+        <button class="btn btn-primary" type="button" id="stdelGo" disabled>حذف الحركة</button>
+      </div>
+    </div>`;
+    document.body.appendChild(bg);
+    const style = document.createElement("style");
+    style.textContent = `
+      .stdel-bg{position:fixed;inset:0;background:rgba(15,23,42,.5);display:none;align-items:center;justify-content:center;z-index:90;padding:16px}
+      .stdel-bg.on{display:flex}
+      .stdel-box{background:#fff;border-radius:16px;max-width:560px;width:100%;padding:16px 18px;max-height:90vh;overflow:auto}
+      .stdel-box h3{margin:0 0 10px;font-size:17px}
+      .stdel-lbl{display:block;font-size:12.5px;font-weight:600;color:#475569;margin-top:10px}
+      .stdel-lbl input{display:block;width:100%;margin-top:4px;padding:8px 10px;border:1px solid #d9dee6;border-radius:10px;font:inherit}
+      .stdel-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+      .stdel-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;border-bottom:1px dashed #e6ecf1}
+      .stdel-row b{font-variant-numeric:tabular-nums}
+      .stdel-warn{background:#fff5f4;border:1px solid #f1b3ad;border-radius:10px;padding:8px 10px;margin-top:10px;color:#7a2437;font-size:12.5px;line-height:1.7}
+      .stdel-info{background:#f4f7fa;border:1px solid #dde5ec;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:12.5px;color:#33424f}
+    `;
+    document.head.appendChild(style);
+    let CUR = null;
+    const el = (x) => bg.querySelector("#" + x);
+
+    async function open(btn) {
+      CUR = { type: btn.dataset.type, id: btn.dataset.id, ref: btn.dataset.ref, kind: btn.dataset.kind, amount: Number(btn.dataset.amount || 0) };
+      el("stdelBody").innerHTML = "جارٍ فحص الحركة…";
+      el("stdelMsg").textContent = "";
+      el("stdelReason").value = "";
+      el("stdelGo").disabled = true;
+      bg.classList.add("on");
+      let chk;
+      try { chk = await rpc("movement_delete_check", { p_type: CUR.type, p_id: CUR.id }); }
+      catch (e) { el("stdelBody").innerHTML = errorBox(String(e.message || e)); return; }
+      if (!chk || !chk.ok) { el("stdelBody").innerHTML = errorBox((chk && chk.error) || "تعذّر فحص الحركة."); return; }
+      const fmt = (v) => v == null ? "—" : fmtMoney(v);
+      const diff = (chk.ar_after == null || chk.ar_before == null) ? null : Number(chk.ar_after) - Number(chk.ar_before);
+      el("stdelBody").innerHTML = `
+        <div class="stdel-row"><span>الحركة</span><b>${esc(CUR.kind)} · ${esc(CUR.ref || "—")}</b></div>
+        <div class="stdel-row"><span>العميل</span><b>${esc(chk.customer || "")}</b></div>
+        <div class="stdel-row"><span>المبلغ</span><b>${fmt(chk.amount)}</b></div>
+        <div class="stdel-row"><span>رصيد العميل قبل الحذف</span><b>${fmt(chk.ar_before)}</b></div>
+        <div class="stdel-row"><span>أثر الحذف على الرصيد</span><b>${diff == null ? "—" : (diff > 0 ? "+" : "") + fmtMoney(diff)}</b></div>
+        <div class="stdel-row"><span>المتأخرات قبل الحذف</span><b>${fmt(chk.overdue_before)}</b></div>
+        ${(chk.blockers || []).length ? `<div class="stdel-warn"><b>الحركة مش قابلة للحذف:</b><br>${chk.blockers.map((b) => esc(b.message || b.code)).join("<br>")}</div>` : ""}
+        <div class="stdel-info">التسوية البنكية مش مربوطة بالحركات في النظام، فالحذف مش بيتحقق منها.</div>
+        <div class="stdel-warn">الحذف بيتسجل باسمك ووقته، والحركة بتتحفظ كاملة في الأرشيف.</div>`;
+      el("stdelGo").disabled = !chk.allowed;
+    }
+
+    bg.addEventListener("click", (e) => { if (e.target === bg) bg.classList.remove("on"); });
+    bg.querySelector("#stdelCancel").addEventListener("click", () => bg.classList.remove("on"));
+    bg.querySelector("#stdelGo").addEventListener("click", async () => {
+      const reason = (el("stdelReason").value || "").trim();
+      const msg = el("stdelMsg"), go = el("stdelGo");
+      if (!reason) { msg.textContent = "سبب الحذف مطلوب — الموافقة بتتسجل باسمك."; return; }
+      go.disabled = true; msg.textContent = "جارٍ الحذف…";
+      try {
+        const res = await rpc("movement_delete", { p_type: CUR.type, p_id: CUR.id, p_reason: reason });
+        if (!res || !res.ok) {
+          const why = (res && (res.error || (res.blockers || []).map((b) => b.message || b.code).join(" · "))) || "تعذّر الحذف.";
+          msg.innerHTML = `<span style="color:#b42318">${esc(why)}</span>`;
+          go.disabled = false;
+          return;
+        }
+        msg.innerHTML = `<span style="color:#0b6f61">اتحذفت. الرصيد بقى ${fmtMoney(res.ar_after)} — الصفحة هتتحدّث.</span>`;
+        setTimeout(() => location.reload(), 1200);
+      } catch (e) {
+        msg.innerHTML = `<span style="color:#b42318">${esc(String(e.message || e))}</span>`;
+        go.disabled = false;
+      }
+    });
+
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest(".st-del");
+      if (b) { e.preventDefault(); open(b); }
+    });
+  })();
+
 })();
 </script>
-<script src="report-alert.js?v=094720"></script>
-<script src="dp.js?v=094720"></script>
-<script src="fitnum.js?v=094720"></script>
-<script src="brand.js?v=094720"></script>
+<script src="report-alert.js?v=100029"></script>
+<script src="dp.js?v=100029"></script>
+<script src="fitnum.js?v=100029"></script>
+<script src="brand.js?v=100029"></script>
 </body>
 </html>
