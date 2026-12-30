@@ -26,6 +26,12 @@ print(f"versions: {n} صفحات اتحدّثت")
 PY
 
 git add -A
+# login.html و sw.js بيتكتبوا بالـsed برّه اللوب، وساعات الـindex بيفوتهم (stat cache)
+# فبنجبر البلوب الصح يتسجل — من غير كده الكوميت بيفضل على رقم البيلد القديم
+for f in login.html sw.js; do
+  h=$(git hash-object -w "$f")
+  git update-index --cacheinfo 100644,"$h","$f"
+done
 git commit -q -m "build $B" || echo "مفيش تغيير غير رقم البيلد"
 git push -q origin main
 echo "BUILD=$B"
