@@ -26,6 +26,8 @@
 "جدول الاستحقاقات":"Due schedule",
 "الاستحقاقات القادمة":"Upcoming dues",
 "التقرير الأسبوعي":"Weekly report",
+"تقرير المتأخرات":"Overdue report",
+"متأخرات العملاء الأسبوعية":"Weekly customer overdue",
 "اعتماد الأسابيع":"Week approval",
 "أسابيع التأخير":"Delay weeks",
 "البنوك والخزينة":"Banks and cash",

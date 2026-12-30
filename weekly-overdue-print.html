@@ -1,32 +1,32 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=105841"></script>
+<script src="permguard.js?v=111324"></script>
 
-<script src="theme.js?v=105841"></script>
-<script src="iconfamilies.js?v=105841"></script><script src="mobcards.js?v=105841"></script>
+<script src="theme.js?v=111324"></script>
+<script src="iconfamilies.js?v=111324"></script><script src="mobcards.js?v=111324"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>التقرير الأسبوعي — طباعة — ROVEX ERP</title>
+<title>تقرير المتأخرات — طباعة — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=105841">
-<link rel="stylesheet" href="hubfix.css?v=105841">
-<link rel="stylesheet" href="themes.css?v=105841">
-<script src="navsimple.js?v=105841"></script>
+<link rel="stylesheet" href="styles.css?v=111324">
+<link rel="stylesheet" href="hubfix.css?v=111324">
+<link rel="stylesheet" href="themes.css?v=111324">
+<script src="navsimple.js?v=111324"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <main class="content" id="content" style="max-width:900px;margin:0 auto;padding:18px"></main>
-<script src="b-core.js?v=105841"></script><script src="mobtabs.js?v=105841" defer></script>
-<script src="i18n.js?v=105841"></script>
+<script src="b-core.js?v=111324"></script><script src="mobtabs.js?v=111324" defer></script>
+<script src="i18n.js?v=111324"></script>
 <script>
 (async () => {
   const p = new URLSearchParams(location.search);
@@ -44,7 +44,7 @@
       '<td class="num neg">' + fmtMoney(r.remaining) + '</td>' +
       '<td class="num">' + (Number(r.credit || 0) > 0.005 ? fmtMoney(r.credit) : "—") + '</td></tr>');
     return printDoc({
-      title: 'التقرير الأسبوعي للمتأخرات',
+      title: 'تقرير المتأخرات',
       back: 'weekly-overdue.html?d=' + d,
       period: { from: res.date_from, to: res.date_to },
       meta: [['الأرقام حتى', fmtDate(res.report_date)], ['عدد العملاء', String(rows.length)]],
@@ -65,7 +65,7 @@
   });
 })();
 </script>
-<script src="fitnum.js?v=105841"></script>
-<script src="brand.js?v=105841"></script>
+<script src="fitnum.js?v=111324"></script>
+<script src="brand.js?v=111324"></script>
 </body>
 </html>

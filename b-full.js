@@ -235,7 +235,7 @@ const NAV_MODULES = [
       { label: "المتأخرات", links: [
           { href: "due-schedule.html", key: "due", label: "جدول الاستحقاقات" },
           { href: "upcoming-dues.html", key: "upcoming", label: "الاستحقاقات القادمة" },
-          { href: "weekly-overdue.html", key: "weekly", label: "التقرير الأسبوعي" },
+          { href: "weekly-overdue.html", key: "weekly", label: "تقرير المتأخرات" },
           { href: "weekly-entry.html", key: "wentry", label: "إدخال أرقام الأسبوع" },
           { href: "weekly-control.html", key: "wcontrol", label: "اعتماد الأسابيع" },
           { href: "delay-manual.html", key: "delay", label: "أسابيع التأخير" } ] } ] },

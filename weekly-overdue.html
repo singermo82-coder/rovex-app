@@ -1,25 +1,25 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=105841"></script>
+<script src="permguard.js?v=111324"></script>
 
-<script src="theme.js?v=105841"></script>
-<script src="iconfamilies.js?v=105841"></script><script src="mobcards.js?v=105841"></script>
+<script src="theme.js?v=111324"></script>
+<script src="iconfamilies.js?v=111324"></script><script src="mobcards.js?v=111324"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>التقرير الأسبوعي للمتأخرات — ROVEX ERP</title>
+<title>تقرير المتأخرات — ROVEX ERP</title>
 <link rel="icon" href="favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=105841">
-<link rel="stylesheet" href="hubfix.css?v=105841">
-<link rel="stylesheet" href="themes.css?v=105841">
+<link rel="stylesheet" href="styles.css?v=111324">
+<link rel="stylesheet" href="hubfix.css?v=111324">
+<link rel="stylesheet" href="themes.css?v=111324">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>.gchip{display:inline-block;border:1px solid currentColor;border-radius:999px;padding:0 8px;
@@ -43,13 +43,13 @@
   .gprov{display:inline-block;margin-inline-start:4px;font-size:10.5px;line-height:1.4;padding:1px 5px;
          border-radius:6px;background:#fef3c7;color:#92400e;vertical-align:middle;white-space:nowrap}
 </style>
-<script src="navsimple.js?v=105841"></script>
+<script src="navsimple.js?v=111324"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=105841"></script><script src="mobtabs.js?v=105841" defer></script>
-<script src="i18n.js?v=105841"></script>
-<script src="grade-standard.js?v=105841"></script>
+<script src="b-core.js?v=111324"></script><script src="mobtabs.js?v=111324" defer></script>
+<script src="i18n.js?v=111324"></script>
+<script src="grade-standard.js?v=111324"></script>
 <script>
 /* Weekly overdue report — the old system's formula (main.py:6540, rules written in
    docs/WEEKLY_OVERDUE.md):
@@ -68,14 +68,17 @@
   document.getElementById("boot").remove();
   const rows = res.rows || [], t = res.totals || {};
   /* التقييم من الموديل الجديد — نداء جماعي واحد api.customer_grades(p_as_of) */
+  /* مؤقتًا: عمود التقييم مخفي من التقرير (محمد طلبه يتشال لحد أول السنة الجديدة).
+     الكود كله لسه موجود — رجّع العلم لـtrue ويرجع زي ما كان. */
+  const SHOW_GRADE = false;
   const GRADE_COLOR = { A: "#0f7b5f", B: "#0e7490", C: "#b45309", D: "#b42318" };
   const gradeBy = new Map();
-  {
+  if (SHOW_GRADE) {
     const gl = await rpcFast("customer_grades_fast", "customer_grades", { p_as_of: reportDate }).catch(() => null);
     const arr = Array.isArray(gl) ? gl : ((gl && gl.rows) || []);
     arr.forEach((g) => { if (g && g.customer_id) gradeBy.set(String(g.customer_id), g); });
   }
-  const graded = rows.some((r) => { const g = gradeBy.get(String(r.customer_id)); return g && g.grade != null; });
+  const graded = SHOW_GRADE && rows.some((r) => { const g = gradeBy.get(String(r.customer_id)); return g && g.grade != null; });
   const gradeChip = (id) => {
     const g = gradeBy.get(String(id));
     if (!g) return `<span class="gchip" style="--c:#55657a">—</span>`;
@@ -109,7 +112,7 @@
         <div class="kpi"><div class="kpi-label">رصيد لصالح العملاء</div><div class="kpi-value">${fmtMoney(t.credit)}</div><div class="muted small">دفعات زائدة عن المستحق</div></div>
         <div class="kpi"><div class="kpi-label">المتبقي بعد خصم المعلّق</div><div class="kpi-value neg">${fmtMoney(t.remaining)}</div></div>
       </div>
-      ${Number(res.excluded_count || 0) > 0 ? `<div class="alert" style="margin-bottom:10px">مستبعد من التقرير: ${m0(res.excluded_count)} عميل (${(res.excluded || []).slice(0, 6).map(x => esc(x.customer_name)).join(" · ")}) — الاستبعاد مسجّل في التقرير الأسبوعي، مش في الفواتير.</div>` : ""}
+      ${Number(res.excluded_count || 0) > 0 ? `<div class="alert" style="margin-bottom:10px">مستبعد من التقرير: ${m0(res.excluded_count)} عميل (${(res.excluded || []).slice(0, 6).map(x => esc(x.customer_name)).join(" · ")}) — الاستبعاد مسجّل في تقرير المتأخرات، مش في الفواتير.</div>` : ""}
       ${res.week_closed ? `<div class="muted small" style="margin-bottom:10px">الأسبوع مقفول — الأرقام نهائية حتى ${fmtDate(res.report_date)}.</div>` : ""}
       <div class="card-list">
         ${rows.map(r => `<div class="cust-card">
@@ -137,7 +140,7 @@
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="muted">${esc(r.representative || "—")}</td>
             <td class="num">${fmtMoney(r.overdue)}</td>
-            <td class="num">${fmtMoney(r.due)}${r.due_source === "يدوي" ? ' <span class="muted small" title="مستحق مُدخل يدويًا لهذا الأسبوع">يدوي</span>' : ""}</td>
+            <td class="num">${fmtMoney(r.due)}</td>
             <td class="num">${fmtMoney(r.cash)}</td>
             <td class="num">${fmtMoney(r.net_pending)}</td>
             <td class="num neg">${fmtMoney(r.remaining)}</td>
@@ -147,7 +150,7 @@
             <th class="num">${fmtMoney(t.overdue)}</th><th class="num">${fmtMoney(t.due)}</th>
             <th class="num">${fmtMoney(t.cash)}</th><th class="num">${fmtMoney(t.net_pending)}</th>
             <th class="num">${fmtMoney(t.remaining)}</th>
-            <th class="num">${fmtMoney(t.credit)}</th><th></th></tr></tfoot>
+            <th class="num">${fmtMoney(t.credit)}</th>${graded ? "<th></th>" : ""}</tr></tfoot>
         </table>
       </div>
     </section>`;
@@ -157,9 +160,9 @@
   });
 })();
 </script>
-<script src="report-alert.js?v=105841"></script>
-<script src="dp.js?v=105841"></script>
-<script src="fitnum.js?v=105841"></script>
-<script src="brand.js?v=105841"></script>
+<script src="report-alert.js?v=111324"></script>
+<script src="dp.js?v=111324"></script>
+<script src="fitnum.js?v=111324"></script>
+<script src="brand.js?v=111324"></script>
 </body>
 </html>
