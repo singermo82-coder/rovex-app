@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=075334"></script>
+<script src="permguard.js?v=080617"></script>
 
-<script src="theme.js?v=075334"></script>
-<script src="iconfamilies.js?v=075334"></script><script src="mobcards.js?v=075334"></script>
+<script src="theme.js?v=080617"></script>
+<script src="iconfamilies.js?v=080617"></script><script src="mobcards.js?v=080617"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=075334">
-<link rel="stylesheet" href="hubfix.css?v=075334">
-<link rel="stylesheet" href="themes.css?v=075334">
-<link rel="stylesheet" href="banks.css?v=075334">
+<link rel="stylesheet" href="styles.css?v=080617">
+<link rel="stylesheet" href="hubfix.css?v=080617">
+<link rel="stylesheet" href="themes.css?v=080617">
+<link rel="stylesheet" href="banks.css?v=080617">
 <style>
   #content{max-width:100%;overflow-x:hidden}
   .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
@@ -46,13 +46,13 @@
     .table-wrap .budget-table{min-width:760px}
   }
 </style>
-<script src="navsimple.js?v=075334"></script>
+<script src="navsimple.js?v=080617"></script>
 </head>
 <body data-tab="budget">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-acct.js?v=075334"></script>
-<script src="i18n.js?v=075334"></script>
+<script src="b-acct.js?v=080617"></script>
+<script src="i18n.js?v=080617"></script>
 <script>
 const DL = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
 const R = (fn, args) => DL(rpc(fn, args || {}));
@@ -152,7 +152,7 @@ boot(async () => {
         <tr class="tot"><td class="lbl">الإجمالي</td><td colspan="12"></td><td class="num">${fmt2(d.total)}</td></tr>
       </tbody></table></div>`)}`;
 });</script>
-<script src="fitnum.js?v=075334"></script>
-<script src="brand.js?v=075334"></script>
+<script src="fitnum.js?v=080617"></script>
+<script src="brand.js?v=080617"></script>
 </body>
 </html>
