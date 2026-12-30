@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=111324"></script>
+<script src="permguard.js?v=113057"></script>
 
-<script src="theme.js?v=111324"></script>
-<script src="iconfamilies.js?v=111324"></script><script src="mobcards.js?v=111324"></script>
+<script src="theme.js?v=113057"></script>
+<script src="iconfamilies.js?v=113057"></script><script src="mobcards.js?v=113057"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=111324">
-<link rel="stylesheet" href="hubfix.css?v=111324">
-<link rel="stylesheet" href="themes.css?v=111324">
+<link rel="stylesheet" href="styles.css?v=113057">
+<link rel="stylesheet" href="hubfix.css?v=113057">
+<link rel="stylesheet" href="themes.css?v=113057">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
@@ -50,7 +50,7 @@
   .pmb-pre{background:#e7f5f1;color:#0b6f61}
   .pmb-cred{background:#eef2f7;color:#475569}
 </style>
-<script src="navsimple.js?v=111324"></script>
+<script src="navsimple.js?v=113057"></script>
 </head>
 <body>
 <div class="cu-bg" id="cuBg" role="dialog" aria-modal="true" aria-labelledby="cuTitle">
@@ -63,6 +63,7 @@
       <label class="wide">طريقة السداد<span class="cu-pm"><select id="cu_pm"><option value="credit">آجل</option><option value="prepaid">مقدم</option></select><em class="cu-note" id="cu_pm_note" hidden>مقدم — مش محتاج حد سحب</em></span></label>
       <label>حد الائتمان<input id="cu_limit" inputmode="decimal" autocomplete="off"></label>
       <label>فترة السداد<span class="cu-row"><input id="cu_days" inputmode="numeric" dir="ltr" min="0" max="365" step="1" value="0"><em>يوم</em></span></label>
+      <label>نسبة خصم السداد المقدم<span class="cu-row"><input id="cu_disc" inputmode="decimal" dir="ltr" min="0" max="100" step="0.01" value="0"><em>%</em></span></label>
       <label class="wide">العنوان<input id="cu_address" autocomplete="off"></label>
       <label>السجل التجاري<input id="cu_cr" autocomplete="off"></label>
       <label>البطاقة الضريبية<input id="cu_tax" autocomplete="off"></label>
@@ -76,9 +77,9 @@
   </div>
 </div>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=111324"></script><script src="mobtabs.js?v=111324" defer></script>
-<script src="i18n.js?v=111324"></script>
-<script src="grade-standard.js?v=111324"></script>
+<script src="b-core.js?v=113057"></script><script src="mobtabs.js?v=113057" defer></script>
+<script src="i18n.js?v=113057"></script>
+<script src="grade-standard.js?v=113057"></script>
 <script>
 (() => {
 const __deadline = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error("انتهت مهلة الاتصال قبل وصول الرد")), ms || 15000))]);
@@ -299,6 +300,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
       credit_limit: src.credit_limit == null ? "" : String(src.credit_limit),
       credit_days: src.credit_days == null ? "0" : String(src.credit_days), address: src.address || "",
       payment_method: src.payment_method === "prepaid" ? "prepaid" : "credit",
+      cash_discount_pct: src.cash_discount_pct == null ? "0" : String(src.cash_discount_pct),
       commercial_register: src.commercial_register || "", tax_card: src.tax_card || "", notes: src.notes || "" };
     /* طريقة السداد: «مقدم» يقفل حد السحب وفترة السداد (باهتين) — مش بيخفيهم عشان مايبقاش فيه فراغ */
     const syncPm = () => {
@@ -320,6 +322,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
         tax_card: (full&&full.tax_card)||"", notes: (full&&full.notes)||"" }); el("cu_name").value = orig.name; el("cu_phone").value = orig.phone; el("cu_rep").value = orig.representative;
       el("cu_limit").value = orig.credit_limit; el("cu_days").value = orig.credit_days;
       el("cu_pm").value = orig.payment_method; syncPm();
+      el("cu_disc").value = orig.cash_discount_pct;
       el("cu_address").value = orig.address; el("cu_cr").value = orig.commercial_register;
       el("cu_tax").value = orig.tax_card; el("cu_notes").value = orig.notes; err.textContent = ""; };
     const op = document.getElementById("cuOpen");
@@ -329,7 +332,7 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
     document.getElementById("cuSave").addEventListener("click", async () => {
       const patch = {};
       const map = { name: "cu_name", phone: "cu_phone", representative: "cu_rep", credit_limit: "cu_limit",
-        credit_days: "cu_days", payment_method: "cu_pm",
+        credit_days: "cu_days", payment_method: "cu_pm", cash_discount_pct: "cu_disc",
         address: "cu_address", commercial_register: "cu_cr", tax_card: "cu_tax", notes: "cu_notes" };
       Object.entries(map).forEach(([k, id2]) => {
         const v = el(id2).value.trim();
@@ -343,6 +346,13 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
           if (!Number.isFinite(num) || num < 0) num = 0;
           if (num > 365) num = 365;
           if (String(num) !== String(Number(orig.credit_days || 0))) patch[k] = num;
+          return;
+        }
+        if (k === "cash_discount_pct") {
+          let num = v === "" ? 0 : Number(v.replace(/[^0-9.]/g, ""));
+          if (!Number.isFinite(num) || num < 0) num = 0;
+          if (num > 100) num = 100;
+          if (String(num) !== String(Number(orig.cash_discount_pct || 0))) patch[k] = num;
           return;
         }
         if (v !== (orig[k] || "")) patch[k] = v;
@@ -369,15 +379,15 @@ const money2 = (v) => v == null ? "—" : new Intl.NumberFormat("en-US",
 
 })();
 </script>
-<script src="customer-delete.js?v=111324" defer></script>
+<script src="customer-delete.js?v=113057" defer></script>
 <script>
 /* تركيب بلوك الحذف النهائي (مخفي افتراضيًا) بعد رسم الصفحة */
 (function(){var t=setInterval(function(){var h=document.getElementById('cdxHost');
  if(h&&window.rovDeleteBlock){clearInterval(t);var q=new URLSearchParams(location.search);
  window.rovDeleteBlock(h,q.get('id')||'','');}},400);setTimeout(function(){clearInterval(t)},20000);})();
 </script>
-<script src="report-alert.js?v=111324"></script>
-<script src="fitnum.js?v=111324"></script>
-<script src="brand.js?v=111324"></script>
+<script src="report-alert.js?v=113057"></script>
+<script src="fitnum.js?v=113057"></script>
+<script src="brand.js?v=113057"></script>
 </body>
 </html>

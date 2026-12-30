@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=111324"></script>
+<script src="permguard.js?v=113057"></script>
 
-<script src="theme.js?v=111324"></script>
-<script src="iconfamilies.js?v=111324"></script><script src="mobcards.js?v=111324"></script>
+<script src="theme.js?v=113057"></script>
+<script src="iconfamilies.js?v=113057"></script><script src="mobcards.js?v=113057"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=111324">
-<link rel="stylesheet" href="hubfix.css?v=111324">
-<link rel="stylesheet" href="themes.css?v=111324">
+<link rel="stylesheet" href="styles.css?v=113057">
+<link rel="stylesheet" href="hubfix.css?v=113057">
+<link rel="stylesheet" href="themes.css?v=113057">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- sticky-first-col -->
@@ -37,12 +37,12 @@
   .table-wrap table tbody tr:hover td:first-child{background:#f1f6f5}
 }
 </style>
-<script src="navsimple.js?v=111324"></script>
+<script src="navsimple.js?v=113057"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=111324"></script><script src="mobtabs.js?v=111324" defer></script>
-<script src="i18n.js?v=111324"></script>
+<script src="b-core.js?v=113057"></script><script src="mobtabs.js?v=113057" defer></script>
+<script src="i18n.js?v=113057"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -137,6 +137,11 @@
             <label>مرجع<input name="reference" dir="ltr"></label>
             <label>ملاحظات<input name="notes"></label>
           </div>
+          <label style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#475569;margin:2px 0 6px">
+            <input type="checkbox" name="is_advance" style="width:18px;height:18px;accent-color:#0f766e">
+            دفع مقدم
+            <span class="muted small" style="font-weight:400">تحصيل مسجّل قبل الاستحقاق</span>
+          </label>
           <div class="form-actions"><button class="btn btn-primary" type="submit">تسجيل</button></div>
         </form>` : `<div class="notes">دورك للعرض فقط، لا يمكنك تسجيل تحصيل.</div>`}
       </section>
@@ -159,17 +164,18 @@
       <p class="scroll-hint">اسحب أفقيًا لبقية الأعمدة</p>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>العميل</th><th class="num">المبلغ</th><th>العملة</th><th>الخزينة/البنك</th>
-          <th>مرجع</th><th>ملاحظات</th><th></th></tr></thead>
+          <th>دفع مقدم</th><th>مرجع</th><th>ملاحظات</th><th></th></tr></thead>
         <tbody>${data.rows.map(r => `
           <tr>
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="num strong">${fmtMoney(r.amount)}</td>
             <td class="muted">${esc(r.currency)}</td>
             <td>${esc(r.payment_method)}</td>
+            <td>${r.is_advance ? '<span style="display:inline-block;font-size:11px;font-weight:700;padding:1px 9px;border-radius:999px;background:#e7f5f1;color:#0b6f61;white-space:nowrap">مقدم</span>' : '<span class="muted">—</span>'}</td>
             <td class="muted">${esc(r.reference_no || "—")}</td>
             <td class="muted">${esc(r.notes || "")}</td>
             <td>${canWrite(me) ? `<button class="btn btn-ghost btn-sm" onclick="cancelRow('${r.id}','${day}')">إلغاء</button>` : ""}</td>
-          </tr>`).join("") || `<tr><td colspan="7" class="empty">لا توجد تحصيلات في هذا اليوم.</td></tr>`}
+          </tr>`).join("") || `<tr><td colspan="8" class="empty">لا توجد تحصيلات في هذا اليوم.</td></tr>`}
         </tbody>
       </table></div>
     </section>
@@ -229,7 +235,8 @@
       if (!picked) { msg.innerHTML = '<div class="alert">تاريخ التحصيل مطلوب وصحيح (يوم/شهر/سنة).</div>'; return; }
       const res = await rpc("add_collection", {
         p_date: picked, p_customer: f.customer.value, p_amount: Number(f.amount.value),
-        p_bank: f.bank.value, p_reference: f.reference.value, p_notes: f.notes.value
+        p_bank: f.bank.value, p_reference: f.reference.value, p_notes: f.notes.value,
+        p_is_advance: !!(f.is_advance && f.is_advance.checked)
       });
       if (!res.ok) { msg.innerHTML = `<div class="alert">${esc(res.error)}</div>`; return; }
       msg.innerHTML = '<div class="alert alert-ok">تم حفظ التحصيل · ' + esc(f.amount.value) + ' · ' + esc(picked) + '</div>';
@@ -247,9 +254,9 @@ async function cancelRow(id, day) {
   else alert(res.error || "تعذّر الإلغاء.");
 }
 </script>
-<script src="report-alert.js?v=111324"></script>
-<script src="dp.js?v=111324"></script>
-<script src="fitnum.js?v=111324"></script>
-<script src="brand.js?v=111324"></script>
+<script src="report-alert.js?v=113057"></script>
+<script src="dp.js?v=113057"></script>
+<script src="fitnum.js?v=113057"></script>
+<script src="brand.js?v=113057"></script>
 </body>
 </html>
