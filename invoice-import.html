@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=093016"></script>
+<script src="permguard.js?v=093423"></script>
 
-<script src="theme.js?v=093016"></script>
-<script src="iconfamilies.js?v=093016"></script><script src="mobcards.js?v=093016"></script>
+<script src="theme.js?v=093423"></script>
+<script src="iconfamilies.js?v=093423"></script><script src="mobcards.js?v=093423"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,18 +17,18 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=093016">
-<link rel="stylesheet" href="hubfix.css?v=093016">
-<link rel="stylesheet" href="themes.css?v=093016">
+<link rel="stylesheet" href="styles.css?v=093423">
+<link rel="stylesheet" href="hubfix.css?v=093423">
+<link rel="stylesheet" href="themes.css?v=093423">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="navsimple.js?v=093016"></script>
+<script src="navsimple.js?v=093423"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="vendor/xlsx.full.min.js?v=093016"></script>
-<script src="b-core.js?v=093016"></script><script src="mobtabs.js?v=093016" defer></script>
-<script src="i18n.js?v=093016"></script>
+<script src="vendor/xlsx.full.min.js?v=093423"></script>
+<script src="b-core.js?v=093423"></script><script src="mobtabs.js?v=093423" defer></script>
+<script src="i18n.js?v=093423"></script>
 <script>
 /* Mirrors the old system's importer (main.py:5164 preview / 5300 commit):
    header row found in the first 25 rows, customer matched by name then alias
@@ -202,20 +202,15 @@ let parsed = null;
         </div>
         <div id="done"></div>
       </section>`;
-    document.getElementById("commit").addEventListener("click", async (ev) => {
-      ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
-      const res = await rpc("invoice_import_commit", { p_rows: parsed.rows, p_source: parsed.source });
-      const box = document.getElementById("done");
-      if (!res.ok) { box.innerHTML = errorBox(res.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
-      const blockedRows = res.credit_blocked || [];
-      box.innerHTML = `<div class="notes">أُضيفت ${res.inserted} فاتورة · مكررة ${res.duplicates} · غير مطابقة ${res.unmatched} · متجاهلة ${res.skipped}` +
-        (blockedRows.length ? ` · <b style="color:#b42318">وقفت على حد السحب ${blockedRows.length}</b>` : "") +
-        (res.errors && res.errors.length && !blockedRows.length ? " · أخطاء " + res.errors.length : "") + `.</div>` +
-        (blockedRows.length ? `<div class="alert" style="border-color:#f1b3ad;background:#fff5f4;margin-top:10px">
+    const canApprove = me.role === "owner" || me.role === "finance_manager";
+    const roleWord = me.role === "owner" ? "مالك الشركة" : "المدير المالي";
+
+    function blockedPanel(blockedRows) {
+      return `<div class="alert" style="border-color:#f1b3ad;background:#fff5f4;margin-top:10px">
           <strong>فواتير ماتحفظتش — العميل وصل حد السحب الشهري:</strong>
           <div class="table-wrap" style="margin-top:8px"><table class="table">
-            <thead><tr><th>الصف</th><th>الفاتورة</th><th>العميل</th><th class="num">الحد</th><th class="num">المسحوب</th><th class="num">الفاتورة</th><th class="num">الزيادة</th></tr></thead>
-            <tbody>${blockedRows.map((b) => `<tr>
+            <thead><tr><th>الصف</th><th>الفاتورة</th><th>العميل</th><th class="num">الحد</th><th class="num">المسحوب</th><th class="num">الفاتورة</th><th class="num">الزيادة</th><th>اعتماد</th></tr></thead>
+            <tbody>${blockedRows.map((b, i) => `<tr>
               <td class="muted small">${esc(String(b.row_no || ""))}</td>
               <td>${esc(b.invoice_no || "")}</td>
               <td>${esc(b.customer || "")}</td>
@@ -223,16 +218,93 @@ let parsed = null;
               <td class="num">${fmtMoney(b.drawn)}</td>
               <td class="num">${fmtMoney(b.amount)}</td>
               <td class="num" style="color:#b42318">${fmtMoney(b.over_by)}</td>
+              <td>${canApprove
+                ? `<button class="btn btn-ghost btn-sm ovbtn" type="button" data-i="${i}">اعتماد تجاوز حد السحب</button>`
+                : `<span class="muted small">بموافقة المدير المالي</span>`}</td>
             </tr>`).join("")}</tbody>
           </table></div>
-          <div class="muted small" style="margin-top:6px">لو لازم تعدّيها: المدير المالي يعتمد تجاوز للعميل من كارت العميل، وبعدها استورد الصف تاني.</div>
-        </div>` : "");
+          <div id="ovbox" hidden style="margin-top:10px;border-top:1px solid #f1b3ad;padding-top:10px"></div>
+          <div class="muted small" style="margin-top:6px">الحاجز مش بيتشال: الصف بيتحفظ بس بعد اعتماد متسجل — العميل والمبلغ والزيادة والسبب والوقت واسم ${roleWord}.</div>
+        </div>`;
+    }
+
+    function paintBlocked(container, blockedRows) {
+      const host = container.querySelector("#blk");
+      if (!host) return;
+      if (!blockedRows.length) { host.innerHTML = ""; return; }
+      host.innerHTML = blockedPanel(blockedRows);
+      const ovbox = host.querySelector("#ovbox");
+      host.querySelectorAll(".ovbtn").forEach((btn) => btn.addEventListener("click", () => {
+        const i = Number(btn.dataset.i), b = blockedRows[i];
+        ovbox.hidden = false;
+        ovbox.innerHTML = `
+          <div style="font-size:13px;font-weight:600">اعتماد تجاوز للفاتورة ${esc(b.invoice_no || "")} — ${esc(b.customer || "")}</div>
+          <div class="muted small" style="margin:2px 0 8px">الزيادة فوق الحد ${fmtMoney(b.over_by)} · الشهر ${esc(String(b.invoice_date || "").slice(0, 7))} · الاعتماد بيتسجل باسمك (${roleWord})</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+            <label style="font-size:12.5px;flex:1;min-width:220px">سبب مختصر (اختياري)
+              <input id="ovreason" type="text" maxlength="120" placeholder="مثال: طلبية معتمدة من المدير المالي" style="display:block;margin-top:4px;width:100%">
+            </label>
+            <button class="btn btn-primary btn-sm" type="button" id="ovgo">اعتماد وحفظ الصف</button>
+            <button class="btn btn-ghost btn-sm" type="button" id="ovcancel">إلغاء</button>
+          </div>
+          <div id="ovmsg" class="small" style="margin-top:6px"></div>`;
+        ovbox.querySelector("#ovcancel").addEventListener("click", () => { ovbox.hidden = true; ovbox.innerHTML = ""; });
+        ovbox.querySelector("#ovgo").addEventListener("click", async () => {
+          const msg = ovbox.querySelector("#ovmsg");
+          const go = ovbox.querySelector("#ovgo");
+          const userReason = (ovbox.querySelector("#ovreason").value || "").trim();
+          const row = (parsed.rows || []).find((r) => String(r.row_no) === String(b.row_no));
+          if (!row) { msg.textContent = "الصف مش موجود في الملف اللي في الشاشة — أعد رفع الملف."; return; }
+          const extra = Math.ceil(Number(b.over_by || 0) * 100) / 100;
+          if (!(extra > 0)) { msg.textContent = "مبلغ التجاوز لازم يكون أكبر من صفر."; return; }
+          const reason = "اعتماد تجاوز حد السحب — فاتورة " + (b.invoice_no || "") +
+            " بمبلغ " + fmtMoney(b.amount) + " (زيادة " + fmtMoney(b.over_by) + ")" +
+            (userReason ? " — " + userReason : "");
+          go.disabled = true; msg.textContent = "جارٍ اعتماد التجاوز…";
+          const ovr = await rpc("credit_override_create", {
+            p_customer: b.customer_id, p_extra: extra, p_reason: reason, p_month: b.invoice_date || null
+          });
+          if (!ovr || !ovr.ok) { go.disabled = false; msg.textContent = (ovr && ovr.error) || "تعذّر اعتماد التجاوز."; return; }
+          msg.textContent = "اتعتمد. جارٍ حفظ الصف…";
+          const res2 = await rpc("invoice_import_commit", { p_rows: [row], p_source: parsed.source });
+          const stillBlocked = (res2 && res2.credit_blocked) || [];
+          if (res2 && res2.ok && (res2.inserted || res2.duplicates)) {
+            const idx = blockedRows.indexOf(b);
+            if (idx >= 0) blockedRows.splice(idx, 1);
+            const note = document.getElementById("blknote");
+            if (note) note.innerHTML = `<b style="color:#0b6f61">الفاتورة ${esc(b.invoice_no || "")} اتحفظت بعد اعتماد تجاوز ${fmtMoney(extra)}.</b>`;
+            paintBlocked(container, blockedRows);
+            if (!blockedRows.length) setTimeout(() => location.href = "invoices.html", 1800);
+            return;
+          }
+          if (stillBlocked.length) {
+            blockedRows[i] = stillBlocked[0];
+            paintBlocked(container, blockedRows);
+            return;
+          }
+          go.disabled = false;
+          msg.textContent = (res2 && res2.error) || "الصف مش راضي يتحفظ.";
+        });
+      }));
+    }
+
+    document.getElementById("commit").addEventListener("click", async (ev) => {
+      ev.target.disabled = true; ev.target.textContent = "جارٍ الحفظ…";
+      const res = await rpc("invoice_import_commit", { p_rows: parsed.rows, p_source: parsed.source });
+      const box = document.getElementById("done");
+      if (!res.ok) { box.innerHTML = errorBox(res.error || "تعذّر الحفظ."); ev.target.disabled = false; return; }
+      const blockedRows = (res.credit_blocked || []).slice();
+      box.innerHTML = `<div class="notes">أُضيفت ${res.inserted} فاتورة · مكررة ${res.duplicates} · غير مطابقة ${res.unmatched} · متجاهلة ${res.skipped}` +
+        (blockedRows.length ? ` · <b style="color:#b42318">وقفت على حد السحب ${blockedRows.length}</b>` : "") +
+        (res.errors && res.errors.length && !blockedRows.length ? " · أخطاء " + res.errors.length : "") + `.</div>` +
+        `<div id="blknote" class="small" style="margin-top:6px"></div><div id="blk"></div>`;
+      paintBlocked(box, blockedRows);
       if (!blockedRows.length) setTimeout(() => location.href = "invoices.html", 1500);
     });
   }
 })();
 </script>
-<script src="fitnum.js?v=093016"></script>
-<script src="brand.js?v=093016"></script>
+<script src="fitnum.js?v=093423"></script>
+<script src="brand.js?v=093423"></script>
 </body>
 </html>

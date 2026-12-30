@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=093016"></script>
+<script src="permguard.js?v=093423"></script>
 
-<script src="theme.js?v=093016"></script>
-<script src="iconfamilies.js?v=093016"></script><script src="mobcards.js?v=093016"></script>
+<script src="theme.js?v=093423"></script>
+<script src="iconfamilies.js?v=093423"></script><script src="mobcards.js?v=093423"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=093016">
-<link rel="stylesheet" href="hubfix.css?v=093016">
-<link rel="stylesheet" href="themes.css?v=093016">
+<link rel="stylesheet" href="styles.css?v=093423">
+<link rel="stylesheet" href="hubfix.css?v=093423">
+<link rel="stylesheet" href="themes.css?v=093423">
 <style>
   .cl-bar{height:7px;border-radius:6px;background:#e8eef0;overflow:hidden;min-width:70px}
   .cl-bar > i{display:block;height:100%;border-radius:6px;background:#0b8f7e}
@@ -34,12 +34,12 @@
   .cl-note{font-size:12.5px;line-height:1.8;color:#4c5b66}
   @media (max-width:760px){ .cl-hide-sm{display:none} }
 </style>
-<script src="navsimple.js?v=093016"></script>
+<script src="navsimple.js?v=093423"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=093016"></script><script src="mobtabs.js?v=093016" defer></script>
-<script src="i18n.js?v=093016"></script>
+<script src="b-core.js?v=093423"></script><script src="mobtabs.js?v=093423" defer></script>
+<script src="i18n.js?v=093423"></script>
 <script>
 /* حدود الائتمان الشهرية — الحد بيتقاس على مسحوبات العميل من البضاعة في الشهر
    الميلادي (فواتير العملاء − المرتجعات، بدون فواتير النولون).
@@ -182,6 +182,11 @@
         </div>
       </section>
 
+      <section class="panel">
+        <h2 style="margin:0 0 8px">تجاوزات حد السحب المعتمدة</h2>
+        <div id="ovlist" class="muted small">جارٍ التحميل…</div>
+      </section>
+
       ${isOwner ? `
       <section class="panel">
         <h2 style="margin:0 0 8px">إعدادات الحد</h2>
@@ -198,6 +203,36 @@
         </form>
       </section>` : ""}
     `;
+
+    /* تجاوزات حد السحب المعتمدة — من جدول credit_limit_overrides (RLS بالمستأجر) */
+    (async () => {
+      const host = document.getElementById("ovlist");
+      if (!host) return;
+      try {
+        const h = headers(); h["Accept-Profile"] = "public";
+        const month = (D.month || "").slice(0, 7) + "-01";
+        const res = await fetch(N.url + "/rest/v1/credit_limit_overrides?select=month_start,extra_amount,reason,approved_role,created_at,customers(name)&month_start=eq." + encodeURIComponent(month) + "&order=created_at.desc&limit=100", { headers: h });
+        const data = await res.json();
+        if (!res.ok) throw new Error((data && (data.message || data.hint)) || "تعذّر تحميل التجاوزات.");
+        const arr = Array.isArray(data) ? data : [];
+        if (!arr.length) { host.innerHTML = `<p class="muted small" style="margin:0">مفيش تجاوزات معتمدة في ${esc(D.month_label || "")}.</p>`; return; }
+        const rw = (r) => r === "owner" ? "مالك الشركة" : (r === "finance_manager" ? "المدير المالي" : (r || "—"));
+        const tot = arr.reduce((a, x) => a + Number(x.extra_amount || 0), 0);
+        host.innerHTML = `<p class="muted small" style="margin:0 0 8px">${arr.length} اعتماد · إجمالي ${fmtMoney(tot)} في ${esc(D.month_label || "")}</p>
+          <div class="table-wrap"><table class="table">
+            <thead><tr><th>التاريخ</th><th>العميل</th><th class="num">مبلغ التجاوز</th><th>السبب</th><th>الاعتماد</th></tr></thead>
+            <tbody>${arr.map((o) => `<tr>
+              <td class="muted small">${fmtDate(String(o.created_at || "").slice(0, 10))}</td>
+              <td>${esc((o.customers && o.customers.name) || "—")}</td>
+              <td class="num">${fmtMoney(o.extra_amount)}</td>
+              <td class="muted small">${esc(o.reason || "—")}</td>
+              <td>${esc(rw(o.approved_role))}</td>
+            </tr>`).join("")}</tbody>
+          </table></div>`;
+      } catch (e) {
+        host.innerHTML = `<p class="muted small" style="margin:0">تعذّر تحميل التجاوزات.</p>`;
+      }
+    })();
 
     document.getElementById("cl-f").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -269,7 +304,7 @@
   await load();
 })();
 </script>
-<script src="fitnum.js?v=093016"></script>
-<script src="brand.js?v=093016"></script>
+<script src="fitnum.js?v=093423"></script>
+<script src="brand.js?v=093423"></script>
 </body>
 </html>
