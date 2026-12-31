@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=114603"></script>
+<script src="permguard.js?v=084531"></script>
 
-<script src="theme.js?v=114603"></script>
-<script src="iconfamilies.js?v=114603"></script><script src="mobcards.js?v=114603"></script>
+<script src="theme.js?v=084531"></script>
+<script src="iconfamilies.js?v=084531"></script><script src="mobcards.js?v=084531"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=114603">
-<link rel="stylesheet" href="hubfix.css?v=114603">
-<link rel="stylesheet" href="themes.css?v=114603">
+<link rel="stylesheet" href="styles.css?v=084531">
+<link rel="stylesheet" href="hubfix.css?v=084531">
+<link rel="stylesheet" href="themes.css?v=084531">
 <style>
 /* Long money values must never run into the neighbouring cell. The card KPIs
    carry the widest numbers on the page, so they get their own size. */
@@ -86,13 +86,13 @@
 .mp-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 @media(max-width:560px){.mp-grid,.mp-live{grid-template-columns:1fr}}
 </style>
-<script src="navsimple.js?v=114603"></script>
+<script src="navsimple.js?v=084531"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=114603"></script><script src="mobtabs.js?v=114603" defer></script>
-<script src="i18n.js?v=114603"></script>
-<script src="facility-data.js?v=114603"></script>
+<script src="b-core.js?v=084531"></script><script src="mobtabs.js?v=084531" defer></script>
+<script src="i18n.js?v=084531"></script>
+<script src="facility-data.js?v=084531"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -176,7 +176,15 @@
     </section>`;
 
   /* ---- guarantees ---- */
-  const gRows = d.guarantees.map((g) => `
+  /* الخطاب القابل للإرجاع: حالته قائم أو محجوز ولسه مااتسجلش إرجاعه.
+     الإرجاع إجراء نهائي — الزرار لونه تحذيري مقصود عشان مايتضغطش بالغلط. */
+  const G_OPEN = ["قائم", "محجوز"];
+  const gRowHtml = (g) => {
+    const relDate = g.released_at ? fmtDate(String(g.released_at).slice(0, 10)) : "";
+    const st = g.released_at ? "مرتجع" : String(g.status || "");
+    const open = G_OPEN.indexOf(String(g.status || "")) >= 0 && !g.released_at;
+    const chipCls = st === "مرتجع" ? "" : (st === "قائم" ? "chip-teal" : "chip-warn");
+    return `
     <tr>
       <td><b>${esc(g.guarantee_no)}</b></td>
       <td class="num">${money2(g.original_amount)}</td>
@@ -184,8 +192,18 @@
       <td class="num"><b>${money2(g.outstanding_amount)}</b></td>
       <td>${g.issue_date ? fmtDate(g.issue_date) : "—"}</td>
       <td>${g.expiry_date ? fmtDate(g.expiry_date) : "—"}</td>
-      <td><span class="chip ${g.status === "قائم" ? "chip-teal" : "chip-warn"}">${esc(g.status)}</span></td>
-    </tr>`).join("");
+      <td><span class="chip ${chipCls}">${esc(st)}</span>${relDate ? `<div class="muted small">إرجاع ${relDate}</div>` : ""}</td>
+      <td>${open
+        ? `<button class="btn btn-sm g-rel" type="button" data-id="${esc(g.id)}" style="background:#b45309;border-color:#b45309;color:#fff">إرجاع</button>`
+        : `<span class="muted small">${st === "مرتجع" ? "مرتجع" : "—"}</span>`}</td>
+    </tr>`;
+  };
+  const gRows = d.guarantees.map(gRowHtml).join("");
+  function renderGuarantees() {
+    const tb = document.getElementById("gTbody");
+    if (!tb) return;
+    tb.innerHTML = d.guarantees.map(gRowHtml).join("") || '<tr><td class="empty" colspan="8">لا توجد خطابات</td></tr>';
+  }
 
   /* ---- mudarabas ---- */
   const types = [...new Set(d.mudarabas.map((m) => m.support_type))];
@@ -370,8 +388,8 @@
       </div>
       <div class="table-wrap" id="gWrap">
         <table class="table">
-          <thead><tr><th>رقم الخطاب</th><th>القيمة</th><th>تمت تسويته</th><th>القائم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th></tr></thead>
-          <tbody>${gRows || '<tr><td class="empty" colspan="7">لا توجد خطابات</td></tr>'}</tbody>
+          <thead><tr><th>رقم الخطاب</th><th>القيمة</th><th>تمت تسويته</th><th>القائم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة</th><th>إجراء</th></tr></thead>
+          <tbody id="gTbody">${gRows || '<tr><td class="empty" colspan="8">لا توجد خطابات</td></tr>'}</tbody>
         </table>
       </div>
       <div class="mud-cards">${d.guarantees.map((g) => `
@@ -454,6 +472,66 @@
         </div>
       </div>
     </div>`);
+
+  /* ---- مودال إرجاع خطاب ضمان ---- */
+  document.body.insertAdjacentHTML("beforeend", `
+    <div class="mp-bg" id="grBg" role="dialog" aria-modal="true" aria-labelledby="grTitle">
+      <div class="mp-box" style="max-width:520px">
+        <h3 id="grTitle">إرجاع خطاب ضمان</h3>
+        <p class="mp-sub">الإرجاع نهائي — الخطاب بيتحرر من الحد المتاح فورًا.</p>
+        <div class="mp-grid">
+          <label>رقم الخطاب<input id="grNo" readonly></label>
+          <label>المبلغ<input id="grAmt" readonly></label>
+          <label class="wide">التسهيل<input id="grFac" readonly></label>
+          <label class="wide">سبب الإرجاع (إجباري)<textarea id="grReason"></textarea></label>
+        </div>
+        <div class="alert" style="margin:8px 0">هيتحرر من الحد المتاح فورًا ومش هينفع ترجعه.</div>
+        <div class="mp-err" id="grErr"></div>
+        <div class="mp-acts">
+          <button class="btn btn-ghost" type="button" id="grCancel">رجوع</button>
+          <button class="btn btn-primary" type="button" id="grGo" style="background:#b45309;border-color:#b45309">تأكيد الإرجاع</button>
+        </div>
+      </div>
+    </div>`);
+
+  const grBg = document.getElementById("grBg"), grErr = document.getElementById("grErr");
+  let grRow = null;
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest(".g-rel");
+    if (!b) return;
+    grRow = d.guarantees.find((x) => String(x.id) === String(b.dataset.id)) || null;
+    if (!grRow) return;
+    document.getElementById("grNo").value = grRow.guarantee_no || "";
+    document.getElementById("grAmt").value = money2(grRow.outstanding_amount);
+    document.getElementById("grFac").value = d.facility
+      ? (String(d.facility.bank_name || "") + " — " + String(d.facility.facility_name || "")).replace(/ — $/, "")
+      : "—";
+    document.getElementById("grReason").value = "";
+    grErr.textContent = "";
+    grBg.classList.add("on");
+  });
+  document.getElementById("grCancel").addEventListener("click", () => grBg.classList.remove("on"));
+  grBg.addEventListener("click", (e) => { if (e.target === grBg) grBg.classList.remove("on"); });
+  document.getElementById("grGo").addEventListener("click", async () => {
+    if (!grRow) return;
+    const reason = document.getElementById("grReason").value.trim();
+    if (!reason) { grErr.textContent = "سبب الإرجاع إجباري."; return; }
+    const btn = document.getElementById("grGo");
+    btn.disabled = true; btn.textContent = "جارٍ الإرجاع…"; grErr.textContent = "";
+    try {
+      /* مفيش p_margin_amount — محمد قال مفيش هامش مسجل، فبنسيبه صفر */
+      const r = await rpc("facility_guarantee_release", { p_id: grRow.id, p_reason: reason });
+      if (r && r.ok === false) throw new Error((r.error && (r.error.code || r.error.message)) || "guarantee.release_failed");
+      grBg.classList.remove("on");
+      grRow = null;
+      await afterChange("تم إرجاع خطاب الضمان وتحريره من الحد المتاح.");
+      renderGuarantees();
+    } catch (err) {
+      grErr.textContent = String((err && (err.message || err)) || "") || "تعذّر الإرجاع.";
+    } finally {
+      btn.disabled = false; btn.textContent = "تأكيد الإرجاع";
+    }
+  });
 
   const edBg = document.getElementById("edBg"), dlBg = document.getElementById("dlBg");
   const edErr = document.getElementById("edErr"), dlErr = document.getElementById("dlErr");
@@ -898,8 +976,8 @@
   calcWindow();
 })();
 </script>
-<script src="dp.js?v=114603"></script>
-<script src="fitnum.js?v=114603"></script>
-<script src="brand.js?v=114603"></script>
+<script src="dp.js?v=084531"></script>
+<script src="fitnum.js?v=084531"></script>
+<script src="brand.js?v=084531"></script>
 </body>
 </html>
