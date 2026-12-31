@@ -1,8 +1,8 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
-<script src="permguard.js?v=121735"></script>
+<script src="permguard.js?v=130605"></script>
 
-<script src="theme.js?v=121735"></script>
-<script src="iconfamilies.js?v=121735"></script><script src="mobcards.js?v=121735"></script>
+<script src="theme.js?v=130605"></script>
+<script src="iconfamilies.js?v=130605"></script><script src="mobcards.js?v=130605"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -14,9 +14,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=121735">
-<link rel="stylesheet" href="hubfix.css?v=121735">
-<link rel="stylesheet" href="themes.css?v=121735">
+<link rel="stylesheet" href="styles.css?v=130605">
+<link rel="stylesheet" href="hubfix.css?v=130605">
+<link rel="stylesheet" href="themes.css?v=130605">
 <style>
   /* شاشة تحويل الشيكات — أنماط الصفحة وحدها، مفيش أي تعديل على styles.css */
   .sc-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
@@ -106,14 +106,26 @@
     background:#fff;padding:0 6px;font:inherit;font-size:12px;color:var(--rx-ink,#3a2e20);max-width:130px}
   .sc-inline input.sc-id{max-width:140px}
   @media (max-width:700px){ .sc-inline{flex-direction:column;align-items:stretch} .sc-inline input,.sc-inline select{max-width:none} }
+  /* نوع التمويل وطريقة السداد */
+  .sc-fin,.sc-mth{height:32px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 32%,#fff);
+    background:#fff;padding:0 6px;font:inherit;font-size:12px;color:var(--rx-ink,#3a2e20);max-width:118px}
+  .sc-fin.fac{border-color:#0f8b7a;color:#0b4f46;background:#eef7f5;font-weight:700}
+  .sc-ref{display:flex;flex-direction:column;gap:4px;min-width:150px}
+  .sc-ref input{height:32px;border-radius:8px;border:1px solid color-mix(in srgb,var(--rx-pri,#8b6b43) 32%,#fff);
+    background:#fff;padding:0 6px;font:inherit;font-size:12px;max-width:180px}
+  .sc-fac{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;border:1px solid var(--g-line,#dfe5ec);
+    border-radius:11px;background:var(--g-panel-2,#f7f9fb);padding:9px 12px;margin:0 0 10px;font-size:12.5px}
+  .sc-fac b{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:embed}
+  .sc-fac .neg{color:var(--g-rose,#bf3d55);font-weight:700}
+  .sc-fac .hint{color:var(--g-text-mute,#6b7785);font-size:11.5px}
 </style>
-<script src="dp.js?v=121735"></script>
-<script src="navsimple.js?v=121735"></script>
+<script src="dp.js?v=130605"></script>
+<script src="navsimple.js?v=130605"></script>
 </head><body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=121735"></script><script src="mobtabs.js?v=121735" defer></script>
-<script src="i18n.js?v=121735"></script>
-<script src="supplier.js?v=121735"></script>
+<script src="b-core.js?v=130605"></script><script src="mobtabs.js?v=130605" defer></script>
+<script src="i18n.js?v=130605"></script>
+<script src="supplier.js?v=130605"></script>
 <script>
 (async () => {
   await boot("suppliers", async (c) => {
@@ -128,7 +140,7 @@
       ["ملغي", "ملغي"],
       ["مسلم", "مسلم"]
     ].concat(PURGE_ENABLED ? [["purge", "يحتاج حذف نهائي"]] : []);
-    const st = { q: "", status: "مخطط", rows: [], banks: [], busy: false, purge: {}, purgeCount: 0, meta: {} };  /* يفتح على «مخطط» — قائمة شغل مش أرشيف */
+    const st = { q: "", status: "مخطط", rows: [], banks: [], busy: false, purge: {}, purgeCount: 0, meta: {}, fac: null, v2: undefined };  /* يفتح على «مخطط» — قائمة شغل مش أرشيف */
 
     const isCashed = (m) => (m || {}).check_status === "تم الصرف";
     const tabCount = (v) => {
@@ -169,10 +181,12 @@
           <h2>الشيكات</h2>
           <span class="muted small" id="scCount"></span>
         </div>
+        <div class="sc-fac" id="scFac" hidden></div>
         <div id="scTable"></div>
         <div class="card-list" id="scCards"></div>
-        <div class="notes">التحويل ينشئ الشيك المصرفي الفعلي ويربط الخطة به. الخطة الملغاة لا تُحوّل،
-          وتُرجَع أولًا لو محتاجة تتعدّل. الشيك اللي اتحوّل بالفعل تعديله وإلغاؤه من شاشة الشيكات المستقبلية.</div>
+        <div class="notes">التحويل ينشئ المستند الفعلي (شيك أو تحويل بنكي) ويربط الخطة به. الخطة الملغاة لا تُحوّل،
+          وتُرجَع أولًا لو محتاجة تتعدّل. اللي اتحوّل بالفعل تعديله وإلغاؤه من شاشة الشيكات المستقبلية.
+          «تسهيل» يعني إن المستند بيتصرف من التسهيل الائتماني مش من رصيد البنك، وبيظهر في شاشة شيكات التسهيل.</div>
       </section>
       <div class="sc-modal" id="scModal" hidden>
         <div class="sc-box" role="dialog" aria-modal="true" aria-labelledby="scModalTitle">
@@ -224,6 +238,21 @@
         } catch (e) {}
       }
       const apiStatus = st.status === "purge" ? "" : st.status;
+      /* المتاح من التسهيل: من نفس مصدر شاشة التسهيلات (الحد − المسحوب − الضمانات)،
+         ومعاه الشيكات المعلقة المحددة تسهيل عشان يشوف أثر اللي هو بيعمله دلوقتي. */
+      if (st.fac === null) {
+        try { st.fac = await rpc("facility_available_v1", {}); } catch (e) { st.fac = false; }
+      }
+      /* هل النسخة اللي بتاخد مصدر التمويل وطريقة السداد موجودة؟ نداء آمن. */
+      if (st.v2 === undefined) {
+        try {
+          await rpc("supplier_check_plan_write_v2", { p_plan: "00000000-0000-0000-0000-000000000000" });
+          st.v2 = true;
+        } catch (e) {
+          const msg = String((e && e.message) || e);
+          st.v2 = !/could not find|does not exist|schema cache|PGRST202|\b404\b/i.test(msg);
+        }
+      }
       const [rows, scan] = await Promise.all([
         rpc("supplier_check_conversion_v3", { p_q: st.q, p_status: apiStatus }),
         rpc("supplier_check_plan_purge_scan", {}).catch(() => [])
@@ -250,6 +279,27 @@
       const d = new Date(), p = (n) => (n < 10 ? "0" : "") + n;
       return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
     };
+
+    /* شريط المتاح من التسهيل — نفس رقم شاشة التسهيلات، وبعده أثر اللي متحدد هنا */
+    function drawFac() {
+      const box = c.querySelector("#scFac");
+      if (!box) return;
+      const f = st.fac;
+      if (!f || typeof f.available !== "number") { box.hidden = true; return; }
+      const picked = [...c.querySelectorAll(".sc-fin")]
+        .filter((x) => x.value === "adib_facility")
+        .reduce((a, x) => a + num(x.getAttribute("data-amt")), 0);
+      const avail = num(f.available), after = avail - picked;
+      const fa = (v) => Number(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      box.hidden = false;
+      box.innerHTML =
+        "<span>المتاح من التسهيل: <b>" + fa(avail) + "</b></span>" +
+        (picked > 0
+          ? '<span>المحدد تسهيل هنا: <b>' + fa(picked) + "</b></span>" +
+            '<span class="' + (after < 0 ? "neg" : "") + '">بعد التحويل: <b>' + fa(after) + "</b></span>"
+          : "") +
+        '<span class="hint">اللي متحدد «تسهيل» بيتصرف من التسهيل مش من رصيد البنك، وبيظهر في شاشة شيكات التسهيل.</span>';
+    }
 
     function draw() {
       const rows = st.rows;
@@ -300,22 +350,43 @@
         return;
       }
 
-      const cols = ["المورد / الفاتورة", "تاريخ الشيك", "القيمة", "البنك المخطط", "رقم الشيك", "الحالة", "بيانات الشيك المطبع والتحويل أو الإلغاء"];
+      const cols = ["المورد / الفاتورة", "تاريخ الشيك", "القيمة", "البنك المخطط", "نوع التمويل", "طريقة السداد", "رقم الشيك / المرجع", "الحالة", "بيانات الشيك المطبع والتحويل أو الإلغاء"];
       const tbody = rows.map((r) => {
         const canWrite = r.status === "مخطط";
+        const fin = (r.financing_source === "adib_facility" || r.financing_source === "facility") ? "adib_facility" : "normal";
+        const mth = r.payment_method === "transfer" ? "transfer" : "check";
         return "<tr>" +
           '<td><span class="sup">' + esc(r.supplier_name || "—") + "</span>" +
             (r.invoice_no ? '<span class="inv">فاتورة ' + esc(r.invoice_no) + "</span>" : "") + "</td>" +
           "<td>" + dt(r.planned_date) + "</td>" +
           "<td>" + money(r.amount) + "</td>" +
           "<td>" + esc(r.planned_bank_name || "—") + "</td>" +
-          "<td>" + esc(r.check_no || "—") + "</td>" +
+          "<td>" + (canWrite && st.v2
+            ? '<select class="sc-fin' + (fin === "adib_facility" ? " fac" : "") + '" data-amt="' + num(r.amount) + '">' +
+                '<option value="normal"' + (fin === "normal" ? " selected" : "") + ">عادي</option>" +
+                '<option value="adib_facility"' + (fin === "adib_facility" ? " selected" : "") + ">تسهيل</option>" +
+              "</select>"
+            : (fin === "adib_facility" ? "تسهيل" : "عادي")) + "</td>" +
+          "<td>" + (canWrite && st.v2
+            ? '<select class="sc-mth">' +
+                '<option value="check"' + (mth === "check" ? " selected" : "") + ">شيك</option>" +
+                '<option value="transfer"' + (mth === "transfer" ? " selected" : "") + ">تحويل بنكي</option>" +
+              "</select>"
+            : (mth === "transfer" ? "تحويل بنكي" : "شيك")) + "</td>" +
+          "<td>" + (canWrite
+            ? '<div class="sc-ref">' +
+                '<input class="sc-ino" type="text" inputmode="numeric" autocomplete="off" placeholder="رقم الشيك" value="' + esc(r.check_no || "") + '">' +
+                '<input class="sc-tref" type="text" autocomplete="off" placeholder="مرجع التحويل" hidden>' +
+                '<input class="sc-note" type="text" autocomplete="off" placeholder="بيان التحويل" hidden>' +
+              "</div>"
+            : (mth === "transfer"
+                ? '<span class="muted small">تحويل بنكي' + (r.transfer_ref ? " · " + esc(r.transfer_ref) : "") + "</span>"
+                : esc(r.check_no || "—"))) + "</td>" +
           "<td>" + badge(r.status === "مكتوب" ? "معلق في البنك" : r.status) + "</td>" +
           '<td><div class="sc-acts">' +
             (canWrite
               ? '<div class="sc-inline">' +
                   '<input class="sc-id" type="date" value="' + todayIso() + '" title="التاريخ الفعلي">' +
-                  '<input class="sc-ino" type="text" inputmode="numeric" placeholder="رقم الشيك">' +
                   '<select class="sc-ib">' + bankOpts(r.bank_id) + '</select>' +
                   '<button type="button" class="btn btn-sm btn-primary" data-inline="' + esc(r.id) + '">تحويل إلى فعلي</button>' +
                   '<button type="button" class="btn btn-sm" data-act="cancel" data-id="' + esc(r.id) + '">إلغاء</button>' +
@@ -324,6 +395,20 @@
             "</div></td></tr>";
       });
       elTable.innerHTML = table(cols, tbody, null, true);
+      drawFac();
+      c.querySelectorAll(".sc-mth").forEach((sel) => {
+        sel.addEventListener("change", () => {
+          const tr = sel.closest("tr");
+          const isT = sel.value === "transfer";
+          const no = tr.querySelector(".sc-ino"), rf = tr.querySelector(".sc-tref"), nt = tr.querySelector(".sc-note");
+          if (no) { no.hidden = isT; if (isT) no.value = ""; }
+          if (rf) rf.hidden = !isT;
+          if (nt) nt.hidden = !isT;
+        });
+      });
+      c.querySelectorAll(".sc-fin").forEach((sel) => {
+        sel.addEventListener("change", () => { sel.classList.toggle("fac", sel.value === "adib_facility"); drawFac(); });
+      });
 
       elCards.innerHTML = rows.map((r) => {
         const canWrite = r.status === "مخطط";
@@ -351,15 +436,43 @@
             const m = t.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
             return m ? `${m[3]}-${m[2]}-${m[1]}` : t;
           };
-          const d = isoOf(tr.querySelector(".sc-id").value), no = tr.querySelector(".sc-ino").value.trim();
+          const d = isoOf(tr.querySelector(".sc-id").value);
           const bank = tr.querySelector(".sc-ib").value;
+          const finSel = tr.querySelector(".sc-fin"), mthSel = tr.querySelector(".sc-mth");
+          const fin = finSel ? finSel.value : null;
+          const mth = mthSel ? mthSel.value : "check";
+          const no = (tr.querySelector(".sc-ino") || {}).value ? tr.querySelector(".sc-ino").value.trim() : "";
+          const tref = ((tr.querySelector(".sc-tref") || {}).value || "").trim();
+          const note = ((tr.querySelector(".sc-note") || {}).value || "").trim();
           if (!d) { say("اكتب التاريخ الفعلي.", true); return; }
-          if (!no) { say("اكتب رقم الشيك.", true); return; }
           if (!bank) { say("اختر البنك.", true); return; }
+          if (mth === "check" && !no) { say("اكتب رقم الشيك.", true); return; }
+          if (mth === "transfer" && !tref) { say("اكتب مرجع التحويل.", true); return; }
+          /* التسهيل: لو المبلغ أكبر من المتاح نرفض قبل ما نبعت */
+          if (fin === "adib_facility" && st.fac && typeof st.fac.available === "number") {
+            const picked = [...c.querySelectorAll(".sc-fin")]
+              .filter((x) => x.value === "adib_facility")
+              .reduce((a, x) => a + num(x.getAttribute("data-amt")), 0);
+            if (picked > num(st.fac.available) + 0.005) {
+              say("المتاح من التسهيل " + num(st.fac.available).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+                  " مايكفيش المبلغ المحدد. قلّل المبلغ أو خلّيه «عادي».", true);
+              return;
+            }
+          }
           b.disabled = true; const was = b.textContent; b.textContent = "جارٍ…";
           try {
-            await rpc("supplier_check_plan_write", { p_plan: id, p_bank: bank, p_check_no: no, p_actual_date: d, p_amount: null });
-            await load(); say("تم التحويل إلى شيك فعلي.");
+            if (st.v2) {
+              await rpc("supplier_check_plan_write_v2", {
+                p_plan: id, p_bank: bank, p_check_no: no, p_actual_date: d, p_amount: null,
+                p_financing: fin, p_method: mth,
+                p_transfer_ref: mth === "transfer" ? tref : null,
+                p_notes: note || null
+              });
+            } else {
+              await rpc("supplier_check_plan_write", { p_plan: id, p_bank: bank, p_check_no: no, p_actual_date: d, p_amount: null });
+            }
+            await load();
+            say(mth === "transfer" ? "تم تسجيل التحويل البنكي." : "تم التحويل إلى شيك فعلي.");
           } catch (e) {
             say((e && e.message) || "تعذّر التحويل.", true);
             b.disabled = false; b.textContent = was;
@@ -404,6 +517,7 @@
       mTitle.textContent = cfg.title;
       mSub.textContent = cfg.sub || "";
       mFields.innerHTML = cfg.fields || "";
+      if (typeof cfg.onOpen === "function") cfg.onOpen(mFields);
       mErr.hidden = true;
       mErr.textContent = "";
       mOk.textContent = cfg.ok || "تنفيذ";
@@ -470,8 +584,17 @@
           ok: "تحويل",
           fields:
             '<label>البنك<select id="fBank">' + bankOpts(r.bank_id) + "</select></label>" +
+            '<div class="sc-row2">' +
+              '<label>نوع التمويل<select id="fFin">' +
+                '<option value="normal"' + ((r.financing_source === "adib_facility" || r.financing_source === "facility") ? "" : " selected") + ">عادي</option>" +
+                '<option value="adib_facility"' + ((r.financing_source === "adib_facility" || r.financing_source === "facility") ? " selected" : "") + ">تسهيل</option>" +
+              "</select></label>" +
+              '<label>طريقة السداد<select id="fMth"><option value="check">شيك</option><option value="transfer">تحويل بنكي</option></select></label>' +
+            "</div>" +
             '<label>رقم الشيك<input id="fNo" type="text" inputmode="numeric" autocomplete="off" value="' +
               esc(r.check_no || "") + '" placeholder="رقم الشيك"></label>' +
+            '<label id="fRefWrap" hidden>مرجع التحويل<input id="fRef" type="text" autocomplete="off" placeholder="مرجع التحويل"></label>' +
+            '<label id="fNoteWrap" hidden>البيان<input id="fNote" type="text" autocomplete="off" placeholder="بيان التحويل"></label>' +
             '<div class="sc-row2">' +
               '<label>تاريخ الشيك<input id="fDate" type="date" value="' + todayIso() + '"></label>' +
               '<label>القيمة<input id="fAmt" type="number" step="0.01" min="0" value="' +
@@ -479,16 +602,35 @@
             "</div>",
           run: async () => {
             const bank = mFields.querySelector("#fBank").value;
+            const fin = mFields.querySelector("#fFin").value;
+            const mth = mFields.querySelector("#fMth").value;
             const no = mFields.querySelector("#fNo").value.trim();
+            const ref = mFields.querySelector("#fRef").value.trim();
+            const note = mFields.querySelector("#fNote").value.trim();
             const date = mFields.querySelector("#fDate").value;
             const amt = mFields.querySelector("#fAmt").value;
             if (!bank) throw new Error("اختر البنك.");
-            if (!no) throw new Error("اكتب رقم الشيك.");
+            if (mth === "check" && !no) throw new Error("اكتب رقم الشيك.");
+            if (mth === "transfer" && !ref) throw new Error("اكتب مرجع التحويل.");
             if (!date) throw new Error("تاريخ الشيك مطلوب.");
             if (!(Number(amt) > 0)) throw new Error("القيمة يجب أن تكون أكبر من صفر.");
-            await rpc("supplier_check_plan_write", {
-              p_plan: r.id, p_bank: bank, p_check_no: no, p_actual_date: date, p_amount: Number(amt)
+            await rpc("supplier_check_plan_write_v2", {
+              p_plan: r.id, p_bank: bank, p_check_no: no, p_actual_date: date, p_amount: Number(amt),
+              p_financing: fin, p_method: mth,
+              p_transfer_ref: mth === "transfer" ? ref : null, p_notes: note || null
             });
+          },
+          onOpen: (f) => {
+            const mth = f.querySelector("#fMth"), no = f.querySelector("#fNo");
+            const rw = f.querySelector("#fRefWrap"), nw = f.querySelector("#fNoteWrap");
+            const sync = () => {
+              const isT = mth.value === "transfer";
+              if (no) no.parentElement.hidden = isT;
+              if (rw) rw.hidden = !isT;
+              if (nw) nw.hidden = !isT;
+            };
+            mth.addEventListener("change", sync);
+            sync();
           },
           done: "تم تحويل الشيك — بقى في الشيكات المستقبلية."
         });
@@ -611,6 +753,6 @@
     await load();
   });
 })();
-</script><script src="fitnum.js?v=121735"></script>
-<script src="brand.js?v=121735"></script>
+</script><script src="fitnum.js?v=130605"></script>
+<script src="brand.js?v=130605"></script>
 </body></html>
