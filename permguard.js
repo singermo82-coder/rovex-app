@@ -73,43 +73,92 @@
   }
 
   var SECTION = sectionFor(PAGE);
-  if (SECTION === undefined) return;          /* شاشة غير مصنّفة: سيبها زي ما هي */
-  if (SECTION === "") return;                  /* لوحة الإدارة والاختصارات للكل */
+  var MAPPED = (SECTION !== undefined);
+  var OPEN = (SECTION === "");        /* لوحة الإدارة والاختصارات — متاحة للكل */
 
   /* نخفي الصفحة لحد ما نقرر — ممنوع يبان أي رقم قبل الحكم */
   try { document.documentElement.style.visibility = "hidden"; } catch (e) {}
 
-  function deny() {
+  /* أسماء عربية للشاشات — تظهر في شاشة «مش من صلاحياتك» كروابط للشاشات المسموحة */
+  var PAGE_LABELS = {
+    "weekly-overdue.html": "تقرير المتأخرات",
+    "bank-daily-report.html": "التقرير اليومي للبنوك",
+    "account.html": "الحساب",
+    "dashboard.html": "لوحة الإدارة"
+  };
+
+  function deny(allowedPages) {
     try {
       document.documentElement.style.visibility = "visible";
-      var html = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#f7f5ef;font-family:system-ui,Segoe UI,Arial">' +
-        '<div style="max-width:520px;background:#fff;border:1px solid #e2ddcf;border-radius:14px;padding:26px;text-align:center;box-shadow:0 6px 24px rgba(60,48,20,.08)">' +
+      var links = "";
+      if (allowedPages && allowedPages.length) {
+        links = allowedPages.filter(function (p) {
+          return p.indexOf("print") < 0 && PAGE_LABELS[p];
+        }).map(function (p) {
+          return '<a href="' + p + '" style="display:inline-block;background:#2E6B52;color:#fff;text-decoration:none;padding:9px 18px;border-radius:9px;font-weight:700;margin:4px">' + PAGE_LABELS[p] + '</a>';
+        }).join("");
+      }
+      if (!links) {
+        links = '<a href="dashboard.html" style="display:inline-block;background:#2E6B52;color:#fff;text-decoration:none;padding:9px 18px;border-radius:9px;font-weight:700">رجوع للوحة الإدارة</a>';
+      }
+      /* عارضة مثبتة فوق الصفحة كلها — مستقلة عن body عشان أي رندر بعد كده مايشيلهاش */
+      var ov = document.createElement("div");
+      ov.id = "perm-deny";
+      ov.setAttribute("dir", "rtl");
+      ov.setAttribute("style", "position:fixed;top:0;right:0;left:0;bottom:0;z-index:2147483647;background:#f7f5ef;" +
+        "display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,Segoe UI,Arial;overflow:auto");
+      ov.innerHTML = '<div style="max-width:520px;background:#fff;border:1px solid #e2ddcf;border-radius:14px;padding:26px;text-align:center;box-shadow:0 6px 24px rgba(60,48,20,.08)">' +
         '<div style="font-size:19px;font-weight:800;color:#8C3B3B;margin-bottom:8px">مش من صلاحياتك</div>' +
-        '<div style="font-size:14px;line-height:1.9;color:#4b4638">الشاشة دي مش ضمن الأقسام اللي مسموح لك بيها.<br>لو محتاجها، كلّم مدير النظام يضيفها لصلاحياتك.</div>' +
-        '<div style="margin-top:16px"><a href="dashboard.html" style="display:inline-block;background:#2E6B52;color:#fff;text-decoration:none;padding:9px 18px;border-radius:9px;font-weight:700">رجوع للوحة الإدارة</a></div>' +
-        '</div></div>';
-      document.body.innerHTML = html;
+        '<div style="font-size:14px;line-height:1.9;color:#4b4638">الشاشة دي مش ضمن الشاشات اللي مسموح لك بيها.<br>لو محتاجها، كلّم مدير النظام يضيفها ليك.</div>' +
+        '<div style="margin-top:16px">' + links + '</div>' +
+        '</div>';
+      document.documentElement.appendChild(ov);
+      /* ونخفي محتوى الصفحة من تحت العارضة كمان */
+      setTimeout(function () { try { if (document.body) document.body.style.display = "none"; } catch (e) {} }, 0);
+      setTimeout(function () { try { if (document.body) document.body.style.display = "none"; } catch (e) {} }, 1200);
     } catch (e) {}
     /* وأي نداء للسيرفر يتقفل كمان — الصفحة ماتجيبش بيانات وهي ممنوعة */
-    window.__PERM_DENIED = SECTION;
+    window.__PERM_DENIED = SECTION || PAGE;
   }
 
   function allow() {
     try { document.documentElement.style.visibility = "visible"; } catch (e) {}
   }
 
+  /* قسم «reports» العام مايفتحش تقارير لوحدها — لازم التقرير نفسه يكون ممنوح */
+  function sectionAllows(p) {
+    var perms = (p && p.permissions) || {};
+    return !!(perms[SECTION] && perms[SECTION].view);
+  }
+
+  /* القرار النهائي:
+     ١) المالك دايمًا داخل.
+     ٢) لو المستخدم ليه قايمة شاشات (api.my_screens) — القايمة هي المسموح بالظبط،
+        وأي شاشة مش فيها بترجع «مش من صلاحياتك» حتى لو كان قسمها مفتوح للكل.
+     ٣) غير كده: نفس الحكم القديم بالأقسام. */
+  function decide(p, screens) {
+    if (!p || p.is_owner) { allow(); return; }
+    if (screens && screens.length) {
+      if (screens.indexOf(PAGE) >= 0) { allow(); return; }
+      deny(screens); return;
+    }
+    if (!MAPPED || OPEN) { allow(); return; }
+    if (sectionAllows(p)) { allow(); return; }
+    deny();
+  }
+
   function check() {
     var fn = window.rpc || window.call;
     if (typeof fn !== "function") { allow(); return; }
     Promise.resolve(fn("me_permissions")).then(function (p) {
-      if (!p || p.is_owner) { allow(); return; }
-      var perms = p.permissions || {};
-      var ok = !!(perms[SECTION] && perms[SECTION].view);
-      if (ok) { allow(); return; }
-      /* قسم «reports» العام مايفتحش تقارير لوحدها — لازم التقرير نفسه يكون ممنوح */
-      deny();
+      return Promise.resolve(fn("my_screens")).then(function (screens) {
+        decide(p, screens);
+      }).catch(function () { decide(p, null); });
     }).catch(function () { allow(); });
   }
+
+  /* شبكة أمان: لو أي حاجة علّقت، الصفحة تفتح بعد ٤ ثواني — ممنوع نقفل البرنامج */
+  setTimeout(allow, 4000);
 
   var tries = 0;
   (function wait() {

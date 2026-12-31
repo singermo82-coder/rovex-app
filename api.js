@@ -48,6 +48,7 @@ async function signIn(email, password) { return authRequest("/auth/v1/token?gran
 const RPC_CACHE_TTL = {
   me: 900000,               // العضوية والدور: أي كتابة تُفرّغ الذاكرة كلها
   me_permissions: 900000,
+  my_screens: 900000,        // شاشات المستخدم المحدودة: أي تعديل بياخد لحد ١٥ دقيقة
   banks_reference: 900000,  // البنوك وأنواع الحركة: مرجع شبه ثابت
   gl_accounts: 900000,      // دليل الحسابات
   users_list: 300000,

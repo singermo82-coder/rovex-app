@@ -86,8 +86,47 @@
       });
     } catch (e) {}
   }
+  /* ---------- وضع «شاشات محدودة» ----------
+     لو السيرفر رجّع للمستخدم قايمة شاشات (api.my_screens)، القايمة بتتبني منها
+     هي بس — مفيش عناصر تانية خالص. ده اللي بيخلي الصلاحيات تتوسّع شاشة شاشة. */
+  var SCREEN_NAV = [
+    ["weekly-overdue.html", "rep_weekly", "تقرير المتأخرات", "position"],
+    ["bank-daily-report.html", "rep_bank", "التقرير اليومي للبنوك", "banks"],
+    ["account.html", "account", "الحساب", "settings"]
+  ];
+  function restrictedItems(screens) {
+    var out = [];
+    SCREEN_NAV.forEach(function (it) {
+      if (screens.indexOf(it[0]) >= 0) out.push(it);
+    });
+    return out;
+  }
+  function restrictedMarkup(screens, mobile) {
+    var act = here(), items = restrictedItems(screens);
+    if (mobile) {
+      return items.map(function (it) {
+        return '<a class="nav-link' + (act === it[0] ? " is-here" : "") + '" href="' + it[0] + '">' +
+          icon(it[3], "nav-ico-sm") + '<span class="nav-txt">' + it[2] + "</span></a>";
+      }).join("");
+    }
+    return items.map(function (it) {
+      return '<a class="nav-btn' + (act === it[0] ? " is-here" : "") + '" href="' + it[0] + '">' +
+        icon(it[3]) + '<span class="nav-txt">' + it[2] + "</span></a>";
+    }).join("");
+  }
+  function paintRestricted(screens) {
+    window.__NAV_RESTRICTED = screens;
+    try {
+      var nav = document.querySelector(".nav");
+      if (nav) { nav.innerHTML = restrictedMarkup(screens, false); nav.setAttribute("data-navsimple", "r"); }
+      var box = document.querySelector("#nav-panel .nav-panel-links, .nav-panel-links");
+      if (box) { box.innerHTML = restrictedMarkup(screens, true); box.setAttribute("data-navsimple", "r"); }
+    } catch (e) {}
+  }
+
   function paint() {
     try {
+      if (window.__NAV_RESTRICTED) { paintRestricted(window.__NAV_RESTRICTED); return; }
       dropAccount();
       var nav = document.querySelector(".nav");
       if (nav && nav.querySelectorAll(".nav-btn").length !== NAV_SIMPLE.length) {
@@ -120,19 +159,25 @@
     sup_hub: "suppliers", budget: "reports", hr: "hr", fleet: "fleet",
     position: "reports", settings: "users"
   };
+  function sectionFilter(perms) {
+    document.querySelectorAll("[data-navkey]").forEach(function (a) {
+      var k = a.getAttribute("data-navkey");
+      var sec = KEY_SECTION[k];
+      if (!sec) return;                                  /* لوحة الإدارة والاختصارات دايمًا ظاهرة */
+      var ok = !!(perms[sec] && perms[sec].view);
+      if (!ok) { a.style.setProperty("display", "none", "important"); a.setAttribute("data-nav-blocked", "1"); }
+    });
+  }
   function permFilter() {
     var fn = window.rpc || window.call;
     if (typeof fn !== "function") return;
     Promise.resolve(fn("me_permissions")).then(function (p) {
       if (!p || p.is_owner || !p.permissions) return;
       var perms = p.permissions;
-      document.querySelectorAll("[data-navkey]").forEach(function (a) {
-        var k = a.getAttribute("data-navkey");
-        var sec = KEY_SECTION[k];
-        if (!sec) return;                                  /* لوحة الإدارة والاختصارات دايمًا ظاهرة */
-        var ok = !!(perms[sec] && perms[sec].view);
-        if (!ok) { a.style.setProperty("display", "none", "important"); a.setAttribute("data-nav-blocked", "1"); }
-      });
+      return Promise.resolve(fn("my_screens")).then(function (screens) {
+        if (screens && screens.length) { paintRestricted(screens); return; }
+        sectionFilter(perms);
+      }).catch(function () { sectionFilter(perms); });
     }).catch(function () {});
   }
   function apply() { paint(); setTimeout(paint, 400); setTimeout(paint, 1200); setTimeout(hide, 1400); setTimeout(paint, 2000); setTimeout(permFilter, 900); setTimeout(permFilter, 2100); }
