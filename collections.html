@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084531"></script>
+<script src="permguard.js?v=113633"></script>
 
-<script src="theme.js?v=084531"></script>
-<script src="iconfamilies.js?v=084531"></script><script src="mobcards.js?v=084531"></script>
+<script src="theme.js?v=113633"></script>
+<script src="iconfamilies.js?v=113633"></script><script src="mobcards.js?v=113633"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084531">
-<link rel="stylesheet" href="hubfix.css?v=084531">
-<link rel="stylesheet" href="themes.css?v=084531">
+<link rel="stylesheet" href="styles.css?v=113633">
+<link rel="stylesheet" href="hubfix.css?v=113633">
+<link rel="stylesheet" href="themes.css?v=113633">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- sticky-first-col -->
@@ -37,12 +37,12 @@
   .table-wrap table tbody tr:hover td:first-child{background:#f1f6f5}
 }
 </style>
-<script src="navsimple.js?v=084531"></script>
+<script src="navsimple.js?v=113633"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084531"></script><script src="mobtabs.js?v=084531" defer></script>
-<script src="i18n.js?v=084531"></script>
+<script src="b-core.js?v=113633"></script><script src="deepopen.js?v=113633"></script><script src="mobtabs.js?v=113633" defer></script>
+<script src="i18n.js?v=113633"></script>
 <script>
 (async () => {
   if (!requireSession()) return;
@@ -166,7 +166,7 @@
         <thead><tr><th>العميل</th><th class="num">المبلغ</th><th>العملة</th><th>الخزينة/البنك</th>
           <th>دفع مقدم</th><th>مرجع</th><th>ملاحظات</th><th></th></tr></thead>
         <tbody>${data.rows.map(r => `
-          <tr>
+          <tr data-row-id="${esc(r.id)}">
             <td class="strong">${esc(r.customer_name)}</td>
             <td class="num strong">${fmtMoney(r.amount)}</td>
             <td class="muted">${esc(r.currency)}</td>
@@ -214,6 +214,63 @@
         المعتمد هو التحصيل اليومي.</div>` : ""}
     </section>`;
 
+  /* ---------- فتح سجل واحد من إشعار ----------
+     الرابط بييجي من الإشعار: ?id=<collection_id>&d=<التاريخ>. بنميّز السجل في
+     القايمة وبطّلع كارت بيه فوق. لو السجل مش في اليوم المعروض، بنقرا تاريخه
+     من السجل نفسه ونعيد تحميل اليوم الصح مرة واحدة. ولو الصلاحية مش سامحة،
+     بنقولها صريح — الإشعار مش باب خلفي. */
+  /* أي خطأ هنا مايقفلش الشاشة: القايمة نفسها اتعرضت خلاص. */
+  try {
+    const focusId = params.get("id");
+    if (focusId) {
+      const showCard = (o) => document.getElementById("content").insertAdjacentHTML("afterbegin", o);
+      const inDay = (data.rows || []).find((r) => String(r.id) === focusId);
+      if (inDay) {
+        DeepOpen.highlight(focusId);
+        showCard(DeepOpen.card({
+          title: "التحصيل المطلوب",
+          sub: `تحصيل ${fmtDate(inDay.date || day)}`,
+          cells: [
+            DeepOpen.cell("العميل", inDay.customer_name),
+            DeepOpen.cell("المبلغ", fmtMoney(inDay.amount) + " " + (inDay.currency || "")),
+            DeepOpen.cell("الخزينة/البنك", inDay.payment_method),
+            DeepOpen.cell("المرجع", inDay.reference_no),
+            DeepOpen.cell("دفع مقدم", inDay.is_advance ? "نعم" : "لا"),
+            DeepOpen.cell("ملاحظات", inDay.notes)
+          ]
+        }));
+      } else {
+        const got = await DeepOpen.one("collections", focusId);
+        if (got.status === "ok") {
+          const rowDay = String(DeepOpen.pick(got.row, ["date", "collection_date", "payment_date", "d"]) || "").slice(0, 10);
+          /* يوم تاني؟ نروحله بكارت التحصيل نفسه — مرة واحدة بس، عشان مايحصلش لف */
+          if (rowDay && rowDay !== day && !isMonth) {
+            location.replace("collections.html?d=" + encodeURIComponent(rowDay) + "&id=" + encodeURIComponent(focusId));
+            return;
+          }
+          showCard(DeepOpen.card({
+            title: "التحصيل المطلوب",
+            sub: rowDay ? `تحصيل ${fmtDate(rowDay)}` : "",
+            cells: [
+              DeepOpen.cell("العميل", DeepOpen.pick(got.row, ["customer_name", "customer"])),
+              DeepOpen.cell("المبلغ", fmtMoney(DeepOpen.pick(got.row, ["amount"])) + " " + DeepOpen.pick(got.row, ["currency"])),
+              DeepOpen.cell("الخزينة/البنك", DeepOpen.pick(got.row, ["payment_method", "bank_name"])),
+              DeepOpen.cell("المرجع", DeepOpen.pick(got.row, ["reference_no", "reference"])),
+              DeepOpen.cell("ملاحظات", DeepOpen.pick(got.row, ["notes"]))
+            ],
+            note: "التحصيل مش في قايمة اليوم اللي في الرابط — البيانات فوق من السجل نفسه."
+          }));
+        } else if (got.status === "denied") {
+          showCard(DeepOpen.notice("denied", "الإشعار ده عن تحصيل مش من صلاحيات الحساب اللي داخل على الجهاز ده.", "collections.html"));
+        } else if (got.status === "error") {
+          showCard(DeepOpen.notice("missing", "تعذّرت قراءة التحصيل: " + (got.message || ""), "collections.html"));
+        } else {
+          showCard(DeepOpen.notice("missing", "التحصيل اللي في الإشعار مش موجود — يمكن يكون اتلغى أو اتحذف.", "collections.html"));
+        }
+      }
+    }
+  } catch (e) { console.warn("deep link:", e); }
+
   document.getElementById("pickm").addEventListener("submit", (e) => {
     e.preventDefault();
     location.href = "collections.html?m=" + e.target.m.value;
@@ -254,9 +311,9 @@ async function cancelRow(id, day) {
   else alert(res.error || "تعذّر الإلغاء.");
 }
 </script>
-<script src="report-alert.js?v=084531"></script>
-<script src="dp.js?v=084531"></script>
-<script src="fitnum.js?v=084531"></script>
-<script src="brand.js?v=084531"></script>
+<script src="report-alert.js?v=113633"></script>
+<script src="dp.js?v=113633"></script>
+<script src="fitnum.js?v=113633"></script>
+<script src="brand.js?v=113633"></script>
 </body>
 </html>

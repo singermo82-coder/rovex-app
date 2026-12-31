@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084531"></script>
+<script src="permguard.js?v=113633"></script>
 
-<script src="theme.js?v=084531"></script>
-<script src="iconfamilies.js?v=084531"></script><script src="mobcards.js?v=084531"></script>
+<script src="theme.js?v=113633"></script>
+<script src="iconfamilies.js?v=113633"></script><script src="mobcards.js?v=113633"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,9 +17,9 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084531">
-<link rel="stylesheet" href="hubfix.css?v=084531">
-<link rel="stylesheet" href="themes.css?v=084531">
+<link rel="stylesheet" href="styles.css?v=113633">
+<link rel="stylesheet" href="hubfix.css?v=113633">
+<link rel="stylesheet" href="themes.css?v=113633">
 <style>
   .dev-state{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:2px 0 10px}
   .dev-state .chip{font-size:12px;padding:3px 11px}
@@ -29,13 +29,13 @@
   .hint{font-size:12.5px;line-height:1.7}
   @media (max-width:700px){ .page-head{flex-direction:column;align-items:flex-start} }
 </style>
-<script src="navsimple.js?v=084531"></script>
+<script src="navsimple.js?v=113633"></script>
 </head>
 <body>
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
-<script src="b-core.js?v=084531"></script>
-<script src="pushowner.js?v=084531"></script><script src="mobtabs.js?v=084531" defer></script>
-<script src="i18n.js?v=084531"></script>
+<script src="b-core.js?v=113633"></script>
+<script src="pushowner.js?v=113633"></script><script src="mobtabs.js?v=113633" defer></script>
+<script src="i18n.js?v=113633"></script>
 <script>
 (async () => {
   const s = requireSession();
@@ -323,6 +323,29 @@
       const sel = document.getElementById("test-type");
       const key = sel && sel.value ? sel.value : "collection_new";
       const meta = (sel && sel.selectedOptions && sel.selectedOptions[0]) ? sel.selectedOptions[0].dataset : {};
+      /* الإشعار التجريبي بياخد سجل حقيقي من نفس الشركة، عشان الضغط عليه
+         يفتح السجل — نفس مسار الإشعار اللي جاي من السيرفر بالظبط. */
+      const todayIso = (() => { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"); })();
+      let payload = {};
+      try {
+        if (key === "collection_new") {
+          const dd = await rpc("collections_day", { p_date: todayIso });
+          const r = ((dd && dd.rows) || [])[0];
+          if (r) payload = { collection_id: r.id, customer_id: r.customer_id, customer_name: r.customer_name,
+                             amount: r.amount, currency: r.currency, payment_method: r.payment_method,
+                             collection_date: r.date || todayIso };
+        } else if (key === "bank_txn_new") {
+          const mv = await rpc("bank_day_movements", { p_date: todayIso });
+          const m = (mv || [])[0];
+          if (m) payload = { bank_txn_id: m.doc_id, bank_name: m.source, direction: m.direction,
+                             amount: m.amount, txn_date: todayIso };
+        } else if (key === "supplier_check_cleared") {
+          const dc = await rpc("bank_due_checks", { p_date: todayIso, p_dedupe: true });
+          const c = ((dc && dc.rows) || [])[0];
+          if (c) payload = { check_id: c.id, check_no: c.check_no, supplier_name: c.payee,
+                             amount: c.amount, bank_name: c.bank_name };
+        }
+      } catch (e) {}
       await reg.showNotification(meta.name || T("تحصيل جديد", "New collection"), {
         body: meta.sample || T("شركة النور للتجارة · 35,000.00 EGP · مندوب تجربة", "El-Nour Trading · 35,000.00 EGP · sales rep"),
         icon: (window.__BRAND && window.__BRAND.logo_192) || "icon-192.png?v=4",
@@ -332,9 +355,12 @@
         lang: "ar",
         timestamp: Date.now(),
         tag: "test:" + key,
-        data: { url: "notifications.html", topic: key, payload: {} }
+        data: { type: key, topic: key, payload: payload }
       });
-      msgEl.textContent = T("بعتناه — بص على شريط الإشعارات في الجهاز.", "Sent — check the notification shade.");
+      msgEl.textContent = Object.keys(payload).length
+        ? T("بعتناه على سجل حقيقي — دوس عليه وهو المفروض يفتح السجل نفسه.",
+            "Sent on a real record — tap it; it should open the record itself.")
+        : T("بعتناه — بص على شريط الإشعارات في الجهاز.", "Sent — check the notification shade.");
     } catch (e) {
       msgEl.textContent = T("تعذّر الإرسال: ", "Could not send: ") + (e && e.message ? e.message : String(e));
     }
@@ -424,7 +450,7 @@
   await paintAlerts();
 })();
 </script>
-<script src="fitnum.js?v=084531"></script>
-<script src="brand.js?v=084531"></script>
+<script src="fitnum.js?v=113633"></script>
+<script src="brand.js?v=113633"></script>
 </body>
 </html>

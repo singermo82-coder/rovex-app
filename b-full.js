@@ -194,7 +194,14 @@ async function signOut() {
 
 function requireSession() {
   const s = session();
-  if (!s || !s.token) { location.href = "login.html"; return null; }
+  if (!s || !s.token) {
+    /* بنرجّع المسار اللي كان بيفتحه: لو دخل من إشعار، بعد الدخول يروح للسجل
+       نفسه مش للرئيسية. الرابط نسبي وبيتحقق منه في login.html. */
+    const page = location.pathname.split("/").pop() || "index.html";
+    const here = page + location.search;
+    location.href = "login.html?next=" + encodeURIComponent(here);
+    return null;
+  }
   return s;
 }
 /* Shared formatting and the page shell. */

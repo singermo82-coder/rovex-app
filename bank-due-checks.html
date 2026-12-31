@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084531"></script>
+<script src="permguard.js?v=113633"></script>
 
-<script src="theme.js?v=084531"></script>
-<script src="iconfamilies.js?v=084531"></script><script src="mobcards.js?v=084531"></script>
+<script src="theme.js?v=113633"></script>
+<script src="iconfamilies.js?v=113633"></script><script src="mobcards.js?v=113633"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,17 +17,17 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084531">
-<link rel="stylesheet" href="hubfix.css?v=084531">
-<link rel="stylesheet" href="themes.css?v=084531">
-<link rel="stylesheet" href="banks.css?v=084531">
-<script src="navsimple.js?v=084531"></script>
+<link rel="stylesheet" href="styles.css?v=113633">
+<link rel="stylesheet" href="hubfix.css?v=113633">
+<link rel="stylesheet" href="themes.css?v=113633">
+<link rel="stylesheet" href="banks.css?v=113633">
+<script src="navsimple.js?v=113633"></script>
 </head>
 <body data-tab="checks">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=084531"></script>
-<script src="i18n.js?v=084531"></script>
+<script src="b-full.js?v=113633"></script><script src="deepopen.js?v=113633"></script>
+<script src="i18n.js?v=113633"></script>
 <script>
 boot(async () => {
   const date = qDate();
@@ -42,7 +42,7 @@ boot(async () => {
     ["soon", "خلال 7 أيام", s.next7_count, s.next7_total],
     ["later", "لاحقًا", s.later_count, s.later_total],
   ];
-  const body = rows.map(r => `<tr>
+  const body = rows.map(r => `<tr data-row-id="${esc(r.id)}">
       <td>${esc(r.payee)}<div class="muted small">${esc(r.bank_name)}</div>
         ${r.has_supplier === false ? `<span class="chip u-overdue">بلا مورد</span>` : ""}</td>
       <td class="num dim">${esc(r.check_no || "—")}</td>
@@ -131,6 +131,58 @@ boot(async () => {
     <p class="muted small" style="margin:8px 0 0">نفس رقم الشيك مسجل أكثر من مرة لنفس المورد. النظام يمنع التكرار الجديد ويترك القديم للمراجعة.</p>`
     : `<div class="empty">لا أرقام مكررة.</div>`;
 
+  /* ---------- فتح شيك واحد من إشعار ----------
+     الرابط: ?check=<check_id>. الشيك المصروف بيختفي من قايمة المعلّق، فبنقراه
+     من السجل نفسه ونعرض كارت بيه — بدل ما نوصل لصفحة فاضية. */
+  /* أي خطأ هنا مايقفلش الشاشة: القايمة نفسها اتعرضت خلاص. */
+  try {
+    const focusCheck = BQ.get("check");
+    if (focusCheck) {
+      const showCard = (o) => document.getElementById("content").insertAdjacentHTML("afterbegin", o);
+      const inList = rows.find((r) => String(r.id) === focusCheck);
+      if (inList) {
+        DeepOpen.highlight(focusCheck);
+        showCard(DeepOpen.card({
+          title: "الشيك المطلوب",
+          sub: "شيك معلق · " + dmy(inList.due_date),
+          cells: [
+            DeepOpen.cell("المستفيد", inList.payee),
+            DeepOpen.cell("رقم الشيك", inList.check_no),
+            DeepOpen.cell("المبلغ", fmt2(inList.amount) + " " + (inList.currency || "")),
+            DeepOpen.cell("البنك", inList.bank_name || inList.bank_short),
+            DeepOpen.cell("الاستحقاق", dmy(inList.due_date))
+          ]
+        }));
+      } else {
+        const got = await DeepOpen.one("bank_future_checks", focusCheck);
+        if (got.status === "ok") {
+          const rw = got.row;
+          const cleared = DeepOpen.pick(rw, ["cleared_date", "cleared_at", "paid_date"]);
+          const st = DeepOpen.pick(rw, ["status"]);
+          showCard(DeepOpen.card({
+            title: "الشيك المطلوب",
+            sub: cleared ? "اتصرف في " + dmy(cleared) : (st ? String(st) : ""),
+            cells: [
+              DeepOpen.cell("المستفيد", DeepOpen.pick(rw, ["beneficiary", "payee", "supplier_name"])),
+              DeepOpen.cell("رقم الشيك", DeepOpen.pick(rw, ["check_no"])),
+              DeepOpen.cell("المبلغ", fmt2(DeepOpen.pick(rw, ["amount"])) + " " + DeepOpen.pick(rw, ["currency"])),
+              DeepOpen.cell("الاستحقاق", dmy(DeepOpen.pick(rw, ["due_date"]))),
+              DeepOpen.cell("تاريخ الصرف", dmy(cleared)),
+              DeepOpen.cell("الحالة", st)
+            ],
+            note: "الشيك ده مش في قايمة المعلّق — لأنه اتصرف خلاص. البيانات فوق من سجله."
+          }));
+        } else if (got.status === "denied") {
+          showCard(DeepOpen.notice("denied", "الإشعار ده عن شيك مش من صلاحيات الحساب اللي داخل على الجهاز ده.", "bank-due-checks.html"));
+        } else if (got.status === "error") {
+          showCard(DeepOpen.notice("missing", "تعذّرت قراءة الشيك: " + (got.message || ""), "bank-due-checks.html"));
+        } else {
+          showCard(DeepOpen.notice("missing", "الشيك اللي في الإشعار مش موجود — يمكن يكون اتلغى.", "bank-due-checks.html"));
+        }
+      }
+    }
+  } catch (e) { console.warn("deep link:", e); }
+
   window.clearCheck = async (id) => { await call("bank_check_clear", { p_id: id, p_cleared_date: date }); location.reload(); };
   window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من شاشة الشيكات" }); location.reload(); };
 });
@@ -139,8 +191,8 @@ function d_bucket_total(b) {
   return b.reduce((a, x) => a + Number(x[3] || 0), 0);
 }
 </script>
-<script src="dp.js?v=084531"></script>
-<script src="fitnum.js?v=084531"></script>
-<script src="brand.js?v=084531"></script>
+<script src="dp.js?v=113633"></script>
+<script src="fitnum.js?v=113633"></script>
+<script src="brand.js?v=113633"></script>
 </body>
 </html>

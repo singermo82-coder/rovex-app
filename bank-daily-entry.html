@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084531"></script>
+<script src="permguard.js?v=113633"></script>
 
-<script src="theme.js?v=084531"></script>
-<script src="iconfamilies.js?v=084531"></script><script src="mobcards.js?v=084531"></script>
+<script src="theme.js?v=113633"></script>
+<script src="iconfamilies.js?v=113633"></script><script src="mobcards.js?v=113633"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,10 +17,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084531">
-<link rel="stylesheet" href="hubfix.css?v=084531">
-<link rel="stylesheet" href="themes.css?v=084531">
-<link rel="stylesheet" href="banks.css?v=084531">
+<link rel="stylesheet" href="styles.css?v=113633">
+<link rel="stylesheet" href="hubfix.css?v=113633">
+<link rel="stylesheet" href="themes.css?v=113633">
+<link rel="stylesheet" href="banks.css?v=113633">
 <style>
   /* شيكات معلقة: كروت على الموبايل بدل جدول بيتقطع */
   .pend-cards{display:none}
@@ -36,13 +36,13 @@
     .pend-acts .btn{flex:1}
   }
 </style>
-<script src="i18n.js?v=084531"></script>
-<script src="navsimple.js?v=084531"></script>
+<script src="i18n.js?v=113633"></script>
+<script src="navsimple.js?v=113633"></script>
 </head>
 <body data-tab="entry">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=084531"></script>
+<script src="b-full.js?v=113633"></script><script src="deepopen.js?v=113633"></script>
 <script>
 boot(async () => {
   /* ?date= comes from the URL: only a real YYYY-MM-DD is accepted, never trusted raw */
@@ -101,7 +101,7 @@ boot(async () => {
       <td class="num strong">${fmt2(r.balance)}</td>
     </tr>`).join("");
 
-  const mvRows = (mv || []).map(m => `<tr>
+  const mvRows = (mv || []).map(m => `<tr data-row-id="${esc(m.doc_id)}">
       <td class="num dim">${esc(m.source)}</td>
       <td>${esc(m.description)}<div class="muted small">${esc(m.txn_type || "")}</div></td>
       <td class="num ${m.direction === "in" ? "pos" : "neg"}">${m.direction === "in" ? "+" : "−"} ${fmt2(m.amount)}</td>
@@ -267,6 +267,60 @@ boot(async () => {
     </div>`;
 
   const val = (f, n) => f.querySelector(`[name="${n}"]`).value;
+  /* ---------- فتح حركة بنكية واحدة من إشعار ----------
+     الرابط: ?date=<txn_date>&mv=<bank_txn_id>. بنميّز الحركة في «حركات اليوم»
+     وبطّلع كارت بيها فوق. لو الحركة مش في اليوم المعروض، بنقرا تاريخها من
+     السجل ونعيد تحميل اليوم الصح مرة واحدة. */
+  /* أي خطأ هنا مايقفلش الشاشة: القايمة نفسها اتعرضت خلاص. */
+  try {
+    const focusMv = BQ.get("mv");
+    if (focusMv) {
+      const showCard = (o) => document.getElementById("content").insertAdjacentHTML("afterbegin", o);
+      const dirText = (v) => (v === "in" ? "داخل" : "خارج");
+      const inDay = (mv || []).find((x) => String(x.doc_id) === focusMv);
+      if (inDay) {
+        DeepOpen.highlight(focusMv);
+        showCard(DeepOpen.card({
+          title: "الحركة المطلوبة",
+          sub: `${dmy(date)} · ${inDay.source || ""}`,
+          cells: [
+            DeepOpen.cell("البيان", inDay.description),
+            DeepOpen.cell("المبلغ", dirText(inDay.direction) + " " + fmt2(inDay.amount) + " " + (inDay.currency || "")),
+            DeepOpen.cell("النوع", inDay.txn_type),
+            DeepOpen.cell("المرجع", inDay.reference_no),
+            DeepOpen.cell("المصدر", inDay.source)
+          ]
+        }));
+      } else {
+        const got = await DeepOpen.one("bank_transactions", focusMv);
+        if (got.status === "ok") {
+          const rowDay = String(DeepOpen.pick(got.row, ["date", "txn_date", "value_date", "transaction_date"]) || "").slice(0, 10);
+          if (rowDay && rowDay !== date) {
+            location.replace("bank-daily-entry.html?date=" + encodeURIComponent(rowDay) + "&mv=" + encodeURIComponent(focusMv));
+            return;
+          }
+          showCard(DeepOpen.card({
+            title: "الحركة المطلوبة",
+            sub: rowDay ? dmy(rowDay) : "",
+            cells: [
+              DeepOpen.cell("البيان", DeepOpen.pick(got.row, ["description", "notes"])),
+              DeepOpen.cell("المبلغ", dirText(DeepOpen.pick(got.row, ["direction"])) + " " + fmt2(DeepOpen.pick(got.row, ["amount"])) + " " + DeepOpen.pick(got.row, ["currency"])),
+              DeepOpen.cell("النوع", DeepOpen.pick(got.row, ["txn_type"])),
+              DeepOpen.cell("المرجع", DeepOpen.pick(got.row, ["reference_no", "reference"]))
+            ],
+            note: "الحركة مش في قايمة اليوم اللي في الرابط — البيانات فوق من السجل نفسه."
+          }));
+        } else if (got.status === "denied") {
+          showCard(DeepOpen.notice("denied", "الإشعار ده عن حركة بنكية مش من صلاحيات الحساب اللي داخل على الجهاز ده.", "bank-daily-entry.html"));
+        } else if (got.status === "error") {
+          showCard(DeepOpen.notice("missing", "تعذّرت قراءة الحركة: " + (got.message || ""), "bank-daily-entry.html"));
+        } else {
+          showCard(DeepOpen.notice("missing", "الحركة اللي في الإشعار مش موجودة — يمكن يكون اتحذفت أو اتعكست.", "bank-daily-entry.html"));
+        }
+      }
+    }
+  } catch (e) { console.warn("deep link:", e); }
+
   const reload = () => location.reload();
 
   /* every save shows its result: success says what was saved, failure shows the server's own words */
@@ -434,8 +488,8 @@ boot(async () => {
   window.cancelCheck = async (id) => { await call("bank_check_cancel", { p_id: id, p_reason: "إلغاء من الإدخال اليومي" }); reload(); };
 });
 </script>
-<script src="dp.js?v=084531"></script>
-<script src="fitnum.js?v=084531"></script>
-<script src="brand.js?v=084531"></script>
+<script src="dp.js?v=113633"></script>
+<script src="fitnum.js?v=113633"></script>
+<script src="brand.js?v=113633"></script>
 </body>
 </html>
