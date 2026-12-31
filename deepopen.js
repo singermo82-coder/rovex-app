@@ -78,7 +78,10 @@
       + '<span class="muted small">' + esc(o.sub || "") + '</span></div>'
       + '<div class="deep-grid">' + cells + '</div>'
       + (o.note ? '<div class="notes" style="margin-top:10px">' + esc(o.note) + '</div>' : '')
-      + '<div style="margin-top:10px"><a class="btn btn-ghost btn-sm" href="' + esc(back) + '">رجوع للقايمة</a></div>'
+      + '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'
+      + '<a class="btn btn-ghost btn-sm" href="' + esc(back) + '">رجوع للقايمة</a>'
+      + (o.rowId ? '<button type="button" class="btn btn-primary btn-sm" onclick="DeepOpen.scrollTo(\'' + esc(String(o.rowId).replace(/'/g, "")) + '\')">شوف السجل في القايمة</button>' : '')
+      + '</div>'
       + '</section>';
   }
 
@@ -94,15 +97,23 @@
       + '</section>';
   }
 
-  /* تمييز السجل في القايمة + تمرير الشاشة له */
+  /* تمييز السجل في القايمة — من غير ما نسحب الشاشة بعيد عن الكارت.
+     الكارت فوق هو اللي بيبان أول حاجة، والزرار بينزّل للسطر لو حب. */
   function highlight(id) {
     injectCss();
     var tr = document.querySelector('tr[data-row-id="' + String(id).replace(/"/g, '') + '"]');
     if (!tr) return false;
     tr.classList.add("deep-focus");
+    return true;
+  }
+
+  function scrollTo(id) {
+    var tr = document.querySelector('tr[data-row-id="' + String(id).replace(/"/g, '') + '"]');
+    if (!tr) return false;
     try { tr.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) { try { tr.scrollIntoView(); } catch (e2) {} }
     return true;
   }
 
-  window.DeepOpen = { one: one, card: card, notice: notice, highlight: highlight, pick: pick, cell: cell };
+  window.DeepOpen = { one: one, card: card, notice: notice, highlight: highlight,
+                      scrollTo: scrollTo, pick: pick, cell: cell };
 })();
