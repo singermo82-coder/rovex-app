@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=084531"></script>
+<script src="permguard.js?v=120445"></script>
 
-<script src="theme.js?v=084531"></script>
-<script src="iconfamilies.js?v=084531"></script><script src="mobcards.js?v=084531"></script>
+<script src="theme.js?v=120445"></script>
+<script src="iconfamilies.js?v=120445"></script><script src="mobcards.js?v=120445"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -17,17 +17,22 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=084531">
-<link rel="stylesheet" href="hubfix.css?v=084531">
-<link rel="stylesheet" href="themes.css?v=084531">
-<link rel="stylesheet" href="banks.css?v=084531">
-<script src="i18n.js?v=084531"></script>
-<script src="navsimple.js?v=084531"></script>
+<link rel="stylesheet" href="styles.css?v=120445">
+<link rel="stylesheet" href="hubfix.css?v=120445">
+<link rel="stylesheet" href="themes.css?v=120445">
+<link rel="stylesheet" href="banks.css?v=120445">
+<script src="i18n.js?v=120445"></script>
+<script src="navsimple.js?v=120445"></script>
+<style>
+  /* زرار تعديل الحركة في كارت الحساب */
+  .bc-edit{font-size:11px;line-height:1;padding:4px 8px;border-radius:8px;border:1px solid var(--g-line,#d8e2df);background:#fff;color:#0f8b7a;text-decoration:none;white-space:nowrap;font-weight:700}
+  .bc-edit:hover{background:#f1faf7;border-color:#0f8b7a}
+</style>
 </head>
 <body data-tab="report">
 <div id="boot" class="skeleton">جارٍ التحميل…</div>
 <div id="err" style="display:none"></div>
-<script src="b-full.js?v=084531"></script>
+<script src="b-full.js?v=120445"></script>
 <script>
 /* وقت قراءة البيانات: أقدم نداء غذّى هذه الشاشة، لا وقت الرسم */
 function dataAtText() {
@@ -48,6 +53,22 @@ boot(async () => {
     call("bank_check_reserve", { p_date: date, p_dedupe: true })
   ]);
   const order = ref.report_order || {};
+  /* زرار «تعديل» مايظهرش غير لو: دالة التعديل موجودة فعلًا + المستخدم من حقه يعتمد على البنوك.
+     الفحص نداء آمن: لو الدالة مش موجودة بيرجع خطأ مختلف عن «الحركة غير موجودة». */
+  let canEdit = false;
+  try {
+    await call("bank_transaction_edit_v3", {
+      p_id: "00000000-0000-0000-0000-000000000000", p_date: date, p_bank: null,
+      p_direction: "out", p_amount: 1, p_description: "probe", p_txn_type: "probe",
+      p_value_date: date, p_reference: "", p_notes: "", p_reason: "probe"
+    });
+  } catch (e) {
+    const msg = String((e && e.message) || e);
+    if (!/could not find|does not exist|schema cache|PGRST202|\b404\b/i.test(msg)) {
+      try { canEdit = await call("has_perm", { p_section: "banks", p_action: "approve" }); } catch (_) { canEdit = false; }
+    }
+  }
+
   const rank = (r) => (order[r.name] !== undefined ? Number(order[r.name]) : 1000);
   const rows = (d.rows || []).slice().sort((a, b) =>
     rank(a) - rank(b) || Number(a.display_order || 9999) - Number(b.display_order || 9999) ||
@@ -78,7 +99,8 @@ boot(async () => {
         const tag = SRC_AR[m.source] || m.source || "";
         const desc = m.description || m.ttype || "";
         const lead = tag && !String(desc).startsWith(tag) ? `<span class="bc-tag">${esc(tag)}</span>` : "";
-        return `<li><span class="bc-desc">${lead}${esc(desc)}</span><span class="bc-amt ${cls}">${fmt2(m.amount)}</span></li>`;
+        const act = (canEdit && m.is_manual) ? `<a class="bc-edit" href="bank-daily-entry.html?date=${date}&mv=${encodeURIComponent(m.doc_id)}&edit=1" title="تعديل الحركة">تعديل</a>` : "";
+        return `<li><span class="bc-desc">${lead}${esc(desc)}</span><span class="bc-amt ${cls}">${fmt2(m.amount)}</span>${act}</li>`;
       }).join("")}</ul>`
     : `<div class="bc-none">لا حركة</div>`;
 
@@ -248,11 +270,11 @@ boot(async () => {
   })();
 });
 </script>
-<script src="report-alert.js?v=084531"></script>
-<script src="dp.js?v=084531"></script>
+<script src="report-alert.js?v=120445"></script>
+<script src="dp.js?v=120445"></script>
 
-<script src="tenant-name.js?v=084531"></script>
-<script src="fitnum.js?v=084531"></script>
-<script src="brand.js?v=084531"></script>
+<script src="tenant-name.js?v=120445"></script>
+<script src="fitnum.js?v=120445"></script>
+<script src="brand.js?v=120445"></script>
 </body>
 </html>
