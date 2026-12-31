@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<script src="permguard.js?v=130751"></script>
+<script src="permguard.js?v=130904"></script>
 
-<script src="theme.js?v=130751"></script>
-<script src="iconfamilies.js?v=130751"></script><script src="mobcards.js?v=130751"></script>
+<script src="theme.js?v=130904"></script>
+<script src="iconfamilies.js?v=130904"></script><script src="mobcards.js?v=130904"></script>
 <link rel="preconnect" href="https://wqlqzyrqgqbjpwgwmono.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://wqlqzyrqgqbjpwgwmono.supabase.co">
 
@@ -18,12 +18,12 @@
 <meta name="application-name" content="ROVEX ERP">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#ffffff">
-<link rel="stylesheet" href="styles.css?v=130751">
-<link rel="stylesheet" href="hubfix.css?v=130751">
-<link rel="stylesheet" href="themes.css?v=130751">
+<link rel="stylesheet" href="styles.css?v=130904">
+<link rel="stylesheet" href="hubfix.css?v=130904">
+<link rel="stylesheet" href="themes.css?v=130904">
 <meta name="apple-mobile-web-app-title" content="ROVEX ERP">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<script src="i18n.js?v=130751"></script>
+<script src="i18n.js?v=130904"></script>
 <style>
   /* علامة ERP جنب الاسم — مستقلة هنا لأن صفحة الدخول مش بتحمّل b-core */
   .rx-logo{display:block;height:28px;width:auto}
@@ -56,7 +56,7 @@
   </div>
   <div class="auth-foot muted small">بيانات كل شركة معزولة في قاعدة البيانات نفسها · واجهة عربية من اليمين لليسار</div>
 </div>
-<script src="b-api.js?v=130751"></script>
+<script src="b-api.js?v=130904"></script>
 <script>
 document.getElementById("f").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -92,7 +92,7 @@ document.getElementById("f").addEventListener("submit", async (e) => {
 /* نسخة قديمة متخزنة على الموبايل مش مسموح تعيش: نقارن رقم البيلد اللي جوه الصفحة
    بالرقم اللي على السيرفر (بـno-store)، ولو مختلف نعيد التحميل بمعامل جديد مرة واحدة. */
 (function () {
-  var MINE = "130751";
+  var MINE = "130904";
   try {
     if (sessionStorage.getItem("login_build_fix") === MINE) return;
     fetch("version.txt?x=" + Date.now(), { cache: "no-store" })
@@ -114,7 +114,7 @@ document.getElementById("f").addEventListener("submit", async (e) => {
   } catch (e) {}
 })();
 </script>
-<script src="fitnum.js?v=130751"></script>
-<script src="brand.js?v=130751"></script>
+<script src="fitnum.js?v=130904"></script>
+<script src="brand.js?v=130904"></script>
 </body>
 </html>
