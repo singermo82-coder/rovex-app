@@ -2,7 +2,7 @@
    الملف سايبه موجود بالاسم ده بس عشان أي جهاز فيه نسخة قديمة مسجّلة
    تلاقي عامل جديد ياخد مكانه، ويمسح نفسه ويمسح كل كاش ROVEX القديم.
    بعد كده مفيش كاش صفحات ولا نسخة قديمة ولا شريط تحديث: كل حاجة من الشبكة. */
-const BUILD = "105010";
+const BUILD = "105245";
 self.addEventListener("install", function () { self.skipWaiting(); });
 self.addEventListener("activate", function (e) {
   e.waitUntil((async function () {
